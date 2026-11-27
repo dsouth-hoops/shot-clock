@@ -2,7 +2,7 @@
 
 Live 35-second shot clock tracking for Denver South basketball (CHSAA varsity: 35-second shot clock,
 four 8:00 quarters, 4:00 overtime), with a stats dashboard and Excel/CSV export. Built for an iPad in
-landscape. No backend: everything runs and is saved on the device.
+landscape; also works on phones. No backend: everything runs and is saved on the device.
 
 ## Files
 
@@ -12,61 +12,64 @@ landscape. No backend: everything runs and is saved on the device.
 | `manifest.webmanifest` | Lets the iPad install it to the home screen |
 | `sw.js` | Offline support: keeps a copy of the app on the device |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
-| `serve.ps1` | Local test server for this PC (not needed for hosting) |
+| `serve.ps1` | Local test server for this PC (optional, not needed on the site) |
 
-Upload **all of the files above** (except `serve.ps1`, which is optional) to the same folder on the host.
+All files go in the **top level** of the repository (not inside a folder).
 
-## Hosting (free, pick one)
+## Hosting on GitHub Pages
 
-The host must use **https**. Both options below do.
+1. Sign in at github.com. Create a **Public** repository (for example `shot-clock`).
+2. On the repository's main page: **Add file > Upload files**, drag in the files above (the files,
+   not the folder), **Commit changes**.
+3. **Settings > Pages**: Branch = `main`, folder `/ (root)`, **Save**.
+4. After a minute or two the app is at `https://<username>.github.io/shot-clock/`.
 
-### Option A: Netlify Drop (easiest, about 2 minutes)
+If you get a 404: make sure `index.html` is listed directly on the repository's main page (not
+inside a folder), the repository is Public, and the address uses your current username.
 
-1. Make a free account at netlify.com and sign in.
-2. Go to **app.netlify.com/drop**.
-3. Drag this whole folder (`Shot-Clock-App`) onto the page.
-4. Netlify gives you an address like `https://something-random.netlify.app`. You can rename it under
-   **Site configuration > Change site name** (for example `denver-south-shotclock.netlify.app`).
+## Updating the site
 
-**To update later:** open the site in Netlify, go to **Deploys**, and drag the folder onto the deploy area again.
+1. On the repository's main page: **Add file > Upload files**, drag in the changed files
+   (usually just `index.html`, sometimes `sw.js`). Same names replace the old ones.
+2. **Commit changes**. GitHub republishes in 1-2 minutes (the **Actions** tab shows a green check).
+3. On the iPad, open the app while online. Within a few seconds a green bar says
+   **New version available** with an **Update now** button. Tap it (best between games or at a
+   stoppage; your saved games are kept). You can also go to **Dashboard > Games > Check for updates**.
 
-### Option B: GitHub Pages
-
-1. Make a free account at github.com and sign in.
-2. Create a new repository (for example `shot-clock`). It must be **Public** for free Pages.
-   The code becomes visible to anyone. Game data is never uploaded; it stays on the iPad.
-3. **Add file > Upload files**, drag in the files listed above, and click **Commit changes**.
-4. **Settings > Pages**: Source = *Deploy from a branch*, Branch = `main`, folder `/ (root)`, **Save**.
-5. After a minute the app is at `https://<your-username>.github.io/shot-clock/`.
-
-**To update later:** upload the changed files again in the repository.
+Each version of `index.html` has a version number near the top of its script
+(`const APP_VERSION = '...'`). It is shown on the Games tab. The update bar appears when the
+number on the site differs from the one on the device, so it must change with every upload.
 
 ## Installing on the iPad
 
-1. Open the hosted address in **Safari** (it must be Safari for Add to Home Screen).
+1. Open the site address in **Safari** (it must be Safari for Add to Home Screen).
 2. Tap **Share > Add to Home Screen > Add**.
-3. Open it from the home-screen icon from now on. It runs full screen, in landscape.
+3. Open it from the home-screen icon from now on. It runs full screen.
 
-**Check offline mode (30 seconds, do this before the first game):**
-open the app from the home screen once while online, close it, turn on **Airplane Mode**, and open it
-again. It should load normally. Turn Airplane Mode off afterwards.
+**Check offline mode (30 seconds, before the first game):** open the app from the home screen once
+while online, close it, turn on **Airplane Mode**, and open it again. It should load normally.
 
 **Screen sleep:** the app asks the iPad to keep the screen awake while it's open. If your iPad's iOS
 version doesn't support that, set **Settings > Display & Brightness > Auto-Lock > Never** for games.
 
-**Updates:** when you upload a new version, the iPad picks it up the next time the app is opened
-while online. It never changes in the middle of a game.
-
 ## Where your games are saved (important)
 
-- Games are saved **only on that iPad, inside the home-screen app**. They are not uploaded anywhere.
+- Games are saved **only on that device, inside the home-screen app**. They are never uploaded.
 - The Safari tab and the home-screen app keep **separate** saved games. Always use the home-screen app.
-- **Deleting the home-screen app deletes its saved games.** Changing the hosting address also starts
-  with an empty app (the old address keeps its own games).
+- **Deleting the home-screen app deletes its saved games.** A different site address (for example
+  after renaming your GitHub account) also starts with an empty app.
 - **Export after every game** (Dashboard > Export Excel). The Excel/CSV files are your real backup.
-- Storage is limited (about 5 MB). One game uses about 45 KB once finished, so well over 100 games fit.
-  During a game the app also saves its last few Undo steps (up to about 175 KB). If storage ever
-  fills up, the app warns you; export and delete old games on the Games tab.
+- Updating the app (Update now) keeps your saved games.
+- Storage is limited (about 5 MB). A finished game uses about 45 KB, so well over 100 games fit.
+
+## Managing games
+
+- **Resume Game** (final screen, Dashboard, or the Games tab): reopens an ended game. If it was
+  ended with time left in a quarter, that quarter continues from the same game clock and play
+  restarts with a team tap (the time in between counts as dead time). Otherwise it waits for the
+  next quarter or overtime.
+- **Delete Game** (Dashboard or Games tab): removes a game from this device, after a confirmation.
+  This cannot be undone, so export first.
 
 ## Testing on this PC
 
@@ -74,6 +77,5 @@ while online. It never changes in the middle of a game.
 .\serve.ps1
 ```
 
-Then open `http://localhost:8765` in Edge or Chrome, and use the browser's device toolbar at iPad
-landscape size (1180 x 820). Opening `index.html` directly as a file also works for most things,
-but offline mode and installing only work from an http(s) address.
+Then open `http://localhost:8765` in Edge or Chrome and use the browser's device toolbar
+(iPad landscape is 1180 x 820; a phone is about 390 x 844).

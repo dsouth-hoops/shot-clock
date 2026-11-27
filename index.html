@@ -191,6 +191,7 @@
   .dexp { display: flex; gap: .6em; flex-wrap: wrap; margin-bottom: 1.2em; }
   .dexp button { font-size: 1rem; font-weight: 600; padding: .65em 1.1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
   .dexp .xl { background: #15803d; border-color: #15803d; }
+  .dexp .del { margin-left: auto; background: transparent; color: #fca5a5; border-color: #7f1d1d; }
   .dteams { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4em; }
   @media (max-width: 900px) { .dteams { grid-template-columns: 1fr; } }
   .dteam { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 1em 1.1em; min-width: 0; }
@@ -209,6 +210,14 @@
   .stbl tr.tot td { font-weight: 700; border-top: 1px solid #52525b; }
   .dempty { color: #a1a1aa; padding: 2em 0; }
   .gempty { color: #a1a1aa; padding: 2em 0; }
+  #update { position: fixed; z-index: 15; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%);
+    display: flex; align-items: center; gap: .7em; background: #15803d; color: #fff; padding: .45em .6em .45em 1em; border-radius: 14px;
+    font-size: 16px; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.45); white-space: nowrap; }
+  #update[hidden] { display: none; }
+  #games:not([hidden]) ~ #update { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+  #update button { font-size: 15px; padding: .45em 1em; border-radius: 10px; min-height: 40px; }
+  #updBtn { background: #fff; color: #14532d; border-color: #fff; }
+  #updLater { background: transparent; }
   #toast { z-index: 20; position: fixed; left: 50%; bottom: 21vh; transform: translateX(-50%); background: #111; color: #fff; padding: .7em 1.2em; border-radius: 12px; font-size: min(3vh, 2.2vw); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 80vw; text-align: center; }
   #toast.show { opacity: 1; }
   #rotate { display: none; }
@@ -459,13 +468,20 @@
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
+    <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
   </div>
 </section>
+<div id="update" hidden>
+  <span>New version available (<span id="updVer"></span>)</span>
+  <button id="updBtn">Update now</button><button id="updLater" aria-label="Later">Later</button>
+</div>
 <div id="toast"></div>
 <div id="rotate">Turn the iPad to landscape</div>
 
 <script>
 'use strict';
+// Bump this with every upload so devices can tell a new version is available.
+const APP_VERSION = '2026.11.27-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -848,6 +864,29 @@ const OPS = {
     return { label: val ? 'Assisted' : 'Unassisted', noUndo: true };
   },
   dismiss(st) { st.prompt = null; return { label: 'Dismiss prompt', noUndo: true }; },
+  // Reopen an ended game. If it was ended with time left in a quarter, that quarter continues from
+  // the same game clock: the time since End Game is dead time, and play restarts with a team tap.
+  // If the quarter had run out (or the game ended between quarters), it waits for the next period.
+  resume(st, _p, ts) {
+    const endTs = st.endTs, last = st.periodEnds[st.periodEnds.length - 1];
+    st.phase = 'live';
+    st.endTs = null;
+    if (last && last.ts === endTs && last.period === st.period) {
+      const ps = curPeriodStart(st);
+      const left = ps ? ps.clockMs - liveBetween(st, ps.ts, endTs) : 0;
+      if (left > 500) {
+        st.periodEnds.pop();
+        openPause(st, endTs, 'game resumed');
+        st.gc = { anchorTs: endTs, clockMs: left };
+        const lr = st.records[st.records.length - 1];
+        st.pending = { type: 'await', ts: endTs, team: lr ? lr.team : 'A', recNum: lr ? lr.num : 0, reason: 'resume' };
+        return { label: `Resume game (${periodLabel(st.period)}, ${fmtGC(left)} left)`, msg: `Game resumed: ${periodLabel(st.period)} with ${fmtGC(left)} left` };
+      }
+    }
+    st.period++;
+    st.nextClockMs = periodLen(st.period);
+    return { label: `Resume game (next: ${periodLabel(st.period)})`, msg: `Game resumed. Tap a team to start ${periodName(st.period).toLowerCase()}.` };
+  },
   // Made shot + foul: the other team's 35 never really started. The clock stopped at the basket,
   // the shooter gets one free throw, then whoever gets the ball starts fresh (shooter's team: 25).
   and1(st, _p, ts) {
@@ -902,7 +941,8 @@ function act(st, type, p, ts) {
     st.audit.push({ ts, action: 'undo', detail: `Undid "${u.label}" tapped at ${new Date(u.ts).toISOString()}`, data: { undone } });
     return { ok: true, msg: `Undid: ${u.label}` };
   }
-  if (st.phase === 'final') return { ok: false, msg: 'The game is over. Tap Undo to reopen it, or start a New Game.' };
+  if (st.phase === 'final' && type !== 'resume') return { ok: false, msg: 'The game is over. Tap Resume Game to reopen it, or start a New Game.' };
+  if (st.phase !== 'final' && type === 'resume') return { ok: false, msg: 'This game is still going.' };
   const snap = snapshot(st);
   let res;
   try { res = OPS[type](st, p || {}, ts) || {}; }
@@ -916,20 +956,53 @@ function act(st, type, p, ts) {
 }
 
 /* ===================== Storage ===================== */
+// Fill in fields added in later versions, so games saved by an older version still open
+function migrate(s) {
+  const d = newState();
+  for (const k of ['phase', 'period', 'periodEnds', 'endTs', 'tPrompt', 'teams', 'nextClockMs', 'periodStarts', 'gc', 'gcEntries',
+                   'driftAlert', 'ftPrompt', 'undo', 'audit', 'pauses', 'prompt', 'pending', 'shot', 'openPause', 'cur', 'seq'])
+    if (s[k] === undefined) s[k] = d[k];
+  if (!s.gameId) s.gameId = makeGameId(s.created);
+  s.records.forEach(r => { if (r.period == null) r.period = 1; if (!r.resets) r.resets = []; });
+  return s;
+}
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && s.v === 1) {
-      // fill fields added after the first version
-      const d = newState();
-      for (const k of ['phase', 'period', 'periodEnds', 'endTs', 'tPrompt', 'teams', 'nextClockMs', 'periodStarts', 'gc', 'gcEntries', 'driftAlert', 'ftPrompt'])
-        if (s[k] === undefined) s[k] = d[k];
-      if (!s.gameId) s.gameId = makeGameId(s.created);
-      s.records.forEach(r => { if (r.period == null) r.period = 1; });
-      return s;
-    }
+    if (s && s.v === 1) return migrate(s);
   } catch (e) {}
   return newState();
+}
+// Bring a game back: the current one, or one from the Games list (which then becomes the current game)
+function resumeGame(key, ts) {
+  if (key !== 'cur') {
+    if (S.records.length && S.phase !== 'final') {
+      toast('The current game is still going. End it (or delete it) before resuming another game.', 4500);
+      return false;
+    }
+    const arch = loadArchive(), i = Number(key), g = arch[i];
+    if (!g) return false;
+    arch.splice(i, 1);
+    if (S.records.length) arch.unshift(Object.assign({}, S, { undo: [] })); // the finished current game goes to the list
+    if (!saveArchive(arch)) return false;
+    S = migrate(g);
+    if (S.phase !== 'final') { save(); toast('Game opened.'); return true; }
+  }
+  const r = act(S, 'resume', {}, ts);
+  if (!r.ok) { toast(r.msg, 3000); return false; }
+  save();
+  if (r.msg) toast(r.msg, 3500);
+  return true;
+}
+function deleteGame(key) {
+  const g = gameByKey(key);
+  if (!g) return false;
+  const what = `${tn(g).A} vs ${tn(g).B} (${new Date(g.created).toLocaleDateString()})`;
+  if (!confirm(`Delete ${what}${key === 'cur' ? ', the current game,' : ''} from this device? This cannot be undone. Export it first if you need it.`)) return false;
+  if (key === 'cur') { S = newState(); save(); }
+  else { const arch = loadArchive(); arch.splice(Number(key), 1); if (!saveArchive(arch)) return false; }
+  toast('Game deleted.');
+  return true;
 }
 function loadArchive() {
   try {
@@ -1036,7 +1109,8 @@ function render() {
     who = 'Final';
     status = `${lastP > 4 ? '4 quarters + ' + (lastP - 4) + ' OT' : lastP + ' quarter' + (lastP > 1 ? 's' : '')} tracked · `
       + ['A', 'B'].map(t => `${tn(st)[t]}: ${n(t)} possession${n(t) === 1 ? '' : 's'}, ${pts(t)} pts`).join(' · ');
-    choices = `<button data-act="newgame">New Game<small>This game is saved to the archive on this iPad</small></button>`;
+    choices = `<button data-act="resume">Resume Game<small>Reopen this game and keep tracking</small></button>`
+            + `<button data-act="newgame">New Game<small>This game is saved to the archive on this iPad</small></button>`;
   } else if (r) {
     who = tn(st)[r.team];
     status = `${periodLabel(S.period)} · Possession #${r.num}${r.noShotClock ? ' · NO SHOT CLOCK (game clock under shot clock)' : ''}`;
@@ -1064,7 +1138,7 @@ function render() {
       choices = `<button class="bg-${pd.team}" data-act="team" data-arg="${pd.team}">${tn(st)[pd.team]}<small>gets it back · 25</small></button>`
               + `<button class="bg-${other(pd.team)}" data-act="team" data-arg="${other(pd.team)}">${tn(st)[other(pd.team)]}<small>35</small></button>`;
     } else {
-      who = 'Dead ball';
+      who = pd.reason === 'resume' ? 'Game resumed: dead ball' : 'Dead ball';
       status = 'Tap the team that gets the ball when play resumes';
       choices = teamBtn('A') + teamBtn('B');
     }
@@ -1185,6 +1259,7 @@ function handle(btn) {
     const warn = played < 4 ? `Only ${played} quarter${played === 1 ? '' : 's'} tracked. ` : '';
     if (!confirm(`${warn}End the game now?`)) return;
   }
+  if (act_ === 'resume' && !confirm('Resume this game? It reopens where it ended so you can keep tracking.')) return;
   if (act_ === 'newgame') {
     if (!confirm('Start a new game? The current game is archived on this iPad.')) return;
     if (newGame()) { save(); render(); }
@@ -1742,6 +1817,7 @@ function gameSummary(g) {
   return `${per} · ${n} possession${n === 1 ? '' : 's'} · Points ${pts('A')}–${pts('B')}`;
 }
 function renderGames() {
+  $('appVer').textContent = APP_VERSION;
   const list = gameList().filter(x => x.key === 'cur' || x.g.records.length);
   const when = ts => new Date(ts).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   $('glist').innerHTML = list.map(({ g, key }) => {
@@ -1761,7 +1837,8 @@ function renderGames() {
         <button data-g="csv" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Possessions</button>
         <button data-g="csvlog" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Pauses &amp; Log</button>
         <button data-g="rename" data-k="${key}">Rename Opponent</button>
-        ${isCur ? '' : `<button class="del" data-g="delete" data-k="${key}">Delete</button>`}
+        ${g.phase === 'final' ? `<button data-g="resume" data-k="${key}">Resume</button>` : ''}
+        ${hasData || !isCur ? `<button class="del" data-g="delete" data-k="${key}">Delete</button>` : ''}
       </div></div>`;
   }).join('') || '<div class="gempty">No games yet.</div>';
 }
@@ -1842,7 +1919,9 @@ function renderDashboard() {
       + `<button data-g="csv" data-k="${HUB.key}" ${dis}>CSV: Possessions</button>`
       + `<button data-g="csvlog" data-k="${HUB.key}" ${dis}>CSV: Pauses &amp; Log</button>`
       + `<button data-g="csvstats" data-k="${HUB.key}" ${dis}>CSV: Dashboard</button>`
-      + `<button data-g="report" ${dis}>Share Report (image)</button>`;
+      + `<button data-g="report" ${dis}>Share Report (image)</button>`
+      + (games[0].phase === 'final' ? `<button data-g="resume" data-k="${HUB.key}">Resume Game</button>` : '')
+      + `<button class="del" data-g="delete" data-k="${HUB.key}">Delete Game</button>`;
   $('dSeason').innerHTML = season ? opponentTable(games) : '';
   if (!has) { $('dTeams').innerHTML = '<div class="dempty">No finished possessions yet.</div>'; return; }
 
@@ -1926,6 +2005,7 @@ $('games').addEventListener('click', async e => {
   if (what === 'tab') { HUB.tab = b.dataset.t; return renderHub(); }
   if (what === 'half') { HUB.half = b.dataset.h; return renderDashboard(); }
   if (what === 'truep') { HUB.trueP = b.dataset.v === '1'; return renderDashboard(); }
+  if (what === 'update') return checkForUpdate(true);
   if (what === 'report') return deliver(reportImage(), reportName());
   if (what === 'sxlsx' || what === 'scsv' || what === 'sstats') {
     const games = seasonGames(), stamp = makeGameId(Date.now()).replace(/^G/, '');
@@ -1965,10 +2045,13 @@ $('games').addEventListener('click', async e => {
     }
     renderGames();
   } else if (what === 'delete') {
-    if (!confirm(`Delete ${tn(g).A} vs ${tn(g).B} (${g.gameId}) from this device? This cannot be undone. Export it first if you need it.`)) return;
-    const arch = loadArchive(); arch.splice(Number(key), 1); saveArchive(arch);
-    HUB.key = 'cur'; // archive positions shift after a delete
-    renderGames();
+    if (!deleteGame(key)) return;
+    HUB.key = 'cur'; // list positions shift after a delete
+    renderHub();
+  } else if (what === 'resume') {
+    const ts = Date.now();
+    if (!confirm(`Resume ${tn(g).A} vs ${tn(g).B}? It reopens where it ended so you can keep tracking.`)) return;
+    if (resumeGame(key, ts)) { HUB.key = 'cur'; showGames(false); }
   }
 });
 
@@ -1992,6 +2075,31 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 // Ask the browser not to clear saved games when the device is low on space.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---- Updates: compare this copy's version with the one on the host ---- */
+let lastUpdateCheck = 0;
+async function checkForUpdate(manual) {
+  if (location.protocol === 'file:') { if (manual) toast('Updates only work from the hosted address.'); return; }
+  lastUpdateCheck = Date.now();
+  try {
+    const res = await fetch(`index.html?check=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const m = (await res.text()).match(/const APP_VERSION = '([^']+)'/);
+    if (m && m[1] !== APP_VERSION) { $('update').hidden = false; $('updVer').textContent = m[1]; }
+    else if (manual) toast(`You have the latest version (${APP_VERSION}).`);
+  } catch (e) { if (manual) toast('Can’t check for updates right now (offline?).'); }
+}
+async function applyUpdate() {
+  // Saved games are in local storage, not the app cache, so clearing the cache is safe.
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  location.reload();
+}
+$('updBtn').addEventListener('click', applyUpdate);
+$('updLater').addEventListener('click', () => { $('update').hidden = true; });
+setTimeout(() => checkForUpdate(false), 4000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > 15 * 60000) checkForUpdate(false);
+});
 
 render();
 </script>

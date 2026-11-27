@@ -1,7 +1,7 @@
 // Offline support: keeps a copy of the app on the device so it opens with no internet.
 // Cache first (instant, works offline), then quietly refresh the copy when online.
-// A new version you upload shows up the next time the app is opened, never mid-game.
-const CACHE = 'shotclock-v1';
+// The app itself checks for a newer version and offers an "Update now" button.
+const CACHE = 'shotclock-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -16,7 +16,9 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('check')) return; // update check: always ask the server
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     const fresh = fetch(e.request)
