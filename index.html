@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shot Clock">
+<meta name="theme-color" content="#18181b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Shot Clock</title>
+<style>
+  :root {
+    --south: #1d4ed8;
+    --opp: #b91c1c;
+    --neutral: #27272a;
+    --btn: rgba(0,0,0,.28);
+    --btn-press: rgba(0,0,0,.5);
+    --line: rgba(255,255,255,.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: var(--neutral); color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    transition: background-color .15s;
+  }
+  body.team-A { background: var(--south); }
+  body.team-B { background: var(--opp); }
+  #app {
+    height: 100vh; height: 100dvh; display: grid; gap: 1.2vh;
+    grid-template-rows: 10vh 1fr 5.5vh 14.5vh;
+    padding: max(1.2vh, env(safe-area-inset-top)) max(1.2vw, env(safe-area-inset-right)) max(1.2vh, env(safe-area-inset-bottom)) max(1.2vw, env(safe-area-inset-left));
+  }
+  #main { display: grid; grid-template-columns: 17vw 1fr 17vw; grid-template-rows: 1fr 1fr; gap: 1.2vh 1.2vw; min-height: 0; }
+  button {
+    font: inherit; color: #fff; background: var(--btn); border: 2px solid var(--line);
+    border-radius: 18px; cursor: pointer; padding: .4em; line-height: 1.1;
+  }
+  button:active, button.flash { background: var(--btn-press); }
+  button:disabled { opacity: .3; }
+  .corner { font-size: min(4.6vh, 3.2vw); font-weight: 700; }
+  #bPause { grid-column: 1; grid-row: 1; }
+  #bR25 { grid-column: 1; grid-row: 2; }
+  #bUndo { grid-column: 3; grid-row: 1; }
+  #bR35 { grid-column: 3; grid-row: 2; }
+  .corner small { display: block; font-size: .5em; font-weight: 500; opacity: .8; margin-top: .3em; }
+  #bPause.on { background: #facc15; color: #111; border-color: #facc15; }
+
+  #center { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; min-height: 0; min-width: 0; position: relative; padding-top: 5vh; }
+  #who { font-size: min(6vh, 4.2vw); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
+  #shot { font-size: min(31vh, 20vw); font-weight: 800; line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  /* when choice buttons are showing (rebound, live/dead, inbound team), the clock gives up some room */
+  #center:has(#prompts > :not([hidden])) #shot { font-size: min(24vh, 16vw); }
+  #center:has(#choices:not(:empty)) #shot { font-size: min(20vh, 14vw); }
+  #center { overflow-y: auto; }
+  #shot.zero { color: #fde047; animation: blink .5s steps(2) infinite; }
+  #shot.dim { opacity: .45; }
+  @keyframes blink { 50% { opacity: .25; } }
+  #status { font-size: min(3vh, 2.2vw); opacity: .9; min-height: 1.3em; text-align: center; }
+  #choices { display: flex; gap: 1.2vw; width: 100%; justify-content: center; }
+  #choices:empty { display: none; }
+  #choices button { flex: 1; max-width: 46%; font-size: min(4.2vh, 3vw); font-weight: 700; padding: 1.4vh 1vw; }
+  #choices button small { display: block; font-size: .55em; font-weight: 500; opacity: .85; margin-top: .4em; }
+  #choices .big { font-size: min(7vh, 4.8vw); padding: 6vh 1vw; }
+  .bg-A { background: var(--south) !important; }
+  .bg-B { background: var(--opp) !important; }
+  #fprompt { background: rgba(0,0,0,.45); border: 2px solid #4ade80; }
+  #prompt, #tprompt, #dprompt, #fprompt { font-size: min(2.5vh, 1.75vw); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5em;
+    background: rgba(0,0,0,.3); padding: .3em .7em; border-radius: 14px; max-width: 100%; text-align: center; }
+  #prompts { max-width: 100%; }
+  #prompt button, #fprompt button, #tprompt button { white-space: nowrap; }
+  #prompt[hidden], #tprompt[hidden], #dprompt[hidden], #fprompt[hidden] { display: none; }
+  #prompt button, #tprompt button, #dprompt button, #fprompt button { font-size: 1em; padding: .5em 1em; }
+  #fprompt button.n { min-width: 2.6em; font-weight: 800; }
+
+  #keypad { position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  #keypad[hidden] { display: none; }
+  .kp { background: #27272a; border: 1px solid #52525b; border-radius: 22px; padding: 2.4vh 2vw; width: min(460px, 44vw); }
+  .kptitle { font-size: min(2.8vh, 2vw); font-weight: 700; opacity: .85; text-align: center; }
+  .kpdisp { font-size: min(10vh, 7vw); font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: .4vh 0; min-height: 1.1em; }
+  .kpdisp.bad { color: #f87171; }
+  .kpdisp.empty { opacity: .35; }
+  .kphint { font-size: min(1.9vh, 1.4vw); opacity: .7; text-align: center; margin-bottom: 1.4vh; }
+  .kpgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vh; }
+  .kpgrid button, .kpact button { font-size: min(4.4vh, 3vw); font-weight: 700; padding: 1.6vh 0; background: #3f3f46; border-color: #52525b; }
+  .kpact { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 1vh; margin-top: 1.4vh; }
+  .kpact button { font-size: min(3vh, 2.1vw); }
+  .kpact .ok { background: #2563eb; border-color: #2563eb; }
+  #tprompt { background: rgba(249,115,22,.45); }
+  #bOther { font-size: min(3.8vh, 2.8vw); font-weight: 700; padding: 1.4vh 3vw; }
+  #paused-banner { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-weight: 800; font-size: min(3.6vh, 2.6vw); color: #111; background: #facc15; border-radius: 12px; padding: .2em; }
+  #paused-banner[hidden] { display: none; }
+  #paused-banner.timeout { background: #f97316; color: #fff; }
+  #recon { font-size: min(2.6vh, 1.9vw); background: rgba(0,0,0,.35); border: 2px solid #4ade80; border-radius: 14px; padding: .5em 1em; text-align: center; line-height: 1.45; max-width: 100%; }
+  #recon.bad { border-color: #f87171; background: rgba(127,29,29,.55); }
+  #recon[hidden] { display: none; }
+  #prompts { display: flex; flex-direction: column; gap: .8vh; align-items: center; }
+
+  #top { display: flex; align-items: stretch; gap: 1vw; min-height: 0; }
+  #top #gcBox { display: flex; align-items: center; gap: 1vw; padding: 0 1.4vw; background: rgba(0,0,0,.38); font-variant-numeric: tabular-nums; }
+  #period { font-size: min(5.6vh, 3.8vw); font-weight: 800; padding-right: 1vw; border-right: 2px solid var(--line); }
+  #gcVal { font-size: min(7.2vh, 5vw); font-weight: 800; min-width: 2.9em; text-align: right; letter-spacing: -.01em; }
+  #gcBox small { font-size: min(1.7vh, 1.2vw); font-weight: 500; opacity: .75; text-align: left; line-height: 1.15; }
+  #gcBox.ask { border-color: #facc15; animation: ask 1.2s ease-in-out infinite; }
+  @keyframes ask { 50% { border-color: rgba(250,204,21,.25); } }
+  #gcBox.zero #gcVal { color: #fde047; }
+  #bEndQ.on { background: #dc2626; border-color: #fecaca; }
+  #dprompt { background: #b91c1c; border: 2px solid #fecaca; }
+  #top .spacer { flex: 1; }
+  #app { grid-template-columns: minmax(0, 1fr); }
+  #top button { font-size: min(2.7vh, 1.8vw); font-weight: 700; padding: 0 1.2vw; border-radius: 14px; white-space: nowrap;
+    min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+  #top #gcBox { flex-shrink: 0; }
+  #bTimeout.on { background: #f97316; border-color: #f97316; }
+  #bDead.on { background: #64748b; border-color: #e2e8f0; }
+  #bEndGame { border-color: #fca5a5; }
+  #recent { display: flex; gap: .8vw; align-items: stretch; min-width: 0; overflow: hidden; }
+  #recent .rlbl { font-size: min(1.8vh, 1.3vw); opacity: .7; align-self: center; white-space: nowrap; line-height: 1.15; }
+  #recent .chip { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .5em; font-size: min(2.3vh, 1.6vw); font-weight: 600; background: rgba(0,0,0,.4);
+    padding: 0 .8em; border-radius: 12px; border-width: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  #recent .chip i { flex: 0 0 auto; width: 5px; align-self: stretch; margin: .5vh 0; border-radius: 3px; }
+  #recent .chip span { overflow: hidden; text-overflow: ellipsis; }
+  #recent .chip.edited { border-style: dashed; }
+  #editor { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  #editor[hidden] { display: none; }
+  .ed { background: #27272a; border: 1px solid #52525b; border-radius: 20px; padding: 1.4em 1.6em; width: min(620px, 90vw); max-height: 92vh; overflow-y: auto; }
+  .edtitle { font-size: 1.4rem; font-weight: 800; }
+  .edmeta { color: #a1a1aa; margin: .3em 0 1em; line-height: 1.45; }
+  .edrow { margin-bottom: 1em; }
+  .edrow > div:first-child { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: #a1a1aa; margin-bottom: .35em; }
+  .edrow .seg button { font-size: 1.05rem; padding: .65em 1.1em; }
+  .edrow input { width: 100%; font: inherit; font-size: 1.05rem; color: #fff; background: #18181b; border: 1px solid #52525b; border-radius: 10px; padding: .6em .7em; user-select: text; -webkit-user-select: text; }
+  .edfixed { color: #d4d4d8; }
+  .edact { display: flex; justify-content: flex-end; gap: .7em; margin-top: 1.2em; }
+  .edact button { font-size: 1.1rem; font-weight: 700; padding: .7em 1.5em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
+  .edact .ok { background: #2563eb; border-color: #2563eb; }
+  .usum { color: #d4d4d8; font-size: .95rem; margin-bottom: .5em; }
+  .uchart { display: grid; gap: 5px; }
+  .ubar { display: grid; grid-template-columns: 3.6em 1fr 5.2em; align-items: center; gap: .6em; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .ulbl { color: #a1a1aa; }
+  .utrack { height: 14px; background: #18181b; border-radius: 4px; overflow: hidden; }
+  .ufill { display: block; height: 100%; border-radius: 4px; min-width: 0; }
+  .uval { text-align: right; color: #e4e4e7; }
+  .uval em { font-style: normal; color: #a1a1aa; margin-left: .3em; }
+  .dnote { color: #a1a1aa; font-size: .85rem; margin: -.4em 0 .6em; }
+  .dsub { color: #a1a1aa; font-size: .9rem; font-weight: 500; }
+  .dopp { margin-top: 1.4em; }
+  .vwhy { color: #a1a1aa; font-size: .9rem; }
+  #gameBar[hidden], #possView[hidden], #dashView[hidden], #gamesView[hidden] { display: none; }
+  .badge.ok { background: #15803d; }
+  .badge.warn { background: #a16207; }
+  .ptbl td button { font-size: .9rem; padding: .35em .9em; border-radius: 8px; background: #3f3f46; border: 1px solid #52525b; }
+  .ptbl th:nth-child(3), .ptbl th:nth-child(7), .ptbl th:nth-child(11) { text-align: left; }
+  .ptbl td.note { white-space: normal; max-width: 16em; text-align: left; color: #a1a1aa; }
+  #results { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .9vw; }
+  #results button { font-size: min(3.4vh, 2.2vw); font-weight: 800; }
+  #results .made { border-color: #4ade80; }
+  #results .miss { border-color: #fca5a5; }
+
+  #games { position: fixed; inset: 0; z-index: 5; background: #18181b; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: max(2vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 4vh max(3vw, env(safe-area-inset-left)); user-select: text; -webkit-user-select: text; }
+  #games[hidden] { display: none; }
+  .ghead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2vh; }
+  .ghead h1 { margin: 0; font-size: 2.2rem; }
+  .gback { font-size: 1.2rem; font-weight: 700; padding: .7em 1.4em; background: #2563eb; border-color: #2563eb; }
+  .gcard { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 1.1em 1.3em; margin-bottom: 1.2em; }
+  .gtitle { font-size: 1.45rem; font-weight: 800; display: flex; align-items: center; gap: .6em; flex-wrap: wrap; }
+  .badge { font-size: .8rem; font-weight: 700; padding: .25em .7em; border-radius: 99px; text-transform: uppercase; letter-spacing: .05em; }
+  .badge.live { background: #16a34a; }
+  .badge.final { background: #52525b; }
+  .gmeta { color: #a1a1aa; margin: .5em 0 .9em; font-size: 1.02rem; line-height: 1.5; }
+  .gbtns { display: flex; flex-wrap: wrap; gap: .6em; }
+  .gbtns button { font-size: 1.05rem; font-weight: 600; padding: .75em 1.2em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
+  .gbtns .xl { background: #15803d; border-color: #15803d; }
+  .gbtns .del { margin-left: auto; background: transparent; color: #fca5a5; border-color: #7f1d1d; }
+  .gnote { color: #a1a1aa; font-size: .95rem; line-height: 1.5; }
+  .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; }
+  .tabs button { font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
+  .tabs button.on { background: #3f3f46; color: #fff; }
+  .dbar { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; margin-bottom: .8em; }
+  #dGame { font: inherit; font-size: 1.05rem; color: #fff; background: #27272a; border: 1px solid #52525b; border-radius: 12px; padding: .65em .8em; max-width: 100%; }
+  .seg { display: flex; border: 1px solid #52525b; border-radius: 12px; overflow: hidden; }
+  .seg button { font-size: 1rem; font-weight: 600; border: none; border-radius: 0; padding: .7em 1.1em; background: transparent; color: #d4d4d8; }
+  .seg button + button { border-left: 1px solid #52525b; }
+  .seg button.on { background: #e4e4e7; color: #18181b; }
+  .dexp { display: flex; gap: .6em; flex-wrap: wrap; margin-bottom: 1.2em; }
+  .dexp button { font-size: 1rem; font-weight: 600; padding: .65em 1.1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
+  .dexp .xl { background: #15803d; border-color: #15803d; }
+  .dteams { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4em; }
+  @media (max-width: 900px) { .dteams { grid-template-columns: 1fr; } }
+  .dteam { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 1em 1.1em; min-width: 0; }
+  .dname { display: flex; align-items: center; gap: .55em; font-size: 1.35rem; font-weight: 800; margin-bottom: .7em; }
+  .dname i { width: 6px; height: 1.2em; border-radius: 3px; display: inline-block; }
+  .kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4em; margin-bottom: 1em; }
+  .kpi { background: #18181b; border-radius: 10px; padding: .5em .2em; text-align: center; min-width: 0; }
+  .kpi b { display: block; font-size: clamp(.85rem, 1.45vw, 1.3rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi span { font-size: .75rem; color: #a1a1aa; text-transform: uppercase; letter-spacing: .04em; }
+  .dteam h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; margin: 1em 0 .4em; }
+  .stbl { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .stbl th { color: #a1a1aa; font-weight: 600; text-align: right; padding: .35em .3em; border-bottom: 1px solid #3f3f46; white-space: nowrap; }
+  .stbl td { text-align: right; padding: .38em .3em; border-bottom: 1px solid #303035; white-space: nowrap; }
+  .stbl th:first-child, .stbl td:first-child { text-align: left; }
+  .stbl tr.zero td { color: #63636b; }
+  .stbl tr.tot td { font-weight: 700; border-top: 1px solid #52525b; }
+  .dempty { color: #a1a1aa; padding: 2em 0; }
+  .gempty { color: #a1a1aa; padding: 2em 0; }
+  #toast { z-index: 20; position: fixed; left: 50%; bottom: 21vh; transform: translateX(-50%); background: #111; color: #fff; padding: .7em 1.2em; border-radius: 12px; font-size: min(3vh, 2.2vw); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 80vw; text-align: center; }
+  #toast.show { opacity: 1; }
+  #rotate { display: none; }
+  @media (orientation: portrait) and (min-width: 601px) {
+    #rotate { display: flex; position: fixed; inset: 0; background: #111; align-items: center; justify-content: center; font-size: 5vw; z-index: 10; text-align: center; padding: 2em; }
+  }
+
+  /* ===================== Phones =====================
+     iPad and desktop layout above is unchanged. These rules only apply to phone-sized screens:
+     upright phones (narrow) get a stacked layout; sideways phones (short) keep the iPad layout, scaled down. */
+  #bMenu, #menuPanel { display: none; }
+  img, canvas, video, iframe, embed, object { max-width: 100%; height: auto; }
+  .tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  #games { overflow-x: hidden; }
+
+  @media (max-width: 600px), (max-height: 500px) {
+    #top #bGames, #top #bEndQ, #top #bEndGame { display: none; }
+    #top #bMenu { display: block; }
+    #top #bMenu.on { background: #dc2626; border-color: #fecaca; }
+    #menuPanel:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; z-index: 7; min-width: 210px;
+      background: #27272a; border: 1px solid #52525b; border-radius: 16px; padding: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+    #menuPanel button { font-size: 17px; font-weight: 700; padding: 12px 16px; text-align: left; background: #3f3f46; border-color: #52525b; }
+    #menuPanel button.on { background: #dc2626; border-color: #fecaca; }
+    button, input, select { min-height: 44px; }
+    button { min-width: 44px; }
+    #prompt, #tprompt, #dprompt, #fprompt { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; font-size: 16px; }
+    #recon, #status { font-size: 15px; }
+    #toast { font-size: 16px; }
+    .kp { width: min(92vw, 420px); padding: 16px; }
+    .kptitle { font-size: 16px; }
+    .kphint { font-size: 14px; }
+    .kpdisp { font-size: 44px; }
+    .kpgrid button, .kpact button { font-size: 22px; padding: 8px 0; }
+    .ed { width: 94vw; max-height: 90vh; max-height: 90dvh; padding: 16px; }
+    .seg { flex-wrap: wrap; }
+  }
+
+  /* Upright phone: stacked */
+  @media (orientation: portrait) and (max-width: 600px) {
+    #app { grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); }
+    #top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "clock clock clock menu" "dead dead to to"; gap: 8px; }
+    #top .spacer { display: none; }
+    #top #gcBox { grid-area: clock; justify-content: flex-start; min-height: 52px; padding: 0 12px; }
+    #top #bMenu { grid-area: menu; font-size: 16px; }
+    #top #bDead { grid-area: dead; font-size: 16px; }
+    #top #bTimeout { grid-area: to; font-size: 16px; }
+    #period { font-size: 22px; padding-right: 10px; }
+    #gcVal { font-size: 32px; }
+    #gcBox small { font-size: 11px; }
+    #main { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "c c" "p u" "r25 r35"; gap: 8px; }
+    #center { grid-area: c; overflow-y: auto; justify-content: safe center; padding-top: 36px; gap: 8px; }
+    #bPause { grid-area: p; } #bUndo { grid-area: u; } #bR25 { grid-area: r25; } #bR35 { grid-area: r35; }
+    .corner { font-size: 17px; padding: 6px; min-height: 54px; }
+    .corner small { font-size: 12px; margin-top: 2px; }
+    #who { font-size: 20px; }
+    #shot { font-size: min(22vh, 36vw); }
+    #paused-banner { font-size: 15px; }
+    #choices { flex-wrap: wrap; gap: 8px; }
+    #choices button { max-width: none; flex: 1 1 140px; font-size: 17px; padding: 12px 8px; }
+    #choices .big { font-size: 22px; padding: 26px 8px; }
+    #bOther { font-size: 16px; padding: 10px 14px; }
+    #prompts { gap: 6px; }
+    #prompt, #tprompt, #dprompt, #fprompt { padding: 4px 8px; gap: 6px; }
+    #prompt button, #tprompt button, #dprompt button, #fprompt button { padding: 4px 12px; }
+    #recent:not(:empty) { min-height: 44px; }
+    #recent .rlbl { display: none; }
+    #recent > *:nth-last-child(n+3) { display: none; } /* two most recent */
+    #recent .chip { font-size: 14px; }
+    #results { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    #results button { font-size: 15px; min-height: 48px; padding: 4px; }
+  }
+
+  /* Sideways phone: iPad layout sized for a short screen */
+  @media (orientation: landscape) and (max-height: 500px) {
+    /* no room for the recent strip on a short screen: edits are under Dashboard > Possessions */
+    #app { grid-template-rows: 46px minmax(0, 1fr) 0 52px; gap: 6px;
+      padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
+    #recent { display: none; }
+    #prompt, #tprompt, #dprompt, #fprompt { font-size: 14px; padding: 2px 8px; gap: 6px; }
+    #top button { font-size: 15px; }
+    #period { font-size: 20px; }
+    #gcVal { font-size: 26px; }
+    #gcBox small { display: none; }
+    #main { grid-template-columns: 17vw 1fr 17vw; gap: 6px; }
+    .corner { font-size: 16px; }
+    .corner small { font-size: 11px; }
+    #center { overflow-y: auto; justify-content: safe center; padding-top: 26px; gap: 4px; }
+    #who { font-size: 17px; }
+    #shot { font-size: min(25vh, 15vw); }
+    #status { font-size: 13px; min-height: 0; }
+    #paused-banner { font-size: 14px; }
+    #choices button { font-size: 16px; padding: 8px; }
+    #choices .big { font-size: 20px; padding: 16px 8px; }
+    #bOther { font-size: 15px; padding: 6px 14px; }
+    #recent .chip { font-size: 13px; }
+    #recent .rlbl { font-size: 11px; }
+    #results { gap: 5px; }
+    #results button { font-size: 15px; min-height: 0; padding: 2px; }
+    /* keypad: number pad beside the display */
+    .kp { width: min(96vw, 720px); display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 16px; align-items: center;
+      grid-template-areas: "title pad" "disp pad" "hint act"; max-height: 94vh; max-height: 94dvh; overflow-y: auto; padding: 12px 16px; }
+    .kptitle { grid-area: title; } .kpdisp { grid-area: disp; } .kphint { grid-area: hint; margin: 0; }
+    .kpgrid { grid-area: pad; gap: 6px; } .kpact { grid-area: act; margin-top: 6px; gap: 6px; }
+    .kpgrid button, .kpact button { font-size: 18px; padding: 4px 0; }
+    .ed { max-height: 94vh; max-height: 94dvh; }
+  }
+
+  /* Dashboard, Possessions and Games on narrow screens */
+  @media (max-width: 600px) {
+    #games { padding: max(10px, env(safe-area-inset-top)) 12px 24px; font-size: 16px; }
+    .ghead { flex-wrap: wrap; gap: 10px; }
+    .tabs { flex-wrap: wrap; }
+    .tabs button { font-size: 16px; padding: 10px 14px; }
+    .gback { font-size: 16px; padding: 10px 16px; }
+    .dbar { gap: 8px; }
+    #dGame { width: 100%; font-size: 16px; }
+    .seg button { flex: 1 1 auto; font-size: 15px; padding: 10px 12px; }
+    .dexp button { flex: 1 1 calc(50% - 8px); font-size: 15px; }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi b { font-size: 1.05rem; }
+    .dteam { padding: 12px; }
+    .stbl { font-size: .85rem; }
+    .gtitle { font-size: 1.2rem; }
+    .gbtns button { flex: 1 1 calc(50% - 8px); font-size: 15px; }
+    .gbtns .del { margin-left: 0; }
+    .gnote { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button id="gcBox" data-act="gcopen" aria-label="Game clock, tap to set">
+      <span id="period">Q1</span><span id="gcVal">8:00</span><small>tap to<br>set</small>
+    </button>
+    <button id="bGames" data-act="games">Dashboard</button>
+    <div class="spacer"></div>
+    <button id="bDead" data-act="deadclock">Dead Clock</button>
+    <button id="bTimeout" data-act="timeout">Timeout</button>
+    <button id="bEndQ" data-act="endq">End Quarter</button>
+    <button id="bEndGame" data-act="endgame">End Game</button>
+    <button id="bMenu" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">Menu</button>
+  </div>
+  <div id="menuPanel" role="menu" hidden>
+    <button role="menuitem" data-act="games">Dashboard</button>
+    <button role="menuitem" data-act="endq" id="mEndQ">End Quarter</button>
+    <button role="menuitem" data-act="endgame" id="mEndGame">End Game</button>
+  </div>
+  <div id="main">
+    <button id="bPause" class="corner" data-act="pause">Pause</button>
+    <button id="bR25" class="corner" data-act="reset" data-arg="25">Reset 25<small>frontcourt</small></button>
+    <button id="bUndo" class="corner" data-act="undo">Undo<small id="undoLbl">&nbsp;</small></button>
+    <button id="bR35" class="corner" data-act="reset" data-arg="35">Reset 35<small>backcourt</small></button>
+    <div id="center">
+      <div id="paused-banner" hidden><span id="pauseLbl">PAUSED: dead time</span> <span id="pauseTime"></span></div>
+      <div id="who"></div>
+      <div id="shot"></div>
+      <div id="status"></div>
+      <div id="recon" hidden></div>
+      <div id="choices"></div>
+      <div id="prompts"><div id="dprompt" hidden></div><div id="prompt" hidden></div><div id="tprompt" class="prompt" hidden></div><div id="fprompt" hidden></div></div>
+      <button id="bOther" data-act="other">Start Other Team</button>
+    </div>
+  </div>
+  <div id="recent"></div>
+  <div id="results">
+    <button class="made" data-act="result" data-arg="made3">3PT Made</button>
+    <button class="miss" data-act="result" data-arg="miss3">3PT Missed</button>
+    <button class="made" data-act="result" data-arg="made2">2PT Made</button>
+    <button class="miss" data-act="result" data-arg="miss2">2PT Missed</button>
+    <button data-act="result" data-arg="foul">Shooting Foul</button>
+    <button data-act="result" data-arg="bonus">Foul (Bonus)</button>
+    <button data-act="result" data-arg="to">Turnover</button>
+  </div>
+</div>
+<div id="keypad" hidden>
+  <div class="kp">
+    <div class="kptitle" id="kpTitle">Game clock</div>
+    <div class="kpdisp" id="kpDisp"></div>
+    <div class="kphint">Type 743 for 7:43 &middot; 45.3 for 0:45.3</div>
+    <div class="kpgrid">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k=".">.</button><button data-k="0">0</button><button data-k="back" aria-label="Delete">&#9003;</button>
+    </div>
+    <div class="kpact">
+      <button data-k="full" id="kpFull">8:00</button>
+      <button data-k="cancel">Cancel</button>
+      <button data-k="ok" class="ok">Set</button>
+    </div>
+  </div>
+</div>
+<div id="editor" hidden>
+  <div class="ed">
+    <div class="edtitle" id="edTitle"></div>
+    <div class="edmeta" id="edMeta"></div>
+    <div id="edBody"></div>
+    <div class="edact"><button data-e="cancel">Cancel</button><button data-e="save" class="ok">Save</button></div>
+  </div>
+</div>
+<section id="games" hidden>
+  <div class="ghead">
+    <div class="tabs" role="tablist">
+      <button data-g="tab" data-t="dash" role="tab">Dashboard</button>
+      <button data-g="tab" data-t="poss" role="tab">Possessions</button>
+      <button data-g="tab" data-t="games" role="tab">Games</button>
+    </div>
+    <button data-g="back" class="gback">Back to Clock</button>
+  </div>
+  <div class="dbar" id="gameBar">
+    <select id="dGame" aria-label="Game"></select>
+    <span id="dVerify"></span>
+  </div>
+  <div id="dashView">
+    <div class="dbar">
+      <div class="seg" role="group" aria-label="Game filter">
+        <button data-g="half" data-h="full">Full Game</button>
+        <button data-g="half" data-h="h1">1st Half</button>
+        <button data-g="half" data-h="h2">2nd Half</button>
+      </div>
+      <div class="seg" role="group" aria-label="Quarter filter">
+        <button data-g="half" data-h="q1">Q1</button><button data-g="half" data-h="q2">Q2</button>
+        <button data-g="half" data-h="q3">Q3</button><button data-g="half" data-h="q4">Q4</button>
+        <button data-g="half" data-h="ot">OT</button><button data-g="half" data-h="last4">Last 4:00</button>
+      </div>
+      <div class="seg" role="group" aria-label="How to count offensive rebounds">
+        <button data-g="truep" data-v="0">O-board = new possession</button>
+        <button data-g="truep" data-v="1">O-board = same possession</button>
+      </div>
+    </div>
+    <div class="dexp" id="dExp"></div>
+    <div class="dteams" id="dTeams"></div>
+    <div id="dSeason"></div>
+    <p class="gnote">Seconds left = the shot clock when the possession ended (rounded up, as the display shows it).
+      Early 35&ndash;26 &middot; Mid 25&ndash;15 &middot; Late 14&ndash;6 &middot; Last 5 = 5&ndash;0.
+      &ldquo;O-board = same possession&rdquo; merges offensive rebounds (and getting the ball back after your own free throws) into one possession
+      for the Poss, PPP and TO% tiles; the tables always count each shot-clock possession.
+      Points include free throws (shooting fouls, bonus fouls, and-1s). Ast% = assisted share of makes where Assisted/Unassisted was answered.
+      Last 4:00 = possessions that started with 4:00 or less on the game clock in Q4 or overtime. Full Game includes overtime.</p>
+  </div>
+  <div id="possView">
+    <div id="pList"></div>
+  </div>
+  <div id="gamesView">
+    <div id="glist"></div>
+    <p class="gnote">Games are saved on this device only. Export a copy after each game.
+      The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
+      Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
+  </div>
+</section>
+<div id="toast"></div>
+<div id="rotate">Turn the iPad to landscape</div>
+
+<script>
+'use strict';
+/* ===================== Engine ===================== */
+const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
+const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
+const STORE_KEY = 'shotclock.live.v1', ARCHIVE_KEY = 'shotclock.archive.v1';
+const DEFAULT_TEAMS = { A: 'Denver South', B: 'Opponent' };
+const tn = st => st.teams || DEFAULT_TEAMS; // team names for a game
+const OUTCOME_LABEL = { made3: '3PT Made', miss3: '3PT Missed', made2: '2PT Made', miss2: '2PT Missed', foul: 'Shooting Foul',
+                        bonus: 'Foul (Bonus)', to: 'Turnover', change: 'Start Other Team', period_end: 'End of period' };
+const other = t => (t === 'A' ? 'B' : 'A');
+// Points scored on a possession: field goals, plus free throws (shooting foul, bonus foul, or and-1)
+const recPoints = r => (r.outcome === 'made3' ? 3 : r.outcome === 'made2' ? 2 : 0) + (r.ftMade || 0);
+// Most free throws possible for a possession
+const ftMax = r => (r.andOne ? 1 : r.outcome === 'bonus' ? 2 : 3);
+const hasFTs = r => r.outcome === 'foul' || r.outcome === 'bonus' || !!r.andOne;
+const periodLabel = p =>(p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `OT${p - 4}`);
+// Game clock text like a scoreboard: 7:43 above a minute, 45.3 under a minute (rounded up, as clocks show)
+function fmtGC(ms) {
+  if (ms == null) return '--:--';
+  const t = Math.ceil(Math.max(0, ms) / 100); // tenths
+  if (t >= 600) { const s = Math.ceil(t / 10); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  return (t / 10).toFixed(1);
+}
+// Always m:ss.t, for logs and exports
+function fmtGCFull(ms) {
+  if (ms == null) return '';
+  const t = Math.ceil(Math.max(0, ms) / 100);
+  return `${Math.floor(t / 600)}:${((t % 600) / 10).toFixed(1).padStart(4, '0')}`;
+}
+const periodName = p =>(p <= 4 ? `Quarter ${p}` : p === 5 ? 'Overtime' : `Overtime ${p - 4}`);
+
+function makeGameId(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return `G${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+function newState() {
+  const now = Date.now();
+  return {
+    v: 1, created: now, gameId: makeGameId(now),
+    teams: Object.assign({}, DEFAULT_TEAMS),
+    phase: 'live',   // 'live' | 'final'
+    period: 1,       // 1-4 = Q1-Q4, 5+ = OT
+    periodEnds: [],  // [{period, ts}]
+    endTs: null,     // game end
+    records: [],     // possessions: {num, team, period, startTs, endTs, outcome, endShotMs, startType, resets[], assisted, liveBallTO}
+    cur: null,       // index of the active possession
+    pending: null,   // {type:'miss'|'to'|'await', ts, team, recNum, reason}
+    shot: null,      // {valueMs, anchorTs, frozen}
+    pauses: [],      // {id, startTs, endTs, reason}
+    openPause: null, // id of the open pause
+    prompt: null,    // {type:'assist', recNum}
+    tPrompt: null,   // id of a timeout pause still waiting for "which team?"
+    ftPrompt: null,  // possession number of a shooting foul waiting for "FTs made"
+    nextClockMs: PERIOD_MS, // game clock to use when the next quarter starts
+    periodStarts: [],       // [{period, ts, clockMs}]
+    gc: null,               // game clock anchor {anchorTs, clockMs}
+    gcEntries: [],          // game clock entries with drift
+    driftAlert: null,       // last entry that drifted more than 2 s, until dismissed
+    undo: [],        // [{label, ts, snap}]
+    audit: [],       // [{ts, action, detail, data}]
+    seq: 0
+  };
+}
+
+class UserError extends Error {}
+const fail = msg => { throw new UserError(msg); };
+
+function shotAt(st, ts) {
+  const s = st.shot;
+  if (!s) return null;
+  return s.frozen ? s.valueMs : s.valueMs - (ts - s.anchorTs);
+}
+function setShot(st, ms, ts) { st.shot = { valueMs: ms, anchorTs: ts, frozen: st.openPause != null }; }
+function deadBetween(st, a, b) {
+  let d = 0;
+  for (const p of st.pauses) {
+    const e = p.endTs == null ? b : p.endTs;
+    d += Math.max(0, Math.min(b, e) - Math.max(a, p.startTs));
+  }
+  return d;
+}
+const liveBetween = (st, a, b) => (b >= a ? (b - a) - deadBetween(st, a, b) : -((a - b) - deadBetween(st, b, a)));
+const curRec = st => (st.cur == null ? null : st.records[st.cur]);
+
+/* ---- Game clock: runs down with live time; stops whenever any stoppage is open ---- */
+const periodLen = p => (p <= 4 ? PERIOD_MS : OT_MS);
+function gcAt(st, ts) {
+  if (!st.gc) return null;
+  return Math.max(0, st.gc.clockMs - liveBetween(st, st.gc.anchorTs, ts));
+}
+const curPeriodStart = st => st.periodStarts.find(p => p.period === st.period) || null;
+// Shot clock is off when the game clock shows less time than the shot clock
+function checkNSC(st, ts) {
+  const r = curRec(st), g = gcAt(st, ts), s = shotAt(st, ts);
+  if (r && g != null && s != null && g < s) r.noShotClock = true;
+}
+
+function startRecord(st, team, startTs, ts, shotMs, startType) {
+  const rec = { num: st.records.length + 1, team, period: st.period, startTs, endTs: null, outcome: null, endShotMs: null,
+                startType, resets: [], assisted: null, liveBallTO: null, noShotClock: false, gameClockStartMs: gcAt(st, startTs) };
+  st.records.push(rec);
+  st.cur = rec.num - 1;
+  st.pending = null;
+  setShot(st, shotMs, ts);
+  checkNSC(st, ts);
+  return rec;
+}
+function endRecord(st, ts, outcome) {
+  const r = curRec(st);
+  r.endTs = ts; r.outcome = outcome; r.endShotMs = shotAt(st, ts);
+  st.cur = null;
+  return r;
+}
+function openPause(st, startTs, reason) {
+  const id = ++st.seq;
+  st.pauses.push({ id, period: st.period, startTs, endTs: null, reason });
+  st.openPause = id;
+  if (st.shot && !st.shot.frozen) { st.shot.valueMs = shotAt(st, startTs); st.shot.anchorTs = startTs; st.shot.frozen = true; }
+}
+function closePause(st, ts) {
+  const p = st.pauses.find(x => x.id === st.openPause);
+  p.endTs = ts;
+  st.openPause = null;
+  if (st.shot && st.shot.frozen) { st.shot.anchorTs = ts; st.shot.frozen = false; }
+}
+function lastPauseEnd(st) { return st.pauses.reduce((m, p) => Math.max(m, p.endTs || 0), 0); }
+const periodStarted = st => st.cur != null || st.pending != null || st.records.some(r => r.period === st.period);
+const openPauseObj = st => (st.openPause == null ? null : st.pauses.find(x => x.id === st.openPause));
+
+// Close out whatever is in progress at the end of a quarter/game so the timeline has no gap.
+function wrapUpPeriod(st, ts) {
+  const pd = st.pending;
+  if (pd && pd.type === 'miss') startRecord(st, other(pd.team), pd.ts, ts, SHOT_FULL, 'def_rebound');      // loose ball goes to the defense
+  else if (pd && pd.type === 'to') startRecord(st, other(pd.team), pd.ts, ts, SHOT_FULL - liveBetween(st, pd.ts, ts), 'live_ball_to');
+  // 'await' (dead ball) needs no record: the time since the tap is already dead time
+  if (st.cur != null) endRecord(st, ts, 'period_end');
+  if (st.openPause != null) closePause(st, ts);
+  st.pending = null; st.shot = null; st.prompt = null; st.tPrompt = null; st.gc = null; st.driftAlert = null;
+  // a free-throw prompt survives the end of a quarter: a foul at the buzzer still gets its shots
+}
+
+// The made shot an And-1 would attach to: only while the other team's auto-started possession is untouched
+function and1Made(st) {
+  const r = curRec(st), made = r && st.records[r.num - 2];
+  if (!r || !made || r.startType !== 'made_shot' || r.num !== st.records.length || r.resets.length) return null;
+  if ((made.outcome !== 'made2' && made.outcome !== 'made3') || made.andOne || made.endTs !== r.startTs) return null;
+  return made;
+}
+
+/* ---- Time checks ----
+   Game clock only runs during possession (live) time, so a quarter's possession time should equal
+   the game clock that ran: its starting value (normally 8:00) down to 0:00. Dead time is reported
+   separately and never mixed in. */
+const CHECK_TOL_MS = 2000;
+function reconcilePeriod(g, period) {
+  const ps = (g.periodStarts || []).find(p => p.period === period);
+  const pe = (g.periodEnds || []).find(p => p.period === period);
+  const recs = g.records.filter(r => r.period === period && r.endTs != null).sort((a, b) => a.startTs - b.startTs);
+  const live = recs.reduce((s, r) => s + liveBetween(g, r.startTs, r.endTs), 0);
+  const out = { period, live, possessions: recs.length, start: ps || null, end: pe || null };
+  if (!ps || !pe) return Object.assign(out, { missing: true, ok: false });
+  const wall = pe.ts - ps.ts, dead = deadBetween(g, ps.ts, pe.ts), expected = ps.clockMs;
+  // Continuity: each possession starts where the last one ended. A gap is only allowed if it's all dead time.
+  let gaps = 0, cursor = ps.ts;
+  for (const r of recs) { if (r.startTs !== cursor && liveBetween(g, cursor, r.startTs) !== 0) gaps++; cursor = r.endTs; }
+  if (cursor !== pe.ts && liveBetween(g, cursor, pe.ts) !== 0) gaps++;
+  const diff = live - expected;
+  return Object.assign(out, { wall, dead, expected, diff, gaps, unassigned: wall - dead - live,
+                              ok: Math.abs(diff) <= CHECK_TOL_MS && gaps === 0 });
+}
+function verifyGame(g) {
+  const periods = [...new Set(g.records.map(r => r.period || 1))].sort((a, b) => a - b);
+  const maxP = periods.length ? periods[periods.length - 1] : 0;
+  const recon = periods.map(p => reconcilePeriod(g, p));
+  const reasons = [];
+  if (g.phase !== 'final') reasons.push('game not ended yet');
+  for (let p = 1; p <= Math.max(4, maxP); p++) if (!periods.includes(p)) reasons.push(`${periodLabel(p)} not tracked`);
+  for (const x of recon) {
+    if (x.missing) reasons.push(`${periodLabel(x.period)} has no start or end`);
+    else if (x.gaps) reasons.push(`${periodLabel(x.period)} has a gap in the timeline`);
+  }
+  const expected = 4 * PERIOD_MS + Math.max(0, maxP - 4) * OT_MS;
+  const total = recon.reduce((s, x) => s + x.live, 0);
+  const diff = total - expected;
+  if (Math.abs(diff) > CHECK_TOL_MS) reasons.push(`possession time ${fmtGCFull(total)} vs ${fmtGCFull(expected)} (${fmtDiff(diff)})`);
+  return { verified: reasons.length === 0, reasons, recon, total, expected, diff };
+}
+const fmtDiff = ms => `${ms >= 0 ? '+' : '−'}${(Math.abs(ms) / 1000).toFixed(1)}s`;
+
+// Every op mutates state and returns {label, detail}. Throwing UserError rolls back.
+const OPS = {
+  team(st, { team }, ts) {
+    if (st.cur != null) fail('A possession is already running. Use Start Other Team.');
+    const pd = st.pending;
+    if (!pd) {
+      // first tap of a quarter: the game clock starts now from the entered value
+      if (!curPeriodStart(st)) {
+        const clockMs = st.nextClockMs != null ? st.nextClockMs : periodLen(st.period);
+        st.periodStarts.push({ period: st.period, ts, clockMs });
+        st.gc = { anchorTs: ts, clockMs };
+      }
+      startRecord(st, team, ts, ts, SHOT_FULL, 'start');
+      return { label: `Start ${tn(st)[team]}` };
+    }
+    if (pd.type === 'await') {
+      if (st.openPause != null) closePause(st, ts);
+      // After free throws, the shooting team getting the ball back resets to 25; the other team gets 35.
+      const retain = pd.reason === 'foul' && team === pd.team;
+      const startType = retain ? 'ft_retain_25' : pd.reason === 'foul' ? 'after_free_throws' : 'dead_ball';
+      startRecord(st, team, pd.ts, ts, retain ? SHOT_RESET : SHOT_FULL, startType);
+      return { label: `${tn(st)[team]} ball (${retain ? 25 : 35})` };
+    }
+    if (pd.type === 'miss') return OPS.reb(st, { off: team === pd.team }, ts);
+    fail('Choose Live Ball or Dead Ball first.');
+  },
+  other(st, _p, ts) {
+    const r = curRec(st), pd = st.pending;
+    if (r) {
+      endRecord(st, ts, 'change');
+      startRecord(st, other(r.team), ts, ts, SHOT_FULL, 'change');
+      return { label: `Switch to ${tn(st)[other(r.team)]}` };
+    }
+    if (!pd) fail('Tap Denver South or Opponent to start.');
+    if (pd.type === 'miss') return OPS.reb(st, { off: false }, ts);
+    if (pd.type === 'to') return OPS.toc(st, { live: true }, ts);
+    return OPS.team(st, { team: other(pd.team) }, ts);
+  },
+  result(st, { kind }, ts) {
+    if (st.cur == null) fail('No active possession.');
+    const r = endRecord(st, ts, kind);
+    st.prompt = null;
+    st.ftPrompt = null; // an unanswered free-throw prompt goes away at the next result
+    if (kind === 'made2' || kind === 'made3') {
+      startRecord(st, other(r.team), ts, ts, SHOT_FULL, 'made_shot');
+      st.prompt = { type: 'assist', recNum: r.num };
+    } else if (kind === 'miss2' || kind === 'miss3') {
+      st.pending = { type: 'miss', ts, team: r.team, recNum: r.num }; // shooter's clock keeps running for an O-board
+    } else if (kind === 'to') {
+      st.pending = { type: 'to', ts, team: r.team, recNum: r.num };
+    } else if (kind === 'foul' || kind === 'bonus') {
+      if (st.openPause == null) openPause(st, ts, kind === 'foul' ? 'shooting foul' : 'bonus foul');
+      st.pending = { type: 'await', ts, team: r.team, recNum: r.num, reason: 'foul' };
+      st.shot = null;
+      st.ftPrompt = r.num;
+    }
+    return { label: `${OUTCOME_LABEL[kind]} (${tn(st)[r.team]})` };
+  },
+  reb(st, { off }, ts) {
+    const pd = st.pending;
+    if (!pd || pd.type !== 'miss') fail('No missed shot to rebound.');
+    if (off) {
+      const v = shotAt(st, ts);
+      const keep = v > SHOT_RESET;
+      const rec = startRecord(st, pd.team, pd.ts, ts, keep ? v : SHOT_RESET, keep ? 'oreb_keep' : 'oreb_25');
+      return { label: `Offensive rebound (${tn(st)[rec.team]})` };
+    }
+    startRecord(st, other(pd.team), pd.ts, ts, SHOT_FULL, 'def_rebound');
+    return { label: `Defensive rebound (${tn(st)[other(pd.team)]})` };
+  },
+  toc(st, { live }, ts) {
+    const pd = st.pending;
+    if (!pd || pd.type !== 'to') fail('No turnover waiting.');
+    st.records[pd.recNum - 1].liveBallTO = live;
+    if (live) {
+      // other team's 35 started at the instant of the turnover tap
+      startRecord(st, other(pd.team), pd.ts, ts, SHOT_FULL - liveBetween(st, pd.ts, ts), 'live_ball_to');
+      return { label: 'Live-ball turnover' };
+    }
+    if (st.openPause == null) openPause(st, Math.max(pd.ts, lastPauseEnd(st)), 'dead-ball turnover');
+    st.pending = { type: 'await', ts: pd.ts, team: pd.team, recNum: pd.recNum, reason: 'dead_to' };
+    st.shot = null;
+    return { label: 'Dead-ball turnover' };
+  },
+  reset(st, { to }, ts) {
+    const r = curRec(st);
+    if (!r) fail('No active possession.');
+    const v = shotAt(st, ts);
+    if (to === 35) { setShot(st, SHOT_FULL, ts); r.resets.push({ ts, type: 'R35', beforeMs: v }); return { label: 'Reset 35' }; }
+    if (v > SHOT_RESET) { r.resets.push({ ts, type: 'R25_ignored', beforeMs: v }); return { label: 'Reset 25 (ignored, above 25)', msg: 'Clock is above 25. No reset.' }; }
+    setShot(st, SHOT_RESET, ts); r.resets.push({ ts, type: 'R25', beforeMs: v });
+    checkNSC(st, ts);
+    return { label: 'Reset 25' };
+  },
+  gclock(st, { ms }, ts) {
+    if (!(ms >= 0)) fail('Enter a game clock time.');
+    if (!periodStarted(st)) {
+      if (ms > periodLen(st.period)) fail(`${periodName(st.period)} is only ${fmtGC(periodLen(st.period))} long.`);
+      st.nextClockMs = ms;
+      return { label: `${periodLabel(st.period)} starts at ${fmtGC(ms)}` };
+    }
+    let ps = curPeriodStart(st);
+    if (!ps) { // game in progress from before the game clock existed: start counting from this entry
+      ps = { period: st.period, ts, clockMs: ms, fromEntry: true };
+      st.periodStarts.push(ps);
+    }
+    if (ms > ps.clockMs) fail(`${periodName(st.period)} started at ${fmtGC(ps.clockMs)}, so the clock can't be higher than that.`);
+    const derivedMs = gcAt(st, ts);
+    const appLiveMs = liveBetween(st, ps.ts, ts);       // what the app has counted since the quarter started
+    const impliedMs = ps.clockMs - ms;                  // what the scoreboard says has run
+    const driftMs = appLiveMs - impliedMs;
+    const entry = { ts, period: st.period, enteredMs: ms, derivedMs, appLiveMs, impliedMs, driftMs, flagged: Math.abs(driftMs) > DRIFT_TOL_MS };
+    st.gcEntries.push(entry);
+    st.gc = { anchorTs: ts, clockMs: ms };               // the display follows the scoreboard from here on
+    if (entry.flagged) st.driftAlert = entry;
+    checkNSC(st, ts);
+    const sign = driftMs >= 0 ? '+' : '−';
+    return {
+      label: `Game clock ${fmtGC(ms)}`,
+      detail: `Game clock entered ${fmtGCFull(ms)}; app showed ${fmtGCFull(derivedMs)}; drift ${sign}${(Math.abs(driftMs) / 1000).toFixed(1)}s${entry.flagged ? ' (over 2s)' : ''}`,
+      data: entry,
+      msg: entry.flagged ? null : `Game clock set. Drift ${sign}${(Math.abs(driftMs) / 1000).toFixed(1)}s`
+    };
+  },
+  driftok(st) { st.driftAlert = null; return { label: 'Drift warning acknowledged', noUndo: true }; },
+  pause(st, _p, ts) {
+    if (st.cur == null && !st.pending) fail('Nothing to pause.');
+    if (st.openPause != null) {
+      const wasTimeout = openPauseObj(st).reason === 'timeout';
+      closePause(st, ts); st.tPrompt = null;
+      return { label: wasTimeout ? 'End timeout' : 'Resume' };
+    }
+    openPause(st, ts, 'pause');
+    return { label: 'Pause' };
+  },
+  deadclock(st, _p, ts) {
+    if (st.cur == null && !st.pending) fail('No possession running.');
+    const p = openPauseObj(st);
+    if (p && p.reason === 'dead_clock') { closePause(st, ts); return { label: 'Restart clock' }; }
+    if (p) fail('The clock is already stopped.');
+    openPause(st, ts, 'dead_clock'); // stops the clock; logged as dead time, but no banner or timer on screen
+    return { label: 'Dead clock' };
+  },
+  timeout(st, _p, ts) {
+    if (st.cur == null && !st.pending) fail('No possession running.');
+    const p = openPauseObj(st);
+    if (p && p.reason === 'timeout') { closePause(st, ts); st.tPrompt = null; return { label: 'End timeout' }; }
+    if (p) {
+      // already stopped (pause / dead ball): the stoppage becomes a timeout from this tap on
+      p.prevReason = p.reason; p.reason = 'timeout'; p.timeoutTs = ts;
+    } else {
+      openPause(st, ts, 'timeout');
+      openPauseObj(st).timeoutTs = ts;
+    }
+    st.tPrompt = st.openPause;
+    return { label: 'Timeout' };
+  },
+  tteam(st, { team }) {
+    const p = st.pauses.find(x => x.id === st.tPrompt);
+    if (!p) fail('No timeout waiting.');
+    p.timeoutTeam = team || null;
+    st.tPrompt = null;
+    return { label: team ? `Timeout: ${tn(st)[team]}` : 'Timeout team skipped', noUndo: true };
+  },
+  endq(st, _p, ts) {
+    if (!periodStarted(st)) fail(`${periodName(st.period)} hasn't started yet. Tap a team to start it.`);
+    const ended = st.period;
+    wrapUpPeriod(st, ts);
+    st.periodEnds.push({ period: ended, ts });
+    st.period++;
+    st.nextClockMs = periodLen(st.period);
+    return { label: `End ${periodLabel(ended)}`, msg: `End of ${periodName(ended)}` };
+  },
+  endgame(st, _p, ts) {
+    if (!st.records.length) fail('No possessions tracked yet.');
+    if (periodStarted(st)) {
+      wrapUpPeriod(st, ts);
+      st.periodEnds.push({ period: st.period, ts });
+    } else {
+      st.period--; // we were sitting between quarters: the last played period is the final one
+    }
+    st.phase = 'final';
+    st.endTs = ts;
+    return { label: 'End Game', msg: 'Final' };
+  },
+  assist(st, { val }, ts) {
+    const p = st.prompt;
+    if (!p) fail('Nothing to answer.');
+    st.records[p.recNum - 1].assisted = val;
+    // keep the prompt up (answered) while an And-1 is still possible
+    st.prompt = and1Made(st) ? { type: 'assist', recNum: p.recNum, answered: true } : null;
+    return { label: val ? 'Assisted' : 'Unassisted', noUndo: true };
+  },
+  dismiss(st) { st.prompt = null; return { label: 'Dismiss prompt', noUndo: true }; },
+  // Made shot + foul: the other team's 35 never really started. The clock stopped at the basket,
+  // the shooter gets one free throw, then whoever gets the ball starts fresh (shooter's team: 25).
+  and1(st, _p, ts) {
+    const made = and1Made(st);
+    if (!made) fail('Too late for And-1 here. Use Undo to go back to the made shot first.');
+    st.records.pop();
+    st.cur = null;
+    if (st.openPause == null) openPause(st, Math.max(made.endTs, lastPauseEnd(st)), 'and-1 free throw');
+    st.pending = { type: 'await', ts: made.endTs, team: made.team, recNum: made.num, reason: 'foul' };
+    st.shot = null;
+    made.andOne = true;
+    st.ftPrompt = made.num;
+    return { label: `And-1 (${tn(st)[made.team]})` };
+  },
+  ft(st, { n }) {
+    const rec = st.records[(st.ftPrompt || 0) - 1];
+    if (!rec) fail('No free throws waiting.');
+    st.ftPrompt = null;
+    if (n == null) return { label: `Free throws skipped (#${rec.num})`, noUndo: true };
+    if (n > ftMax(rec)) fail(`At most ${ftMax(rec)} free throw${ftMax(rec) === 1 ? '' : 's'} here.`);
+    rec.ftMade = n;
+    return { label: `FTs made: ${n} (${tn(st)[rec.team]}, #${rec.num})`, noUndo: true };
+  }
+};
+
+function snapshot(st) { return JSON.stringify(st, (k, v) => (k === 'undo' || k === 'audit') ? undefined : v); }
+function restore(st, snap) {
+  const keep = { undo: st.undo, audit: st.audit };
+  for (const k of Object.keys(st)) delete st[k];
+  Object.assign(st, JSON.parse(snap), keep);
+}
+
+function act(st, type, p, ts) {
+  if (type === 'undo') {
+    const u = st.undo.pop();
+    if (!u) return { ok: false, msg: 'Nothing to undo.' };
+    const before = JSON.parse(u.snap);
+    const undone = st.records.filter((r, i) => JSON.stringify(r) !== JSON.stringify(before.records[i]));
+    const keepNotes = st.records.slice();
+    restore(st, u.snap);
+    // Answers and corrections made after that tap (assisted, FTs made, edits, notes) aren't taps themselves:
+    // keep them on any possession that was already finished before the tap being undone.
+    for (const r of st.records) {
+      const now = keepNotes[r.num - 1];
+      if (!now || now.startTs !== r.startTs || r.endTs == null || now.endTs !== r.endTs) continue;
+      for (const k of ['assisted', 'ftMade', 'notes', 'edited']) {
+        if (now[k] === undefined || (k === 'ftMade' && !hasFTs(r))) continue; // undoing an And-1 drops its free throw
+        r[k] = now[k];
+      }
+      if (now.edited && now.outcome && r.outcome) r.outcome = now.outcome;
+    }
+    st.audit.push({ ts, action: 'undo', detail: `Undid "${u.label}" tapped at ${new Date(u.ts).toISOString()}`, data: { undone } });
+    return { ok: true, msg: `Undid: ${u.label}` };
+  }
+  if (st.phase === 'final') return { ok: false, msg: 'The game is over. Tap Undo to reopen it, or start a New Game.' };
+  const snap = snapshot(st);
+  let res;
+  try { res = OPS[type](st, p || {}, ts) || {}; }
+  catch (e) { restore(st, snap); if (e instanceof UserError) return { ok: false, msg: e.message }; throw e; }
+  if (!res.noUndo) {
+    st.undo.push({ label: res.label, ts, snap });
+    if (st.undo.length > UNDO_LIMIT) st.undo.shift();
+  }
+  st.audit.push(Object.assign({ ts, action: type, detail: res.detail || res.label }, res.data ? { data: res.data } : {}));
+  return { ok: true, msg: res.msg };
+}
+
+/* ===================== Storage ===================== */
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && s.v === 1) {
+      // fill fields added after the first version
+      const d = newState();
+      for (const k of ['phase', 'period', 'periodEnds', 'endTs', 'tPrompt', 'teams', 'nextClockMs', 'periodStarts', 'gc', 'gcEntries', 'driftAlert', 'ftPrompt'])
+        if (s[k] === undefined) s[k] = d[k];
+      if (!s.gameId) s.gameId = makeGameId(s.created);
+      s.records.forEach(r => { if (r.period == null) r.period = 1; });
+      return s;
+    }
+  } catch (e) {}
+  return newState();
+}
+function loadArchive() {
+  try {
+    return JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '[]').map(g => { if (!g.gameId) g.gameId = makeGameId(g.created); return g; });
+  } catch (e) { return []; }
+}
+function saveArchive(arch) {
+  try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arch)); return true; }
+  catch (e) { toast('Storage is full. Export and delete older games on the Games screen first.', 5000); return false; }
+}
+function newGame() {
+  const arch = loadArchive();
+  if (S.records.length) {
+    arch.unshift(Object.assign({}, S, { undo: [] })); // undo history isn't needed once a game is archived
+    if (!saveArchive(arch)) return false;           // never drop the current game if it couldn't be archived
+  }
+  S = newState();
+  return true;
+}
+// Each Undo step is a full copy of the game, so 30 of them near the end of a game is close to 1 MB.
+// All 30 stay in memory while the app is open; only the last few are written to storage on each tap.
+const PERSIST_UNDO = 5;
+let lastSaveWarn = 0;
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, S, { undo: S.undo.slice(-PERSIST_UNDO) }))); return; }
+  catch (e) { /* fall through */ }
+  try {
+    // storage is tight: keep the game itself, drop the saved Undo history
+    localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, S, { undo: [] })));
+  } catch (e) {
+    if (Date.now() - lastSaveWarn > 30000) {
+      lastSaveWarn = Date.now();
+      toast('Could not save: this device’s storage for the app is full. Export and delete old games on the Games tab.', 6000);
+    }
+  }
+}
+
+/* ===================== UI ===================== */
+let S = load();
+const $ = id => document.getElementById(id);
+const lastTap = {};
+
+function fmtShot(ms) { return (Math.max(0, Math.ceil(ms / 100)) / 10).toFixed(1); } // ceil to tenths, like a real shot clock
+function fmtDur(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+let toastTimer;
+function toast(msg, ms = 1800) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function render() {
+  const st = S;
+  const r = curRec(S), pd = S.pending, paused = S.openPause != null, final = S.phase === 'final';
+  const pz = openPauseObj(S), inTimeout = !!(pz && pz.reason === 'timeout'), inDead = !!(pz && pz.reason === 'dead_clock');
+  $('bDead').textContent = inDead ? 'Restart Clock' : 'Dead Clock';
+  $('bDead').classList.toggle('on', inDead);
+  $('bDead').disabled = final || (!r && !pd) || (paused && !inDead);
+  const body = document.body;
+  body.className = r ? `team-${r.team}` : '';
+
+  $('period').textContent = final ? 'FINAL' : periodLabel(S.period);
+  $('gcBox').disabled = final;
+  $('gcBox').classList.toggle('ask', !final && (!periodStarted(S) || paused));
+
+  const dp = $('dprompt');
+  if (S.driftAlert && !final) {
+    const d = S.driftAlert, secs = (Math.abs(d.driftMs) / 1000).toFixed(1);
+    dp.innerHTML = `Drift ${d.driftMs > 0 ? '+' : '−'}${secs}s at ${periodLabel(d.period)} ${fmtGC(d.enteredMs)}: `
+      + `the app counted ${d.driftMs > 0 ? 'more' : 'less'} time than the scoreboard. Check Pause/Resume timing.`
+      + `<button data-act="driftok">OK</button>`;
+    dp.hidden = false;
+  } else { dp.hidden = true; dp.innerHTML = ''; }
+  $('bTimeout').textContent = inTimeout ? 'End Timeout' : 'Timeout';
+  $('bTimeout').classList.toggle('on', inTimeout);
+  $('bTimeout').disabled = final || (!r && !pd);
+  $('bEndQ').textContent = `End ${S.period <= 4 ? 'Quarter' : 'OT'}`;
+  $('bEndQ').disabled = final || !periodStarted(S);
+  $('bEndGame').disabled = final || !S.records.length;
+  $('mEndQ').textContent = $('bEndQ').textContent;
+  $('mEndQ').disabled = $('bEndQ').disabled;
+  $('mEndGame').disabled = $('bEndGame').disabled;
+
+  $('paused-banner').hidden = !paused || inDead;
+  $('paused-banner').classList.toggle('timeout', inTimeout);
+  $('pauseLbl').textContent = inTimeout ? `TIMEOUT${pz.timeoutTeam ? ' (' + tn(st)[pz.timeoutTeam] + ')' : ''}:` : pz && pz.reason !== 'pause' ? 'DEAD BALL:' : 'PAUSED: dead time';
+  $('bPause').textContent = paused ? 'Resume' : 'Pause';
+  $('bPause').classList.toggle('on', paused && !inDead);
+  $('bPause').disabled = !r && !pd;
+  $('bR25').disabled = $('bR35').disabled = !r;
+  document.querySelectorAll('#results button').forEach(b => (b.disabled = !r));
+  $('bUndo').disabled = !S.undo.length;
+  $('undoLbl').textContent = S.undo.length ? S.undo[S.undo.length - 1].label : ' ';
+  $('bOther').disabled = !r && !pd;
+  const nextTeam = r ? other(r.team) : pd ? other(pd.team) : null;
+  $('bOther').textContent = nextTeam ? `Start Other Team → ${tn(st)[nextTeam]}` : 'Start Other Team';
+
+  let who = '', status = '', choices = '';
+  const teamBtn = (t, big) => `<button class="bg-${t}${big ? ' big' : ''}" data-act="team" data-arg="${t}">${tn(st)[t]}</button>`;
+  if (final) {
+    const n = t => S.records.filter(x => x.team === t).length;
+    const pts = t => S.records.filter(x => x.team === t).reduce((s, x) => s + recPoints(x), 0);
+    const lastP = S.periodEnds.length ? S.periodEnds[S.periodEnds.length - 1].period : S.period;
+    who = 'Final';
+    status = `${lastP > 4 ? '4 quarters + ' + (lastP - 4) + ' OT' : lastP + ' quarter' + (lastP > 1 ? 's' : '')} tracked · `
+      + ['A', 'B'].map(t => `${tn(st)[t]}: ${n(t)} possession${n(t) === 1 ? '' : 's'}, ${pts(t)} pts`).join(' · ');
+    choices = `<button data-act="newgame">New Game<small>This game is saved to the archive on this iPad</small></button>`;
+  } else if (r) {
+    who = tn(st)[r.team];
+    status = `${periodLabel(S.period)} · Possession #${r.num}${r.noShotClock ? ' · NO SHOT CLOCK (game clock under shot clock)' : ''}`;
+  } else if (!pd) {
+    who = `${periodName(S.period)}: who has the ball?`;
+    const clockNote = `Game clock starts at ${fmtGC(S.nextClockMs)} (tap the clock above to change).`;
+    if (S.period > 4) status = `Tap a team to start overtime, or tap End Game. ${clockNote}`;
+    else if (S.period > 1) status = `End of ${periodName(S.period - 1)}. Tap a team when play starts. ${clockNote}`;
+    else status = clockNote;
+    choices = teamBtn('A', true) + teamBtn('B', true);
+  } else if (pd.type === 'miss') {
+    who = `${tn(st)[pd.team]} missed`;
+    status = 'Who got the rebound?';
+    choices = `<button class="bg-${other(pd.team)}" data-act="reb" data-arg="def">Defensive Rebound<small>${tn(st)[other(pd.team)]} · 35</small></button>`
+            + `<button class="bg-${pd.team}" data-act="reb" data-arg="off">Offensive Rebound<small>${tn(st)[pd.team]} · Reset 25 rule</small></button>`;
+  } else if (pd.type === 'to') {
+    who = `Turnover: ${tn(st)[pd.team]}`;
+    status = 'Live ball or dead ball?';
+    choices = `<button class="bg-${other(pd.team)}" data-act="toc" data-arg="live">Live Ball (steal)<small>${tn(st)[other(pd.team)]} 35 from the turnover</small></button>`
+            + `<button data-act="toc" data-arg="dead">Dead Ball<small>Clock stops. Tap the team on the inbound.</small></button>`;
+  } else if (pd.type === 'await') {
+    if (pd.reason === 'foul') {
+      who = `Free throws: ${tn(st)[pd.team]}`;
+      status = 'Tap the team that has the ball when play resumes';
+      choices = `<button class="bg-${pd.team}" data-act="team" data-arg="${pd.team}">${tn(st)[pd.team]}<small>gets it back · 25</small></button>`
+              + `<button class="bg-${other(pd.team)}" data-act="team" data-arg="${other(pd.team)}">${tn(st)[other(pd.team)]}<small>35</small></button>`;
+    } else {
+      who = 'Dead ball';
+      status = 'Tap the team that gets the ball when play resumes';
+      choices = teamBtn('A') + teamBtn('B');
+    }
+  }
+  $('who').textContent = who;
+  $('status').textContent = status;
+  $('choices').innerHTML = choices;
+
+  // Last few finished possessions, tap one to fix it
+  const recentRecs = S.records.filter(x => x.endTs != null).slice(-4);
+  $('recent').innerHTML = recentRecs.length ? '<span class="rlbl">Recent<br>tap to edit</span>' + recentRecs.map(x => {
+    const s = x.noShotClock ? 'no shot clock' : `${secLeft(x.endShotMs)}s left`;
+    const ft = hasFTs(x) && x.ftMade != null ? ` (${x.ftMade} FT)` : '';
+    return `<button class="chip${x.edited ? ' edited' : ''}" data-act="editrec" data-arg="${x.num}"><i style="background:${x.team === 'A' ? 'var(--south)' : 'var(--opp)'}"></i>`
+      + `<span>#${x.num} ${tn(st)[x.team]} · ${OUTCOME_LABEL[x.outcome] || x.outcome}${x.andOne ? ' +1' : ''}${ft} · ${s}</span></button>`;
+  }).join('') : '';
+
+  // Time check after each quarter, and the whole-game verification on the final screen
+  const rc = $('recon');
+  let rcHTML = '', bad = false;
+  if (final) {
+    const v = verifyGame(S);
+    bad = !v.verified;
+    rcHTML = v.verified
+      ? `✓ Verified: possession time ${fmtGCFull(v.total)} matches ${fmtGCFull(v.expected)} (${fmtDiff(v.diff)})`
+      : `⚠ Unverified: ${v.reasons.join('; ')}.<br>Exports will be marked UNVERIFIED.`;
+  } else if (!r && !pd && S.period > 1 && !periodStarted(S)) {
+    const x = reconcilePeriod(S, S.period - 1);
+    bad = !x.ok;
+    rcHTML = x.missing ? `${periodLabel(x.period)} check unavailable: no game clock start was recorded.`
+      : `${x.ok ? '✓' : '⚠'} ${periodLabel(x.period)} check: possession time ${fmtGCFull(x.live)} + dead time ${fmtDur(x.dead)} = ${fmtDur(x.wall)} elapsed<br>`
+      + `Possession time vs ${fmtGC(x.expected)}: <b>${fmtDiff(x.diff)}</b>${Math.abs(x.diff) > CHECK_TOL_MS ? ' (more than 2s off)' : ''}`
+      + `${x.gaps ? ` · ${x.gaps} gap${x.gaps > 1 ? 's' : ''} in the timeline` : ''}`;
+  }
+  rc.innerHTML = rcHTML; rc.hidden = !rcHTML; rc.classList.toggle('bad', bad);
+
+  const pr = $('prompt');
+  if (S.prompt && S.prompt.type === 'assist') {
+    const rec = S.records[S.prompt.recNum - 1];
+    const canAnd1 = !!and1Made(S) && and1Made(S).num === rec.num;
+    pr.innerHTML = `${tn(st)[rec.team]} make (#${rec.num}):`
+      + (S.prompt.answered ? `<b>${rec.assisted ? 'Assisted' : 'Unassisted'} ✓</b>`
+        : `<button data-act="assist" data-arg="1">Assisted</button><button data-act="assist" data-arg="0">Unassisted</button>`)
+      + (canAnd1 ? `<button data-act="and1">+ And-1</button>` : '')
+      + `<button data-act="dismiss" aria-label="Dismiss">✕</button>`;
+    pr.hidden = false;
+  } else { pr.hidden = true; pr.innerHTML = ''; }
+
+  const fp = $('fprompt');
+  const ftRec = S.ftPrompt != null && !final ? S.records[S.ftPrompt - 1] : null;
+  if (ftRec) {
+    const kind = ftRec.andOne ? 'And-1 FT' : ftRec.outcome === 'bonus' ? 'bonus FTs' : 'FTs';
+    fp.innerHTML = `${tn(st)[ftRec.team]} ${kind} made:`
+      + Array.from({ length: ftMax(ftRec) + 1 }, (_, n) => n).map(n => `<button class="n" data-act="ft" data-arg="${n}">${n}</button>`).join('')
+      + `<button data-act="ft" data-arg="" aria-label="Skip">✕</button>`;
+    fp.hidden = false;
+  } else { fp.hidden = true; fp.innerHTML = ''; }
+
+  const tp = $('tprompt');
+  if (S.tPrompt != null && !final) {
+    tp.innerHTML = 'Timeout called by:'
+      + `<button data-act="tteam" data-arg="A">${tn(st).A}</button><button data-act="tteam" data-arg="B">${tn(st).B}</button>`
+      + `<button data-act="tteam" data-arg="" aria-label="Skip">✕</button>`;
+    tp.hidden = false;
+  } else { tp.hidden = true; tp.innerHTML = ''; }
+  tick();
+}
+
+function tick() {
+  const now = Date.now();
+  const shotEl = $('shot');
+  const v = shotAt(S, now);
+  const pd = S.pending;
+  const showClock = v != null && (curRec(S) || (pd && pd.type === 'miss'));
+  const started = periodStarted(S) && S.phase !== 'final';
+  const g = started ? gcAt(S, now) : null;
+  $('gcVal').textContent = S.phase === 'final' ? '' : started ? fmtGC(g) : fmtGC(S.nextClockMs);
+  const atZero = started && g != null && g <= 0;
+  $('gcBox').classList.toggle('zero', atZero);
+  $('bEndQ').classList.toggle('on', atZero);
+  $('mEndQ').classList.toggle('on', atZero);
+  $('bMenu').classList.toggle('on', atZero); // on phones, End Quarter lives in the menu
+
+  const cr = curRec(S);
+  if (showClock && cr && cr.noShotClock) {
+    shotEl.textContent = 'OFF';
+    shotEl.classList.remove('zero'); shotEl.classList.add('dim'); shotEl.style.display = '';
+  } else if (showClock) {
+    shotEl.textContent = fmtShot(v);
+    shotEl.classList.toggle('zero', v <= 0);
+    const pz = openPauseObj(S);
+    shotEl.classList.toggle('dim', !curRec(S) || !!(pz && pz.reason === 'dead_clock'));
+    shotEl.style.display = '';
+  } else {
+    shotEl.style.display = 'none';
+  }
+  if (S.openPause != null && openPauseObj(S).reason !== 'dead_clock') {
+    const p = openPauseObj(S);
+    $('pauseTime').textContent = fmtDur(now - p.startTs);
+  }
+}
+(function loop() { tick(); requestAnimationFrame(loop); })();
+
+function handle(btn) {
+  const ts = Date.now(); // capture the instant of the tap before doing anything else
+  const act_ = btn.dataset.act, arg = btn.dataset.arg;
+  const key = act_ + ':' + (arg || '');
+  if (act_ === 'menu') { toggleMenu(); return; }
+  if (lastTap[key] && ts - lastTap[key] < DEBOUNCE_MS) return;
+  lastTap[key] = ts;
+  closeMenu(); // a menu item was tapped (or anything else): the menu closes
+  btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 120);
+
+  // Confirm big actions. The timestamp was taken above, so time spent on the dialog doesn't count.
+  if (act_ === 'endq' && !confirm(`End ${periodName(S.period)} now?`)) return;
+  if (act_ === 'endgame') {
+    const played = periodStarted(S) ? S.period : S.period - 1;
+    const warn = played < 4 ? `Only ${played} quarter${played === 1 ? '' : 's'} tracked. ` : '';
+    if (!confirm(`${warn}End the game now?`)) return;
+  }
+  if (act_ === 'newgame') {
+    if (!confirm('Start a new game? The current game is archived on this iPad.')) return;
+    if (newGame()) { save(); render(); }
+    return;
+  }
+  if (act_ === 'games') { showGames(true); return; }
+  if (act_ === 'gcopen') { openKeypad(ts); return; }
+  if (act_ === 'editrec') { openEditor('cur', Number(arg)); return; }
+
+  let p = {};
+  if (act_ === 'team') p = { team: arg };
+  else if (act_ === 'result') p = { kind: arg };
+  else if (act_ === 'reb') p = { off: arg === 'off' };
+  else if (act_ === 'toc') p = { live: arg === 'live' };
+  else if (act_ === 'reset') p = { to: Number(arg) };
+  else if (act_ === 'assist') p = { val: arg === '1' };
+  else if (act_ === 'tteam') p = { team: arg };
+  else if (act_ === 'ft') p = { n: arg === '' ? null : Number(arg) };
+
+  const res = act(S, act_, p, ts);
+  if (!res.ok) toast(res.msg);
+  else if (res.msg) toast(res.msg);
+  save();
+  render();
+  requestWakeLock();
+}
+
+/* ---- Phone menu (Dashboard, End Quarter, End Game) ---- */
+const menuOpen = () => !$('menuPanel').hidden;
+function toggleMenu() {
+  if (menuOpen()) return closeMenu();
+  const r = $('bMenu').getBoundingClientRect(), p = $('menuPanel');
+  p.style.top = `${r.bottom + 6}px`;
+  p.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+  p.hidden = false;
+  $('bMenu').setAttribute('aria-expanded', 'true');
+}
+function closeMenu() {
+  if (!menuOpen()) return;
+  $('menuPanel').hidden = true;
+  $('bMenu').setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+window.addEventListener('resize', closeMenu);
+
+document.addEventListener('pointerdown', e => {
+  // Tapping outside an open menu only closes it, so a stray tap can't also hit a game button
+  if (menuOpen() && !e.target.closest('#menuPanel, #bMenu')) { e.preventDefault(); closeMenu(); return; }
+  const btn = e.target.closest('button[data-act]');
+  if (!btn || btn.disabled) return;
+  e.preventDefault();
+  handle(btn);
+});
+// Disabled buttons don't receive pointer events in some browsers; catch taps on the row instead
+$('results').addEventListener('pointerdown', e => { if (!curRec(S) && e.target.closest('#results')) toast('No active possession.'); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ===================== Export: rows ===================== */
+const SLICES = [[31, 35, '35-31'], [26, 30, '30-26'], [21, 25, '25-21'], [15, 20, '20-15'], [11, 14, '14-11'], [6, 10, '10-6'], [0, 5, '5-0']];
+const ROLLUPS = [[26, 35, 'Early'], [15, 25, 'Mid'], [6, 14, 'Late'], [0, 5, 'Last 5']];
+const OUTCOME_CSV = { made3: '3pt_made', miss3: '3pt_missed', made2: '2pt_made', miss2: '2pt_missed', foul: 'shooting_foul',
+                      bonus: 'bonus_foul', to: 'turnover', change: 'possession_change', period_end: 'period_end' };
+// whole seconds left as the shot clock display shows them (30.4 shows as 31)
+const secLeft = ms => (ms == null ? null : ms <= 0 ? 0 : Math.min(35, Math.ceil(ms / 1000)));
+const bucket = (list, s) => { if (s == null) return ''; const b = list.find(([lo, hi]) => s >= lo && s <= hi); return b ? b[2] : ''; };
+const iso = ts => (ts == null ? '' : new Date(ts).toISOString());
+const r3 = x => Math.round(x * 1000) / 1000;
+
+function possessionRows(g) {
+  const head = ['game_id', 'possession_num', 'team', 'period', 'game_clock_start', 'start_ts', 'end_ts', 'elapsed', 'seconds_left',
+                'slice', 'rollup', 'outcome', 'assisted', 'reset_type', 'live_ball_turnover', 'no_shot_clock', 'dead_time_seconds', 'notes'];
+  const rows = g.records.map(r => {
+    const done = r.endTs != null;
+    const live = done ? liveBetween(g, r.startTs, r.endTs) : null;
+    // no-shot-clock possessions still count their time, but have no seconds-left bucket
+    const s = done && !r.noShotClock ? secLeft(r.endShotMs) : null;
+    return [
+      g.gameId, r.num, tn(g)[r.team], periodLabel(r.period || 1),
+      fmtGCFull(r.gameClockStartMs),
+      iso(r.startTs), iso(r.endTs),
+      done ? r3(live / 1000) : '',
+      s == null ? '' : s, bucket(SLICES, s), bucket(ROLLUPS, s),
+      done ? OUTCOME_CSV[r.outcome] : 'in_progress',
+      r.assisted == null ? '' : r.assisted ? 'assisted' : 'unassisted',
+      [r.startType, ...r.resets.map(x => x.type)].join(';'),
+      r.outcome === 'to' && r.liveBallTO != null ? String(r.liveBallTO) : '',
+      r.noShotClock ? 'true' : 'false',
+      done ? r3((r.endTs - r.startTs - live) / 1000) : '',
+      [r.andOne ? 'and_one' : '', hasFTs(r) ? (r.ftMade == null ? 'ft_made=not entered' : `ft_made=${r.ftMade}`) : '',
+       r.edited ? 'edited (see log)' : '', r.notes || ''].filter(Boolean).join('; ')
+    ];
+  });
+  return [head, ...rows];
+}
+
+function logRows(g) {
+  const head = ['game_id', 'log_type', 'period', 'start_ts', 'end_ts', 'duration_seconds', 'possession_nums', 'detail', 'data'];
+  const rows = [];
+  for (const p of g.pauses) {
+    const end = p.endTs;
+    const nums = g.records.filter(r => r.startTs < (end == null ? Infinity : end) && (r.endTs == null || r.endTs > p.startTs)).map(r => r.num);
+    let detail = p.reason;
+    if (p.reason === 'timeout') detail += p.timeoutTeam ? ` (${tn(g)[p.timeoutTeam]})` : ' (team not set)';
+    if (p.prevReason) detail += `; started as ${p.prevReason}, timeout called ${iso(p.timeoutTs)}`;
+    rows.push([g.gameId, 'dead_time', p.period ? periodLabel(p.period) : '', iso(p.startTs), iso(end),
+               end == null ? '' : r3((end - p.startTs) / 1000), nums.join(';'), detail, '']);
+  }
+  const v = verifyGame(g);
+  for (const x of v.recon) {
+    rows.push([g.gameId, 'period_check', periodLabel(x.period), iso(x.start && x.start.ts), iso(x.end && x.end.ts),
+               x.missing ? '' : r3(x.wall / 1000), '',
+               x.missing ? 'no start/end recorded'
+                 : `${x.ok ? 'OK' : 'CHECK'}: possession ${fmtGCFull(x.live)} + dead ${fmtGCFull(x.dead)}; vs ${fmtGCFull(x.expected)} ${fmtDiff(x.diff)}; gaps ${x.gaps}`, '']);
+  }
+  rows.push([g.gameId, 'game_verification', '', '', iso(g.endTs), '', '',
+             v.verified ? `VERIFIED: possession time ${fmtGCFull(v.total)} vs ${fmtGCFull(v.expected)} (${fmtDiff(v.diff)})`
+                        : `UNVERIFIED: ${v.reasons.join('; ')}`, '']);
+  for (const a of g.audit) {
+    const type = a.action === 'undo' || a.action === 'edit' ? 'correction' : a.action === 'gclock' ? 'game_clock_entry' : 'action';
+    rows.push([g.gameId, type, a.data && a.data.period ? periodLabel(a.data.period) : '', iso(a.ts), '', '', '',
+               (type === 'action' ? a.action + ': ' : '') + (a.detail || ''), a.data ? JSON.stringify(a.data) : '']);
+  }
+  return [head, ...rows];
+}
+
+function checkRows(g) {
+  const v = verifyGame(g), s = ms => (ms == null ? '' : r3(ms / 1000));
+  const rows = [['game_id', 'check', 'period', 'start_clock', 'possessions', 'possession_time_s', 'dead_time_s', 'elapsed_s',
+                 'expected_s', 'diff_s', 'timeline_gaps', 'status']];
+  for (const x of v.recon) {
+    rows.push([g.gameId, 'period', periodLabel(x.period), x.start ? fmtGCFull(x.start.clockMs) : '', x.possessions, s(x.live),
+               s(x.dead), s(x.wall), s(x.expected), s(x.diff), x.missing ? '' : x.gaps,
+               x.missing ? 'no start/end recorded' : x.ok ? 'OK' : 'CHECK (more than 2s off or gaps)']);
+  }
+  rows.push([g.gameId, 'game', 'All', '', g.records.filter(r => r.endTs != null).length, s(v.total), '', '', s(v.expected), s(v.diff), '',
+             v.verified ? 'VERIFIED' : 'UNVERIFIED: ' + v.reasons.join('; ')]);
+  return rows;
+}
+
+/* ===================== Stats ===================== */
+const FILTERS = {
+  full: { label: 'Full Game', test: () => true },
+  h1: { label: '1st Half (Q1-Q2)', test: r => r.period <= 2 },
+  h2: { label: '2nd Half (Q3-Q4)', test: r => r.period === 3 || r.period === 4 },
+  q1: { label: 'Q1', test: r => r.period === 1 },
+  q2: { label: 'Q2', test: r => r.period === 2 },
+  q3: { label: 'Q3', test: r => r.period === 3 },
+  q4: { label: 'Q4', test: r => r.period === 4 },
+  ot: { label: 'Overtime', test: r => r.period >= 5 },
+  last4: { label: 'Last 4:00 (Q4/OT)', test: r => r.period >= 4 && r.gameClockStartMs != null && r.gameClockStartMs <= 4 * 60000 }
+};
+// Start types that continue the same team's possession (offensive rebound, or ball back after own free throws)
+const CONTINUES = new Set(['oreb_keep', 'oreb_25', 'ft_retain_25']);
+const NSC_KEY = 'No shot clock';
+const emptyB = () => ({ poss: 0, chains: 0, fga: 0, fgm: 0, tpa: 0, tpm: 0, to: 0, pts: 0, ast: 0, unast: 0, fouls: 0, ftm: 0, liveMs: 0, timed: 0 });
+function addB(b, r, liveMs, isNew) {
+  const o = r.outcome, fg = o === 'made2' || o === 'miss2' || o === 'made3' || o === 'miss3';
+  b.poss++;
+  if (isNew) b.chains++;
+  if (o !== 'period_end') { b.liveMs += liveMs; b.timed++; } // cut-off possessions at the buzzer would skew the average
+  if (fg) b.fga++;
+  if (o === 'made2' || o === 'made3') { b.fgm++; if (r.assisted === true) b.ast++; else if (r.assisted === false) b.unast++; }
+  if (o === 'made3' || o === 'miss3') b.tpa++;
+  if (o === 'made3') b.tpm++;
+  if (o === 'to') b.to++;
+  if (o === 'foul' || o === 'bonus') b.fouls++;
+  b.ftm += r.ftMade || 0;
+  b.pts += recPoints(r);
+}
+// trueP: count possessions with offensive rebounds merged in (only changes Poss, TO% and PPP)
+function metrics(b, trueP) {
+  const poss = trueP ? b.chains : b.poss;
+  return {
+    poss,
+    fgPct: b.fga ? b.fgm / b.fga : null,
+    tpPct: b.tpa ? b.tpm / b.tpa : null,
+    efg: b.fga ? (b.fgm + 0.5 * b.tpm) / b.fga : null,
+    toRate: poss ? b.to / poss : null,
+    ppp: poss ? b.pts / poss : null,
+    astPct: b.ast + b.unast ? b.ast / (b.ast + b.unast) : null,
+    avgSecs: b.timed ? b.liveMs / b.timed / 1000 : null
+  };
+}
+// Finished possessions only, bucketed by seconds left on the shot clock when the possession ended.
+// Takes one game or a list of games (season view).
+function computeStats(games, filter) {
+  if (!Array.isArray(games)) games = [games];
+  const test = FILTERS[filter].test, res = {};
+  for (const t of ['A', 'B']) {
+    res[t] = {
+      total: emptyB(),
+      rollups: [...ROLLUPS.map(x => ({ key: x[2], lo: x[0], hi: x[1], b: emptyB() })), { key: NSC_KEY, b: emptyB() }],
+      slices: [...SLICES.map(x => ({ key: x[2], lo: x[0], hi: x[1], b: emptyB() })), { key: NSC_KEY, b: emptyB() }]
+    };
+  }
+  for (const g of games) for (const r0 of g.records) {
+    if (r0.endTs == null) continue;
+    const r = r0.period == null ? Object.assign({}, r0, { period: 1 }) : r0;
+    if (!test(r)) continue;
+    const prev = g.records[r.num - 2];
+    const isNew = !(CONTINUES.has(r.startType) && prev && prev.team === r.team && (prev.period || 1) === r.period);
+    const live = liveBetween(g, r.startTs, r.endTs);
+    const T = res[r.team];
+    addB(T.total, r, live, isNew);
+    if (r.noShotClock) { addB(T.rollups[T.rollups.length - 1].b, r, live, isNew); addB(T.slices[T.slices.length - 1].b, r, live, isNew); continue; }
+    const s = secLeft(r.endShotMs);
+    if (s == null) continue;
+    const ru = T.rollups.find(x => x.lo != null && s >= x.lo && s <= x.hi), sl = T.slices.find(x => x.lo != null && s >= x.lo && s <= x.hi);
+    if (ru) addB(ru.b, r, live, isNew);
+    if (sl) addB(sl.b, r, live, isNew);
+  }
+  return res;
+}
+// Long format (one row per team x filter x group x bucket): easy to filter or pivot in Excel.
+function statsRows(games, id, names) {
+  const head = ['game_id', 'team', 'filter', 'group', 'bucket', 'possessions', 'fgm', 'fga', 'fg_pct', '3pm', '3pa', '3p_pct',
+                'efg_pct', 'turnovers', 'to_rate', 'fouls_drawn', 'ft_made', 'points', 'ppp', 'assisted', 'unassisted', 'assisted_share',
+                'avg_seconds_used'];
+  const rows = [head], n = x => (x == null ? '' : r3(x));
+  for (const f of Object.keys(FILTERS)) {
+    const st = computeStats(games, f);
+    for (const t of ['A', 'B']) {
+      const groups = [['Total', [{ key: 'All', b: st[t].total }], false], ['Total (O-board = same possession)', [{ key: 'All', b: st[t].total }], true],
+                      ['Rollup', st[t].rollups, false], ['Slice', st[t].slices, false]];
+      for (const [grp, list, trueP] of groups) for (const { key, b } of list) {
+        const m = metrics(b, trueP);
+        rows.push([id, names[t], FILTERS[f].label, grp, key, m.poss, b.fgm, b.fga, n(m.fgPct), b.tpm, b.tpa, n(m.tpPct),
+                   n(m.efg), b.to, n(m.toRate), b.fouls, b.ftm, b.pts, n(m.ppp), b.ast, b.unast, n(m.astPct), n(m.avgSecs)]);
+      }
+    }
+  }
+  return rows;
+}
+
+/* ===================== Export: CSV ===================== */
+function toCSV(rows) {
+  const cell = v => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return '﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'; // BOM so Excel reads UTF-8
+}
+
+/* ===================== Export: Excel (.xlsx, no library) ===================== */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+// Minimal ZIP writer (stored, no compression), which is all an .xlsx needs.
+function zipFiles(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((s, a) => s + a.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)],
+                  { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function xmlEsc(s) {
+  return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function sheetXML(rows) {
+  const widths = rows[0].map((_, c) => Math.min(60, Math.max(8, ...rows.slice(0, 200).map(r => String(r[c] == null ? '' : r[c]).length + 2))));
+  const cols = '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+    const ref = colName(ci) + (ri + 1), style = ri === 0 ? ' s="1"' : '';
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${style}><v>${v}</v></c>`;
+    if (v === '' || v == null) return '';
+    return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    + cols + `<sheetData>${body}</sheetData></worksheet>`;
+}
+function buildXLSX(sheets) { // [{name, rows}]
+  const ns = 'http://schemas.openxmlformats.org';
+  const files = [
+    { name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + `<Types xmlns="${ns}/package/2006/content-types">`
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
+      + '</Types>' },
+    { name: '_rels/.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + `<Relationships xmlns="${ns}/package/2006/relationships">`
+      + `<Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: 'xl/workbook.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + `<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets>`
+      + sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')
+      + '</sheets></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + `<Relationships xmlns="${ns}/package/2006/relationships">`
+      + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+      + `<Relationship Id="rId${sheets.length + 1}" Type="${ns}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + `<styleSheet xmlns="${ns}/spreadsheetml/2006/main">`
+      + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+      + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+      + '</styleSheet>' },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, text: sheetXML(s.rows) }))
+  ];
+  return zipFiles(files);
+}
+
+async function deliver(blob, filename) {
+  const file = new File([blob], filename, { type: blob.type });
+  // On iPad, the share sheet is the reliable way to save to Files, AirDrop or email a file.
+  if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: filename }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/* ===================== Game clock keypad ===================== */
+const KP = { buf: '', ts: 0 };
+// "743" -> 7:43, "8" -> 0:08, "45.3" -> 0:45.3. Returns ms, null for empty, NaN for invalid.
+function parseClock(buf) {
+  if (!buf) return null;
+  if (buf.includes('.')) {
+    const [a, b = ''] = buf.split('.');
+    const sec = Number(a || 0), tenth = Number(b[0] || 0);
+    if (sec >= 60 || b.length > 1) return NaN;
+    return sec * 1000 + tenth * 100;
+  }
+  const s = Number(buf.slice(-2)), m = Number(buf.slice(0, -2) || 0);
+  if (s >= 60) return NaN;
+  return (m * 60 + s) * 1000;
+}
+function openKeypad(ts) {
+  KP.buf = ''; KP.ts = ts; // the time you read the scoreboard is the time you tapped the clock
+  const started = periodStarted(S);
+  $('kpTitle').textContent = started
+    ? `${periodLabel(S.period)} game clock (app shows ${fmtGC(gcAt(S, ts))})`
+    : `${periodName(S.period)} starting game clock`;
+  $('kpFull').textContent = fmtGC(periodLen(S.period));
+  $('kpFull').style.visibility = started ? 'hidden' : 'visible';
+  renderKeypad();
+  $('keypad').hidden = false;
+}
+function renderKeypad() {
+  const ms = parseClock(KP.buf), d = $('kpDisp');
+  d.classList.toggle('bad', Number.isNaN(ms));
+  d.classList.toggle('empty', ms === null);
+  d.textContent = ms === null ? fmtGCFull(periodStarted(S) ? gcAt(S, KP.ts) : S.nextClockMs) : Number.isNaN(ms) ? KP.buf : fmtGCFull(ms);
+}
+$('keypad').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (!b) { if (e.target.id === 'keypad') $('keypad').hidden = true; return; }
+  const k = b.dataset.k;
+  if (k === 'cancel') { $('keypad').hidden = true; return; }
+  if (k === 'back') KP.buf = KP.buf.slice(0, -1);
+  else if (k === 'full') KP.buf = String(periodLen(S.period) / 60000) + '00';
+  else if (k === 'ok') {
+    const ms = parseClock(KP.buf);
+    if (ms === null || Number.isNaN(ms)) { toast('Enter a valid time, like 743 or 45.3'); return; }
+    const res = act(S, 'gclock', { ms }, KP.ts);
+    if (!res.ok) { toast(res.msg, 3000); return; }
+    $('keypad').hidden = true;
+    if (res.msg) toast(res.msg);
+    save(); render();
+    return;
+  } else if (k === '.') { if (!KP.buf.includes('.')) KP.buf += '.'; }
+  else if (KP.buf.length < 5) KP.buf += k;
+  renderKeypad();
+});
+
+/* ===================== Edit a possession ===================== */
+// Only fields that don't move the timeline can be edited here; timing changes go through Undo.
+const ED = { key: null, num: 0, d: null };
+const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function openEditor(key, num) {
+  const g = gameByKey(key), r = g && g.records[num - 1];
+  if (!r) return;
+  if (r.endTs == null) { toast('That possession is still running.'); return; }
+  ED.key = key; ED.num = num;
+  ED.d = { outcome: r.outcome, assisted: r.assisted == null ? null : r.assisted, ftMade: r.ftMade == null ? null : r.ftMade, notes: r.notes || '' };
+  $('edTitle').textContent = `Possession #${r.num} · ${tn(g)[r.team]}`;
+  const s = r.noShotClock ? 'no shot clock' : `${secLeft(r.endShotMs)}s left on the shot clock`;
+  $('edMeta').textContent = `${periodLabel(r.period || 1)} · started at ${fmtGC(r.gameClockStartMs)} · `
+    + `${(liveBetween(g, r.startTs, r.endTs) / 1000).toFixed(1)}s of possession · ended with ${s}`;
+  renderEditor();
+  $('editor').hidden = false;
+}
+function renderEditor() {
+  const g = gameByKey(ED.key), r = g.records[ED.num - 1], d = ED.d;
+  const seg = (f, opts) => `<div class="seg">` + opts.map(([v, l]) =>
+    `<button data-e="set" data-f="${f}" data-v='${JSON.stringify(v)}' class="${JSON.stringify(d[f]) === JSON.stringify(v) ? 'on' : ''}">${l}</button>`).join('') + '</div>';
+  const made = d.outcome === 'made2' || d.outcome === 'made3', miss = d.outcome === 'miss2' || d.outcome === 'miss3';
+  let h = '<div class="edrow"><div>Result</div>'
+    + (made ? seg('outcome', [['made2', '2PT Made'], ['made3', '3PT Made']])
+      : miss ? seg('outcome', [['miss2', '2PT Missed'], ['miss3', '3PT Missed']])
+      : `<div class="edfixed">${OUTCOME_LABEL[r.outcome] || r.outcome}${r.andOne ? ' + And-1' : ''} (use Undo during the game to change this)</div>`) + '</div>';
+  if (made) h += `<div class="edrow"><div>Assisted</div>${seg('assisted', [[true, 'Assisted'], [false, 'Unassisted'], [null, 'Not set']])}</div>`;
+  if (hasFTs(r)) h += `<div class="edrow"><div>Free throws made</div>${seg('ftMade', [...Array.from({ length: ftMax(r) + 1 }, (_, n) => [n, String(n)]), [null, 'Not set']])}</div>`;
+  h += `<div class="edrow"><div>Notes</div><input id="edNotes" maxlength="200" value="${escAttr(d.notes)}" placeholder="Optional"></div>`;
+  $('edBody').innerHTML = h;
+}
+function saveEdit() {
+  const key = ED.key, arch = key === 'cur' ? null : loadArchive();
+  const g = key === 'cur' ? S : arch[Number(key)], r = g.records[ED.num - 1], d = ED.d;
+  d.notes = $('edNotes').value.replace(/[<>&"'`]/g, '').trim().slice(0, 200);
+  const show = (k, v) => (k === 'outcome' ? OUTCOME_CSV[v] : v == null || v === '' ? 'not set' : String(v));
+  const changes = [];
+  for (const k of ['outcome', 'assisted', 'ftMade', 'notes']) {
+    const before = k === 'notes' ? (r.notes || '') : r[k] == null ? null : r[k];
+    if (JSON.stringify(before) !== JSON.stringify(d[k])) changes.push([k, before, d[k]]);
+  }
+  $('editor').hidden = true;
+  if (!changes.length) return;
+  for (const [k, , v] of changes) r[k] = v;
+  r.edited = true;
+  g.audit.push({ ts: Date.now(), action: 'edit', detail: `Edited #${r.num}: ` + changes.map(([k, a, b]) => `${k} ${show(k, a)} → ${show(k, b)}`).join('; '),
+                 data: { num: r.num, changes } });
+  if (key === 'cur') save(); else saveArchive(arch);
+  toast(`Possession #${r.num} updated`);
+  render();
+  if (!$('games').hidden) renderHub();
+}
+$('editor').addEventListener('click', e => {
+  const b = e.target.closest('button[data-e]');
+  if (!b) { if (e.target.id === 'editor') $('editor').hidden = true; return; }
+  const k = b.dataset.e;
+  if (k === 'cancel') { $('editor').hidden = true; return; }
+  if (k === 'save') return saveEdit();
+  ED.d.notes = $('edNotes').value;
+  ED.d[b.dataset.f] = JSON.parse(b.dataset.v);
+  renderEditor();
+});
+
+/* ===================== Shareable report (PNG) ===================== */
+function reportName() {
+  const base = HUB.key === SEASON ? `Season_${makeGameId(Date.now()).replace(/^G/, '')}` : fileBase(gameByKey(HUB.key));
+  return `${base}_report_${HUB.half}.png`;
+}
+// Drawn on a canvas so it shares as a normal image (text message, email, AirDrop). Built synchronously
+// so the iPad share sheet still counts it as part of the tap.
+function reportImage() {
+  const season = HUB.key === SEASON;
+  const games = season ? seasonGames() : [gameByKey(HUB.key)];
+  const names = season ? SEASON_NAMES : tn(games[0]);
+  const st = computeStats(games, HUB.half);
+  const mA = metrics(st.A.total, HUB.trueP), mB = metrics(st.B.total, HUB.trueP);
+  const W = 1080, P = 56, ink = '#18181b', muted = '#52525b', rule = '#e4e4e7';
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = W; c.height = 1500;
+  const font = (s, w) => `${w || 400} ${s}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const text = (s, X, Y, o = {}) => { x.font = font(o.size || 26, o.weight); x.fillStyle = o.color || ink; x.textAlign = o.align || 'left'; x.fillText(s, X, Y); };
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, c.height);
+  let y = P + 30;
+  text(season ? `Season report · ${games.length} game${games.length === 1 ? '' : 's'}` : `${names.A} vs ${names.B}`, P, y, { size: 44, weight: 800 });
+  y += 44;
+  const v = season ? null : verifyGame(games[0]);
+  text(`${FILTERS[HUB.half].label} · ${season ? 'all saved games' : fmtDate(games[0].created)}${v ? (v.verified ? ' · time check verified' : ' · unverified') : ''}`, P, y, { size: 24, color: muted });
+  y += 70;
+  const swatch = (t, X, Y) => {
+    x.fillStyle = t === 'A' ? '#1d4ed8' : '#b91c1c';
+    if (x.roundRect) { x.beginPath(); x.roundRect(X, Y - 30, 10, 36, 4); x.fill(); } else x.fillRect(X, Y - 30, 10, 36);
+  };
+  swatch('A', P, y); text(`${names.A}  ${st.A.total.pts}`, P + 24, y, { size: 40, weight: 800 });
+  swatch('B', W / 2, y); text(`${names.B}  ${st.B.total.pts}`, W / 2 + 24, y, { size: 40, weight: 800 });
+  y += 26;
+  text('Points include free throws.', P, y, { size: 20, color: muted });
+  y += 50;
+
+  const table = (title, cols, rows, colX) => {
+    text(title, P, y, { size: 22, weight: 700, color: muted }); y += 14;
+    x.fillStyle = rule; x.fillRect(P, y, W - 2 * P, 2); y += 34;
+    cols.forEach((h, i) => text(h, colX[i], y, { size: 21, weight: 700, color: muted, align: i ? 'right' : 'left' }));
+    y += 12; x.fillStyle = rule; x.fillRect(P, y, W - 2 * P, 1); y += 34;
+    for (const r of rows) {
+      r.forEach((s, i) => text(String(s), colX[i], y, { size: 24, weight: i ? 600 : 400, align: i ? 'right' : 'left' }));
+      y += 12; x.fillStyle = rule; x.fillRect(P, y, W - 2 * P, 1); y += 34;
+    }
+    y += 26;
+  };
+  const late = T => {
+    const wc = T.slices.filter(s => s.key !== NSC_KEY).reduce((a, s) => a + s.b.poss, 0);
+    const l = T.rollups.filter(s => s.key === 'Late' || s.key === 'Last 5').reduce((a, s) => a + s.b.poss, 0);
+    return wc ? `${((l / wc) * 100).toFixed(0)}%` : '—';
+  };
+  const secs = m => (m.avgSecs == null ? '—' : m.avgSecs.toFixed(1) + 's');
+  table('TEAM SUMMARY', ['', names.A, names.B], [
+    [HUB.trueP ? 'Possessions (O-boards merged)' : 'Possessions', mA.poss, mB.poss],
+    ['Points per possession', pppTxt(mA.ppp), pppTxt(mB.ppp)],
+    ['FG', `${st.A.total.fgm}-${st.A.total.fga}  ${pctTxt(mA.fgPct)}`, `${st.B.total.fgm}-${st.B.total.fga}  ${pctTxt(mB.fgPct)}`],
+    ['3PT', `${st.A.total.tpm}-${st.A.total.tpa}  ${pctTxt(mA.tpPct)}`, `${st.B.total.tpm}-${st.B.total.tpa}  ${pctTxt(mB.tpPct)}`],
+    ['eFG%', pctTxt(mA.efg), pctTxt(mB.efg)],
+    ['Turnover rate', pctTxt(mA.toRate), pctTxt(mB.toRate)],
+    ['Free throws made', st.A.total.ftm, st.B.total.ftm],
+    ['Assisted share of makes', pctTxt(mA.astPct), pctTxt(mB.astPct)],
+    ['Avg seconds per possession', secs(mA), secs(mB)],
+    ['Ending with 14 or less on the shot clock', late(st.A), late(st.B)],
+    ['TO rate when Late or Last 5 (14–0)', ...[st.A, st.B].map(T => { const l = lateTO(T); return `${l.to}/${l.poss}  ${pctTxt(l.rate)}`; })]
+  ], [P, 760, W - P]);
+  const ru = k => [st.A, st.B].map(T => T.rollups.find(r => r.key === k).b);
+  table('BY SHOT CLOCK (SECONDS LEFT WHEN THE POSSESSION ENDED)', ['', `${names.A.split(' ')[0]} poss`, 'PPP', 'eFG%', `${names.B.split(' ')[0]} poss`, 'PPP', 'eFG%'],
+    ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].map(k => {
+      const [a, b] = ru(k), ma = metrics(a), mb = metrics(b);
+      const lbl = { Early: 'Early (35–26)', Mid: 'Mid (25–15)', Late: 'Late (14–6)', 'Last 5': 'Last 5 (5–0)' }[k] || k;
+      return [lbl, a.poss, pppTxt(ma.ppp), pctTxt(ma.efg), b.poss, pppTxt(mb.ppp), pctTxt(mb.efg)];
+    }), [P, 440, 545, 665, 825, 925, W - P]);
+  text(`Shot Clock app · made ${new Date().toLocaleString()}`, P, y, { size: 18, color: muted });
+  y += 30;
+  // crop to content
+  const out = document.createElement('canvas'); out.width = W; out.height = y;
+  out.getContext('2d').drawImage(c, 0, 0);
+  const bin = atob(out.toDataURL('image/png').split(',')[1]), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: 'image/png' });
+}
+
+/* ===================== Games screen ===================== */
+function gameList() {
+  return [{ g: S, key: 'cur' }, ...loadArchive().map((g, i) => ({ g, key: String(i) }))];
+}
+function gameByKey(key) { return key === 'cur' ? S : loadArchive()[Number(key)]; }
+function fileBase(g) {
+  const clean = s => String(s).replace(/[^A-Za-z0-9]+/g, '');
+  return `${g.gameId}_${clean(tn(g).A)}_vs_${clean(tn(g).B)}${verifyGame(g).verified ? '' : '_UNVERIFIED'}`;
+}
+function gameSummary(g) {
+  const lastP = g.records.reduce((m, r) => Math.max(m, r.period || 1), 0);
+  const per = lastP === 0 ? 'Not started' : lastP > 4 ? `4 quarters + ${lastP - 4} OT` : `${lastP} quarter${lastP > 1 ? 's' : ''}`;
+  const pts = t => g.records.filter(r => r.team === t).reduce((s, r) => s + recPoints(r), 0);
+  const n = g.records.length;
+  return `${per} · ${n} possession${n === 1 ? '' : 's'} · Points ${pts('A')}–${pts('B')}`;
+}
+function renderGames() {
+  const list = gameList().filter(x => x.key === 'cur' || x.g.records.length);
+  const when = ts => new Date(ts).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('glist').innerHTML = list.map(({ g, key }) => {
+    const isCur = key === 'cur';
+    const badge = g.phase === 'final' ? '<span class="badge final">Final</span>'
+                : isCur ? '<span class="badge live">On the clock now</span>' : '<span class="badge final">Not finished</span>';
+    const hasData = g.records.length > 0;
+    const v = verifyGame(g);
+    const vbadge = v.verified ? '<span class="badge ok">Verified</span>'
+      : g.phase === 'final' ? `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span>` : '';
+    return `<div class="gcard">
+      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}</div>
+      <div class="gmeta">${when(g.created)} · ${gameSummary(g)}<br>Game ID ${g.gameId}</div>
+      <div class="gbtns">
+        <button data-g="dash" data-k="${key}" ${hasData ? '' : 'disabled'}>View Dashboard</button>
+        <button class="xl" data-g="xlsx" data-k="${key}" ${hasData ? '' : 'disabled'}>Export Excel</button>
+        <button data-g="csv" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Possessions</button>
+        <button data-g="csvlog" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Pauses &amp; Log</button>
+        <button data-g="rename" data-k="${key}">Rename Opponent</button>
+        ${isCur ? '' : `<button class="del" data-g="delete" data-k="${key}">Delete</button>`}
+      </div></div>`;
+  }).join('') || '<div class="gempty">No games yet.</div>';
+}
+/* ===================== Dashboard ===================== */
+const HUB = { tab: 'dash', key: 'cur', half: 'full', trueP: false };
+const pctTxt = x => (x == null ? '—' : (x * 100).toFixed(1) + '%');
+const pppTxt = x => (x == null ? '—' : x.toFixed(2));
+const SEASON = 'season';
+const SEASON_NAMES = { A: DEFAULT_TEAMS.A, B: 'Opponents' };
+const seasonGames = () => gameList().filter(x => x.g.records.some(r => r.endTs != null)).map(x => x.g);
+const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const teamColor = t => (t === 'A' ? 'var(--south)' : 'var(--opp)');
+
+// Turnover rate on possessions that ended Late or in the Last 5 (14-0 left on the shot clock)
+function lateTO(T) {
+  const late = T.rollups.filter(x => x.key === 'Late' || x.key === 'Last 5');
+  const poss = late.reduce((s, x) => s + x.b.poss, 0), to = late.reduce((s, x) => s + x.b.to, 0);
+  return { poss, to, rate: poss ? to / poss : null };
+}
+// Shot clock usage: share of each team's (shot-clock) possessions ending in each 5-second slice
+function usageChart(T, t) {
+  const withClock = T.slices.filter(x => x.key !== NSC_KEY).reduce((s, x) => s + x.b.poss, 0);
+  const late = T.rollups.filter(x => x.key === 'Late' || x.key === 'Last 5').reduce((s, x) => s + x.b.poss, 0);
+  const m = metrics(T.total);
+  const max = Math.max(1, ...T.slices.map(x => x.b.poss));
+  const bars = T.slices.filter(x => x.key !== NSC_KEY).map(x => {
+    const share = withClock ? x.b.poss / withClock : 0;
+    return `<div class="ubar" title="${x.key}s left: ${x.b.poss} possessions (${(share * 100).toFixed(0)}%)">
+      <span class="ulbl">${x.key}</span>
+      <span class="utrack"><span class="ufill" style="width:${(x.b.poss / max) * 100}%;background:${teamColor(t)}"></span></span>
+      <span class="uval">${x.b.poss} <em>${withClock ? (share * 100).toFixed(0) + '%' : ''}</em></span></div>`;
+  }).join('');
+  return `<h3>Shot clock usage</h3>
+    <div class="usum">Avg <b>${m.avgSecs == null ? '—' : m.avgSecs.toFixed(1) + 's'}</b> per possession ·
+      <b>${withClock ? ((late / withClock) * 100).toFixed(0) + '%' : '—'}</b> end in Late or Last 5 (14–0) ·
+      TO rate when Late or Last 5: <b>${pctTxt(lateTO(T).rate)}</b> (${lateTO(T).to}/${lateTO(T).poss})</div>
+    <div class="uchart">${bars}</div>`;
+}
+
+function statTable(list, total) {
+  const row = (label, b, cls) => {
+    const m = metrics(b);
+    return `<tr class="${cls || ''}${b.poss ? '' : ' zero'}"><td>${label}</td><td>${b.poss}</td><td>${b.fgm}-${b.fga}</td><td>${pctTxt(m.fgPct)}</td>`
+      + `<td>${pctTxt(m.tpPct)}</td><td>${pctTxt(m.efg)}</td><td>${pctTxt(m.toRate)}</td><td>${pppTxt(m.ppp)}</td><td>${pctTxt(m.astPct)}</td></tr>`;
+  };
+  return `<div class="tscroll"><table class="stbl"><thead><tr><th>Seconds left</th><th>Poss</th><th>FGM-A</th><th>FG%</th><th>3P%</th><th>eFG%</th><th>TO%</th><th>PPP</th><th>Ast%</th></tr></thead><tbody>`
+    + list.map(x => row(x.key, x.b)).join('') + row('Total', total, 'tot') + '</tbody></table></div>';
+}
+function renderGameBar() {
+  const list = gameList().filter(x => x.key === 'cur' || x.g.records.length);
+  const season = seasonGames();
+  if (HUB.key !== SEASON && !list.some(x => x.key === HUB.key)) HUB.key = 'cur';
+  if (HUB.tab === 'poss' && HUB.key === SEASON) HUB.key = 'cur';
+  $('dGame').innerHTML = list.map(({ g, key }) =>
+    `<option value="${key}" ${key === HUB.key ? 'selected' : ''}>${tn(g).A} vs ${tn(g).B} · ${fmtDate(g.created)}${key === 'cur' ? (g.phase === 'final' ? ' (final)' : ' (live)') : ''}</option>`).join('')
+    + (HUB.tab === 'dash' ? `<option value="${SEASON}" ${HUB.key === SEASON ? 'selected' : ''}>Season: all ${season.length} game${season.length === 1 ? '' : 's'}</option>` : '');
+  if (HUB.key === SEASON) { $('dVerify').innerHTML = ''; return; }
+  const vg = gameByKey(HUB.key);
+  if (vg.phase !== 'final') { $('dVerify').innerHTML = '<span class="badge live">In progress</span>'; return; }
+  const v = verifyGame(vg);
+  $('dVerify').innerHTML = v.verified ? '<span class="badge ok">Verified</span>'
+    : `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span> <span class="vwhy">${v.reasons.join('; ')}</span>`;
+}
+
+function renderDashboard() {
+  document.querySelectorAll('#dashView .seg button[data-h]').forEach(b => b.classList.toggle('on', b.dataset.h === HUB.half));
+  document.querySelectorAll('#dashView .seg button[data-v]').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === HUB.trueP));
+  const season = HUB.key === SEASON;
+  const games = season ? seasonGames() : [gameByKey(HUB.key)];
+  const names = season ? SEASON_NAMES : tn(games[0]);
+  const has = games.some(g => g.records.some(r => r.endTs != null));
+  const dis = has ? '' : 'disabled';
+  $('dExp').innerHTML = season
+    ? `<button class="xl" data-g="sxlsx" ${dis}>Export Season Excel</button>`
+      + `<button data-g="scsv" ${dis}>CSV: All Possessions</button><button data-g="sstats" ${dis}>CSV: Season Dashboard</button>`
+      + `<button data-g="report" ${dis}>Share Report (image)</button>`
+    : `<button class="xl" data-g="xlsx" data-k="${HUB.key}" ${dis}>Export Excel</button>`
+      + `<button data-g="csv" data-k="${HUB.key}" ${dis}>CSV: Possessions</button>`
+      + `<button data-g="csvlog" data-k="${HUB.key}" ${dis}>CSV: Pauses &amp; Log</button>`
+      + `<button data-g="csvstats" data-k="${HUB.key}" ${dis}>CSV: Dashboard</button>`
+      + `<button data-g="report" ${dis}>Share Report (image)</button>`;
+  $('dSeason').innerHTML = season ? opponentTable(games) : '';
+  if (!has) { $('dTeams').innerHTML = '<div class="dempty">No finished possessions yet.</div>'; return; }
+
+  const st = computeStats(games, HUB.half);
+  $('dTeams').innerHTML = ['A', 'B'].map(t => {
+    const T = st[t], m = metrics(T.total, HUB.trueP);
+    const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+    return `<div class="dteam">
+      <div class="dname"><i style="background:${teamColor(t)}"></i>${names[t]}${season ? ` <small class="dsub">${games.length} game${games.length === 1 ? '' : 's'}</small>` : ''}</div>
+      <div class="kpis">${kpi(m.poss, HUB.trueP ? 'Poss*' : 'Poss')}${kpi(pppTxt(m.ppp), 'PPP')}${kpi(pctTxt(m.fgPct), 'FG%')}${kpi(pctTxt(m.tpPct), '3P%')}`
+      + `${kpi(pctTxt(m.efg), 'eFG%')}${kpi(pctTxt(m.toRate), 'TO%')}${kpi(pctTxt(m.astPct), 'Ast%')}</div>
+      ${HUB.trueP ? `<div class="dnote">*Offensive rebounds merged: ${m.poss} possessions (${T.total.poss} shot-clock possessions)</div>` : ''}
+      ${usageChart(T, t)}
+      <h3>By rollup</h3>${statTable(T.rollups, T.total)}
+      <h3>By 5-second slice</h3>${statTable(T.slices, T.total)}
+    </div>`;
+  }).join('');
+}
+
+// Season: one row per game, Denver South first
+function opponentRows(games) {
+  const rows = [['date', 'game_id', 'opponent', 'ds_points', 'opp_points', 'ds_possessions', 'ds_ppp', 'opp_ppp', 'ds_efg', 'opp_efg', 'ds_to_rate', 'opp_to_rate', 'verified']];
+  for (const g of games.slice().sort((a, b) => a.created - b.created)) {
+    const st = computeStats(g, 'full'), a = metrics(st.A.total), b = metrics(st.B.total), n = x => (x == null ? '' : r3(x));
+    rows.push([fmtDate(g.created), g.gameId, tn(g).B, st.A.total.pts, st.B.total.pts, st.A.total.poss, n(a.ppp), n(b.ppp),
+               n(a.efg), n(b.efg), n(a.toRate), n(b.toRate), verifyGame(g).verified ? 'yes' : 'no']);
+  }
+  return rows;
+}
+function opponentTable(games) {
+  const rows = opponentRows(games).slice(1);
+  return `<div class="dteam dopp"><div class="dname">By opponent</div>
+    <div class="tscroll"><table class="stbl"><thead><tr><th>Date</th><th>Opponent</th><th>Score</th><th>Poss</th><th>DS PPP</th><th>Opp PPP</th><th>DS eFG%</th><th>Opp eFG%</th><th>DS TO%</th><th>Opp TO%</th><th>Check</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:left">${r[2]}</td><td>${r[3]}–${r[4]}</td><td>${r[5]}</td><td>${pppTxt(r[6] === '' ? null : r[6])}</td>`
+      + `<td>${pppTxt(r[7] === '' ? null : r[7])}</td><td>${pctTxt(r[8] === '' ? null : r[8])}</td><td>${pctTxt(r[9] === '' ? null : r[9])}</td>`
+      + `<td>${pctTxt(r[10] === '' ? null : r[10])}</td><td>${pctTxt(r[11] === '' ? null : r[11])}</td><td>${r[12] === 'yes' ? '✓' : '—'}</td></tr>`).join('')
+    + '</tbody></table></div></div>';
+}
+
+/* ---- Possessions tab ---- */
+function renderPossessions() {
+  const g = gameByKey(HUB.key);
+  const recs = g.records.filter(r => r.endTs != null).slice().reverse();
+  if (!recs.length) { $('pList').innerHTML = '<div class="dempty">No finished possessions yet.</div>'; return; }
+  $('pList').innerHTML = `<div class="tscroll"><table class="stbl ptbl"><thead><tr><th>#</th><th>Q</th><th>Team</th><th>Clock</th><th>Used</th><th>Left</th>`
+    + `<th>Result</th><th>Ast</th><th>FT</th><th>Start</th><th>Notes</th><th></th></tr></thead><tbody>`
+    + recs.map(r => {
+      const s = r.noShotClock ? 'off' : secLeft(r.endShotMs);
+      return `<tr><td>${r.num}</td><td>${periodLabel(r.period || 1)}</td><td style="text-align:left">${tn(g)[r.team]}</td>`
+        + `<td>${fmtGC(r.gameClockStartMs)}</td><td>${(liveBetween(g, r.startTs, r.endTs) / 1000).toFixed(1)}s</td><td>${s == null ? '' : s}</td>`
+        + `<td style="text-align:left">${OUTCOME_LABEL[r.outcome] || r.outcome}${r.andOne ? ' + And-1' : ''}${r.edited ? ' ✎' : ''}</td>`
+        + `<td>${r.assisted == null ? '' : r.assisted ? 'Yes' : 'No'}</td><td>${hasFTs(r) ? (r.ftMade == null ? '?' : r.ftMade) : ''}</td>`
+        + `<td>${r.startType.replace(/_/g, ' ')}</td><td class="note">${r.notes || ''}</td>`
+        + `<td><button data-g="edit" data-k="${HUB.key}" data-n="${r.num}">Edit</button></td></tr>`;
+    }).join('') + '</tbody></table></div><p class="gnote">✎ = edited. Every edit is kept in the Pauses &amp; Log export. '
+    + 'Timing (who had the ball, when) can only be changed with Undo during the game.</p>';
+}
+
+function renderHub() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === HUB.tab));
+  $('dashView').hidden = HUB.tab !== 'dash';
+  $('possView').hidden = HUB.tab !== 'poss';
+  $('gamesView').hidden = HUB.tab !== 'games';
+  $('gameBar').hidden = HUB.tab === 'games';
+  if (HUB.tab !== 'games') renderGameBar();
+  if (HUB.tab === 'dash') renderDashboard();
+  else if (HUB.tab === 'poss') renderPossessions();
+  else renderGames();
+}
+function showGames(on) {
+  $('games').hidden = !on;
+  if (on) { $('games').scrollTop = 0; renderHub(); } else render();
+}
+$('dGame').addEventListener('change', e => { HUB.key = e.target.value; renderHub(); });
+
+$('games').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-g]');
+  if (!b || b.disabled) return;
+  const what = b.dataset.g, key = b.dataset.k;
+  if (what === 'back') return showGames(false);
+  if (what === 'tab') { HUB.tab = b.dataset.t; return renderHub(); }
+  if (what === 'half') { HUB.half = b.dataset.h; return renderDashboard(); }
+  if (what === 'truep') { HUB.trueP = b.dataset.v === '1'; return renderDashboard(); }
+  if (what === 'report') return deliver(reportImage(), reportName());
+  if (what === 'sxlsx' || what === 'scsv' || what === 'sstats') {
+    const games = seasonGames(), stamp = makeGameId(Date.now()).replace(/^G/, '');
+    const allPoss = [possessionRows(games[0] || newState())[0], ...games.flatMap(x => possessionRows(x).slice(1))];
+    if (what === 'sxlsx') {
+      await deliver(buildXLSX([{ name: 'Season Dashboard', rows: statsRows(games, 'season', SEASON_NAMES) },
+                               { name: 'By Opponent', rows: opponentRows(games) }, { name: 'All Possessions', rows: allPoss }]),
+                    `Season_${stamp}.xlsx`);
+    } else if (what === 'scsv') await deliver(new Blob([toCSV(allPoss)], { type: 'text/csv' }), `Season_${stamp}_possessions.csv`);
+    else await deliver(new Blob([toCSV(statsRows(games, 'season', SEASON_NAMES))], { type: 'text/csv' }), `Season_${stamp}_dashboard.csv`);
+    return;
+  }
+  const g = gameByKey(key);
+  if (!g) return;
+  if (what === 'dash') { HUB.tab = 'dash'; HUB.key = key; $('games').scrollTop = 0; return renderHub(); }
+  if (what === 'edit') return openEditor(key, Number(b.dataset.n));
+  if (what === 'xlsx') {
+    await deliver(buildXLSX([{ name: 'Possessions', rows: possessionRows(g) }, { name: 'Pauses and Log', rows: logRows(g) },
+                             { name: 'Dashboard', rows: statsRows([g], g.gameId, tn(g)) }, { name: 'Checks', rows: checkRows(g) }]),
+                  fileBase(g) + '.xlsx');
+  } else if (what === 'csvstats') {
+    await deliver(new Blob([toCSV(statsRows([g], g.gameId, tn(g)))], { type: 'text/csv' }), fileBase(g) + '_dashboard.csv');
+  } else if (what === 'csv') {
+    await deliver(new Blob([toCSV(possessionRows(g))], { type: 'text/csv' }), fileBase(g) + '_possessions.csv');
+  } else if (what === 'csvlog') {
+    await deliver(new Blob([toCSV(logRows(g))], { type: 'text/csv' }), fileBase(g) + '_pauses_and_log.csv');
+  } else if (what === 'rename') {
+    const name = prompt('Opponent name', tn(g).B === DEFAULT_TEAMS.B ? '' : tn(g).B);
+    if (name == null) return;
+    const clean = name.replace(/[<>&"'`]/g, '').trim().slice(0, 40) || DEFAULT_TEAMS.B;
+    const entry = { ts: Date.now(), action: 'rename_opponent', detail: `Opponent renamed from "${tn(g).B}" to "${clean}"` };
+    if (key === 'cur') {
+      S.teams = Object.assign({}, tn(S), { B: clean }); S.audit.push(entry); save();
+    } else {
+      const arch = loadArchive(), ag = arch[Number(key)];
+      ag.teams = Object.assign({}, tn(ag), { B: clean }); ag.audit.push(entry); saveArchive(arch);
+    }
+    renderGames();
+  } else if (what === 'delete') {
+    if (!confirm(`Delete ${tn(g).A} vs ${tn(g).B} (${g.gameId}) from this device? This cannot be undone. Export it first if you need it.`)) return;
+    const arch = loadArchive(); arch.splice(Number(key), 1); saveArchive(arch);
+    HUB.key = 'cur'; // archive positions shift after a delete
+    renderGames();
+  }
+});
+
+/* ===================== Keep screen awake ===================== */
+let wakeLock = null;
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) { /* not supported or not allowed yet */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { requestWakeLock(); render(); } });
+requestWakeLock();
+
+/* ===================== Offline + storage ===================== */
+// Works offline once it has been opened from the hosted address (not from a file on disk).
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* still works online without it */ });
+}
+// Ask the browser not to clear saved games when the device is low on space.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+render();
+</script>
+</body>
+</html>
