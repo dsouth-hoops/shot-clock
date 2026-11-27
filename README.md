@@ -2,7 +2,8 @@
 
 Live 35-second shot clock tracking for Denver South basketball (CHSAA varsity: 35-second shot clock,
 four 8:00 quarters, 4:00 overtime), with a stats dashboard and Excel/CSV export. Built for an iPad in
-landscape; also works on phones. No backend: everything runs and is saved on the device.
+landscape; also works on phones. No backend: everything runs and is saved on the device. A second
+iPad can view the stats read-only by scanning a QR code (see below).
 
 ## Files
 
@@ -61,6 +62,26 @@ version doesn't support that, set **Settings > Display & Brightness > Auto-Lock 
 - **Export after every game** (Dashboard > Export Excel). The Excel/CSV files are your real backup.
 - Updating the app (Update now) keeps your saved games.
 - Storage is limited (about 5 MB). A finished game uses about 45 KB, so well over 100 games fit.
+
+## Sending stats to a second iPad (QR code)
+
+iPad 1 tracks the game; iPad 2 (for example, the box score iPad) can see the stats read-only.
+
+1. On iPad 1, tap **QR** in the top bar (on a phone: **Menu > QR → iPad 2**). A large QR code appears
+   with the current score and time.
+2. On iPad 2, open the regular **Camera** app, point it at the code, and tap the link that appears.
+3. Safari opens the Dashboard and Possessions for that moment, read-only. Use Split View to keep it
+   beside the box score app.
+4. For an update (timeouts, halftime, end of game), tap **QR** on iPad 1 again and rescan.
+
+**Privacy:** the stats travel inside the link itself, after the `#`. Browsers never send that part
+to a web server, so GitHub never sees it and nothing is stored online. iPad 2 saves nothing; the
+data exists only in that Safari tab (and its history). Anyone who scans iPad 1's screen gets that
+snapshot, so only show the code to people who should see it.
+
+A snapshot holds every finished possession (not notes or exact timestamps). A full game with
+overtime still fits in one code. iPad 2 needs to have opened the app once while online, or have a
+connection when scanning; the two iPads don't need to be on the same network.
 
 ## Managing games
 
