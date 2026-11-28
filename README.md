@@ -83,6 +83,20 @@ A snapshot holds every finished possession (not notes or exact timestamps). A fu
 overtime still fits in one code. iPad 2 needs to have opened the app once while online, or have a
 connection when scanning; the two iPads don't need to be on the same network.
 
+## Simple Mode (for a new tracker)
+
+When you tap **New Game**, choose **Full** or **Simple**. The iPad remembers the last choice.
+
+- Simple Mode has 6 result buttons: 3PT Made, 3PT Missed, 2PT Made, 2PT Missed, **Foul (free throws)** and Turnover.
+- Tap **Foul** only when free throws will be shot (a shooting foul or a foul in the bonus). For any other foul,
+  use Reset 25 / Reset 35 as usual.
+- It still asks who got the rebound after a miss, and live or dead ball after a turnover. It does **not**
+  ask Assisted/Unassisted or how many free throws were made.
+- Everything else (Pause, Timeout, Dead Clock, resets, Undo, game clock, Dashboard, exports) is the same.
+- Simple games show a **SIMPLE** tag under the shot clock and in the Games list. Points don't include
+  free throws and assist share is blank. Exports have a `game_mode` column, and Simple fouls are
+  exported as `foul_free_throws`.
+
 ## Managing games
 
 - **Resume Game** (final screen, Dashboard, or the Games tab): reopens an ended game. If it was

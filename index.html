@@ -163,6 +163,22 @@
   #results button { font-size: min(3.4vh, 2.2vw); font-weight: 800; }
   #results .made { border-color: #4ade80; }
   #results .miss { border-color: #fca5a5; }
+  #results button small { display: block; font-size: .6em; font-weight: 500; opacity: .85; }
+  /* Simple Mode: 5 results + one Foul (Free Throws) button; the full app's two foul buttons are hidden */
+  #results .simpleOnly { display: none; }
+  body.simple #results .fullOnly { display: none; }
+  body.simple #results .simpleOnly { display: block; }
+  body.simple #results { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #status .smode { font-weight: 800; letter-spacing: .05em; padding: .05em .6em; border-radius: 99px; background: #0e7490; color: #fff; margin-right: .4em; }
+  .badge.simple { background: #0e7490; }
+  #ngModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  #ngModal[hidden] { display: none; }
+  #ngModal .ed { width: min(560px, 92vw); }
+  .ngmode { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; }
+  .ngmode button { text-align: left; padding: .8em 1em; border-radius: 14px; background: #18181b; border: 2px solid #52525b; font-size: 1.1rem; font-weight: 800; }
+  .ngmode button small { display: block; font-size: .8rem; font-weight: 500; color: #a1a1aa; margin-top: .35em; line-height: 1.35; }
+  .ngmode button.on { border-color: #38bdf8; background: #0c4a6e; }
+  .ngmode button.on small { color: #e0f2fe; }
 
   #games { position: fixed; inset: 0; z-index: 5; background: #18181b; overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(2vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 4vh max(3vw, env(safe-area-inset-left)); user-select: text; -webkit-user-select: text; }
@@ -306,6 +322,7 @@
     #recent > *:nth-last-child(n+3) { display: none; } /* two most recent */
     #recent .chip { font-size: 14px; }
     #results { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    body.simple #results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #results button { font-size: 15px; min-height: 48px; padding: 4px; }
   }
 
@@ -409,8 +426,9 @@
     <button class="miss" data-act="result" data-arg="miss3">3PT Missed</button>
     <button class="made" data-act="result" data-arg="made2">2PT Made</button>
     <button class="miss" data-act="result" data-arg="miss2">2PT Missed</button>
-    <button data-act="result" data-arg="foul">Shooting Foul</button>
-    <button data-act="result" data-arg="bonus">Foul (Bonus)</button>
+    <button class="fullOnly" data-act="result" data-arg="foul">Shooting Foul</button>
+    <button class="fullOnly" data-act="result" data-arg="bonus">Foul (Bonus)</button>
+    <button class="simpleOnly" data-act="result" data-arg="foul">Foul<small>free throws</small></button>
     <button data-act="result" data-arg="to">Turnover</button>
   </div>
 </div>
@@ -438,6 +456,20 @@
     <div class="edmeta" id="edMeta"></div>
     <div id="edBody"></div>
     <div class="edact"><button data-e="cancel">Cancel</button><button data-e="save" class="ok">Save</button></div>
+  </div>
+</div>
+<div id="ngModal" hidden>
+  <div class="ed" role="dialog" aria-modal="true" aria-labelledby="ngTitle">
+    <div class="edtitle" id="ngTitle">New Game</div>
+    <div class="edmeta" id="ngMeta"></div>
+    <div class="edrow"><div>Opponent</div><input id="ngOpp" maxlength="40" placeholder="Optional" autocomplete="off"></div>
+    <div class="edrow"><div>Mode</div>
+      <div class="ngmode" role="group" aria-label="Mode">
+        <button data-n="mode" data-v="full">Full<small>All 7 result buttons, plus assist and free-throw questions.</small></button>
+        <button data-n="mode" data-v="simple">Simple<small>Made/missed 2s and 3s, turnovers and fouls. No assist or free-throw questions.</small></button>
+      </div>
+    </div>
+    <div class="edact"><button data-n="cancel">Cancel</button><button data-n="ok" class="ok">Start Game</button></div>
   </div>
 </div>
 <section id="games" hidden>
@@ -519,7 +551,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.27-4';
+const APP_VERSION = '2026.11.28-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -528,6 +560,8 @@ const DEFAULT_TEAMS = { A: 'Denver South', B: 'Opponent' };
 const tn = st => st.teams || DEFAULT_TEAMS; // team names for a game
 const OUTCOME_LABEL = { made3: '3PT Made', miss3: '3PT Missed', made2: '2PT Made', miss2: '2PT Missed', foul: 'Shooting Foul',
                         bonus: 'Foul (Bonus)', to: 'Turnover', change: 'Start Other Team', period_end: 'End of period' };
+// Simple Mode games have one foul button (free throws coming), so their 'foul' outcome isn't only shooting fouls
+const outLabel = (g, o) => (g && g.simple && o === 'foul' ? 'Foul (FTs)' : OUTCOME_LABEL[o] || o);
 const other = t => (t === 'A' ? 'B' : 'A');
 // Points scored on a possession: field goals, plus free throws (shooting foul, bonus foul, or and-1)
 const recPoints = r => (r.outcome === 'made3' ? 3 : r.outcome === 'made2' ? 2 : 0) + (r.ftMade || 0);
@@ -559,6 +593,7 @@ function newState() {
   return {
     v: 1, created: now, gameId: makeGameId(now),
     teams: Object.assign({}, DEFAULT_TEAMS),
+    simple: false,   // Simple Mode: no assist or free-throws-made questions, one Foul button
     phase: 'live',   // 'live' | 'final'
     period: 1,       // 1-4 = Q1-Q4, 5+ = OT
     periodEnds: [],  // [{period, ts}]
@@ -758,18 +793,18 @@ const OPS = {
     st.ftPrompt = null; // an unanswered free-throw prompt goes away at the next result
     if (kind === 'made2' || kind === 'made3') {
       startRecord(st, other(r.team), ts, ts, SHOT_FULL, 'made_shot');
-      st.prompt = { type: 'assist', recNum: r.num };
+      if (!st.simple) st.prompt = { type: 'assist', recNum: r.num };
     } else if (kind === 'miss2' || kind === 'miss3') {
       st.pending = { type: 'miss', ts, team: r.team, recNum: r.num }; // shooter's clock keeps running for an O-board
     } else if (kind === 'to') {
       st.pending = { type: 'to', ts, team: r.team, recNum: r.num };
     } else if (kind === 'foul' || kind === 'bonus') {
-      if (st.openPause == null) openPause(st, ts, kind === 'foul' ? 'shooting foul' : 'bonus foul');
+      if (st.openPause == null) openPause(st, ts, st.simple ? 'foul (free throws)' : kind === 'foul' ? 'shooting foul' : 'bonus foul');
       st.pending = { type: 'await', ts, team: r.team, recNum: r.num, reason: 'foul' };
       st.shot = null;
-      st.ftPrompt = r.num;
+      if (!st.simple) st.ftPrompt = r.num;
     }
-    return { label: `${OUTCOME_LABEL[kind]} (${tn(st)[r.team]})` };
+    return { label: `${outLabel(st, kind)} (${tn(st)[r.team]})` };
   },
   reb(st, { off }, ts) {
     const pd = st.pending;
@@ -1003,7 +1038,7 @@ function act(st, type, p, ts) {
 function migrate(s) {
   const d = newState();
   for (const k of ['phase', 'period', 'periodEnds', 'endTs', 'tPrompt', 'teams', 'nextClockMs', 'periodStarts', 'gc', 'gcEntries',
-                   'driftAlert', 'ftPrompt', 'undo', 'audit', 'pauses', 'prompt', 'pending', 'shot', 'openPause', 'cur', 'seq'])
+                   'driftAlert', 'ftPrompt', 'undo', 'audit', 'pauses', 'prompt', 'pending', 'shot', 'openPause', 'cur', 'seq', 'simple'])
     if (s[k] === undefined) s[k] = d[k];
   if (!s.gameId) s.gameId = makeGameId(s.created);
   s.records.forEach(r => { if (r.period == null) r.period = 1; if (!r.resets) r.resets = []; });
@@ -1039,18 +1074,53 @@ function resumeGame(key, ts) {
 }
 // Start a new game from the Games tab. A game still in progress is ended first (so its clock doesn't keep
 // running while it sits in the list) and saved to the list, where it can be resumed later.
-function startNewGame(ts) {
-  if (S.records.length && S.phase !== 'final') {
-    if (!confirm('The current game is still going. End it now, save it to the Games list, and start a new game?\n\nYou can resume it later from the Games list.')) return false;
+async function startNewGame(ts) {
+  const going = S.records.length && S.phase !== 'final';
+  if (going && !confirm('The current game is still going. End it now, save it to the Games list, and start a new game?\n\nYou can resume it later from the Games list.')) return false;
+  const choice = await askNewGame(S.records.length ? 'The current game is saved to the Games list on this iPad.' : '');
+  if (!choice) return false;
+  if (going) {
     const r = act(S, 'endgame', {}, ts);
     if (!r.ok) { toast(r.msg, 3000); return false; }
-  } else if (!confirm('Start a new game?')) return false;
+  }
   if (!newGame()) return false;
-  const name = prompt('Opponent name (optional)', '');
-  if (name && name.trim()) S.teams.B = name.replace(/[<>&"'`]/g, '').trim().slice(0, 40) || DEFAULT_TEAMS.B;
+  const name = choice.opponent.replace(/[<>&"'`]/g, '').trim().slice(0, 40);
+  if (name) S.teams.B = name;
+  S.simple = choice.simple;
+  if (S.simple) S.audit.push({ ts: Date.now(), action: 'simple_mode', detail: 'Game started in Simple Mode' });
   save();
-  toast(`New game: ${tn(S).A} vs ${tn(S).B}`);
+  toast(`New game${S.simple ? ' (Simple Mode)' : ''}: ${tn(S).A} vs ${tn(S).B}`, 2500);
   return true;
+}
+// New Game dialog: opponent name + Full/Simple. Resolves {opponent, simple}, or null on Cancel.
+// The last mode chosen is remembered on this device, so the associate's iPad keeps opening in Simple.
+const LAST_MODE_KEY = 'shotclock.lastMode';
+function askNewGame(meta) {
+  let mode = 'full';
+  try { if (localStorage.getItem(LAST_MODE_KEY) === 'simple') mode = 'simple'; } catch (e) {}
+  const m = $('ngModal'), opp = $('ngOpp');
+  const paint = () => m.querySelectorAll('[data-n="mode"]').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === mode); b.setAttribute('aria-pressed', String(b.dataset.v === mode));
+  });
+  $('ngMeta').textContent = meta || '';
+  $('ngMeta').hidden = !meta;
+  opp.value = '';
+  paint();
+  m.hidden = false;
+  return new Promise(resolve => {
+    const done = val => { m.hidden = true; m.removeEventListener('click', onClick); resolve(val); };
+    const onClick = e => {
+      const b = e.target.closest('button[data-n]');
+      if (!b) return;
+      if (b.dataset.n === 'mode') { mode = b.dataset.v; paint(); }
+      else if (b.dataset.n === 'cancel') done(null);
+      else if (b.dataset.n === 'ok') {
+        try { localStorage.setItem(LAST_MODE_KEY, mode); } catch (e) {}
+        done({ opponent: opp.value, simple: mode === 'simple' });
+      }
+    };
+    m.addEventListener('click', onClick);
+  });
 }
 function deleteGame(key) {
   const g = gameByKey(key);
@@ -1120,7 +1190,7 @@ function render() {
   $('bDead').classList.toggle('on', inDead);
   $('bDead').disabled = final || (!r && !pd) || (paused && !inDead);
   const body = document.body;
-  body.className = r ? `team-${r.team}` : '';
+  body.className = (r ? `team-${r.team}` : '') + (S.simple ? ' simple' : ''); // simple: Simple Mode button set
 
   $('period').textContent = final ? 'FINAL' : periodLabel(S.period);
   $('gcBox').disabled = final;
@@ -1203,6 +1273,7 @@ function render() {
   }
   $('who').textContent = who;
   $('status').textContent = status;
+  if (S.simple && !final) $('status').insertAdjacentHTML('afterbegin', '<span class="smode">SIMPLE</span>');
   $('choices').innerHTML = choices;
 
   // Last few finished possessions, tap one to fix it
@@ -1211,7 +1282,7 @@ function render() {
     const s = x.noShotClock ? 'no shot clock' : `${secLeft(x.endShotMs)}s left`;
     const ft = hasFTs(x) && x.ftMade != null ? ` (${x.ftMade} FT)` : '';
     return `<button class="chip${x.edited ? ' edited' : ''}" data-act="editrec" data-arg="${x.num}"><i style="background:${x.team === 'A' ? 'var(--south)' : 'var(--opp)'}"></i>`
-      + `<span>#${x.num} ${tn(st)[x.team]} · ${OUTCOME_LABEL[x.outcome] || x.outcome}${x.andOne ? ' +1' : ''}${ft} · ${s}</span></button>`;
+      + `<span>#${x.num} ${tn(st)[x.team]} · ${outLabel(st, x.outcome)}${x.andOne ? ' +1' : ''}${ft} · ${s}</span></button>`;
   }).join('') : '';
 
   // Time check after each quarter, and the whole-game verification on the final screen
@@ -1318,11 +1389,7 @@ function handle(btn) {
     if (!confirm(`${warn}End the game now?`)) return;
   }
   if (act_ === 'resume' && !confirm('Resume this game? It reopens where it ended so you can keep tracking.')) return;
-  if (act_ === 'newgame') {
-    if (!confirm('Start a new game? The current game is archived on this iPad.')) return;
-    if (newGame()) { save(); render(); }
-    return;
-  }
+  if (act_ === 'newgame') { startNewGame(ts).then(ok => { if (ok) render(); }); return; }
   if (act_ === 'games') { showGames(true); return; }
   if (act_ === 'gcopen') { openKeypad(ts); return; }
   if (act_ === 'qr') { openQR(ts); return; }
@@ -1390,7 +1457,8 @@ const r3 = x => Math.round(x * 1000) / 1000;
 
 function possessionRows(g) {
   const head = ['game_id', 'possession_num', 'team', 'period', 'game_clock_start', 'start_ts', 'end_ts', 'elapsed', 'seconds_left',
-                'slice', 'rollup', 'outcome', 'assisted', 'reset_type', 'live_ball_turnover', 'no_shot_clock', 'dead_time_seconds', 'notes'];
+                'slice', 'rollup', 'outcome', 'assisted', 'reset_type', 'live_ball_turnover', 'no_shot_clock', 'dead_time_seconds', 'notes',
+                'game_mode'];
   const rows = g.records.map(r => {
     const done = r.endTs != null;
     const live = done ? liveBetween(g, r.startTs, r.endTs) : null;
@@ -1402,14 +1470,15 @@ function possessionRows(g) {
       iso(r.startTs), iso(r.endTs),
       done ? r3(live / 1000) : '',
       s == null ? '' : s, bucket(SLICES, s), bucket(ROLLUPS, s),
-      done ? OUTCOME_CSV[r.outcome] : 'in_progress',
+      done ? (g.simple && r.outcome === 'foul' ? 'foul_free_throws' : OUTCOME_CSV[r.outcome]) : 'in_progress',
       r.assisted == null ? '' : r.assisted ? 'assisted' : 'unassisted',
       [r.startType, ...r.resets.map(x => x.type)].join(';'),
       r.outcome === 'to' && r.liveBallTO != null ? String(r.liveBallTO) : '',
       r.noShotClock ? 'true' : 'false',
       done ? r3((r.endTs - r.startTs - live) / 1000) : '',
       [r.andOne ? 'and_one' : '', hasFTs(r) ? (r.ftMade == null ? 'ft_made=not entered' : `ft_made=${r.ftMade}`) : '',
-       r.edited ? 'edited (see log)' : '', r.notes || ''].filter(Boolean).join('; ')
+       r.edited ? 'edited (see log)' : '', r.notes || ''].filter(Boolean).join('; '),
+      g.simple ? 'simple' : 'full'
     ];
   });
   return [head, ...rows];
@@ -1988,9 +2057,10 @@ function renderEditor() {
   let h = '<div class="edrow"><div>Result</div>'
     + (made ? seg('outcome', [['made2', '2PT Made'], ['made3', '3PT Made']])
       : miss ? seg('outcome', [['miss2', '2PT Missed'], ['miss3', '3PT Missed']])
-      : `<div class="edfixed">${OUTCOME_LABEL[r.outcome] || r.outcome}${r.andOne ? ' + And-1' : ''} (use Undo during the game to change this)</div>`) + '</div>';
-  if (made) h += `<div class="edrow"><div>Assisted</div>${seg('assisted', [[true, 'Assisted'], [false, 'Unassisted'], [null, 'Not set']])}</div>`;
-  if (hasFTs(r)) h += `<div class="edrow"><div>Free throws made</div>${seg('ftMade', [...Array.from({ length: ftMax(r) + 1 }, (_, n) => [n, String(n)]), [null, 'Not set']])}</div>`;
+      : `<div class="edfixed">${outLabel(g, r.outcome)}${r.andOne ? ' + And-1' : ''} (use Undo during the game to change this)</div>`) + '</div>';
+  // Simple Mode doesn't ask about assists or free throws, so the editor doesn't either
+  if (made && !g.simple) h += `<div class="edrow"><div>Assisted</div>${seg('assisted', [[true, 'Assisted'], [false, 'Unassisted'], [null, 'Not set']])}</div>`;
+  if (hasFTs(r) && !g.simple) h += `<div class="edrow"><div>Free throws made</div>${seg('ftMade', [...Array.from({ length: ftMax(r) + 1 }, (_, n) => [n, String(n)]), [null, 'Not set']])}</div>`;
   h += `<div class="edrow"><div>Notes</div><input id="edNotes" maxlength="200" value="${escAttr(d.notes)}" placeholder="Optional"></div>`;
   $('edBody').innerHTML = h;
 }
@@ -2171,7 +2241,7 @@ function renderGames() {
     const vbadge = v.verified ? '<span class="badge ok">Verified</span>'
       : g.phase === 'final' ? `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span>` : '';
     return `<div class="gcard">
-      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}</div>
+      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}</div>
       <div class="gmeta">${when(g.created)} · ${gameSummary(g)}<br>Game ID ${g.gameId}</div>
       <div class="gbtns">
         <button data-g="dash" data-k="${key}" ${hasData ? '' : 'disabled'}>View Dashboard</button>
@@ -2315,7 +2385,7 @@ function renderPossessions() {
       const s = r.noShotClock ? 'off' : secLeft(r.endShotMs);
       return `<tr><td>${r.num}</td><td>${periodLabel(r.period || 1)}</td><td style="text-align:left">${tn(g)[r.team]}</td>`
         + `<td>${fmtGC(r.gameClockStartMs)}</td><td>${(liveBetween(g, r.startTs, r.endTs) / 1000).toFixed(1)}s</td><td>${s == null ? '' : s}</td>`
-        + `<td style="text-align:left">${OUTCOME_LABEL[r.outcome] || r.outcome}${r.andOne ? ' + And-1' : ''}${r.edited ? ' ✎' : ''}</td>`
+        + `<td style="text-align:left">${outLabel(g, r.outcome)}${r.andOne ? ' + And-1' : ''}${r.edited ? ' ✎' : ''}</td>`
         + `<td>${r.assisted == null ? '' : r.assisted ? 'Yes' : 'No'}</td><td>${hasFTs(r) ? (r.ftMade == null ? '?' : r.ftMade) : ''}</td>`
         + `<td>${r.startType.replace(/_/g, ' ')}</td><td class="note">${r.notes || ''}</td>`
         + `<td>${VIEW ? '' : `<button data-g="edit" data-k="${HUB.key}" data-n="${r.num}">Edit</button>`}</td></tr>`;
@@ -2362,7 +2432,7 @@ $('games').addEventListener('click', async e => {
   if (what === 'half') { HUB.half = b.dataset.h; return renderDashboard(); }
   if (what === 'truep') { HUB.trueP = b.dataset.v === '1'; return renderDashboard(); }
   if (what === 'update') return checkForUpdate(true);
-  if (what === 'newgame') { if (startNewGame(Date.now())) { HUB.key = 'cur'; showGames(false); } return; }
+  if (what === 'newgame') { if (await startNewGame(Date.now())) { HUB.key = 'cur'; showGames(false); } return; }
   if (what === 'report') return deliver(reportImage(), reportName());
   if (what === 'sxlsx' || what === 'scsv' || what === 'sstats') {
     const games = seasonGames(), stamp = makeGameId(Date.now()).replace(/^G/, '');
