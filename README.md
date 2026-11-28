@@ -104,9 +104,11 @@ Use this on iPad 2, after scanning iPad 1's QR code.
 
 The report opens on **Who's reading?**. Tap a name to see that page:
 
-- **Each coach's page** (Valdez, Stevens, Phonz and Jaymo so far) shows only the stats that coach asked for.
+- **Each coach's page** (Valdez, Stevens, Phonz, Jaymo, Ty and Queice so far) shows only the stats that coach asked for.
   Stats are side by side: Denver South on the left, the opponent on the right. Shooting is shown as
-  makes/attempts (%).
+  makes/attempts (%). On a phone, each stat takes two lines: its name, then both teams' numbers.
+  - **Coach Ty:** free throws, fouls committed and free throw attempts (each with who has more), and the shot clock summary.
+  - **Coach Queice:** points, rebound and assist leaders (our players), the shot clock summary, and every team stat.
 - **Full game report** (purple buttons): **Summary** (score, pace, four factors, points by quarter, 1st half vs
   2nd half), **Offense**, and **Players** (full box with EFF and assist-to-turnover, +/-, and each player's 1st
   and 2nd half).

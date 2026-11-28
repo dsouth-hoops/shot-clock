@@ -3,7 +3,7 @@
 Hand-off document so any Claude session, on any device, can pick this project up.
 Start a new session with: **"Read PLAN.md and continue with the next step."**
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-28 (2026.11.28-9).
 
 ---
 
@@ -13,7 +13,8 @@ Last updated: 2026-11-28.
 **Current version:** `APP_VERSION = '2026.11.28-5'` in `index.html`, uploaded and verified live 2026-11-28 (byte-identical to the local file). Since -3 it changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors), adds a Simple Mode switch to Tools, and adds a Send Link button to the Coaches Report window. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
 **`2026.11.28-6` uploaded and verified live 2026-11-28 (commit 782e855, byte-identical to the local file)** = step (b) (game file AirDrop, halftime + final box scores saved with the game, full game report pages; see §3 "Step (b) status") plus the copyright notice below.
 **`2026.11.28-7` is live (commit 6ecb54a)** = Analyst heatmap phone fix: under 600px wide the `.rcmp.heat` table stacks each stat (label on its own line, both teams' colored boxes below) so text stays inside the boxes.
-**`2026.11.28-8` (local, being uploaded)** = the same 2-line phone layout for every us-vs-them table on report pages with the shot clock summary (`.rp2` on Stevens, Phonz, Jaymo, Summary, Offense, All Stats), and the Defense and Data Check report pages removed from `REPORT_PAGES` (Data Check will live somewhere else; its `dataCheck` block is still in `reportHTML`).
+**`2026.11.28-8` uploaded and verified live 2026-11-28 (index.html, README.md, sw.js, manifest byte-identical to local)** = the same 2-line phone layout for every us-vs-them table on report pages with the shot clock summary (`.rp2` on Stevens, Phonz, Jaymo, Summary, Offense, All Stats), and the Defense and Data Check report pages removed from `REPORT_PAGES` (Data Check will live somewhere else; its `dataCheck` block is still in `reportHTML`).
+**`2026.11.28-9` built and tested locally, not uploaded yet** = Coach Ty and Coach Queice pages (see §3 Report pages), new `gapRow` stat lines (`pfGap`, `ftaGap`: count plus "We/They committed n more" under the label, via a row's optional `sub(a, b)`), player leaderboard blocks (`leadPts`, `leadReb`, `leadAst`: our players with at least 1, highest first), and the 2-line phone layout (`.rp2`) now on every coach page (no `group`, not `extra`), which adds it to Valdez.
 **Copyright notice (in -6):** a copyright notice, "© 2026 Parker Kalstein. All rights reserved." (`.copyright`), on the Games tab under the version line and at the bottom of the New Game dialog (`#ngModal`). Still undecided: header comments, a LICENSE file, a hidden fingerprint, a private repo, minifying the published copy, and registering the copyright. Stamping reports and exports with the notice is up to the reports/exports chat.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
@@ -175,7 +176,9 @@ Inputs: the QR snapshot + the halftime CSV.
   - **Coach Stevens:** 2PT, 3PT, FT, OREB, DREB, turnovers, shot clock summary.
   - **Coach Phonz:** shot clock summary, OREB, DREB, turnovers, FG/2PT/3PT/FT, player +/- (players over 1:00 only, best first), steals by the opponent's shot clock.
   - **Coach Jaymo:** FG/2PT/3PT/FT, assists, shot clock summary, stocks, OREB, DREB.
-  - **Still waiting:** Coach Ward, Coach Ty and Coach Queice (`sections: null`).
+  - **Coach Ty** (-9): FT (M/A %), fouls committed with the gap (`pfGap`), FT attempts with the gap (`ftaGap`), shot clock summary. "FT disparity" = the fouls gap, with FTA alongside (user's choice).
+  - **Coach Queice** (-9): points leaders (PTS, FG, 3P, FT, MIN), rebound leaders (REB, OFF, DEF), assist leaders (AST, TOV), shot clock summary, then every team stat line (`TEAM_ROWS`).
+  - **Still waiting:** Coach Ward (`sections: null`).
   - **Takeaways:** its own page.
   - **All Stats:** `TEAM_ROWS` + clock + stlClock + player box.
   - **Analyst** (the user's page): the `HEAT_ROWS` heatmap.
@@ -184,7 +187,7 @@ Inputs: the QR snapshot + the halftime CSV.
     - Count stats are scaled by the share of the game played.
   - Shooting is shown as M/A (P%). Coach pages are team-only, except Phonz's +/-.
   - Turnovers show count (% of possessions). Possessions = shot clock chains.
-- **Next:** Coach Ward, Coach Ty and Coach Queice's lists. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats).
+- **Next:** Coach Ward's list. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats).
 
 **Step (b) status (2026-11-28): built and tested locally in `2026.11.28-6`, uploaded and verified live 2026-11-28.**
 - **Game file:** `shareGameFile(g)` makes `<fileBase>.json` = `{ kind: 'shotclock-game', v: 1, app, exported, game }` (game without undo) and opens the share sheet (tries `application/json`, then `text/plain`; else `deliver`). Buttons: **Share Game File** on each Games card and in the Dashboard export bar (`data-g="gamefile"`).

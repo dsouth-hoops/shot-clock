@@ -300,7 +300,7 @@
     .rphead { flex-wrap: wrap; }
     .rcmp td.v { font-size: 1rem; }
     /* Analyst heatmap on a phone: label on its own line, then the two colored boxes side by side.
-       Same 2-line layout for every us-vs-them table on pages with the shot clock summary (.rp2: Stevens, Phonz, Jaymo, Summary, All Stats) */
+       Same 2-line layout for every us-vs-them table on every coach page and on pages with the shot clock summary (.rp2) */
     .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody,
     .rp2 .rcmp table, .rp2 .rcmp thead, .rp2 .rcmp tbody { display: block; }
     .rcmp.heat tr, .rp2 .rcmp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid #303035; }
@@ -742,7 +742,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.28-8';
+const APP_VERSION = '2026.11.28-9';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2599,15 +2599,18 @@ function stateLabel(g) {
    EDIT HERE to change what a coach sees. Each page is a list of section ids, shown in that order
    (the ids are the keys of RROWS and RBLOCKS below). Stat lines next to each other share one
    us-vs-them table. A page with sections: null is hidden until that coach's list is in.
-   The score and the foul trouble list are added to every page automatically. */
+   'TEAM_ROWS' = every team stat line (the All Stats list). Player leaderboards (our players only):
+   leadPts, leadReb, leadAst. Gap lines (count + who has more): pfGap (fouls), ftaGap (FT attempts).
+   The score and the foul trouble list are added to every page automatically. Coach pages (no group,
+   not extra) always use the 2-line phone layout. */
 const REPORT_PAGES = [
   { id: 'valdez',    name: 'Coach Valdez',  sections: ['fta', 'tov', 'fg', 'tp', 'orebPct'] },
   { id: 'stevens',   name: 'Coach Stevens', sections: ['fg2', 'tp', 'ft', 'oreb', 'dreb', 'tov', 'clock'] },
   { id: 'phonz',     name: 'Coach Phonz',   sections: ['clock', 'oreb', 'dreb', 'tov', 'fg', 'fg2', 'tp', 'ft', 'plusMinus', 'stlClock'] },
   { id: 'jaymo',     name: 'Coach Jaymo',   sections: ['fg', 'fg2', 'tp', 'ft', 'ast', 'clock', 'stocks', 'oreb', 'dreb'] },
   { id: 'ward',      name: 'Coach Ward',    sections: null }, // waiting on this coach's list
-  { id: 'ty',        name: 'Coach Ty',      sections: null }, // waiting on this coach's list
-  { id: 'queice',    name: 'Coach Queice',  sections: null }, // waiting on this coach's list
+  { id: 'ty',        name: 'Coach Ty',      sections: ['ft', 'pfGap', 'ftaGap', 'clock'] },
+  { id: 'queice',    name: 'Coach Queice',  sections: ['leadPts', 'leadReb', 'leadAst', 'clock', 'TEAM_ROWS'] },
   // Full game report (group: 'post'): best after the final box score; 1st vs 2nd half needs the halftime one too
   { id: 'summary',   name: 'Summary',       group: 'post', sections: ['pts', 'poss', 'ppp', 'efg', 'tov', 'orebPct', 'ftr', 'quarters', 'halves', 'clock', 'takeaways'] },
   { id: 'offense',   name: 'Offense',       group: 'post', sections: ['ppp', 'efg', 'fg2', 'tp', 'tpar', 'ft', 'ftr', 'ast', 'astPct', 'oreb', 'orebPct', 'scp',
@@ -2631,6 +2634,9 @@ const ROLL_LBL = { Early: 'Early (35–26)', Mid: 'Mid (25–15)', Late: 'Late (
 const shootRow = (label, m, a, gray, full) => ({ label, src: 'box', dir: 1, gray, full,
   val: S => (n0(S.x[a]) ? n0(S.x[m]) / n0(S.x[a]) : null), txt: S => shoot(S.x[m], S.x[a]) });
 const countRow = (label, f, dir, gray, full, src) => ({ label, src: src || 'box', dir, gray, full, count: true, val: f, txt: S => String(f(S)) });
+// A count with the gap between the teams under the label. more(n) / less(n) word it when we have n more / they have n more.
+const gapRow = (label, f, dir, gray, full, more, less) => Object.assign(countRow(label, f, dir, gray, full), {
+  sub: (a, b) => { const d = f(a) - f(b); return d === 0 ? 'Even' : d > 0 ? more(d) : less(-d); } });
 const RROWS = {
   pts:      countRow('Points', S => n0(S.x.pts), 1, 2, 12),
   poss:     { label: 'Possessions', src: 'clock', dir: 0, val: S => S.poss, txt: S => String(S.poss) },
@@ -2656,6 +2662,9 @@ const RROWS = {
   blk:      countRow('Blocks', S => n0(S.x.blk), 1, 1, 4),
   stocks:   countRow('Stocks (steals + blocks)', S => n0(S.x.stl) + n0(S.x.blk), 1, 1, 6),
   pf:       countRow('Fouls', S => n0(S.x.pf), -1, 1, 6),
+  // Free throw disparity (Coach Ty): who is fouling more, and who is getting to the line more
+  pfGap:    gapRow('Fouls committed', S => n0(S.x.pf), -1, 1, 6, n => `We committed ${n} more`, n => `They committed ${n} more`),
+  ftaGap:   gapRow('Free throw attempts', S => n0(S.x.fta), 1, 2, 10, n => `We shot ${n} more`, n => `They shot ${n} more`),
   avgSecs:  { label: 'Avg seconds per possession', src: 'clock', dir: 0, val: S => S.avgSecs, txt: S => (S.avgSecs == null ? '—' : S.avgSecs.toFixed(1) + 's') },
   late:     { label: 'Possessions ending late (14–0 left)', src: 'clock', dir: -1, gray: 0.05, full: 0.20,
               val: S => S.late.share, txt: S => `${S.late.late}/${S.late.n} (${pct0(S.late.share)})` },
@@ -2737,7 +2746,8 @@ function reportHTML(g, box, standalone, pageId, half) {
     const row = RROWS[key], a = SA || A, b = SB || B;
     if (!row) return '';
     const [ha, hb] = heat ? heatPair(row, row.val(a), row.val(b), k) : ['', ''];
-    return `<tr><td class="v" style="${ha}">${row.txt(a)}</td><td class="l">${row.label}${heat ? `<small>${row.src}</small>` : ''}</td><td class="v" style="${hb}">${row.txt(b)}</td></tr>`;
+    const sub = heat ? row.src : row.sub ? row.sub(a, b) : '';
+    return `<tr><td class="v" style="${ha}">${row.txt(a)}</td><td class="l">${row.label}${sub ? `<small>${sub}</small>` : ''}</td><td class="v" style="${hb}">${row.txt(b)}</td></tr>`;
   }).join('') + '</tbody></table></div>';
 
   // Three takeaways: the biggest gaps between the teams, scaled so different stats compare fairly
@@ -2788,6 +2798,17 @@ function reportHTML(g, box, standalone, pageId, half) {
       + pmList.map(p => `<tr><td>${pName(p)}</td><td>${mmss(p.min)}</td><td class="${n0(p.pm) > 0 ? 'good' : n0(p.pm) < 0 ? 'bad' : ''}"><b>${signed(p.pm)}</b></td></tr>`).join('')
       + '</tbody></table></div><p class="rpnote">Players with more than 1:00 played.</p>'
     : '<div class="rpnote" style="margin:0">No player has more than 1:00 yet.</div>';
+
+  // Leaderboard (our players only): everyone with at least 1, highest first. cols: extra [header, value] columns
+  const leaders = (head, f, cols, none) => {
+    const ps = box.players.filter(boxPlayed).filter(p => f(p) > 0).sort((a, b) => f(b) - f(a) || n0(b.min) - n0(a.min));
+    cols = cols || [];
+    return ps.length
+      ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>${head}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>MIN</th></tr></thead><tbody>`
+        + ps.map(p => `<tr><td>${pName(p)}</td><td><b>${f(p)}</b></td>${cols.map(c => `<td>${c[1](p)}</td>`).join('')}<td>${mmss(p.min)}</td></tr>`).join('')
+        + '</tbody></table></div>'
+      : `<div class="rpnote" style="margin:0">${none}</div>`;
+  };
 
   // Player box (All Stats). post: also EFF and AST/TO (Players page)
   const ma = (m, a) => `${n0(m)}-${n0(a)}`;
@@ -2871,6 +2892,10 @@ function reportHTML(g, box, standalone, pageId, half) {
     clock: ['Shot clock summary', clock],
     stlClock: ['Steals by the opponent&rsquo;s shot clock', stlClock],
     plusMinus: ['Player +/-', plusMinus],
+    leadPts: ['Points leaders', leaders('PTS', p => n0(p.pts), [['FG', p => `${n0(p.fgm)}-${n0(p.fga)}`], ['3P', p => `${n0(p.tpm)}-${n0(p.tpa)}`],
+      ['FT', p => `${n0(p.ftm)}-${n0(p.fta)}`]], 'No one has scored yet.')],
+    leadReb: ['Rebound leaders', leaders('REB', p => n0(p.oreb) + n0(p.dreb), [['OFF', p => n0(p.oreb)], ['DEF', p => n0(p.dreb)]], 'No rebounds yet.')],
+    leadAst: ['Assist leaders', leaders('AST', p => n0(p.ast), [['TOV', p => n0(p.tov)]], 'No assists yet.')],
     players: ['Our players', players],
     playersPost: ['Our players (full game)', playersTable(box, true)
       + '<p class="rpnote">EFF = PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV (from Basketball Stats Assistant).</p>'],
@@ -2918,7 +2943,8 @@ function reportHTML(g, box, standalone, pageId, half) {
     if (b) body += `<div class="rpcard"><h3>${b[0]}</h3>${b[1]}</div>`;
   }
   flush();
-  return `<div class="rp${page.sections.includes('clock') ? ' rp2' : ''}">${header}${body}${fouls}
+  const twoLine = page.sections.includes('clock') || (!page.group && !page.extra);
+  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${body}${fouls}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession. Opponent: team totals only.</p>
   </div>`;
