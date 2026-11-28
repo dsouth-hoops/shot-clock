@@ -10,7 +10,9 @@ Last updated: 2026-11-28.
 ## 1. Where things stand
 
 **Live app:** https://dsouth-hoops.github.io/shot-clock/ (GitHub repo `dsouth-hoops/shot-clock`, GitHub Pages).
-**Current version:** `APP_VERSION = '2026.11.28-5'` in `index.html` (**not uploaded yet**). Since -3 it changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors), adds a Simple Mode switch to Tools, and adds a Send Link button to the Coaches Report window. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
+**Current version:** `APP_VERSION = '2026.11.28-5'` in `index.html`, uploaded and verified live 2026-11-28 (byte-identical to the local file). Since -3 it changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors), adds a Simple Mode switch to Tools, and adds a Send Link button to the Coaches Report window. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
+**Local, not uploaded: `2026.11.28-6`** = step (b) (game file AirDrop, halftime + final box scores saved with the game, full game report pages; see §3 "Step (b) status") plus the copyright notice below.
+**Copyright notice (in -6, not uploaded):** a copyright notice, "© 2026 Parker Kalstein. All rights reserved." (`.copyright`), on the Games tab under the version line and at the bottom of the New Game dialog (`#ngModal`). Still undecided: header comments, a LICENSE file, a hidden fingerprint, a private repo, minifying the published copy, and registering the copyright. Stamping reports and exports with the notice is up to the reports/exports chat.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
 | File / folder | What it is | Upload to GitHub? |
@@ -150,7 +152,7 @@ Inputs: the QR snapshot + the halftime CSV.
   - Step 1 is the shot clock game, which is iPad 1's QR snapshot or a game on this device.
   - Step 2 is **Import Box Score CSV** (hidden `#boxFile` input, `parseBox`, `boxWarnings` checks the file name's opponent and date).
   - Then the **Coaches Report** button.
-  - Box scores are kept in memory only (`BOXES[gameId]`).
+  - Box scores: since step (b), saved with the game (`g.boxes = { half, final }`, see Step (b) status). Only the Safari viewer keeps them in memory (`VIEW_BOXES`).
 - **Coaches Report button** → `#crModal` (`openCoachChoice`) asks how to view it:
   - **QR Code for a Phone**: `showQR` with `QR_PHONE` text.
   - **View Here**: the `#report` overlay, `showReport` / `reportHTML`.
@@ -180,7 +182,18 @@ Inputs: the QR snapshot + the halftime CSV.
     - Count stats are scaled by the share of the game played.
   - Shooting is shown as M/A (P%). Coach pages are team-only, except Phonz's +/-.
   - Turnovers show count (% of possessions). Possessions = shot clock chains.
-- **Next:** Coach Ward, Coach Ty and Coach Queice's lists. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats). Then step (b).
+- **Next:** Coach Ward, Coach Ty and Coach Queice's lists. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats).
+
+**Step (b) status (2026-11-28): built and tested locally in `2026.11.28-6`, not uploaded.**
+- **Game file:** `shareGameFile(g)` makes `<fileBase>.json` = `{ kind: 'shotclock-game', v: 1, app, exported, game }` (game without undo) and opens the share sheet (tries `application/json`, then `text/plain`; else `deliver`). Buttons: **Share Game File** on each Games card and in the Dashboard export bar (`data-g="gamefile"`).
+- **Import:** Games tab **Import Game File** (`#gameFile`, `importGameFile`). Accepts the wrapper or a bare game (e.g. `demo/demo-game.json`). Runs `migrate` + `cleanImported` (strips HTML characters from team names, record strings, box player names), sets `g.imported`, adds it to the top of the archive. Same `gameId` already in the archive: confirm, replace, and keep that iPad's box scores. Same as the game on the clock: refused. Games list shows an **Imported** badge.
+- **Box scores saved with the game:** `g.boxes = { half, final }` (`gameBoxes`, `mainBox` = final or half, `halfBoxFor` = half when both exist, `storeBox`). The Dashboard bar has **Import Halftime CSV** and **Import Final CSV** (`BOX_KIND`). `box.kind` is saved; `boxWarnings` also flags a halftime file covering more than 20 game minutes or a final under 24. `fileDate` is now a number. Boxes are left out of Undo snapshots (`snapshot`/`restore`).
+- **Phone link:** `#r=<snap>.<box>[.<half box>]`; the halftime box rides along when both exist (demo game: 1,863 characters, QR version 33).
+- **Full game report pages** (`group: 'post'`, purple, under "Full game report" in the picker): **Summary** (score/pace, four factors, `quarters` points by quarter from the shot clock, `halves` 1st vs 2nd half, clock, takeaways), **Offense** (shooting, assists, OREB, `scp` second-chance points estimate = points on `oreb_*` possessions, PPP by shot clock), **Defense** (`defNote`, opponent shooting/TO/late clock/FTs, our DREB, steals, blocks, steals by clock), **Players** (`playersPost` with EFF and AST/TO, +/-, `playersHalves`), **Data Check** (`dataCheck`: box vs shot clock for points, FGM/FGA, 3PM/3PA, FTM, TO, AST, STL, both teams; halftime box vs clock 1st half, final vs full game; Simple games show FTM/AST as not tracked).
+  - 2nd half = `boxDiff(final, half)` (players matched by number + name). Without the halftime box, Summary shows a shot-clock-only half split and Players asks for both CSVs.
+- **Demo files:** `demo/stats-denver_south-vs-demo_opponent-26-11-2026-halftime.csv` (made-up players, totals match the demo game's 1st half: 22–33).
+- **Tested** (local server, demo game): share → import → both CSVs → every report page renders; Data Check all ✓ and flags a changed number; re-import keeps box scores; bad file is refused; phone link with three parts opens with half splits; phone width has no sideways scroll. **Not tested on a real iPad:** AirDrop of the .json and the Files picker.
+- **Next:** upload -6 and try it on the iPads. Then step (c).
 
 ## 4. Box score export format (Basketball Stats Assistant)
 

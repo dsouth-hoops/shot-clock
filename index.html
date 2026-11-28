@@ -284,6 +284,16 @@
   .rpfl { list-style: none; margin: 0; padding: 0; display: grid; gap: .45em; }
   .rpfl li { display: flex; justify-content: space-between; gap: 1em; font-size: 1.05rem; }
   .rpfoul { border-color: #713f12; }
+  .rppickh2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; margin: 1.2em 0 .6em; }
+  .rppickgrid button.p { background: #5b21b6; border-color: #7c3aed; }
+  .rptabs button.p:not(.on) { color: #e9d5ff; }
+  .rpcard h4 { margin: 1em 0 .4em; font-size: 1rem; font-weight: 800; }
+  .rpcard h4:first-of-type { margin-top: .2em; }
+  .rpsum { font-weight: 700; margin: 0 0 .6em; }
+  .dchkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dchk { width: 100%; }
+  .dchk td.l { color: #71717a; font-size: .85rem; }
+  @media (max-width: 700px) { .dchkgrid { grid-template-columns: 1fr; } }
   @media (max-width: 600px) {
     .rppickgrid { grid-template-columns: 1fr 1fr; }
     .rppickgrid button { font-size: 1.05rem; padding: .9em .5em; }
@@ -317,7 +327,10 @@
   .gbtns .xl { background: #15803d; border-color: #15803d; }
   .gbtns .del { margin-left: auto; background: transparent; color: #fca5a5; border-color: #7f1d1d; }
   .gnote { color: #a1a1aa; font-size: .95rem; line-height: 1.5; }
-  .gnew { margin-bottom: 1.2em; }
+  .gnew { margin-bottom: 1.2em; display: flex; flex-wrap: wrap; gap: .7em; align-items: stretch; }
+  .gnew button[data-g="gameimport"] { background: #3f3f46; border-color: #52525b; text-align: left; }
+  .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: #d4d4d8; margin-top: .2em; }
+  .badge.imp { background: #5b21b6; }
   .gnew button { font-size: 1.15rem; font-weight: 700; padding: .8em 1.6em; border-radius: 12px; background: #15803d; border-color: #15803d; }
   .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; }
   .tabs button { font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
@@ -616,6 +629,7 @@
       </div>
     </div>
     <div class="edact"><button data-n="cancel">Cancel</button><button data-n="ok" class="ok">Start Game</button></div>
+    <div class="copyright" style="font-size:.75rem;opacity:.6;text-align:center;margin-top:.6em">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>
 </div>
 <section id="games" hidden>
@@ -665,12 +679,15 @@
     <div id="pList"></div>
   </div>
   <div id="gamesView">
-    <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button></div>
+    <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
+      <button data-g="gameimport">Import Game File<small>a game AirDropped from iPad 1</small></button></div>
+    <input type="file" id="gameFile" class="vhide" accept=".json,application/json,text/plain" tabindex="-1" aria-hidden="true">
     <div id="glist"></div>
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
     <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
+    <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
   </div>
 </section>
 <div id="qrModal" hidden>
@@ -712,7 +729,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.28-5';
+const APP_VERSION = '2026.11.28-6';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -1196,9 +1213,10 @@ const OPS = {
   }
 };
 
-function snapshot(st) { return JSON.stringify(st, (k, v) => (k === 'undo' || k === 'audit') ? undefined : v); }
+// Imported box scores (boxes) aren't part of Undo: an Undo never removes a box score.
+function snapshot(st) { return JSON.stringify(st, (k, v) => (k === 'undo' || k === 'audit' || k === 'boxes') ? undefined : v); }
 function restore(st, snap) {
-  const keep = { undo: st.undo, audit: st.audit };
+  const keep = { undo: st.undo, audit: st.audit, boxes: st.boxes };
   for (const k of Object.keys(st)) delete st[k];
   Object.assign(st, JSON.parse(snap), keep);
 }
@@ -2424,12 +2442,32 @@ $('qrModal').addEventListener('click', e => { if (e.target.closest('[data-q="don
 
 /* ===================== Box score import (Basketball Stats Assistant CSV) =====================
    One row per Denver South player, then "Total" (ours), a "-" separator line, then "Total" (opponent).
-   Opponent players are never included. Kept in memory per game (BOXES), not saved. */
+   Opponent players are never included. Each game can have a halftime and a final box score
+   (g.boxes = { half, final }), saved with the game. On iPad 2's Safari viewer (VIEW) they're kept in memory only. */
 const BOX_F = ['min', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'tov', 'stl', 'blk', 'pf', 'eff', 'pm'];
 const BOX_COLS = { min: 'MIN', pts: 'PTS', fgm: 'FGM', fga: 'FGA', tpm: '3PM', tpa: '3PA', ftm: 'FTM', fta: 'FTA', oreb: 'OREB', dreb: 'DREB',
                    ast: 'AST', tov: 'TOV', stl: 'STL', blk: 'BLK', pf: 'PF', eff: 'EFF', pm: '+/-' };
-const BOXES = {}; // gameId -> imported box score
+const VIEW_BOXES = {}; // box scores for the Safari viewer's game (memory only)
 const n0 = v => v || 0;
+function gameBoxes(g) { return (g && (g === VIEW ? VIEW_BOXES : g.boxes)) || {}; }
+// The box score the report is built on (final if there is one), and the halftime one when both are in (for half splits)
+function mainBox(g) { const b = gameBoxes(g); return b.final || b.half || null; }
+function halfBoxFor(g) { const b = gameBoxes(g); return b.final && b.half ? b.half : null; }
+function storeBox(key, kind, box) {
+  if (key === 'view') { VIEW_BOXES[kind] = box; return true; }
+  if (key === 'cur') { S.boxes = Object.assign({}, S.boxes, { [kind]: box }); save(); return true; }
+  const arch = loadArchive(), ag = arch[Number(key)];
+  if (!ag) return false;
+  ag.boxes = Object.assign({}, ag.boxes, { [kind]: box });
+  return saveArchive(arch);
+}
+// 2nd half = final minus halftime (players matched by number and name)
+function boxDiff(a, b) {
+  const sub = (x, y) => Object.fromEntries(BOX_F.map(k => [k, x[k] == null && (!y || y[k] == null) ? null : n0(x[k]) - n0(y && y[k])]));
+  const key = p => `${p.no}|${p.name}`, hp = new Map(b.players.map(p => [key(p), p]));
+  return { players: a.players.map(p => Object.assign({ no: p.no, name: p.name }, sub(p, hp.get(key(p))))),
+           us: sub(a.us, b.us), them: sub(a.them, b.them), fileName: '', kind: 'h2' };
+}
 const boxPlayed = p => n0(p.min) > 0 || BOX_F.some(k => k !== 'min' && k !== 'pm' && p[k]);
 const escH = s => escAttr(s).replace(/>/g, '&gt;');
 function csvRows(text) {
@@ -2479,7 +2517,7 @@ function parseBox(text, fileName) {
   return {
     players, us: totals[0], them: totals[1], fileName: String(fileName || ''),
     fileOpp: fm ? fm[2].replace(/_/g, ' ') : null,
-    fileDate: fm ? new Date(Number(fm[5]), Number(fm[4]) - 1, Number(fm[3])) : null
+    fileDate: fm ? new Date(Number(fm[5]), Number(fm[4]) - 1, Number(fm[3])).getTime() : null // a number, so it can be saved
   };
 }
 // Things worth a second look before trusting the match between the box score and the shot clock game
@@ -2488,8 +2526,12 @@ function boxWarnings(g, box) {
   const opp = norm(tn(g).B);
   if (box.fileOpp && opp && opp !== norm(DEFAULT_TEAMS.B) && !opp.includes(norm(box.fileOpp)) && !norm(box.fileOpp).includes(opp))
     w.push(`The file is vs ${box.fileOpp}, but this game is vs ${tn(g).B}`);
-  if (box.fileDate && new Date(g.created).toDateString() !== box.fileDate.toDateString())
+  if (box.fileDate && new Date(g.created).toDateString() !== new Date(box.fileDate).toDateString())
     w.push(`The file is dated ${fmtDate(box.fileDate)}, but this game is from ${fmtDate(g.created)}`);
+  // Halftime vs final: total player minutes / 5 = game minutes covered by the file
+  const mins = box.players.reduce((s, p) => s + n0(p.min), 0) / 300;
+  if (box.kind === 'half' && mins > 20) w.push(`This file covers about ${Math.round(mins)} minutes, more than a half (is it the final?)`);
+  if (box.kind === 'final' && mins && mins < 24 && g.phase === 'final') w.push(`This file covers about ${Math.round(mins)} minutes, less than a full game (is it the halftime one?)`);
   return w;
 }
 
@@ -2525,9 +2567,10 @@ function decodeBox(text) {
   }
   return { players, us, them, fileName: '' };
 }
-function reportLink(g, box) {
+// "#r=<snapshot>.<box>[.<halftime box>]": the halftime box rides along when there's a final one too (for half splits)
+function reportLink(g, box, half) {
   const snap = g.viewerSnap || encodeSnapshot(g, Date.now()); // on iPad 2, reuse the code scanned from iPad 1
-  return `${location.origin}${location.pathname}#r=${snap}.${encodeBox(box)}`;
+  return `${location.origin}${location.pathname}#r=${snap}.${encodeBox(box)}${half ? '.' + encodeBox(half) : ''}`;
 }
 
 /* ---- Where the game stands, e.g. "Halftime", "Q3 5:12", "Final" ---- */
@@ -2552,6 +2595,14 @@ const REPORT_PAGES = [
   { id: 'ward',      name: 'Coach Ward',    sections: null }, // waiting on this coach's list
   { id: 'ty',        name: 'Coach Ty',      sections: null }, // waiting on this coach's list
   { id: 'queice',    name: 'Coach Queice',  sections: null }, // waiting on this coach's list
+  // Full game report (group: 'post'): best after the final box score; 1st vs 2nd half needs the halftime one too
+  { id: 'summary',   name: 'Summary',       group: 'post', sections: ['pts', 'poss', 'ppp', 'efg', 'tov', 'orebPct', 'ftr', 'quarters', 'halves', 'clock', 'takeaways'] },
+  { id: 'offense',   name: 'Offense',       group: 'post', sections: ['ppp', 'efg', 'fg2', 'tp', 'tpar', 'ft', 'ftr', 'ast', 'astPct', 'oreb', 'orebPct', 'scp',
+                                                                       'clock', 'pppEarly', 'pppMid', 'pppLate', 'pppLast5', 'lateTo'] },
+  { id: 'defense',   name: 'Defense',       group: 'post', sections: ['defNote', 'efg', 'fg2', 'tp', 'tov', 'late', 'lateTo', 'fta', 'ftr', 'dreb', 'drebPct',
+                                                                       'stl', 'blk', 'stocks', 'stlClock'] },
+  { id: 'players',   name: 'Players',       group: 'post', sections: ['playersPost', 'plusMinus', 'playersHalves'] },
+  { id: 'check',     name: 'Data Check',    group: 'post', sections: ['dataCheck'] },
   { id: 'takeaways', name: 'Takeaways',     sections: ['takeaways'], extra: true },
   { id: 'all',       name: 'All Stats',     sections: ['TEAM_ROWS', 'clock', 'stlClock', 'players'], extra: true },
   { id: 'analyst',   name: 'Analyst',       sections: ['heatmap'], extra: true }
@@ -2597,8 +2648,16 @@ const RROWS = {
   avgSecs:  { label: 'Avg seconds per possession', src: 'clock', dir: 0, val: S => S.avgSecs, txt: S => (S.avgSecs == null ? '—' : S.avgSecs.toFixed(1) + 's') },
   late:     { label: 'Possessions ending late (14–0 left)', src: 'clock', dir: -1, gray: 0.05, full: 0.20,
               val: S => S.late.share, txt: S => `${S.late.late}/${S.late.n} (${pct0(S.late.share)})` },
-  lateTo:   { label: 'Turnover rate when late (14–0)', src: 'clock', dir: -1, gray: 0.05, full: 0.20, val: S => S.lateTo.rate, txt: S => `${S.lateTo.to}/${S.lateTo.poss} (${pct0(S.lateTo.rate)})` }
+  lateTo:   { label: 'Turnover rate when late (14–0)', src: 'clock', dir: -1, gray: 0.05, full: 0.20, val: S => S.lateTo.rate, txt: S => `${S.lateTo.to}/${S.lateTo.poss} (${pct0(S.lateTo.rate)})` },
+  // Points on possessions that started with an offensive rebound (shot clock app; the box score app doesn't export these)
+  scp:      { label: 'Second-chance points (estimate)', src: 'clock', dir: 1, gray: 2, full: 8, count: true,
+              val: S => S.scp, txt: S => (S.scp == null ? '—' : String(S.scp)) }
 };
+function secondChance(g, t, filter) {
+  const test = FILTERS[filter].test;
+  return g.records.filter(r => r.endTs != null && r.team === t && (r.startType === 'oreb_keep' || r.startType === 'oreb_25')
+    && test(r.period == null ? Object.assign({}, r, { period: 1 }) : r)).reduce((s, r) => s + recPoints(r), 0);
+}
 for (const k of ['Early', 'Mid', 'Late', 'Last 5']) {
   const id = k.replace(' ', '');
   RROWS['ppp' + id] = { label: `PPP, ${ROLL_LBL[k]}`, src: 'clock', dir: 1, gray: 0.10, full: 0.40,
@@ -2643,11 +2702,18 @@ function heatPair(row, a, b, k) {
   return (row.dir > 0 ? a > b : a < b) ? [warm, cool] : [cool, warm];
 }
 
-function reportHTML(g, box, standalone, pageId) {
+// half: the halftime box score, passed only when `box` is the final one (for 1st vs 2nd half splits)
+function reportHTML(g, box, standalone, pageId, half) {
   const st = computeStats(g, 'full'), names = tn(g);
   const recs = g.records.filter(r => r.endTs != null);
   const maxP = recs.reduce((m, r) => Math.max(m, r.period || 1), 1);
-  const A = reportSide(box.us, box.them, st.A, st.A), B = reportSide(box.them, box.us, st.B, st.B);
+  const sides = (bx, stX, f) => {
+    const a = reportSide(bx.us, bx.them, stX.A, stX.A), b = reportSide(bx.them, bx.us, stX.B, stX.B);
+    a.scp = secondChance(g, 'A', f); b.scp = secondChance(g, 'B', f);
+    return [a, b];
+  };
+  const [A, B] = sides(box, st, 'full');
+  const st1 = computeStats(g, 'h1'), st2 = computeStats(g, 'h2'), h2box = half ? boxDiff(box, half) : null;
   const page = REPORT_PAGES.find(p => p.id === pageId && p.sections);
   // share of a full game played so far, so count stats (rebounds, fouls...) are judged fairly at halftime
   const mins = box.players.reduce((s, p) => s + n0(p.min), 0) / 300;
@@ -2656,11 +2722,11 @@ function reportHTML(g, box, standalone, pageId) {
     + `<th><span class="rpteam b">${escH(names2.B)}<i style="background:${teamColor('B')}"></i></span></th></tr></thead><tbody>`;
 
   // A us-vs-them table of stat lines; heat = Analyst coloring
-  const rowsTable = (keys, heat) => head(names) + keys.map(key => {
-    const row = RROWS[key];
+  const rowsTable = (keys, heat, SA, SB) => head(names) + keys.map(key => {
+    const row = RROWS[key], a = SA || A, b = SB || B;
     if (!row) return '';
-    const [ha, hb] = heat ? heatPair(row, row.val(A), row.val(B), k) : ['', ''];
-    return `<tr><td class="v" style="${ha}">${row.txt(A)}</td><td class="l">${row.label}${heat ? `<small>${row.src}</small>` : ''}</td><td class="v" style="${hb}">${row.txt(B)}</td></tr>`;
+    const [ha, hb] = heat ? heatPair(row, row.val(a), row.val(b), k) : ['', ''];
+    return `<tr><td class="v" style="${ha}">${row.txt(a)}</td><td class="l">${row.label}${heat ? `<small>${row.src}</small>` : ''}</td><td class="v" style="${hb}">${row.txt(b)}</td></tr>`;
   }).join('') + '</tbody></table></div>';
 
   // Three takeaways: the biggest gaps between the teams, scaled so different stats compare fairly
@@ -2712,15 +2778,76 @@ function reportHTML(g, box, standalone, pageId) {
       + '</tbody></table></div><p class="rpnote">Players with more than 1:00 played.</p>'
     : '<div class="rpnote" style="margin:0">No player has more than 1:00 yet.</div>';
 
-  // Full player box (All Stats)
+  // Player box (All Stats). post: also EFF and AST/TO (Players page)
   const ma = (m, a) => `${n0(m)}-${n0(a)}`;
-  const ps = box.players.filter(boxPlayed).sort((a, b) => n0(b.min) - n0(a.min)), u = box.us;
-  const players = `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>FG</th><th>3P</th><th>FT</th><th>OREB</th><th>DREB</th>`
-    + `<th>AST</th><th>TOV</th><th>STL</th><th>BLK</th><th>PF</th><th>+/-</th></tr></thead><tbody>`
-    + ps.map(p => `<tr><td>${pName(p)}</td><td>${mmss(p.min)}</td><td><b>${n0(p.pts)}</b></td><td>${ma(p.fgm, p.fga)}</td><td>${ma(p.tpm, p.tpa)}</td><td>${ma(p.ftm, p.fta)}</td>`
-      + `<td>${n0(p.oreb)}</td><td>${n0(p.dreb)}</td><td>${n0(p.ast)}</td><td>${n0(p.tov)}</td><td>${n0(p.stl)}</td><td>${n0(p.blk)}</td><td>${n0(p.pf)}</td><td>${signed(p.pm)}</td></tr>`).join('')
-    + `<tr class="tot"><td>Team</td><td></td><td>${n0(u.pts)}</td><td>${ma(u.fgm, u.fga)}</td><td>${ma(u.tpm, u.tpa)}</td><td>${ma(u.ftm, u.fta)}</td><td>${n0(u.oreb)}</td>`
-    + `<td>${n0(u.dreb)}</td><td>${n0(u.ast)}</td><td>${n0(u.tov)}</td><td>${n0(u.stl)}</td><td>${n0(u.blk)}</td><td>${n0(u.pf)}</td><td></td></tr></tbody></table></div>`;
+  const atoTxt = x => (n0(x.tov) ? (n0(x.ast) / n0(x.tov)).toFixed(1) : n0(x.ast) ? '—' : '');
+  const playersTable = (bx, post) => {
+    const ps = bx.players.filter(boxPlayed).sort((a, b) => n0(b.min) - n0(a.min)), u = bx.us;
+    return `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>FG</th><th>3P</th><th>FT</th><th>OREB</th><th>DREB</th>`
+      + `<th>AST</th><th>TOV</th><th>STL</th><th>BLK</th><th>PF</th>${post ? '<th>EFF</th><th>AST/TO</th>' : ''}<th>+/-</th></tr></thead><tbody>`
+      + ps.map(p => `<tr><td>${pName(p)}</td><td>${mmss(p.min)}</td><td><b>${n0(p.pts)}</b></td><td>${ma(p.fgm, p.fga)}</td><td>${ma(p.tpm, p.tpa)}</td><td>${ma(p.ftm, p.fta)}</td>`
+        + `<td>${n0(p.oreb)}</td><td>${n0(p.dreb)}</td><td>${n0(p.ast)}</td><td>${n0(p.tov)}</td><td>${n0(p.stl)}</td><td>${n0(p.blk)}</td><td>${n0(p.pf)}</td>`
+        + `${post ? `<td>${n0(p.eff)}</td><td>${atoTxt(p)}</td>` : ''}<td>${signed(p.pm)}</td></tr>`).join('')
+      + `<tr class="tot"><td>Team</td><td></td><td>${n0(u.pts)}</td><td>${ma(u.fgm, u.fga)}</td><td>${ma(u.tpm, u.tpa)}</td><td>${ma(u.ftm, u.fta)}</td><td>${n0(u.oreb)}</td>`
+      + `<td>${n0(u.dreb)}</td><td>${n0(u.ast)}</td><td>${n0(u.tov)}</td><td>${n0(u.stl)}</td><td>${n0(u.blk)}</td><td>${n0(u.pf)}</td>`
+      + `${post ? `<td>${n0(u.eff)}</td><td>${atoTxt(u)}</td>` : ''}<td></td></tr></tbody></table></div>`;
+  };
+  const players = playersTable(box, false);
+  const needHalf = '<p class="rpnote">For 1st vs 2nd half, import both box scores on iPad 2 (Import Halftime CSV and Import Final CSV). '
+    + 'The 2nd half is the final minus the halftime numbers.</p>';
+  const playersHalves = h2box
+    ? `<h4>1st half</h4>${playersTable(half, false)}<h4>2nd half</h4>${playersTable(h2box, false)}`
+    : needHalf;
+
+  // Points by quarter (shot clock app)
+  const periods = [...new Set(recs.map(r => r.period || 1))].sort((a, b) => a - b);
+  const qPts = (t, p) => recs.filter(r => r.team === t && (r.period || 1) === p).reduce((s, r) => s + recPoints(r), 0);
+  const quarters = `<div class="tscroll"><table class="stbl"><thead><tr><th>Team</th>${periods.map(p => `<th>${periodLabel(p)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`
+    + ['A', 'B'].map(t => `<tr><td>${escH(names[t])}</td>${periods.map(p => `<td>${qPts(t, p)}</td>`).join('')}<td><b>${st[t].total.pts}</b></td></tr>`).join('')
+    + '</tbody></table></div><p class="rpnote">From the shot clock app (free throws count when the number made was entered). '
+    + 'The score at the top is the box score&rsquo;s; Data Check shows any gap.</p>';
+
+  // 1st vs 2nd half: box score stats per half need both box scores; shot clock numbers always split
+  const HALF_ROWS = ['pts', 'poss', 'ppp', 'fg', 'tp', 'ft', 'efg', 'tov', 'orebPct', 'ftr', 'late'];
+  let halves;
+  if (h2box) {
+    const [A1, B1] = sides(half, st1, 'h1'), [A2, B2] = sides(h2box, st2, 'h2');
+    halves = `<h4>1st half</h4>${rowsTable(HALF_ROWS, false, A1, B1)}<h4>2nd half</h4>${rowsTable(HALF_ROWS, false, A2, B2)}`;
+  } else {
+    const ln = (label, f) => `<tr><td class="v">${f(st1.A)} · ${f(st2.A)}</td><td class="l">${label}<small>1st half · 2nd half</small></td><td class="v">${f(st1.B)} · ${f(st2.B)}</td></tr>`;
+    halves = head(names) + ln('Points (shot clock app)', T => T.total.pts) + ln('Possessions', T => T.total.chains)
+      + ln('Points per possession', T => dec2(T.total.chains ? T.total.pts / T.total.chains : null))
+      + ln('Turnovers', T => T.total.to) + '</tbody></table></div>' + needHalf;
+  }
+
+  // Data Check: box score totals vs the shot clock app, both teams, so the right tracker gets fixed
+  const checkBlock = (bx, stX, title) => {
+    const simple = !!g.simple, lines = [];
+    const team = t => {
+      const x = t === 'A' ? bx.us : bx.them, T = stX[t].total;
+      const defs = [['Points', x.pts, T.pts], ['FG made', x.fgm, T.fgm], ['FG attempts', x.fga, T.fga], ['3PT made', x.tpm, T.tpm],
+                    ['3PT attempts', x.tpa, T.tpa], ['FT made', x.ftm, simple ? null : T.ftm], ['Turnovers', x.tov, T.to],
+                    ['Assists', x.ast, simple ? null : T.ast + T.unast ? T.ast : null], ['Steals', x.stl, stX[t].stl]];
+      return `<table class="stbl dchk"><thead><tr><th>${escH(names[t])}</th><th>Box score</th><th>Shot clock</th><th>Gap</th></tr></thead><tbody>`
+        + defs.map(([label, bv, cv]) => {
+          let gap;
+          if (cv == null) gap = '<td class="l">not tracked</td>';
+          else { const d = n0(cv) - n0(bv); if (d) lines.push(`${names[t]} ${label.toLowerCase()}`); gap = d ? `<td class="bad">${d > 0 ? '+' + d : d}</td>` : '<td class="good">✓</td>'; }
+          return `<tr><td>${label}</td><td>${n0(bv)}</td><td>${cv == null ? '—' : cv}</td>${gap}</tr>`;
+        }).join('') + '</tbody></table>';
+    };
+    const tables = team('A') + team('B');
+    return `<h4>${title}</h4><div class="rpsum ${lines.length ? 'bad' : 'good'}">${lines.length
+      ? `${lines.length} number${lines.length === 1 ? ' doesn’t' : 's don’t'} match: ${escH(lines.join(', '))}` : 'Everything matches.'}</div>`
+      + `<div class="dchkgrid">${tables}</div>`;
+  };
+  const bxKind = bx => (bx.kind === 'half' ? 'h1' : 'full');
+  const dataCheck = (half ? checkBlock(half, st1, 'Halftime box score vs shot clock 1st half') : '')
+    + checkBlock(box, bxKind(box) === 'h1' ? st1 : st, bxKind(box) === 'h1' ? 'Halftime box score vs shot clock 1st half' : 'Box score vs shot clock, full game')
+    + '<p class="rpnote">Gap = shot clock minus box score. A gap means one tracker missed or mis-tapped something: '
+    + 'check that possession on iPad 1 (Possessions tab, Edit), or fix it in Basketball Stats Assistant and export again. '
+    + 'Steals: the shot clock counts every live-ball turnover as a steal. '
+    + (g.simple ? 'This game was tracked in Simple Mode, so free throws made and assists weren’t tracked on the shot clock.' : '') + '</p>';
 
   // Foul trouble (every page): our players with 2 or more fouls, most fouls first
   const foulers = box.players.filter(p => n0(p.pf) >= 2).sort((a, b) => n0(b.pf) - n0(a.pf) || n0(b.min) - n0(a.min));
@@ -2734,6 +2861,14 @@ function reportHTML(g, box, standalone, pageId) {
     stlClock: ['Steals by the opponent&rsquo;s shot clock', stlClock],
     plusMinus: ['Player +/-', plusMinus],
     players: ['Our players', players],
+    playersPost: ['Our players (full game)', playersTable(box, true)
+      + '<p class="rpnote">EFF = PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV (from Basketball Stats Assistant).</p>'],
+    playersHalves: ['Our players by half', playersHalves],
+    quarters: ['Points by quarter', quarters],
+    halves: ['1st half vs 2nd half', halves],
+    dataCheck: ['Data check: box score vs shot clock', dataCheck],
+    defNote: ['Reading this page', '<div class="rpnote" style="margin:0">Read the opponent&rsquo;s column: that&rsquo;s what our defense allowed or forced. '
+      + 'Steals, blocks and defensive rebounds are ours.</div>'],
     heatmap: ['Every stat', rowsTable(HEAT_ROWS, true)
       + '<p class="rpnote">Warm = better, blue = worse, gray = close. The stronger the color, the bigger the gap. '
       + 'Count stats are judged against how much of the game has been played. Small text = where each number comes from '
@@ -2745,7 +2880,7 @@ function reportHTML(g, box, standalone, pageId) {
   const header = `<div class="rphead"><div><div class="rptitle">${page ? escH(page.name) : 'Coaches Report'}</div>
       <div class="rpsub">${escH(names.A)} vs ${escH(names.B)} · ${escH(stateLabel(g))} · as of ${asOf}${standalone ? ' · read-only' : ''}</div></div>
       <div class="rpbtns">${page ? '<button class="rpswitch" data-r="pick">Switch</button>' : ''}${standalone ? '' : '<button class="rpclose" data-r="close">Close</button>'}</div></div>`
-    + (page ? `<div class="rptabs">${pages.map(p => `<button data-r="page" data-p="${p.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
+    + (page ? `<div class="rptabs">${pages.map(p => `<button data-r="page" data-p="${p.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}${p.group === 'post' ? ' p' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
     + `<div class="rpscore">
       <div class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</div>
       <div class="rppts">${n0(box.us.pts)} – ${n0(box.them.pts)}</div>
@@ -2754,9 +2889,12 @@ function reportHTML(g, box, standalone, pageId) {
 
   // No page chosen yet: "Who's reading?"
   if (!page) {
-    return `<div class="rp">${header}<div class="rppick"><div class="rppickh">Who&rsquo;s reading?</div><div class="rppickgrid">`
-      + pages.map(p => `<button data-r="page" data-p="${p.id}" class="${p.extra ? 'x' : ''}">${escH(p.name)}</button>`).join('')
-      + '</div></div></div>';
+    const grid = (list, cls) => `<div class="rppickgrid">${list.map(p => `<button data-r="page" data-p="${p.id}" class="${cls}">${escH(p.name)}</button>`).join('')}</div>`;
+    return `<div class="rp">${header}<div class="rppick"><div class="rppickh">Who&rsquo;s reading?</div>`
+      + grid(pages.filter(p => !p.extra && !p.group), '')
+      + `<div class="rppickh2">Full game report</div>` + grid(pages.filter(p => p.group === 'post'), 'p')
+      + `<div class="rppickh2">More</div>` + grid(pages.filter(p => p.extra), 'x')
+      + '</div></div>';
   }
   // Build the page in its order; stat lines next to each other share one table
   let body = '', run = [];
@@ -2775,10 +2913,10 @@ function reportHTML(g, box, standalone, pageId) {
   </div>`;
 }
 // Which page is showing. A coach's phone remembers their page for next time.
-const RP = { g: null, box: null, standalone: false, page: null };
+const RP = { g: null, box: null, half: null, standalone: false, page: null };
 const RP_KEY = 'shotclock.reportPage';
-function showReport(g, box, standalone) {
-  Object.assign(RP, { g, box, standalone, page: null });
+function showReport(g, box, standalone, half) {
+  Object.assign(RP, { g, box, half: half || null, standalone, page: null });
   if (standalone) {
     try { const id = localStorage.getItem(RP_KEY); if (REPORT_PAGES.some(p => p.id === id && p.sections)) RP.page = id; } catch (e) {}
   }
@@ -2786,7 +2924,7 @@ function showReport(g, box, standalone) {
   $('report').hidden = false;
 }
 function drawReport() {
-  $('report').innerHTML = reportHTML(RP.g, RP.box, RP.standalone, RP.page);
+  $('report').innerHTML = reportHTML(RP.g, RP.box, RP.standalone, RP.page, RP.half);
   $('report').scrollTop = 0;
   const on = $('report').querySelector('.rptabs .on');
   if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -2804,16 +2942,18 @@ $('report').addEventListener('click', e => {
 function renderCoachBar(g) {
   const el = $('crBar');
   if (!g) { el.hidden = true; el.innerHTML = ''; return; }
-  const box = BOXES[g.gameId], n = g.records.filter(r => r.endTs != null).length;
-  const warn = box ? boxWarnings(g, box) : [];
+  const bx = gameBoxes(g), box = mainBox(g), n = g.records.filter(r => r.endTs != null).length;
+  const warn = ['half', 'final'].flatMap(k => (bx[k] ? boxWarnings(g, bx[k]).map(w => `${k === 'half' ? 'Halftime' : 'Final'} file: ${w}`) : []));
+  const desc = b => (b ? `<b>${n0(b.us.pts)}–${n0(b.them.pts)}</b>` : '—');
   el.innerHTML = `<span class="crstep"><b class="${n ? 'ok' : ''}">${n ? '✓' : '1'}</b>Shot clock: ${n} possessions · ${escH(stateLabel(g))}</span>`
-    + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box score: ${box
-        ? `${box.players.filter(boxPlayed).length} players · ${n0(box.us.pts)}–${n0(box.them.pts)}` : 'not imported yet'}</span>`
-    + `<button data-g="boximport">${box ? 'Replace Box Score' : 'Import Box Score CSV'}</button>`
+    + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box score: Halftime ${desc(bx.half)} · Final ${desc(bx.final)}</span>`
+    + `<button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
+    + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
     + `<button class="go" data-g="coachrep" ${box && n ? '' : 'disabled'}>Coaches Report</button>`
     + (warn.length ? `<div class="crwarn">⚠ ${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '');
   el.hidden = false;
 }
+let BOX_KIND = 'final'; // which button opened the file picker: 'half' or 'final'
 $('boxFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -2821,9 +2961,10 @@ $('boxFile').addEventListener('change', async e => {
   if (!f || !g) return;
   try {
     const box = parseBox(await f.text(), f.name);
-    BOXES[g.gameId] = box;
-    const w = boxWarnings(g, box);
-    toast(w.length ? `Imported, but check: ${w[0]}.` : `Box score imported: ${n0(box.us.pts)}–${n0(box.them.pts)}.`, w.length ? 5000 : 2500);
+    box.kind = BOX_KIND;
+    if (!storeBox(HUB.key, BOX_KIND, box)) return;
+    const w = boxWarnings(g, box), what = BOX_KIND === 'half' ? 'Halftime' : 'Final';
+    toast(w.length ? `Imported, but check: ${w[0]}.` : `${what} box score imported: ${n0(box.us.pts)}–${n0(box.them.pts)}.`, w.length ? 5000 : 2500);
   } catch (err) {
     toast(err instanceof UserError ? err.message : 'Couldn’t read that file.', 5000);
   }
@@ -2831,8 +2972,8 @@ $('boxFile').addEventListener('change', async e => {
 });
 // Send Link: the share sheet (Messages, Mail, AirDrop) with the same link the QR code holds.
 // Called straight from the tap, so iOS allows the share sheet. Without one (a PC), the link is copied instead.
-function sendReportLink(g, box) {
-  const url = reportLink(g, box);
+function sendReportLink(g, box, half) {
+  const url = reportLink(g, box, half);
   const text = `Coaches Report: ${tn(g).A} ${n0(box.us.pts)} – ${n0(box.them.pts)} ${tn(g).B} · ${stateLabel(g)}`;
   const copy = () => {
     if (navigator.clipboard && navigator.clipboard.writeText)
@@ -2846,9 +2987,9 @@ function sendReportLink(g, box) {
 // Coaches Report button -> choose a QR code for a phone, view it here, or send the link
 let CR = null;
 function openCoachChoice(g) {
-  const box = g && BOXES[g.gameId];
+  const box = g && mainBox(g);
   if (!box) return;
-  CR = { g, box };
+  CR = { g, box, half: halfBoxFor(g) };
   $('crMeta').textContent = `${tn(g).A} ${n0(box.us.pts)} – ${n0(box.them.pts)} ${tn(g).B} · ${stateLabel(g)}`;
   $('crModal').hidden = false;
 }
@@ -2857,10 +2998,10 @@ $('crModal').addEventListener('click', e => {
   if (!b && e.target.id !== 'crModal') return;
   $('crModal').hidden = true;
   if (!b || !CR) return;
-  if (b.dataset.c === 'view') showReport(CR.g, CR.box, false);
-  else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box);
+  if (b.dataset.c === 'view') showReport(CR.g, CR.box, false, CR.half);
+  else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box, CR.half);
   else if (b.dataset.c === 'qr') {
-    showQR(reportLink(CR.g, CR.box), QR_PHONE,
+    showQR(reportLink(CR.g, CR.box, CR.half), QR_PHONE,
       `Coaches Report · ${tn(CR.g).A} ${n0(CR.box.us.pts)} – ${n0(CR.box.them.pts)} ${tn(CR.g).B} · ${stateLabel(CR.g)}`);
   }
 });
@@ -3085,13 +3226,14 @@ function renderGames() {
     const vbadge = v.verified ? '<span class="badge ok">Verified</span>'
       : g.phase === 'final' ? `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span>` : '';
     return `<div class="gcard">
-      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}</div>
+      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.imported ? ' <span class="badge imp" title="Imported from a game file">Imported</span>' : ''}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}</div>
       <div class="gmeta">${when(g.created)} · ${gameSummary(g)}<br>Game ID ${g.gameId}</div>
       <div class="gbtns">
         <button data-g="dash" data-k="${key}" ${hasData ? '' : 'disabled'}>View Dashboard</button>
         <button class="xl" data-g="xlsx" data-k="${key}" ${hasData ? '' : 'disabled'}>Export Excel</button>
         <button data-g="csv" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Possessions</button>
         <button data-g="csvlog" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Pauses &amp; Log</button>
+        <button data-g="gamefile" data-k="${key}" ${hasData ? '' : 'disabled'}>Share Game File</button>
         <button data-g="rename" data-k="${key}">Rename Opponent</button>
         ${g.phase === 'final' ? `<button data-g="resume" data-k="${key}">Resume</button>` : ''}
         ${hasData || !isCur ? `<button class="del" data-g="delete" data-k="${key}">Delete</button>` : ''}
@@ -3186,6 +3328,7 @@ function renderDashboard() {
       + `<button data-g="csvlog" data-k="${HUB.key}" ${dis}>CSV: Pauses &amp; Log</button>`
       + `<button data-g="csvstats" data-k="${HUB.key}" ${dis}>CSV: Dashboard</button>`
       + `<button data-g="report" ${dis}>Share Report (image)</button>`
+      + `<button data-g="gamefile" data-k="${HUB.key}" ${dis}>Share Game File</button>`
       + (games[0].phase === 'final' ? `<button data-g="resume" data-k="${HUB.key}">Resume Game</button>` : '')
       + `<button class="del" data-g="delete" data-k="${HUB.key}">Delete Game</button>`;
   if (VIEW) $('dExp').innerHTML = `<button data-g="report" ${dis}>Share Report (image)</button><button data-g="csvstats" data-k="view" ${dis}>CSV: Dashboard</button>`;
@@ -3291,7 +3434,8 @@ $('games').addEventListener('click', async e => {
   if (what === 'update') return checkForUpdate(true);
   if (what === 'newgame') { if (await startNewGame(Date.now())) { HUB.key = 'cur'; showGames(false); } return; }
   if (what === 'report') return deliver(reportImage(), reportName());
-  if (what === 'boximport') return $('boxFile').click();
+  if (what === 'boximport') { BOX_KIND = b.dataset.kind === 'half' ? 'half' : 'final'; return $('boxFile').click(); }
+  if (what === 'gameimport') return $('gameFile').click();
   if (what === 'coachrep') return openCoachChoice(gameByKey(HUB.key));
   if (what === 'sxlsx' || what === 'scsv' || what === 'sstats') {
     const games = seasonGames(), stamp = makeGameId(Date.now()).replace(/^G/, '');
@@ -3308,6 +3452,7 @@ $('games').addEventListener('click', async e => {
   if (!g) return;
   if (what === 'dash') { HUB.tab = 'dash'; HUB.key = key; $('games').scrollTop = 0; return renderHub(); }
   if (what === 'edit') return openEditor(key, Number(b.dataset.n));
+  if (what === 'gamefile') return shareGameFile(g);
   if (what === 'xlsx') {
     await deliver(buildXLSX([{ name: 'Possessions', rows: possessionRows(g) }, { name: 'Pauses and Log', rows: logRows(g) },
                              { name: 'Dashboard', rows: statsRows([g], g.gameId, tn(g)) }, { name: 'Checks', rows: checkRows(g) }]),
@@ -3339,6 +3484,66 @@ $('games').addEventListener('click', async e => {
     if (!confirm(`Resume ${tn(g).A} vs ${tn(g).B}? It reopens where it ended so you can keep tracking.`)) return;
     if (resumeGame(key, ts)) { HUB.key = 'cur'; showGames(false); }
   }
+});
+
+/* ===================== Game file: iPad 1 -> iPad 2 by AirDrop =====================
+   The whole game (every possession, pause, check and the log) as one .json file. iPad 1 shares it
+   (share sheet -> AirDrop, works without internet); iPad 2's home-screen app imports it into its Games list. */
+const GAME_FILE_KIND = 'shotclock-game';
+async function shareGameFile(g) {
+  const data = { kind: GAME_FILE_KIND, v: 1, app: APP_VERSION, exported: Date.now(), game: Object.assign({}, g, { undo: [] }) };
+  const name = fileBase(g) + '.json', text = JSON.stringify(data);
+  // iPad: the share sheet (AirDrop). Some browsers won't share a .json type, so try it as plain text too.
+  if (navigator.maxTouchPoints > 1 && navigator.canShare) {
+    for (const type of ['application/json', 'text/plain']) {
+      const file = new File([text], name, { type });
+      if (!navigator.canShare({ files: [file] })) continue;
+      try { await navigator.share({ files: [file], title: name }); return; }
+      catch (e) { if (e.name === 'AbortError') return; break; }
+    }
+  }
+  await deliver(new Blob([text], { type: 'application/json' }), name);
+}
+// Strip anything that could act as HTML from text that came from a file (names, notes, labels)
+const cleanTxt = (s, n) => String(s == null ? '' : s).replace(/[<>&"'`]/g, '').slice(0, n || 200);
+function cleanImported(g) {
+  g.teams = { A: cleanTxt(tn(g).A, 40) || DEFAULT_TEAMS.A, B: cleanTxt(tn(g).B, 40) || DEFAULT_TEAMS.B };
+  for (const r of g.records) for (const k of Object.keys(r)) if (typeof r[k] === 'string') r[k] = cleanTxt(r[k]);
+  if (!g.boxes || typeof g.boxes !== 'object') { delete g.boxes; return; }
+  for (const k of Object.keys(g.boxes)) {
+    const b = g.boxes[k];
+    if (!(k === 'half' || k === 'final') || !b || !Array.isArray(b.players) || !b.us || !b.them) { delete g.boxes[k]; continue; }
+    b.players.forEach(p => { p.name = cleanTxt(p.name, 40); });
+    b.fileName = cleanTxt(b.fileName); b.fileOpp = b.fileOpp == null ? null : cleanTxt(b.fileOpp, 40);
+  }
+}
+async function importGameFile(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t a shot clock game file.', 4000); return; }
+  const g = data && data.kind === GAME_FILE_KIND ? data.game : data; // a bare game (older backup) works too
+  if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) {
+    toast('That file isn’t a shot clock game file. On iPad 1, use Share Game File.', 5000); return;
+  }
+  migrate(g); cleanImported(g);
+  g.undo = []; g.imported = { ts: Date.now(), app: cleanTxt(data.app, 20) };
+  if (g.gameId === S.gameId) { toast('That game is already on this iPad (it’s the game on the clock).', 4000); return; }
+  const arch = loadArchive(), i = arch.findIndex(x => x.gameId === g.gameId);
+  const label = `${tn(g).A} vs ${tn(g).B} (${fmtDate(g.created)})`;
+  if (i >= 0) {
+    if (!confirm(`${label} is already on this iPad. Replace it with this file?\n\nBox scores already imported here are kept.`)) return;
+    g.boxes = Object.assign({}, g.boxes, arch[i].boxes);
+    arch[i] = g;
+  } else arch.unshift(g);
+  if (!saveArchive(arch)) return;
+  HUB.tab = 'dash'; HUB.key = String(i >= 0 ? i : 0);
+  $('games').scrollTop = 0; renderHub();
+  const st = computeStats(g, 'full');
+  toast(`Imported ${label}: ${st.A.total.pts}–${st.B.total.pts} on the shot clock. Next, import the box score.`, 4500);
+}
+$('gameFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) await importGameFile(f);
 });
 
 /* ===================== Keep screen awake ===================== */
@@ -3398,12 +3603,12 @@ function openViewerFromLink() {
 // A coach's phone, opened from the Coaches Report QR code: the report only, read-only, nothing saved
 function openReportFromLink() {
   if (!location.hash.startsWith('#r=')) return false;
-  const [a, b] = location.hash.slice(3).split('.');
-  let g, box;
-  try { g = decodeSnapshot(a); box = decodeBox(b || ''); }
+  const [a, b, c] = location.hash.slice(3).split('.');
+  let g, box, half = null;
+  try { g = decodeSnapshot(a); box = decodeBox(b || ''); if (c) { half = decodeBox(c); box.kind = 'final'; half.kind = 'half'; } }
   catch (e) { toast(`Couldn't open that report: ${e.message}`, 5000); return false; }
   save = () => {};
-  showReport(g, box, true);
+  showReport(g, box, true, half);
   return true;
 }
 window.addEventListener('hashchange', openViewerFromLink);

@@ -83,16 +83,17 @@ A snapshot holds every finished possession (not notes or exact timestamps). A fu
 overtime still fits in one code. iPad 2 needs to have opened the app once while online, or have a
 connection when scanning; the two iPads don't need to be on the same network.
 
-## Coaches Report (halftime)
+## Coaches Report
 
 Use this on iPad 2, after scanning iPad 1's QR code.
 
 1. In Basketball Stats Assistant, export the box score as **CSV** and save it to Files.
 2. In the shot clock app's **Dashboard**, the blue bar shows two steps:
    - **Shot clock**: a check mark means iPad 1's game is there.
-   - **Box score**: tap **Import Box Score CSV** and pick the file.
+   - **Box score**: tap **Import Halftime CSV** at halftime, or **Import Final CSV** after the game, and pick the file.
 
-   If the file's opponent or date (taken from the file name) doesn't match the game, a yellow warning appears.
+   If the file's opponent or date (taken from the file name) doesn't match the game, or a halftime file looks like a
+   full game (or the other way around), a yellow warning appears.
 3. Tap **Coaches Report** and choose one:
    - **QR Code for a Phone**: a coach opens the phone's Camera, scans the code, and the report opens
      read-only on that phone. The phone needs a signal to load the page.
@@ -106,6 +107,9 @@ The report opens on **Who's reading?**. Tap a name to see that page:
 - **Each coach's page** (Valdez, Stevens, Phonz and Jaymo so far) shows only the stats that coach asked for.
   Stats are side by side: Denver South on the left, the opponent on the right. Shooting is shown as
   makes/attempts (%).
+- **Full game report** (purple buttons): **Summary** (score, pace, four factors, points by quarter, 1st half vs
+  2nd half), **Offense**, **Defense** (read the opponent's column: what our defense allowed), **Players** (full box with
+  EFF and assist-to-turnover, +/-, and each player's 1st and 2nd half), and **Data Check** (see below).
 - **Takeaways** lists the three biggest gaps between the teams.
 - **All Stats** has every team stat, the shot clock summary, steals by shot clock, and our full player box.
 - **Analyst** is every stat on one line each, as a heatmap. Warm means better, blue means worse, gray means
@@ -117,7 +121,28 @@ goes back to the list.
 
 To change what a coach sees, ask Claude. Each page is one line in the app (`REPORT_PAGES`).
 
-The imported box score is kept only while the page is open. If Safari reloads the page, import it again.
+In the Safari tab opened from iPad 1's QR code, an imported box score is kept only while the page is open. If Safari
+reloads the page, import it again. For the full game, use the home-screen app (next section), where box scores are saved.
+
+## Full game on iPad 2 (after the game)
+
+1. **On iPad 1:** **Dashboard > Games**, find the game, tap **Share Game File**, and choose **AirDrop > iPad 2**.
+   It works without internet. (It's also in the Dashboard's export buttons.) On iPad 2, the file goes to **Files**
+   (usually **Downloads**).
+2. **On iPad 2, in the home-screen app:** **Dashboard > Games > Import Game File** and pick the file. The game is
+   added to iPad 2's Games list with an **Imported** badge, and its Dashboard opens. If the same game is already
+   there (for example, you shared it again after a fix), the app asks to replace it and keeps its box scores.
+3. In the blue bar, tap **Import Halftime CSV** and pick the halftime export from Basketball Stats Assistant, then
+   **Import Final CSV** and pick the final one. Both are saved with the game on iPad 2.
+4. Tap **Coaches Report**. With both box scores, the full game pages show the 1st half and the 2nd half
+   (2nd half = final minus halftime). With only the final, everything else works and the half splits ask for the
+   halftime file.
+
+**Data Check** compares the box score with the shot clock app for both teams: points, field goals made and
+attempted, 3-pointers, free throws made, turnovers, assists and steals. A green ✓ means they match. A red number is
+the gap (shot clock minus box score), so you know which tracker to fix: edit that possession on iPad 1
+(Possessions tab > Edit) and share the game file again, or fix it in Basketball Stats Assistant and import the
+CSV again. The halftime box score is checked against the shot clock's 1st half.
 
 **Privacy:** like iPad 1's QR code, the report travels inside the link after the `#`, so it's never uploaded.
 It includes player names and stats. Anyone who scans the code can see it, and the link stays in that phone's
