@@ -228,6 +228,7 @@
   .crchoice { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
   .crchoice button { text-align: left; padding: 1.1em 1.1em; border-radius: 16px; font-size: 1.25rem; font-weight: 800; background: #2563eb; border: 2px solid #2563eb; }
   .crchoice button + button { background: #15803d; border-color: #15803d; }
+  .crchoice button.crsend { grid-column: 1 / -1; background: #7c3aed; border-color: #7c3aed; }
   .crchoice button small { display: block; font-size: .85rem; font-weight: 500; margin-top: .45em; line-height: 1.4; opacity: .9; }
   @media (max-width: 600px) { .crchoice { grid-template-columns: 1fr; } }
   #report { position: fixed; inset: 0; z-index: 13; background: #18181b; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -695,6 +696,7 @@
     <div class="crchoice">
       <button data-c="qr">QR Code for a Phone<small>A coach scans it with the phone&rsquo;s Camera and the report opens on that phone.</small></button>
       <button data-c="view">View Here<small>Open the report on this device to read or pass around.</small></button>
+      <button data-c="send" class="crsend">Send Link<small>Text, email or AirDrop the report to coaches. They tap the link to open it.</small></button>
     </div>
     <div class="edact"><button data-c="cancel">Cancel</button></div>
   </div>
@@ -710,7 +712,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.28-4';
+const APP_VERSION = '2026.11.28-5';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2827,7 +2829,21 @@ $('boxFile').addEventListener('change', async e => {
   }
   renderDashboard();
 });
-// Coaches Report button -> choose a QR code for a phone, or view it here
+// Send Link: the share sheet (Messages, Mail, AirDrop) with the same link the QR code holds.
+// Called straight from the tap, so iOS allows the share sheet. Without one (a PC), the link is copied instead.
+function sendReportLink(g, box) {
+  const url = reportLink(g, box);
+  const text = `Coaches Report: ${tn(g).A} ${n0(box.us.pts)} – ${n0(box.them.pts)} ${tn(g).B} · ${stateLabel(g)}`;
+  const copy = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(url).then(() => toast('Report link copied. Paste it into a text or email to the coaches.', 4000),
+                                              () => prompt('Copy this link and send it to the coaches:', url));
+    else prompt('Copy this link and send it to the coaches:', url);
+  };
+  if (navigator.share) navigator.share({ title: 'Coaches Report', text, url }).catch(e => { if (e.name !== 'AbortError') copy(); });
+  else copy();
+}
+// Coaches Report button -> choose a QR code for a phone, view it here, or send the link
 let CR = null;
 function openCoachChoice(g) {
   const box = g && BOXES[g.gameId];
@@ -2842,6 +2858,7 @@ $('crModal').addEventListener('click', e => {
   $('crModal').hidden = true;
   if (!b || !CR) return;
   if (b.dataset.c === 'view') showReport(CR.g, CR.box, false);
+  else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box);
   else if (b.dataset.c === 'qr') {
     showQR(reportLink(CR.g, CR.box), QR_PHONE,
       `Coaches Report · ${tn(CR.g).A} ${n0(CR.box.us.pts)} – ${n0(CR.box.them.pts)} ${tn(CR.g).B} · ${stateLabel(CR.g)}`);

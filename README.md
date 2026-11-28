@@ -97,6 +97,9 @@ Use this on iPad 2, after scanning iPad 1's QR code.
    - **QR Code for a Phone**: a coach opens the phone's Camera, scans the code, and the report opens
      read-only on that phone. The phone needs a signal to load the page.
    - **View Here**: opens the report on this iPad to read or pass around. Tap **Close** when done.
+   - **Send Link**: opens the share sheet so you can text, email or AirDrop the report to the coaches
+     (a group text works). They tap the link and the report opens, read-only, like scanning the code.
+     On a computer, the link is copied instead; paste it into a message.
 
 The report opens on **Who's reading?**. Tap a name to see that page:
 

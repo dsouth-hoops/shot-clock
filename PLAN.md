@@ -10,7 +10,7 @@ Last updated: 2026-11-28.
 ## 1. Where things stand
 
 **Live app:** https://dsouth-hoops.github.io/shot-clock/ (GitHub repo `dsouth-hoops/shot-clock`, GitHub Pages).
-**Current version:** `APP_VERSION = '2026.11.28-4'` in `index.html` (**not uploaded yet**). It changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors) and adds a Simple Mode switch to Tools. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
+**Current version:** `APP_VERSION = '2026.11.28-5'` in `index.html` (**not uploaded yet**). Since -3 it changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors), adds a Simple Mode switch to Tools, and adds a Send Link button to the Coaches Report window. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
 | File / folder | What it is | Upload to GitHub? |
@@ -154,6 +154,7 @@ Inputs: the QR snapshot + the halftime CSV.
 - **Coaches Report button** → `#crModal` (`openCoachChoice`) asks how to view it:
   - **QR Code for a Phone**: `showQR` with `QR_PHONE` text.
   - **View Here**: the `#report` overlay, `showReport` / `reportHTML`.
+  - **Send Link** (2026.11.28-5): `sendReportLink` shares the same `reportLink` URL with `navigator.share` (title + score text + url), called straight from the tap. With no share sheet, it copies the link (clipboard, else `prompt`).
 - **Phone link** is `#r=<shot clock snapshot>.<box score>`:
   - Built by `reportLink` and `encodeBox` / `decodeBox` (`BOX_VERSION` 1). On iPad 2 it reuses the scanned snapshot (`VIEW.viewerSnap`).
   - Opened by `openReportFromLink`: report only, read-only, `save` disabled.
