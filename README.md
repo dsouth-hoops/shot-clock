@@ -83,12 +83,97 @@ A snapshot holds every finished possession (not notes or exact timestamps). A fu
 overtime still fits in one code. iPad 2 needs to have opened the app once while online, or have a
 connection when scanning; the two iPads don't need to be on the same network.
 
+## Coaches Report (halftime)
+
+Use this on iPad 2, after scanning iPad 1's QR code.
+
+1. In Basketball Stats Assistant, export the box score as **CSV** and save it to Files.
+2. In the shot clock app's **Dashboard**, the blue bar shows two steps:
+   - **Shot clock**: a check mark means iPad 1's game is there.
+   - **Box score**: tap **Import Box Score CSV** and pick the file.
+
+   If the file's opponent or date (taken from the file name) doesn't match the game, a yellow warning appears.
+3. Tap **Coaches Report** and choose one:
+   - **QR Code for a Phone**: a coach opens the phone's Camera, scans the code, and the report opens
+     read-only on that phone. The phone needs a signal to load the page.
+   - **View Here**: opens the report on this iPad to read or pass around. Tap **Close** when done.
+
+The report opens on **Who's reading?**. Tap a name to see that page:
+
+- **Each coach's page** (Valdez, Stevens, Phonz and Jaymo so far) shows only the stats that coach asked for.
+  Stats are side by side: Denver South on the left, the opponent on the right. Shooting is shown as
+  makes/attempts (%).
+- **Takeaways** lists the three biggest gaps between the teams.
+- **All Stats** has every team stat, the shot clock summary, steals by shot clock, and our full player box.
+- **Analyst** is every stat on one line each, as a heatmap. Warm means better, blue means worse, gray means
+  close. Each number comes from one app only, noted under its label.
+
+Every page shows the score and any of our players with 2 or more fouls. On the iPad, the names also appear as tabs
+across the top. On a coach's phone, the report remembers their page and opens straight to it next time. **Switch**
+goes back to the list.
+
+To change what a coach sees, ask Claude. Each page is one line in the app (`REPORT_PAGES`).
+
+The imported box score is kept only while the page is open. If Safari reloads the page, import it again.
+
+**Privacy:** like iPad 1's QR code, the report travels inside the link after the `#`, so it's never uploaded.
+It includes player names and stats. Anyone who scans the code can see it, and the link stays in that phone's
+browser history.
+
 ## Stopping the clock quickly
 
 Tap anywhere in the middle of the clock screen that isn't a button to stop the clock. That includes
 the team name, the shot clock and the empty space. It does the same thing as **Dead Clock**. A gray
 **CLOCK STOPPED** bar appears; tap the middle again (or **Restart Clock**) to start it. This doesn't
 work during a Pause, a Timeout or free throws; use their own buttons for those.
+
+## Auto shot clock (on/off)
+
+**Tools ▾ > Auto shot clock** in the top bar (on a phone: **Menu > Auto shot clock**) can be switched at
+any time. It's ON at the start of every game. While it's OFF, the **Tools** button is orange and says **AUTO OFF**.
+
+- **ON (normal):** the new team's shot clock starts as soon as a possession ends.
+- **OFF:** after a **made shot** or an **inbound** (a dead-ball turnover, after free throws, or a team
+  tapped after a dead ball), the shot clock holds at 35 (or 25) and a blue **SHOT CLOCK HELD** bar
+  appears. The game clock keeps running. **Tap the middle when the ball is touched inbounds** to start
+  the shot clock. Use OFF for last-second plays or when the clock is low.
+- Defensive rebounds and steals have no inbound, so the shot clock starts right away even when Auto is OFF.
+- While the clock is held, the first tap in the middle starts it. When nothing is held, a tap in the
+  middle is Dead Clock as usual.
+- Turning Auto back ON starts a held shot clock immediately.
+- The Possessions export notes how long a possession's shot clock was held (`shot_clock_held=…s`).
+
+## Fixing the shot clock and checking the score (Tools)
+
+**Tools ▾** in the top bar (on a phone, the **Menu**) has two checks to keep the data matching the arena.
+
+- **Set Shot Clock:** if the app's shot clock and the arena's disagree, open it, type what the arena
+  shot clock shows (`12` = 12 seconds, `8.4` = 8.4) and tap **Set**. Only the number changes. A running
+  clock keeps running, and a paused, stopped or held clock stays that way. The time is taken when you open
+  it, so typing slowly doesn't matter. Each fix is saved in the game's log.
+- **Score Check:** type the scoreboard score for both teams and tap **Check**.
+  - If it matches, both rows turn green.
+  - If not, it shows the gap (for example "app is 2 short") and lists the last few scoring possessions.
+    Tap one to fix it, or use **Undo** for a wrong tap just now.
+  - Free-throw trips with no "made" count are pointed out. In Simple Mode, free throws aren't counted,
+    so the app can be short by those points.
+  - Every check is saved in the game's log.
+- Between quarters and on the final screen, the time-check box has a **Check score** button as a reminder.
+
+## Steals
+
+Every **Live Ball (steal)** turnover counts as a steal for the other team. Dead-ball turnovers are
+never steals. Nothing extra to tap during the game.
+
+- **Dashboard:** each team has a **Steals (on defense)** section. It shows the count, steals per 100
+  opponent possessions, and when in the opponent's shot clock the steals happened (Early / Mid / Late / Last 5).
+- **Season view** and the **By opponent** table show steals for both teams. **Share Report** has a steals line
+  in the team summary and a steals-by-shot-clock table.
+- **Exports:**
+  - Possessions has a `steal` column (true or false on turnovers).
+  - Dashboard has `steals` and `steal_rate` columns (steal_rate = steals per opponent possession).
+  - The Season Excel By Opponent sheet has `ds_steals` and `opp_steals`.
+- If a live-ball turnover wasn't really a steal, open that possession (**Edit**) and choose **Not a steal**.
 
 ## Simple Mode (for a new tracker)
 

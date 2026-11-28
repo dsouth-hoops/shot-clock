@@ -10,7 +10,7 @@ Last updated: 2026-11-28.
 ## 1. Where things stand
 
 **Live app:** https://dsouth-hoops.github.io/shot-clock/ (GitHub repo `dsouth-hoops/shot-clock`, GitHub Pages).
-**Current version:** `APP_VERSION = '2026.11.28-1'` in `index.html` (Simple Mode; not yet uploaded as of 2026-11-28).
+**Current version:** `APP_VERSION = '2026.11.28-3'` in `index.html`. Released 2026-11-28 with Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, the Tools menu (Set Shot Clock, Score Check) and the Coaches Report with per-coach pages. This was the version for that upload; verify it's live after the user commits.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
 | File / folder | What it is | Upload to GitHub? |
@@ -45,7 +45,24 @@ Last updated: 2026-11-28.
   - Prompts: Assisted/Unassisted, +And-1, free throws made, live/dead turnover, rebound.
   - Free throws: the shooting team getting the ball back starts at 25.
   - Recent-possessions strip (tap to edit).
-  - Phone layouts (upright stacked, sideways scaled) with a Menu.
+  - Tap anywhere in the middle (`#center`) that isn't a button to toggle Dead Clock, including the team name, the shot clock, the status line and prompt-box text. This is handled in the document `pointerdown` handler and uses `#bDead`'s disabled state and debounce. It does nothing during Pause, a timeout, a foul or between quarters. Dead clock shows a gray "CLOCK STOPPED: tap the middle to restart" banner.
+  - **Tools ▾ dropdown** (`#bTools` → `#toolsPanel`, with `toggleTools()`/`closeTools()` next to the phone menu code). It holds Auto shot clock (`#tAuto`), Set Shot Clock (`#tSCSet`) and Score Check (`#tScore`). Phone `#menuPanel` has the same items (`#mAuto`, `#mSCSet`, `#mScore`). `#bTools` turns orange with "AUTO OFF" while Auto is OFF.
+    - **Set Shot Clock:** the keypad has `KP.mode = 'shot'` (`openShotKeypad`, `parseShot`) and op `scset`. It changes only `S.shot.valueMs`/`anchorTs` as of the time the keypad opened, so running, paused or held state is kept. It logs to `r.scFixes` (kept out of `resets`, so export columns are unchanged) and the audit log.
+    - **Score Check:** `#scModal`, with `openScoreCheck()` and `runScoreCheck()`. It compares the typed scoreboard with the sum of `recPoints`, flags FT trips with no made count (and Simple Mode), and lists the last 8 scoring possessions (tap to open the editor). It saves to `S.scoreChecks` and the audit log (action `score_check`). The `#recon` box between quarters and at the final has a "Check score" button.
+    - Top bar: `#bTimeout` also doesn't shrink, and the gap is .65vw.
+  - Auto shot clock toggle (`S.autoSC`, per game, default ON; in Tools ▾ (`#tAuto`) and the phone menu (`#mAuto`), op `autosc`; it was a top-bar `#bAuto` button before Tools). When OFF, `holdShot()` sets `S.shot.held` after a made shot (`result`) and after a team tap following a dead ball (`team` → await branch).
+    - A held shot clock doesn't run (`shotAt`), and Pause doesn't freeze or unfreeze it. The game clock keeps running.
+    - A middle tap fires op `scgo` through the hidden `#bSCGo`, which starts the clock and adds the held live time to `r.scHeldMs`. That shows in the export notes as `shot_clock_held=…s`.
+    - Resets keep the held state. Turning Auto ON starts a held clock. There's a blue "SHOT CLOCK HELD" banner, and `#shot.held` is light blue.
+    - Top-bar labels now wrap to two lines instead of being cut. `#gcBox`, `#bGames`, `#bQR` and `#bAuto` don't shrink.
+- **Steals:** `isSteal(r)` returns true for `to` with `liveBallTO === true`, unless the editor override `r.steal` is set (edit row "Steal by …", only on live-ball TOs). The steal is credited to the defense.
+  - `computeStats` adds per team: `stl`, plus `stlRoll` and `stlSlice`, bucketed by the opponent's shot clock when stolen.
+  - The Dashboard shows `stealBlock()` (count, per 100 opp. possessions via `stealRate()`, by-rollup table).
+  - `statsRows` has `steals` and `steal_rate` columns. `opponentRows` has `ds_steals` and `opp_steals` (shown in the By opponent table). `possessionRows` has a `steal` column.
+  - `reportImage` has a summary line and a steals-by-shot-clock table.
+  - The QR snapshot carries `liveBallTO` but not the `r.steal` override, so an edited "not a steal" still counts as a steal on iPad 2.
+  - The box score CSV also has STL, which is useful for step (b)'s data check.
+- **Phone layouts** (upright stacked, sideways scaled) with a Menu.
 - **Data integrity:** a continuous possession timeline with no gaps; dead time logged separately; an audit log of every action, undo and edit; quarter time checks (possession time vs 8:00 ±2 s); a game Verified/Unverified flag; exports named `_UNVERIFIED` until the game verifies.
 - **Dashboard:**
   - Both teams side by side.
@@ -84,7 +101,7 @@ Last updated: 2026-11-28.
 ### Who and how
 - **iPad 1** (associate): tracks the shot clock in this app.
 - **iPad 2** (the user, team analytics): tracks individual box scores in **Basketball Stats Assistant** (basketstatsapp.com). It is also the **analytics hub**.
-- Staff: **head coach + 6 assistants**. They read the reports **on iPad 2, passed around**. No phones or laptops involved (**iPad only**). Specific preferences per coach aren't known yet; the tab layout below covers the usual roles, and requests get added later.
+- Staff: **head coach + 6 assistants**. They read the reports **on iPad 2, passed around**, or (since 2026-11-28) **on their own phones** by scanning the Coaches Report QR code. Specific preferences per coach aren't known yet; the user is about to give each coach's asks, and they get added to the report.
 - **Opponent: team totals only, never opponent players.**
 - Wanted: a **brief halftime report**, a **fuller postgame report**, and **full-season data**.
 
@@ -127,7 +144,41 @@ Inputs: the QR snapshot + the halftime CSV.
 - **(b) Game-file AirDrop + full postgame report.** "Share game file" on iPad 1; "Import game file" on iPad 2; postgame tabs; data check; half splits from the two CSVs.
 - **(c) Season library + season Excel export.** Persist merged games in iPad 2's home-screen app; season team and player views; Excel export.
 
-**Next action: start step (a).**
+**Step (a) status (2026-11-28): first version built, not uploaded.**
+- **Dashboard import bar** (`#crBar`, `renderCoachBar`):
+  - Step 1 is the shot clock game, which is iPad 1's QR snapshot or a game on this device.
+  - Step 2 is **Import Box Score CSV** (hidden `#boxFile` input, `parseBox`, `boxWarnings` checks the file name's opponent and date).
+  - Then the **Coaches Report** button.
+  - Box scores are kept in memory only (`BOXES[gameId]`).
+- **Coaches Report button** → `#crModal` (`openCoachChoice`) asks how to view it:
+  - **QR Code for a Phone**: `showQR` with `QR_PHONE` text.
+  - **View Here**: the `#report` overlay, `showReport` / `reportHTML`.
+- **Phone link** is `#r=<shot clock snapshot>.<box score>`:
+  - Built by `reportLink` and `encodeBox` / `decodeBox` (`BOX_VERSION` 1). On iPad 2 it reuses the scanned snapshot (`VIEW.viewerSnap`).
+  - Opened by `openReportFromLink`: report only, read-only, `save` disabled.
+  - Players who didn't play are left out.
+  - A halftime link is about 1,250 characters; a full game with 111 possessions is about 1,700 characters (QR version 31).
+- `openQR` now uses the shared `showQR(link, texts, info)`. The `#qrModal` markup gained `#qrTitle`, `#qrSteps` and `#qrPriv`.
+- **Report pages (2026-11-28):** the report opens on a "Who's reading?" picker. On wide screens there's also a tab strip, and there's a Switch button. A phone remembers its page (`shotclock.reportPage`).
+  - **One place to edit:** `REPORT_PAGES`. Each page lists section ids in display order:
+    - Stat-line ids are keys of `RROWS`. Consecutive stat lines share one us-left / them-right table (`.rcmp`).
+    - Block ids are keys of `RBLOCKS` inside `reportHTML`: `clock`, `stlClock`, `plusMinus`, `players`, `takeaways`, `heatmap`.
+    - `sections: null` hides a page.
+  - Every page automatically gets the score and **foul trouble** (our players with 2+ fouls; 4+ red; 5 = fouled out).
+  - **Coach Valdez:** FT attempts, turnovers, FG, 3PT, OREB%.
+  - **Coach Stevens:** 2PT, 3PT, FT, OREB, DREB, turnovers, shot clock summary.
+  - **Coach Phonz:** shot clock summary, OREB, DREB, turnovers, FG/2PT/3PT/FT, player +/- (players over 1:00 only, best first), steals by the opponent's shot clock.
+  - **Coach Jaymo:** FG/2PT/3PT/FT, assists, shot clock summary, stocks, OREB, DREB.
+  - **Still waiting:** Coach Ward, Coach Ty and Coach Queice (`sections: null`).
+  - **Takeaways:** its own page.
+  - **All Stats:** `TEAM_ROWS` + clock + stlClock + player box.
+  - **Analyst** (the user's page): the `HEAT_ROWS` heatmap.
+    - One source per stat, with the source tag shown under each label.
+    - Colors: warm = better, blue = worse, gray = close (within `gray`); full color at `full`.
+    - Count stats are scaled by the share of the game played.
+  - Shooting is shown as M/A (P%). Coach pages are team-only, except Phonz's +/-.
+  - Turnovers show count (% of possessions). Possessions = shot clock chains.
+- **Next:** Coach Ward, Coach Ty and Coach Queice's lists. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats). Then step (b).
 
 ## 4. Box score export format (Basketball Stats Assistant)
 
