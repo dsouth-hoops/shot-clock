@@ -299,6 +299,17 @@
     .rppickgrid button { font-size: 1.05rem; padding: .9em .5em; }
     .rphead { flex-wrap: wrap; }
     .rcmp td.v { font-size: 1rem; }
+    /* Analyst heatmap on a phone: label on its own line, then the two colored boxes side by side */
+    .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody { display: block; }
+    .rcmp.heat tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid #303035; }
+    .rcmp.heat thead tr { padding-top: 0; }
+    .rcmp.heat tr:last-child { border-bottom: none; }
+    .rcmp.heat th:nth-child(2) { display: none; }
+    .rcmp.heat th { padding: 0 .2em; min-width: 0; }
+    .rcmp.heat td { border-bottom: none; min-width: 0; }
+    .rcmp.heat td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: #e4e4e7; }
+    .rcmp.heat td.l small { display: inline; margin-left: .45em; font-weight: 500; }
+    .rcmp.heat td.v { width: auto; padding: .5em .4em; white-space: normal; overflow-wrap: anywhere; }
   }
   .rpnote { color: #a1a1aa; font-size: .85rem; line-height: 1.5; margin: .6em 0 0; }
   @media (max-width: 760px) {
@@ -729,7 +740,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.28-6';
+const APP_VERSION = '2026.11.28-7';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2718,11 +2729,11 @@ function reportHTML(g, box, standalone, pageId, half) {
   // share of a full game played so far, so count stats (rebounds, fouls...) are judged fairly at halftime
   const mins = box.players.reduce((s, p) => s + n0(p.min), 0) / 300;
   const k = Math.max(0.4, Math.min(1.25, (mins || maxP * 8) / 32));
-  const head = names2 => `<div class="rcmp"><table><thead><tr><th><span class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names2.A)}</span></th><th></th>`
+  const head = (names2, cls) => `<div class="rcmp${cls ? ' ' + cls : ''}"><table><thead><tr><th><span class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names2.A)}</span></th><th></th>`
     + `<th><span class="rpteam b">${escH(names2.B)}<i style="background:${teamColor('B')}"></i></span></th></tr></thead><tbody>`;
 
   // A us-vs-them table of stat lines; heat = Analyst coloring
-  const rowsTable = (keys, heat, SA, SB) => head(names) + keys.map(key => {
+  const rowsTable = (keys, heat, SA, SB) => head(names, heat ? 'heat' : '') + keys.map(key => {
     const row = RROWS[key], a = SA || A, b = SB || B;
     if (!row) return '';
     const [ha, hb] = heat ? heatPair(row, row.val(a), row.val(b), k) : ['', ''];

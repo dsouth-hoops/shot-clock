@@ -11,8 +11,9 @@ Last updated: 2026-11-28.
 
 **Live app:** https://dsouth-hoops.github.io/shot-clock/ (GitHub repo `dsouth-hoops/shot-clock`, GitHub Pages).
 **Current version:** `APP_VERSION = '2026.11.28-5'` in `index.html`, uploaded and verified live 2026-11-28 (byte-identical to the local file). Since -3 it changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors), adds a Simple Mode switch to Tools, and adds a Send Link button to the Coaches Report window. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
-**Local, not uploaded: `2026.11.28-6`** = step (b) (game file AirDrop, halftime + final box scores saved with the game, full game report pages; see §3 "Step (b) status") plus the copyright notice below.
-**Copyright notice (in -6, not uploaded):** a copyright notice, "© 2026 Parker Kalstein. All rights reserved." (`.copyright`), on the Games tab under the version line and at the bottom of the New Game dialog (`#ngModal`). Still undecided: header comments, a LICENSE file, a hidden fingerprint, a private repo, minifying the published copy, and registering the copyright. Stamping reports and exports with the notice is up to the reports/exports chat.
+**`2026.11.28-6` uploaded and verified live 2026-11-28 (commit 782e855, byte-identical to the local file)** = step (b) (game file AirDrop, halftime + final box scores saved with the game, full game report pages; see §3 "Step (b) status") plus the copyright notice below.
+**Local, not uploaded: `2026.11.28-7`** = Analyst heatmap phone fix: under 600px wide the `.rcmp.heat` table stacks each stat (label on its own line, both teams' colored boxes below) so text stays inside the boxes.
+**Copyright notice (in -6):** a copyright notice, "© 2026 Parker Kalstein. All rights reserved." (`.copyright`), on the Games tab under the version line and at the bottom of the New Game dialog (`#ngModal`). Still undecided: header comments, a LICENSE file, a hidden fingerprint, a private repo, minifying the published copy, and registering the copyright. Stamping reports and exports with the notice is up to the reports/exports chat.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
 | File / folder | What it is | Upload to GitHub? |
@@ -184,7 +185,7 @@ Inputs: the QR snapshot + the halftime CSV.
   - Turnovers show count (% of possessions). Possessions = shot clock chains.
 - **Next:** Coach Ward, Coach Ty and Coach Queice's lists. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats).
 
-**Step (b) status (2026-11-28): built and tested locally in `2026.11.28-6`, not uploaded.**
+**Step (b) status (2026-11-28): built and tested locally in `2026.11.28-6`, uploaded and verified live 2026-11-28.**
 - **Game file:** `shareGameFile(g)` makes `<fileBase>.json` = `{ kind: 'shotclock-game', v: 1, app, exported, game }` (game without undo) and opens the share sheet (tries `application/json`, then `text/plain`; else `deliver`). Buttons: **Share Game File** on each Games card and in the Dashboard export bar (`data-g="gamefile"`).
 - **Import:** Games tab **Import Game File** (`#gameFile`, `importGameFile`). Accepts the wrapper or a bare game (e.g. `demo/demo-game.json`). Runs `migrate` + `cleanImported` (strips HTML characters from team names, record strings, box player names), sets `g.imported`, adds it to the top of the archive. Same `gameId` already in the archive: confirm, replace, and keep that iPad's box scores. Same as the game on the clock: refused. Games list shows an **Imported** badge.
 - **Box scores saved with the game:** `g.boxes = { half, final }` (`gameBoxes`, `mainBox` = final or half, `halfBoxFor` = half when both exist, `storeBox`). The Dashboard bar has **Import Halftime CSV** and **Import Final CSV** (`BOX_KIND`). `box.kind` is saved; `boxWarnings` also flags a halftime file covering more than 20 game minutes or a final under 24. `fileDate` is now a number. Boxes are left out of Undo snapshots (`snapshot`/`restore`).
@@ -193,7 +194,7 @@ Inputs: the QR snapshot + the halftime CSV.
   - 2nd half = `boxDiff(final, half)` (players matched by number + name). Without the halftime box, Summary shows a shot-clock-only half split and Players asks for both CSVs.
 - **Demo files:** `demo/stats-denver_south-vs-demo_opponent-26-11-2026-halftime.csv` (made-up players, totals match the demo game's 1st half: 22–33).
 - **Tested** (local server, demo game): share → import → both CSVs → every report page renders; Data Check all ✓ and flags a changed number; re-import keeps box scores; bad file is refused; phone link with three parts opens with half splits; phone width has no sideways scroll. **Not tested on a real iPad:** AirDrop of the .json and the Files picker.
-- **Next:** upload -6 and try it on the iPads. Then step (c).
+- **Next:** try -6 on the real iPads (AirDrop + Files picker). Then step (c).
 
 ## 4. Box score export format (Basketball Stats Assistant)
 
