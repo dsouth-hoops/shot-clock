@@ -83,6 +83,13 @@ A snapshot holds every finished possession (not notes or exact timestamps). A fu
 overtime still fits in one code. iPad 2 needs to have opened the app once while online, or have a
 connection when scanning; the two iPads don't need to be on the same network.
 
+## Stopping the clock quickly
+
+Tap anywhere in the middle of the clock screen that isn't a button to stop the clock. That includes
+the team name, the shot clock and the empty space. It does the same thing as **Dead Clock**. A gray
+**CLOCK STOPPED** bar appears; tap the middle again (or **Restart Clock**) to start it. This doesn't
+work during a Pause, a Timeout or free throws; use their own buttons for those.
+
 ## Simple Mode (for a new tracker)
 
 When you tap **New Game**, choose **Full** or **Simple**. The iPad remembers the last choice.

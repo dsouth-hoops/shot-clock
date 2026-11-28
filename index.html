@@ -97,6 +97,7 @@
   #paused-banner { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-weight: 800; font-size: min(3.6vh, 2.6vw); color: #111; background: #facc15; border-radius: 12px; padding: .2em; }
   #paused-banner[hidden] { display: none; }
   #paused-banner.timeout { background: #f97316; color: #fff; }
+  #paused-banner.dead { background: #64748b; color: #fff; }
   #recon { font-size: min(2.6vh, 1.9vw); background: rgba(0,0,0,.35); border: 2px solid #4ade80; border-radius: 14px; padding: .5em 1em; text-align: center; line-height: 1.45; max-width: 100%; }
   #recon.bad { border-color: #f87171; background: rgba(127,29,29,.55); }
   #recon[hidden] { display: none; }
@@ -551,7 +552,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.28-1';
+const APP_VERSION = '2026.11.28-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -888,7 +889,7 @@ const OPS = {
     const p = openPauseObj(st);
     if (p && p.reason === 'dead_clock') { closePause(st, ts); return { label: 'Restart clock' }; }
     if (p) fail('The clock is already stopped.');
-    openPause(st, ts, 'dead_clock'); // stops the clock; logged as dead time, but no banner or timer on screen
+    openPause(st, ts, 'dead_clock'); // stops the clock; logged as dead time; a gray CLOCK STOPPED banner, no timer
     return { label: 'Dead clock' };
   },
   timeout(st, _p, ts) {
@@ -1214,9 +1215,12 @@ function render() {
   $('mEndQ').disabled = $('bEndQ').disabled;
   $('mEndGame').disabled = $('bEndGame').disabled;
 
-  $('paused-banner').hidden = !paused || inDead;
+  $('paused-banner').hidden = !paused;
   $('paused-banner').classList.toggle('timeout', inTimeout);
-  $('pauseLbl').textContent = inTimeout ? `TIMEOUT${pz.timeoutTeam ? ' (' + tn(st)[pz.timeoutTeam] + ')' : ''}:` : pz && pz.reason !== 'pause' ? 'DEAD BALL:' : 'PAUSED: dead time';
+  $('paused-banner').classList.toggle('dead', inDead);
+  $('pauseLbl').textContent = inDead ? 'CLOCK STOPPED: tap the middle to restart'
+    : inTimeout ? `TIMEOUT${pz.timeoutTeam ? ' (' + tn(st)[pz.timeoutTeam] + ')' : ''}:` : pz && pz.reason !== 'pause' ? 'DEAD BALL:' : 'PAUSED: dead time';
+  if (inDead) $('pauseTime').textContent = '';
   $('bPause').textContent = paused ? 'Resume' : 'Pause';
   $('bPause').classList.toggle('on', paused && !inDead);
   $('bPause').disabled = !r && !pd;
@@ -1435,7 +1439,13 @@ document.addEventListener('pointerdown', e => {
   // Tapping outside an open menu only closes it, so a stray tap can't also hit a game button
   if (menuOpen() && !e.target.closest('#menuPanel, #bMenu')) { e.preventDefault(); closeMenu(); return; }
   const btn = e.target.closest('button[data-act]');
-  if (!btn || btn.disabled) return;
+  if (!btn) {
+    // A tap anywhere in the middle that isn't a button works like the Dead Clock button (stop / restart).
+    // Its disabled state already covers when that's allowed: not during Pause, a timeout, a foul or between quarters.
+    if (e.target.closest('#center') && !e.target.closest('button') && !$('bDead').disabled) { e.preventDefault(); handle($('bDead')); }
+    return;
+  }
+  if (btn.disabled) return;
   e.preventDefault();
   handle(btn);
 });
