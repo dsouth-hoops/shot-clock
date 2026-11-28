@@ -299,17 +299,19 @@
     .rppickgrid button { font-size: 1.05rem; padding: .9em .5em; }
     .rphead { flex-wrap: wrap; }
     .rcmp td.v { font-size: 1rem; }
-    /* Analyst heatmap on a phone: label on its own line, then the two colored boxes side by side */
-    .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody { display: block; }
-    .rcmp.heat tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid #303035; }
-    .rcmp.heat thead tr { padding-top: 0; }
-    .rcmp.heat tr:last-child { border-bottom: none; }
-    .rcmp.heat th:nth-child(2) { display: none; }
-    .rcmp.heat th { padding: 0 .2em; min-width: 0; }
-    .rcmp.heat td { border-bottom: none; min-width: 0; }
-    .rcmp.heat td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: #e4e4e7; }
-    .rcmp.heat td.l small { display: inline; margin-left: .45em; font-weight: 500; }
-    .rcmp.heat td.v { width: auto; padding: .5em .4em; white-space: normal; overflow-wrap: anywhere; }
+    /* Analyst heatmap on a phone: label on its own line, then the two colored boxes side by side.
+       Same 2-line layout for every us-vs-them table on pages with the shot clock summary (.rp2: Stevens, Phonz, Jaymo, Summary, All Stats) */
+    .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody,
+    .rp2 .rcmp table, .rp2 .rcmp thead, .rp2 .rcmp tbody { display: block; }
+    .rcmp.heat tr, .rp2 .rcmp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid #303035; }
+    .rcmp.heat thead tr, .rp2 .rcmp thead tr { padding-top: 0; }
+    .rcmp.heat tr:last-child, .rp2 .rcmp tr:last-child { border-bottom: none; }
+    .rcmp.heat th:nth-child(2), .rp2 .rcmp th:nth-child(2) { display: none; }
+    .rcmp.heat th, .rp2 .rcmp th { padding: 0 .2em; min-width: 0; }
+    .rcmp.heat td, .rp2 .rcmp td { border-bottom: none; min-width: 0; }
+    .rcmp.heat td.l, .rp2 .rcmp td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: #e4e4e7; }
+    .rcmp.heat td.l small, .rp2 .rcmp td.l small { display: inline; margin-left: .45em; font-weight: 500; }
+    .rcmp.heat td.v, .rp2 .rcmp td.v { width: auto; padding: .5em .4em; white-space: normal; overflow-wrap: anywhere; }
   }
   .rpnote { color: #a1a1aa; font-size: .85rem; line-height: 1.5; margin: .6em 0 0; }
   @media (max-width: 760px) {
@@ -2610,10 +2612,8 @@ const REPORT_PAGES = [
   { id: 'summary',   name: 'Summary',       group: 'post', sections: ['pts', 'poss', 'ppp', 'efg', 'tov', 'orebPct', 'ftr', 'quarters', 'halves', 'clock', 'takeaways'] },
   { id: 'offense',   name: 'Offense',       group: 'post', sections: ['ppp', 'efg', 'fg2', 'tp', 'tpar', 'ft', 'ftr', 'ast', 'astPct', 'oreb', 'orebPct', 'scp',
                                                                        'clock', 'pppEarly', 'pppMid', 'pppLate', 'pppLast5', 'lateTo'] },
-  { id: 'defense',   name: 'Defense',       group: 'post', sections: ['defNote', 'efg', 'fg2', 'tp', 'tov', 'late', 'lateTo', 'fta', 'ftr', 'dreb', 'drebPct',
-                                                                       'stl', 'blk', 'stocks', 'stlClock'] },
   { id: 'players',   name: 'Players',       group: 'post', sections: ['playersPost', 'plusMinus', 'playersHalves'] },
-  { id: 'check',     name: 'Data Check',    group: 'post', sections: ['dataCheck'] },
+  // Defense and Data Check pages removed (Data Check will live somewhere else); their RBLOCKS sections stay for reuse
   { id: 'takeaways', name: 'Takeaways',     sections: ['takeaways'], extra: true },
   { id: 'all',       name: 'All Stats',     sections: ['TEAM_ROWS', 'clock', 'stlClock', 'players'], extra: true },
   { id: 'analyst',   name: 'Analyst',       sections: ['heatmap'], extra: true }
@@ -2918,7 +2918,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     if (b) body += `<div class="rpcard"><h3>${b[0]}</h3>${b[1]}</div>`;
   }
   flush();
-  return `<div class="rp">${header}${body}${fouls}
+  return `<div class="rp${page.sections.includes('clock') ? ' rp2' : ''}">${header}${body}${fouls}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession. Opponent: team totals only.</p>
   </div>`;

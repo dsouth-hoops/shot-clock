@@ -108,8 +108,8 @@ The report opens on **Who's reading?**. Tap a name to see that page:
   Stats are side by side: Denver South on the left, the opponent on the right. Shooting is shown as
   makes/attempts (%).
 - **Full game report** (purple buttons): **Summary** (score, pace, four factors, points by quarter, 1st half vs
-  2nd half), **Offense**, **Defense** (read the opponent's column: what our defense allowed), **Players** (full box with
-  EFF and assist-to-turnover, +/-, and each player's 1st and 2nd half), and **Data Check** (see below).
+  2nd half), **Offense**, and **Players** (full box with EFF and assist-to-turnover, +/-, and each player's 1st
+  and 2nd half).
 - **Takeaways** lists the three biggest gaps between the teams.
 - **All Stats** has every team stat, the shot clock summary, steals by shot clock, and our full player box.
 - **Analyst** is every stat on one line each, as a heatmap. Warm means better, blue means worse, gray means
@@ -138,11 +138,8 @@ reloads the page, import it again. For the full game, use the home-screen app (n
    (2nd half = final minus halftime). With only the final, everything else works and the half splits ask for the
    halftime file.
 
-**Data Check** compares the box score with the shot clock app for both teams: points, field goals made and
-attempted, 3-pointers, free throws made, turnovers, assists and steals. A green ✓ means they match. A red number is
-the gap (shot clock minus box score), so you know which tracker to fix: edit that possession on iPad 1
-(Possessions tab > Edit) and share the game file again, or fix it in Basketball Stats Assistant and import the
-CSV again. The halftime box score is checked against the shot clock's 1st half.
+**Data Check** (box score vs shot clock app, both teams) is no longer a report page. It's moving to a new home
+outside the Coaches Report; until then, it isn't shown anywhere.
 
 **Privacy:** like iPad 1's QR code, the report travels inside the link after the `#`, so it's never uploaded.
 It includes player names and stats. Anyone who scans the code can see it, and the link stays in that phone's
