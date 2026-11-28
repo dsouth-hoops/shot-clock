@@ -10,7 +10,7 @@ Last updated: 2026-11-28.
 ## 1. Where things stand
 
 **Live app:** https://dsouth-hoops.github.io/shot-clock/ (GitHub repo `dsouth-hoops/shot-clock`, GitHub Pages).
-**Current version:** `APP_VERSION = '2026.11.28-3'` in `index.html`. Released 2026-11-28 with Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, the Tools menu (Set Shot Clock, Score Check) and the Coaches Report with per-coach pages. This was the version for that upload; verify it's live after the user commits.
+**Current version:** `APP_VERSION = '2026.11.28-4'` in `index.html` (**not uploaded yet**). It changes Denver South's color to royal purple (`--south: #5b21b6`, also the report image colors) and adds a Simple Mode switch to Tools. 2026.11.28-3 (Simple Mode, tap-the-middle Dead Clock, Auto shot clock, steals, Tools, Coaches Report) was verified live on 2026-11-28.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
 | File / folder | What it is | Upload to GitHub? |
@@ -21,7 +21,7 @@ Last updated: 2026-11-28.
 | `README.md` | User guide (hosting, updating, iPad use, QR hand-off) | Yes |
 | `serve.ps1` | Local test server (`.\serve.ps1` → http://localhost:8765) | Optional |
 | `PLAN.md` | This file | Optional |
-| `demo/` | Demo game 64-66 (Excel, CSV, report PNGs, `demo-game.json`) | **No** |
+| `demo/` | Demo game 64-66 (Excel, CSV, report PNGs, `demo-game.json`), a demo box score (`stats-denver_south-vs-demo_opponent-26-11-2026.csv`, made-up players, totals match the game) and `demo-report-link.txt` (Coaches Report link for the live app) | **No** |
 | `samples/` | Real box score exports from Basketball Stats Assistant (see §4) | **No** |
 
 **Release process (important):**
@@ -82,6 +82,7 @@ Last updated: 2026-11-28.
 - **Offline + install:** the service worker caches the app; the update check compares `APP_VERSION`.
 - **Simple Mode ("training wheels" for the associate):**
   - Chosen per game in the New Game dialog (`askNewGame`); the last choice is remembered on the device (`shotclock.lastMode`).
+  - Since 2026.11.28-4 it can also be switched for the current game in Tools ▾ (`#tSimple`) and the phone Menu (`#mSimple`), with op `simplemode` (undoable, audit-logged, also updates `shotclock.lastMode`). The button is teal while ON.
   - Stored as `S.simple`. Six result buttons (`.simpleOnly` / `.fullOnly`, `body.simple`): the four shot buttons, Turnover, and one Foul (free throws) button that uses outcome `foul`.
   - Skips the Assisted/And-1 prompt and the FTs-made prompt (the editor hides those rows too). It keeps the rebound and live/dead turnover prompts and all clock controls.
   - The Dashboard and reports are unchanged. Simple games show a SIMPLE tag in the status line and the Games list; `outLabel()` shows "Foul (FTs)".

@@ -14,7 +14,7 @@
 <title>Shot Clock</title>
 <style>
   :root {
-    --south: #1d4ed8;
+    --south: #5b21b6; /* Denver South royal purple (also SOUTH_INK in the report image) */
     --opp: #b91c1c;
     --neutral: #27272a;
     --btn: rgba(0,0,0,.28);
@@ -110,6 +110,7 @@
   #toolsPanel button { font-size: 18px; font-weight: 700; padding: 12px 16px; text-align: left; background: #3f3f46; border-color: #52525b; }
   #toolsPanel button small { display: block; font-size: 13px; font-weight: 500; opacity: .75; margin-top: 2px; }
   #toolsPanel button.off, #menuPanel button.off { background: #b45309; border-color: #fcd34d; }
+  #toolsPanel button.on, #menuPanel button.on { background: #0e7490; border-color: #67e8f9; } /* Simple Mode ON (same teal as the SIMPLE tag) */
   #scModal { position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #scModal[hidden] { display: none; }
   #scModal .ed { width: min(620px, 94vw); }
@@ -522,6 +523,7 @@
     <button role="menuitem" data-act="games">Dashboard</button>
     <button role="menuitem" data-act="qr">QR &rarr; iPad 2</button>
     <button role="menuitem" data-act="autosc" id="mAuto">Auto shot clock: ON</button>
+    <button role="menuitem" data-act="simplemode" id="mSimple">Simple Mode: OFF</button>
     <button role="menuitem" data-act="scset" id="mSCSet">Set Shot Clock</button>
     <button role="menuitem" data-act="scorecheck" id="mScore">Score Check</button>
     <button role="menuitem" data-act="endq" id="mEndQ">End Quarter</button>
@@ -530,6 +532,7 @@
   <!-- iPad: the Tools dropdown under the top bar (on phones these items are in the Menu) -->
   <div id="toolsPanel" role="menu" hidden>
     <button role="menuitem" data-act="autosc" id="tAuto" title="When OFF, the shot clock waits for a tap in the middle after a made shot or an inbound">Auto shot clock: ON</button>
+    <button role="menuitem" data-act="simplemode" id="tSimple">Simple Mode: OFF<small>6 buttons, no assist or free-throw questions</small></button>
     <button role="menuitem" data-act="scset" id="tSCSet">Set Shot Clock<small>match the arena shot clock</small></button>
     <button role="menuitem" data-act="scorecheck" id="tScore">Score Check<small>compare with the scoreboard</small></button>
   </div>
@@ -707,7 +710,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.11.28-3';
+const APP_VERSION = '2026.11.28-4';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -1076,6 +1079,14 @@ const OPS = {
     if (st.autoSC && st.shot && st.shot.held && st.cur != null) OPS.scgo(st, {}, ts);
     return { label: `Auto shot clock ${st.autoSC ? 'ON' : 'OFF'}`, msg: st.autoSC ? 'Auto shot clock ON' : 'Auto shot clock OFF: after a made shot or an inbound, tap the middle when the ball is touched' };
   },
+  // Simple Mode on/off for the current game (Tools / Menu). Possessions already tracked keep what was recorded;
+  // the game's export game_mode follows the current setting, and the switch is in the audit log.
+  simplemode(st) {
+    st.simple = !st.simple;
+    try { localStorage.setItem(LAST_MODE_KEY, st.simple ? 'simple' : 'full'); } catch (e) {}
+    return { label: `Simple Mode ${st.simple ? 'ON' : 'OFF'}`,
+             msg: st.simple ? 'Simple Mode ON: 6 result buttons, no assist or free-throw questions' : 'Simple Mode OFF: all 7 result buttons' };
+  },
   deadclock(st, _p, ts) {
     if (st.cur == null && !st.pending) fail('No possession running.');
     const p = openPauseObj(st);
@@ -1419,6 +1430,11 @@ function render() {
   for (const id of ['mAuto', 'tAuto']) {
     $(id).textContent = `Auto shot clock: ${S.autoSC ? 'ON' : 'OFF'}`;
     $(id).classList.toggle('off', !S.autoSC);
+    $(id).disabled = final;
+  }
+  for (const id of ['mSimple', 'tSimple']) {
+    $(id).firstChild.textContent = `Simple Mode: ${S.simple ? 'ON' : 'OFF'}`;
+    $(id).classList.toggle('on', !!S.simple);
     $(id).disabled = final;
   }
   $('mSCSet').disabled = $('tSCSet').disabled = final || !r;
@@ -2927,7 +2943,7 @@ function reportImage() {
   text(`${FILTERS[HUB.half].label} · ${season ? 'all saved games' : fmtDate(games[0].created)}${v ? (v.verified ? ' · time check verified' : ' · unverified') : ''}`, P, y, { size: 24, color: muted });
   y += 70;
   const swatch = (t, X, Y) => {
-    x.fillStyle = t === 'A' ? '#1d4ed8' : '#b91c1c';
+    x.fillStyle = t === 'A' ? '#5b21b6' : '#b91c1c';
     if (x.roundRect) { x.beginPath(); x.roundRect(X, Y - 30, 10, 36, 4); x.fill(); } else x.fillRect(X, Y - 30, 10, 36);
   };
   swatch('A', P, y); text(`${names.A}  ${st.A.total.pts}`, P + 24, y, { size: 40, weight: 800 });
@@ -2979,7 +2995,7 @@ function reportImage() {
       x.fillStyle = color;
       if (x.roundRect) { x.beginPath(); x.roundRect(X, Y, Math.max(w, 0), h, Math.min(4, w / 2)); x.fill(); } else x.fillRect(X, Y, w, h);
     };
-    [['A', st.A, '#1d4ed8'], ['B', st.B, '#b91c1c']].forEach(([t, T, color], i) => {
+    [['A', st.A, '#5b21b6'], ['B', st.B, '#b91c1c']].forEach(([t, T, color], i) => {
       const X = P + i * (colW + 40), m = i ? mB : mA, list = slices(T), total = list.reduce((a, s) => a + s.b.poss, 0);
       let yy = top;
       swatch(t, X, yy + 4); text(names[t], X + 20, yy, { size: 24, weight: 800 }); yy += 30;

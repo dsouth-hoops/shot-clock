@@ -177,7 +177,8 @@ never steals. Nothing extra to tap during the game.
 
 ## Simple Mode (for a new tracker)
 
-When you tap **New Game**, choose **Full** or **Simple**. The iPad remembers the last choice.
+When you tap **New Game**, choose **Full** or **Simple**. The iPad remembers the last choice. You can also switch
+the current game at any time with **Tools ▾ > Simple Mode** (on a phone: **Menu > Simple Mode**); the button is teal while it's ON.
 
 - Simple Mode has 6 result buttons: 3PT Made, 3PT Missed, 2PT Made, 2PT Missed, **Foul (free throws)** and Turnover.
 - Tap **Foul** only when free throws will be shot (a shooting foul or a foul in the bonus). For any other foul,
