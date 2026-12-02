@@ -231,6 +231,11 @@
   .crchoice button.crsend { grid-column: 1 / -1; background: #7c3aed; border-color: #7c3aed; }
   .crchoice button small { display: block; font-size: .85rem; font-weight: 500; margin-top: .45em; line-height: 1.4; opacity: .9; }
   @media (max-width: 600px) { .crchoice { grid-template-columns: 1fr; } }
+  .crcloud { margin: 0 0 .9em; padding: .7em .9em; border-radius: 12px; background: rgba(255,255,255,.07); font-size: .95rem; line-height: 1.4; }
+  .crcloud.ok { background: rgba(22,163,74,.18); }
+  .crcloud.bad { background: rgba(234,179,8,.18); }
+  .crcloud button { margin-left: .4em; padding: .3em .8em; font-size: .9rem; border-radius: 8px; background: #2563eb; border: 0; color: #fff; }
+  .crchoice button:disabled { opacity: .45; }
   #report { position: fixed; inset: 0; z-index: 13; background: #18181b; overflow-y: auto; -webkit-overflow-scrolling: touch;
     user-select: text; -webkit-user-select: text; font-size: 16px;
     padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
@@ -317,6 +322,24 @@
   .gldl dt { font-weight: 700; margin-bottom: 3px; }
   .gldl dd { margin: 0; color: #d4d4d8; line-height: 1.45; }
   .gldl > div.glhit { background: #3f3f46; }
+  /* Season tab */
+  #seasonView { margin-top: .6em; }
+  #seasonView .rphead { margin-bottom: 12px; }
+  .sopen { padding: .3em .8em; font-size: .85rem; border-radius: 8px; background: #3f3f46; border: 0; color: #fafafa; }
+  .sdet summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+  .sdet[open] summary { margin-bottom: 8px; }
+  .rpcard > .sdet:only-child summary { color: #e4e4e7; }
+  .slegend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .9rem; color: #d4d4d8; margin-bottom: 6px; }
+  .slegend i, .schtip i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .schgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 18px; }
+  .schart { position: relative; margin: 6px 0 10px; min-width: 0; }
+  .schtitle { font-weight: 700; font-size: .95rem; margin-bottom: 2px; }
+  .schtitle small { color: #a1a1aa; font-weight: 400; margin-left: 8px; }
+  .schsvg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+  .schax { fill: #a1a1aa; font-size: 13px; }
+  .schlbl { fill: #e4e4e7; font-size: 14px; font-weight: 700; }
+  .schtip { position: absolute; top: 22px; background: #18181b; border: 1px solid #52525b; border-radius: 8px; padding: 6px 9px; font-size: .82rem;
+    line-height: 1.45; color: #e4e4e7; pointer-events: none; white-space: nowrap; z-index: 2; }
   @media (max-width: 600px) { .rpbar { grid-template-columns: minmax(0, 8em) 1fr 3em; gap: 6px; font-size: .85rem; } }
   .rppickh2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; margin: 1.2em 0 .6em; }
   .rppickgrid button.p { background: #5b21b6; border-color: #7c3aed; }
@@ -684,6 +707,7 @@
     <div class="tabs" role="tablist">
       <button data-g="tab" data-t="dash" role="tab">Dashboard</button>
       <button data-g="tab" data-t="poss" role="tab">Possessions</button>
+      <button data-g="tab" data-t="season" role="tab">Season</button>
       <button data-g="tab" data-t="games" role="tab">Games</button>
     </div>
     <button data-g="back" class="gback">Back to Clock</button>
@@ -725,6 +749,9 @@
   <div id="possView">
     <div id="pList"></div>
   </div>
+  <div id="seasonView">
+    <div id="sView" class="rp rp2"></div>
+  </div>
   <div id="gamesView">
     <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
       <button data-g="gameimport">Import Game File<small>a game AirDropped from iPad 1</small></button></div>
@@ -734,6 +761,7 @@
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
     <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
+    <p class="gnote" id="storeNote" hidden></p>
     <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
   </div>
 </section>
@@ -757,6 +785,7 @@
   <div class="ed" role="dialog" aria-modal="true" aria-labelledby="crTitle">
     <div class="edtitle" id="crTitle">Coaches Report</div>
     <div class="edmeta" id="crMeta"></div>
+    <div class="crcloud" id="crCloud"></div>
     <div class="crchoice">
       <button data-c="qr">QR Code for a Phone<small>A coach scans it with the phone&rsquo;s Camera and the report opens on that phone.</small></button>
       <button data-c="view">View Here<small>Open the report on this device to read or pass around.</small></button>
@@ -776,7 +805,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.01-2';
+const APP_VERSION = '2026.12.01-3';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2472,6 +2501,12 @@ const QR_PHONE = {
   steps: ['Open the phone&rsquo;s <b>Camera</b> app.', 'Point it at this code and tap the link that appears.', 'The report opens in the phone&rsquo;s browser (it needs a signal to load).'],
   priv: 'The report, player names included, is inside the link itself and is never uploaded anywhere. Anyone who scans this code can see it, and it stays in that phone&rsquo;s browser history.'
 };
+const QR_PHONE_CLOUD = {
+  title: 'Scan with a phone',
+  steps: ['Open the phone&rsquo;s <b>Camera</b> app.', 'Point it at this code and tap the link that appears.',
+          'The report opens in the phone&rsquo;s browser (it needs a signal). After the game, the same link shows the final report.'],
+  priv: 'The report is stored online scrambled; only this link can unscramble it. Anyone who scans this code can see it, and it stays in that phone&rsquo;s browser history.'
+};
 function showQR(link, txt, info) {
   const bytes = Array.from(new TextEncoder().encode(link));
   // Level L: screen-to-camera scans don't need heavy error correction, and a smaller code scans more easily
@@ -2619,10 +2654,175 @@ function decodeBox(text) {
 // never ends in - or _ (some apps drop those from a link) and a link cut off or changed on the way is caught
 // with a clear message (openReportFromLink). Older "#r=" links (no checksum) still open.
 const linkCheck = s => crc32(new TextEncoder().encode(s)).toString(36).padStart(7, '0');
-function reportLink(g, box, half) {
+function reportBody(g, box, half) {
   const snap = g.viewerSnap || encodeSnapshot(g, Date.now()); // on iPad 2, reuse the code scanned from iPad 1
-  const body = `${snap}.${encodeBox(box)}${half ? '.' + encodeBox(half) : ''}`;
+  return `${snap}.${encodeBox(box)}${half ? '.' + encodeBox(half) : ''}`;
+}
+function reportLink(g, box, half) {
+  const body = reportBody(g, box, half);
   return `${location.origin}${location.pathname}#r2=${body}.${linkCheck(body)}`;
+}
+
+/* ---- Short report links that update (Cloudflare storage, see cloudflare-worker.js) ----
+   Link: "#g=<id>.<key>" (about 40 characters). iPad 2 encrypts the report (AES-GCM) on the iPad and stores
+   only the scrambled copy under <id>; <key> is only in the link, so the storage can't read it. <id> and <key>
+   come from the game's start time and this device's secret (HMAC), so the same game always gets the same link,
+   in the Safari tab at halftime and in the home-screen app after the game: opening the Coaches Report again
+   replaces the stored copy, and the link coaches already have shows the new version. Each place (Safari tab,
+   home-screen app) is paired once with the secret (WRITE_KEY in Cloudflare). Not paired: the long #r2= link. */
+const REPORT_STORE = 'https://shotclock-reports.parkerkalstein.workers.dev';
+const STORE_SECRET_KEY = 'shotclock.reportStore';
+const STORE_DAYS = 183;           // stored reports delete themselves after about 6 months (re-saving restarts it)
+const STORE_WARN_DAYS = 30;       // iPad 2's Games tab warns and offers Download all this long before the first deletion
+const storeSecret = () => { try { return localStorage.getItem(STORE_SECRET_KEY) || ''; } catch (e) { return ''; } };
+async function hmac(secret, msg) {
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
+}
+async function idsFor(t, secret) {
+  const [a, b] = await Promise.all([hmac(secret, 'report-id:' + t), hmac(secret, 'report-key:' + t)]);
+  return { id: b64url(a.slice(0, 12)), key: b64url(b.slice(0, 16)) };
+}
+const cloudIds = (g, secret) => idsFor(Math.floor(g.created / 1000), secret);
+// Scrambles the X-Meta note kept with each report (the game's start time), so iPad 2 can rebuild every
+// report's key for Download all. Only the secret's holder can read it.
+const wrapKey = async secret => b64url((await hmac(secret, 'report-wrap')).slice(0, 16));
+const aesKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function sealReport(key, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(unb64url(key)), new TextEncoder().encode(text)));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return b64url(out);
+}
+async function openSealed(key, data) {
+  const b = unb64url(data);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await aesKey(unb64url(key)), b.slice(12));
+  return new TextDecoder().decode(pt);
+}
+// iPad 2: store (or replace) this game's report and return its short link. Throws 'key' if the secret is wrong.
+async function uploadReport(g, box, half) {
+  const secret = storeSecret();
+  const { id, key } = await cloudIds(g, secret);
+  const data = await sealReport(key, JSON.stringify({ v: 1, ts: Date.now(), body: reportBody(g, box, half) }));
+  const meta = await sealReport(await wrapKey(secret), JSON.stringify({ t: Math.floor(g.created / 1000) }));
+  const res = await fetch(`${REPORT_STORE}/r/${id}?days=${STORE_DAYS}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + secret, 'X-Meta': meta }, body: data });
+  if (res.status === 401) throw new Error('key');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  RSTORE.list = null; RSTORE.checked = 0;   // the Games tab's list is out of date now
+  return `${location.origin}${location.pathname}#g=${id}.${key}`;
+}
+
+/* ---- iPad 2, Games tab: stored reports, a warning a month before the first one is deleted, and Download all.
+   Download all saves one .html file with every stored report as a long link (#r2=, the whole report inside the
+   link), so the reports still open after the storage deletes them. ---- */
+const RSTORE = { list: null, checked: 0, busy: false, err: '', file: null };
+async function listStored() {
+  const res = await fetch(`${REPORT_STORE}/list`, { headers: { Authorization: 'Bearer ' + storeSecret() }, cache: 'no-store' });
+  if (res.status === 401) throw new Error('key');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+async function refreshStoreList() {
+  RSTORE.busy = true;
+  try { RSTORE.list = await listStored(); RSTORE.err = ''; }
+  catch (e) { RSTORE.err = e.message === 'key' ? 'This device’s report secret no longer matches. Pair again from Coaches Report.' : ''; }
+  RSTORE.checked = Date.now(); RSTORE.busy = false;
+  renderStoreNote();
+}
+function renderStoreNote() {
+  const el = $('storeNote');
+  if (!el) return;
+  if (!storeSecret()) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!RSTORE.list && !RSTORE.busy && Date.now() - RSTORE.checked > 3600000) refreshStoreList();
+  const L = RSTORE.list || [], now = Date.now() / 1000;
+  const soon = L.filter(x => x.expires && x.expires - now < STORE_WARN_DAYS * 86400);
+  const day = s => new Date(s * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const msg = soon.length
+    ? `<b>⚠ ${soon.length} coaches&rsquo; report link${soon.length > 1 ? 's' : ''} will be deleted soon (first on ${day(Math.min(...soon.map(x => x.expires)))}).</b> Download them to keep a copy.`
+    : `Coaches&rsquo; report links are kept 6 months${RSTORE.list ? ` (${L.length} stored)` : ''}. You&rsquo;ll see a warning here a month before any is deleted.`;
+  const btn = RSTORE.file
+    ? `<button data-g="storesave" class="gback" style="font-size:.95rem;padding:.4em .9em">Save file (${RSTORE.file.n} report${RSTORE.file.n === 1 ? '' : 's'})</button>`
+    : `<button data-g="storeget" class="gback" style="font-size:.95rem;padding:.4em .9em" ${RSTORE.busy ? 'disabled' : ''}>${RSTORE.busy ? 'Working&hellip;' : 'Download all reports'}</button>`;
+  el.innerHTML = `${msg} ${btn}${RSTORE.err ? `<br><span style="color:#fca5a5">${escH(RSTORE.err)}</span>` : ''}`
+    + (RSTORE.file && RSTORE.file.bad ? `<br>${RSTORE.file.bad} couldn&rsquo;t be read (saved before this version) and aren&rsquo;t in the file.` : '');
+}
+async function downloadAllReports() {
+  Object.assign(RSTORE, { busy: true, err: '', file: null });
+  renderStoreNote();
+  try {
+    const secret = storeSecret(), wk = await wrapKey(secret), base = location.origin + location.pathname;
+    const list = await listStored();
+    RSTORE.list = list; RSTORE.checked = Date.now();
+    const rows = [];
+    let bad = 0;
+    for (const x of list) {
+      try {
+        const { t } = JSON.parse(await openSealed(wk, x.meta));
+        const { id, key } = await idsFor(t, secret);
+        if (id !== x.id) throw new Error('id');
+        const res = await fetch(`${REPORT_STORE}/r/${id}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('gone');
+        const p = JSON.parse(await openSealed(key, await res.text())), parts = String(p.body).split('.');
+        const g = decodeSnapshot(parts[0]), box = decodeBox(parts[1]);
+        rows.push({ created: g.created, teams: tn(g), us: n0(box.us.pts), them: n0(box.them.pts), state: stateLabel(g), saved: p.ts,
+                    expires: x.expires, link: `${base}#r2=${p.body}.${linkCheck(p.body)}` });
+      } catch (e) { bad++; }
+    }
+    rows.sort((a, b) => b.created - a.created);
+    const d = ms => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coaches Reports</title><style>body{font:16px -apple-system,system-ui,sans-serif;margin:16px;color:#18181b}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}a{color:#5b21b6;font-weight:600}</style></head><body>
+<h1>Coaches Reports</h1><p>Saved ${escH(new Date().toLocaleString())}. ${rows.length} report${rows.length === 1 ? '' : 's'}. Each link holds the whole report inside it,
+so it keeps working after the online copy is deleted (it opens the shot clock app, so it needs a signal the first time). Includes player names: keep this file private.</p>
+<table><tr><th>Game</th><th>Score</th><th>Report</th><th>Online copy deleted</th></tr>
+${rows.map(r => `<tr><td>${escH(r.teams.A)} vs ${escH(r.teams.B)}<br><small>${d(r.created)}</small></td><td>${r.us}–${r.them}</td>`
+  + `<td><a href="${escH(r.link)}">Open report (${escH(r.state)})</a><br><small>saved ${escH(new Date(r.saved).toLocaleString())}</small></td>`
+  + `<td>${r.expires ? d(r.expires * 1000) : '—'}</td></tr>`).join('\n')}
+</table></body></html>`;
+    const stamp = new Date().toISOString().slice(0, 10);
+    RSTORE.file = { blob: new Blob([html], { type: 'text/html' }), name: `coaches-reports-${stamp}.html`, n: rows.length, bad };
+  } catch (e) {
+    RSTORE.err = e.message === 'key' ? 'This device’s report secret no longer matches. Pair again from Coaches Report.' : 'Couldn’t reach report storage. Try again with a signal.';
+  }
+  RSTORE.busy = false;
+  renderStoreNote();
+}
+// One-time pairing of this device (Safari tab or home-screen app) with the storage's secret
+function pairScreen(done) {
+  const old = document.getElementById('msgScreen'); if (old) old.remove();
+  const d = document.createElement('div');
+  d.id = 'msgScreen';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = `<form style="background:#18181b;color:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;max-width:520px;width:100%;font-size:17px;line-height:1.4">
+    <div style="font-size:21px;font-weight:700;margin-bottom:8px">Set up short report links</div>
+    <div>Paste iPad 2&rsquo;s report secret (the one saved in Cloudflare as WRITE_KEY). It&rsquo;s saved only on this device. Do this once in the home-screen app, and once in Safari if you send reports from a scanned QR code.</div>
+    <input type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Report secret"
+      style="width:100%;margin-top:12px;padding:10px;font-size:17px;user-select:text;-webkit-user-select:text;background:#000;color:#fff;border:1px solid var(--line);border-radius:8px">
+    <div data-m="err" style="color:#fca5a5;min-height:1.4em;margin-top:6px"></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button type="button" data-m="cancel" style="flex:1;padding:12px;font-size:17px;border:0;border-radius:10px;background:#3f3f46;color:#fff">Cancel</button>
+      <button type="submit" style="flex:1;padding:12px;font-size:17px;font-weight:600;border:0;border-radius:10px;background:var(--south);color:#fff">Pair</button></div></form>`;
+  const f = d.firstElementChild, inp = f.querySelector('input'), err = f.querySelector('[data-m="err"]');
+  f.querySelector('[data-m="cancel"]').addEventListener('click', () => d.remove());
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const secret = inp.value.trim();
+    if (!secret) return;
+    err.textContent = 'Checking…';
+    try {
+      const res = await fetch(`${REPORT_STORE}/check`, { headers: { Authorization: 'Bearer ' + secret } });
+      if (res.status === 401) { err.textContent = 'That secret doesn’t match. Check it and try again.'; return; }
+      if (!res.ok) throw new Error(res.status);
+    } catch (x) { err.textContent = 'Can’t reach report storage. Check the internet connection and try again.'; return; }
+    try { localStorage.setItem(STORE_SECRET_KEY, secret); } catch (x) { err.textContent = 'This device wouldn’t save it (private browsing?).'; return; }
+    d.remove();
+    toast('Paired. Coaches now get a short link that updates after the game.', 4000);
+    if (done) done();
+  });
+  document.body.appendChild(d);
+  inp.focus();
 }
 // A full-screen message (a broken report link, or a link to copy by hand). Built here so it needs no markup.
 function msgScreen(title, text, link) {
@@ -2884,7 +3084,7 @@ const GLOSSARY = [
     def: 'Of the possessions that reached 14 or fewer seconds on the shot clock, the share that ended in a turnover.' },
   { id: 'scp', term: 'Second-chance points (estimate)', match: ['Second-chance points (estimate)'],
     def: 'Points on possessions that started with an offensive rebound, from the shot clock app. An estimate, since the box score export doesn&rsquo;t include them.' },
-  { id: 'kills', term: 'Kills', match: ['Kills', 'Longest kill', 'Stops'],
+  { id: 'kills', term: 'Kills', match: ['Kills', 'Longest kill', 'Stops', 'Kills per game'],
     def: 'The defense holds the other team without a point for 3 or more trips in a row (an offensive rebound keeps the same trip). One kill per streak, however long; Stops shows how long each one ran.' },
   { id: 'run', term: 'Scoring run', match: ['Biggest run', 'Runs of 8+ points'],
     def: 'Points in a row by one team before the other team scores, from the shot clock app&rsquo;s possessions.' },
@@ -2911,16 +3111,18 @@ function tagGlossary(root) {
     if (node) wrap(el, node);
   });
 }
-function showGlossaryTip(id) {
+// host: where the card goes (the Coaches Report, or the Season tab); allBtn: the "All stats explained" button for that place
+function showGlossaryTip(id, host, allBtn) {
+  host = host || $('report');
   const e = GLOSSARY.find(x => x.id === id);
-  const old = $('report').querySelector('.glpop');
+  const old = host.querySelector('.glpop');
   if (old) old.remove();
   if (!e) return;
   const d = document.createElement('div');
   d.className = 'glpop';
   d.innerHTML = `<div class="glcard"><div class="glterm">${e.term}</div><p>${e.def}</p>`
-    + `<div class="glbtns"><button data-r="page" data-p="glossary" data-gl="${e.id}">All stats explained</button><button data-r="glclose">Close</button></div></div>`;
-  $('report').appendChild(d);
+    + `<div class="glbtns">${allBtn != null ? allBtn : `<button data-r="page" data-p="glossary" data-gl="${e.id}">All stats explained</button>`}<button data-r="glclose">Close</button></div></div>`;
+  host.appendChild(d);
 }
 
 // Everything a stat line needs for one team. x = this team's box score total, y = the opponent's.
@@ -3493,8 +3695,7 @@ $('boxFile').addEventListener('change', async e => {
 });
 // Send Link: the share sheet (Messages, Mail, AirDrop) with the same link the QR code holds.
 // Called straight from the tap, so iOS allows the share sheet. Without one (a PC), the link is copied instead.
-function sendReportLink(g, box, half) {
-  const url = reportLink(g, box, half);
+function sendReportLink(g, box, url) {
   const text = `Coaches Report: ${tn(g).A} ${n0(box.us.pts)} – ${n0(box.them.pts)} ${tn(g).B} · ${stateLabel(g)}`;
   // A long link in a prompt() box gets cut off, so the by-hand fallback shows it in a full-screen box instead
   const byHand = () => msgScreen('Copy the report link', 'Select all of the link below, copy it, and paste it into a text or email to the coaches.', url);
@@ -3513,19 +3714,46 @@ let CR = null;
 function openCoachChoice(g) {
   const box = g && mainBox(g);
   if (!box) return;
-  CR = { g, box, half: halfBoxFor(g) };
+  CR = { g, box, half: halfBoxFor(g), link: null, cloud: 'off' };
   $('crMeta').textContent = `${tn(g).A} ${n0(box.us.pts)} – ${n0(box.them.pts)} ${tn(g).B} · ${stateLabel(g)}`;
   $('crModal').hidden = false;
+  prepareCloud();
+}
+// Opening the Coaches Report stores the current report under this game's short link (replacing the halftime
+// one after the game). QR and Send wait until it's stored, so the share sheet opens straight from the tap.
+async function prepareCloud() {
+  const c = CR;
+  c.link = null;
+  if (!storeSecret()) { c.cloud = 'off'; drawCloud(); return; }
+  c.cloud = 'busy'; drawCloud();
+  try { c.link = await uploadReport(c.g, c.box, c.half); c.cloud = 'ok'; }
+  catch (e) { c.cloud = e.message === 'key' ? 'badkey' : 'fail'; }
+  if (CR === c) drawCloud();
+}
+function drawCloud() {
+  const el = $('crCloud'), s = CR.cloud, kind = CR.box.kind === 'half' ? 'halftime' : 'final';
+  el.className = 'crcloud' + (s === 'ok' ? ' ok' : s === 'fail' || s === 'badkey' ? ' bad' : '');
+  el.innerHTML = {
+    off: 'Coaches get a long link. Short links update after the game. <button data-c="pair">Set up</button>',
+    busy: 'Saving the report to the coaches&rsquo; link&hellip;',
+    ok: `✓ Coaches&rsquo; link is up to date (${kind} report). Anyone who already has this game&rsquo;s link sees this version when they open it.`,
+    fail: 'Couldn&rsquo;t reach report storage (no internet?). QR and Send will use the long link instead. <button data-c="retry">Try again</button>',
+    badkey: 'This device&rsquo;s report secret no longer matches. QR and Send will use the long link. <button data-c="pair">Set up again</button>'
+  }[s];
+  $('crModal').querySelectorAll('[data-c="qr"], [data-c="send"]').forEach(b => { b.disabled = s === 'busy'; });
 }
 $('crModal').addEventListener('click', e => {
   const b = e.target.closest('button[data-c]');
   if (!b && e.target.id !== 'crModal') return;
+  if (b && b.dataset.c === 'pair') { pairScreen(prepareCloud); return; }
+  if (b && b.dataset.c === 'retry') { prepareCloud(); return; }
   $('crModal').hidden = true;
   if (!b || !CR) return;
+  const url = CR.link || reportLink(CR.g, CR.box, CR.half);
   if (b.dataset.c === 'view') showReport(CR.g, CR.box, false, CR.half);
-  else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box, CR.half);
+  else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box, url);
   else if (b.dataset.c === 'qr') {
-    showQR(reportLink(CR.g, CR.box, CR.half), QR_PHONE,
+    showQR(url, CR.link ? QR_PHONE_CLOUD : QR_PHONE,
       `Coaches Report · ${tn(CR.g).A} ${n0(CR.box.us.pts)} – ${n0(CR.box.them.pts)} ${tn(CR.g).B} · ${stateLabel(CR.g)}`);
   }
 });
@@ -3739,6 +3967,7 @@ function gameSummary(g) {
 }
 function renderGames() {
   $('appVer').textContent = APP_VERSION;
+  renderStoreNote();
   const list = gameList().filter(x => x.key === 'cur' || x.g.records.length);
   const when = ts => new Date(ts).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   $('glist').innerHTML = list.map(({ g, key }) => {
@@ -3898,6 +4127,255 @@ function opponentTable(games) {
     + '</tbody></table></div></div>';
 }
 
+/* ===================== Season tab =====================
+   Every finished game on this device combined. Shot clock numbers use every final game; box score numbers (shooting,
+   rebounds, players) use only the games with a Final CSV imported. Built with the report's look (.rp) so the glossary
+   underlines work. Lives on iPad 2's home-screen app; a shareable version comes with the Cloudflare report storage. */
+const SEASON_MIN = 600; // season rates (per 32, TS%, usage) need 10:00 or more in total
+const SC_COLORS = { A: '#8b5cf6', B: '#ef4444' }; // trend lines on the dark card (checked: colorblind ΔE 27.8, contrast ≥ 3:1)
+const sMM = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+const sPName = p => `${p.no != null ? '#' + p.no + ' ' : ''}${escH(p.name)}`;
+const gameScoreOf = x => n0(x.pts) + 0.4 * n0(x.fgm) - 0.7 * n0(x.fga) - 0.4 * (n0(x.fta) - n0(x.ftm)) + 0.7 * n0(x.oreb) + 0.3 * n0(x.dreb)
+  + n0(x.stl) + 0.7 * n0(x.ast) + 0.7 * n0(x.blk) - 0.4 * n0(x.pf) - n0(x.tov);
+const sumSide = xs => Object.fromEntries(BOX_F.map(k => [k, xs.reduce((s, x) => s + n0(x[k]), 0)]));
+const isFinalGame = g => g.phase === 'final' || stateLabel(g) === 'Final';
+function seasonEntries() {
+  return gameList().filter(x => x.g.records.some(r => r.endTs != null) && isFinalGame(x.g)).map(x => {
+    const g = x.g, st = computeStats(g, 'full'), box = gameBoxes(g).final || null;
+    const pts = box ? [n0(box.us.pts), n0(box.them.pts)] : [st.A.total.pts, st.B.total.pts];
+    return { key: x.key, g, st, box, fl: gameFlow(g), pts, res: pts[0] > pts[1] ? 'W' : pts[0] < pts[1] ? 'L' : 'T' };
+  }).sort((a, b) => a.g.created - b.g.created);
+}
+// Season players (our team) from the games with a final box score, matched by number + name
+function seasonPlayers(BX) {
+  const map = new Map();
+  BX.forEach((e, gi) => e.box.players.filter(p => n0(p.min) > 0).forEach(p => {
+    const k = `${p.no}|${p.name}`;
+    if (!map.has(k)) map.set(k, { no: p.no, name: p.name, games: [] });
+    map.get(k).games.push(Object.assign({ gi }, p));
+  }));
+  return [...map.values()].map(P => Object.assign(P, { gp: P.games.length, tot: sumSide(P.games) }));
+}
+// A small line chart, one line per team, x = games in date order. Hover/tap shows both values for that game.
+function seasonChart(id, title, pts, fmt, betterHigh) {
+  const W = 420, H = 210, L = 44, R = 50, T = 14, Bm = 30, n = pts.length;
+  const vals = pts.flatMap(p => [p.a, p.b]).filter(v => v != null);
+  if (n < 2 || !vals.length) return '';
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo -= pad; hi += pad;
+  const x = i => L + (i * (W - L - R)) / (n - 1), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - Bm);
+  const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
+  const line = t => { const k = t === 'A' ? 'a' : 'b'; let d = ''; pts.forEach((p, i) => { if (p[k] != null) d += `${d ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`; }); return d; };
+  const lastIdx = k => { for (let i = n - 1; i >= 0; i--) if (pts[i][k] != null) return i; return -1; };
+  const step = Math.ceil(n / 5); // at most about 5 game labels, so they never run into each other
+  const svg = `<svg viewBox="0 0 ${W} ${H}" data-w="${W}" class="schsvg" role="img" aria-label="${escH(title)} by game">`
+    + ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#3f3f46" stroke-width="1"/>`
+      + `<text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="schax">${fmt(v)}</text>`).join('')
+    + pts.map((p, i) => (i % step === 0 || i === n - 1 ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="schax">${escH(p.label)}</text>` : '')).join('')
+    + `<line class="schx" x1="0" x2="0" y1="${T}" y2="${H - Bm}" stroke="#71717a" stroke-width="1" visibility="hidden"/>`
+    + ['B', 'A'].map(t => `<path d="${line(t)}" fill="none" stroke="${SC_COLORS[t]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+      + pts.map((p, i) => { const v = p[t === 'A' ? 'a' : 'b']; return v == null ? '' : `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${SC_COLORS[t]}" stroke="#27272a" stroke-width="2"/>`; }).join('')).join('')
+    + (() => { // end labels; pushed apart when the two lines finish close together
+      const ends = ['a', 'b'].map(k => { const i = lastIdx(k); return i < 0 ? null : { i, v: pts[i][k], y: y(pts[i][k]) + 4 }; });
+      if (ends[0] && ends[1] && Math.abs(ends[0].y - ends[1].y) < 14) {
+        const mid = (ends[0].y + ends[1].y) / 2, up = ends[0].v >= ends[1].v ? 0 : 1;
+        ends[up].y = mid - 7; ends[1 - up].y = mid + 7;
+      }
+      return ends.map(en => (en ? `<text x="${(x(en.i) + 8).toFixed(1)}" y="${en.y.toFixed(1)}" class="schlbl">${fmt(en.v)}</text>` : '')).join('');
+    })()
+    + pts.map((p, i) => `<rect class="schhit" x="${(x(i) - (W - L - R) / (n - 1) / 2).toFixed(1)}" y="0" width="${((W - L - R) / (n - 1)).toFixed(1)}" height="${H}" fill="transparent" data-x="${x(i).toFixed(1)}"`
+      + ` data-tip="${escAttr(`<b>${escH(p.label)}</b> ${escH(p.date)}<br><i style="background:${SC_COLORS.A}"></i>Us ${fmt(p.a)}<br><i style="background:${SC_COLORS.B}"></i>Them ${fmt(p.b)}`)}"/>`).join('')
+    + '</svg>';
+  return `<div class="schart" id="${id}"><div class="schtitle">${title}<small>${betterHigh ? 'higher is better' : 'lower is better'}</small></div>${svg}<div class="schtip" hidden></div></div>`;
+}
+
+function seasonHTML() {
+  const E = seasonEntries(), names = { A: DEFAULT_TEAMS.A, B: 'Opponents' };
+  if (!E.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">No finished games on this device yet. '
+    + 'After a game, import it here (Games &gt; Import Game File) and its box score (Dashboard &gt; Import Final CSV).</div></div>';
+  const BX = E.filter(e => e.box), n = E.length, nb = BX.length;
+  const W = E.filter(e => e.res === 'W').length, Lo = E.filter(e => e.res === 'L').length, Ti = n - W - Lo;
+  const head = `<div class="rcmp"><table><thead><tr><th><span class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</span></th><th></th>`
+    + `<th><span class="rpteam b">${escH(names.B)}<i style="background:${teamColor('B')}"></i></span></th></tr></thead><tbody>`;
+  const line = (label, a, b, sub) => `<tr><td class="v">${a}</td><td class="l">${label}${sub ? `<small>${sub}</small>` : ''}</td><td class="v">${b}</td></tr>`;
+  const card = (h, body) => `<div class="rpcard"><h3>${h}</h3>${body}</div>`;
+  const pg = (v, k) => (k ? (v / k).toFixed(1) : '—');
+  const pct = (m, a) => (a ? pct0(m / a) : '—');
+
+  // ---- Team season vs opponents ----
+  const stAll = computeStats(E.map(e => e.g), 'full');
+  const ptsUs = E.reduce((s, e) => s + e.pts[0], 0), ptsThem = E.reduce((s, e) => s + e.pts[1], 0);
+  const chA = stAll.A.total.chains, chB = stAll.B.total.chains;
+  let team = head
+    + line('Record', `<b>${W}–${Lo}${Ti ? '–' + Ti : ''}</b>`, `${Lo}–${W}${Ti ? '–' + Ti : ''}`, `${n} game${n === 1 ? '' : 's'}`)
+    + line('Points per game', pg(ptsUs, n), pg(ptsThem, n), `margin ${ptsUs - ptsThem >= 0 ? '+' : ''}${pg(ptsUs - ptsThem, n)} per game`)
+    + line('Possessions per game', pg(chA, n), pg(chB, n))
+    + line('Points per possession', dec2(chA ? ptsUs / chA : null), dec2(chB ? ptsThem / chB : null));
+  if (nb) {
+    const uS = sumSide(BX.map(e => e.box.us)), tS = sumSide(BX.map(e => e.box.them)), stB = computeStats(BX.map(e => e.g), 'full');
+    const A = reportSide(uS, tS, stB.A, stB.A), B = reportSide(tS, uS, stB.B, stB.B);
+    const sh = (x, m, a) => `${pg(x[m], nb)}/${pg(x[a], nb)} <small>(${pct(x[m], x[a])})</small>`;
+    team += line('eFG%', pct0(A.efg), pct0(B.efg))
+      + line('Field goals per game', sh(uS, 'fgm', 'fga'), sh(tS, 'fgm', 'fga'))
+      + line('3-pointers per game', sh(uS, 'tpm', 'tpa'), sh(tS, 'tpm', 'tpa'))
+      + line('Free throws per game', sh(uS, 'ftm', 'fta'), sh(tS, 'ftm', 'fta'))
+      + line('Free throw rate (FTA/FGA)', dec2(A.ftr), dec2(B.ftr))
+      + line('3-point attempt rate (3PA/FGA)', pct0(A.tpar), pct0(B.tpar))
+      + line('Turnovers (% of possessions)', `${pg(uS.tov, nb)} <small>(${pct0(A.tovRate)})</small>`, `${pg(tS.tov, nb)} <small>(${pct0(B.tovRate)})</small>`, 'per game')
+      + line('Offensive rebound %', pct0(A.orbPct), pct0(B.orbPct))
+      + line('Defensive rebound %', pct0(A.drbPct), pct0(B.drbPct))
+      + line('Assists per game', pg(uS.ast, nb), pg(tS.ast, nb))
+      + line('Assisted field goals (AST/FGM)', pct0(A.astPct), pct0(B.astPct))
+      + line('Stocks (steals + blocks)', pg(uS.stl + uS.blk, nb), pg(tS.stl + tS.blk, nb), 'per game')
+      + line('Fouls per game', pg(uS.pf, nb), pg(tS.pf, nb));
+  }
+  const sA = reportSide({}, {}, stAll.A, stAll.A), sB = reportSide({}, {}, stAll.B, stAll.B);
+  const killsA = E.reduce((s, e) => s + e.fl.kills.A.length, 0), killsB = E.reduce((s, e) => s + e.fl.kills.B.length, 0);
+  const runMax = t => Math.max(0, ...E.flatMap(e => e.fl.runs.filter(r => r.team === t).map(r => r.pts)));
+  team += line('Possessions ending late (14–0 left)', pct0(sA.late.share), pct0(sB.late.share))
+    + line('Turnover rate when late (14–0)', pct0(sA.lateTo.rate), pct0(sB.lateTo.rate))
+    + line('Kills per game', pg(killsA, n), pg(killsB, n), `${killsA} vs ${killsB} in all`)
+    + line('Biggest run', runMax('A') ? `${runMax('A')}–0` : '—', runMax('B') ? `${runMax('B')}–0` : '—', 'in one game')
+    + '</tbody></table></div>'
+    + `<p class="rpnote">Record, points, possessions and PPP: all ${n} final game${n === 1 ? '' : 's'} (box score points when imported, else the shot clock app&rsquo;s). `
+    + (nb ? `Shooting, rebounds, assists, stocks and fouls: the ${nb} game${nb === 1 ? '' : 's'} with a final box score.` : 'Import final box scores to add shooting, rebounds and assists.')
+    + ' Late clock, kills and runs: shot clock app.</p>';
+  // shot clock usage, season
+  const zone = (T, key) => { const b = T.rollups.find(x => x.key === key).b, all = T.rollups.reduce((s, x) => s + x.b.poss, 0); return b.poss ? `${pct0(b.poss / all)} <small>${dec2(metrics(b).ppp)} PPP</small>` : '—'; };
+  const clock = head + ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].filter(k => k !== NSC_KEY || stAll.A.rollups.find(x => x.key === k).b.poss || stAll.B.rollups.find(x => x.key === k).b.poss)
+    .map(k => line(ROLL_LBL[k] || k, zone(stAll.A, k), zone(stAll.B, k))).join('') + '</tbody></table></div>'
+    + '<p class="rpnote">Share of possessions that ended in each part of the shot clock, and the points per possession there.</p>';
+
+  // ---- Game log (newest first); tap Open for that game's Dashboard ----
+  const cmp = (a, b, f, hi) => { if (a == null || b == null) return '—'; const c = Math.abs(a - b) < 1e-9 ? '' : (hi ? a > b : a < b) ? 'good' : 'bad'; return `<b class="${c}">${f(a)}</b> · ${f(b)}`; };
+  const glog = `<div class="tscroll"><table class="stbl"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>PPP</th><th>eFG%</th><th>TO%</th><th>OREB%</th><th>Kills</th><th></th></tr></thead><tbody>`
+    + E.slice().reverse().map(e => {
+      const ca = e.st.A.total.chains, cb = e.st.B.total.chains, bx = e.box;
+      const sa = bx ? reportSide(bx.us, bx.them, e.st.A, e.st.A) : null, sb = bx ? reportSide(bx.them, bx.us, e.st.B, e.st.B) : null;
+      const efgA = sa ? sa.efg : metrics(e.st.A.total).efg, efgB = sb ? sb.efg : metrics(e.st.B.total).efg;
+      const toA = ca ? (bx ? n0(bx.us.tov) : e.st.A.total.to) / ca : null, toB = cb ? (bx ? n0(bx.them.tov) : e.st.B.total.to) / cb : null;
+      return `<tr><td>${fmtDate(e.g.created)}</td><td style="text-align:left">${escH(tn(e.g).B)}</td>`
+        + `<td><b class="${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td>`
+        + `<td>${cmp(ca ? e.pts[0] / ca : null, cb ? e.pts[1] / cb : null, dec2, true)}</td><td>${cmp(efgA, efgB, pct0, true)}</td>`
+        + `<td>${cmp(toA, toB, pct0, false)}</td><td>${sa ? cmp(sa.orbPct, sb.orbPct, pct0, true) : '<small>no box</small>'}</td>`
+        + `<td>${cmp(e.fl.kills.A.length, e.fl.kills.B.length, String, true)}</td>`
+        + `<td><button class="sopen" data-g="dash" data-k="${e.key}">Open</button></td></tr>`;
+    }).join('') + '</tbody></table></div>'
+    + '<p class="rpnote">Each cell: <b>us</b> · them; green/red = better/worse than the opponent. Open = that game&rsquo;s Dashboard (its Coaches Report is there).</p>';
+
+  // ---- Players (our team, games with a final box score) ----
+  let players = '<div class="rpnote" style="margin:0">Import a Final CSV for each game (Dashboard &gt; Import Final CSV) to see season player stats.</div>', rates = '', totals = '', last3 = '';
+  const PL = nb ? seasonPlayers(BX) : [];
+  if (PL.length) {
+    const teamSec = BX.reduce((s, e) => s + e.box.players.reduce((t, p) => t + n0(p.min), 0), 0);
+    const uS = sumSide(BX.map(e => e.box.us)), plays = x => n0(x.fga) + 0.44 * n0(x.fta) + n0(x.tov);
+    const avg = (P, f) => f(P.tot) / P.gp;
+    const pmSum = P => P.games.reduce((s, p) => s + (p.pm == null ? 0 : n0(p.pm)), 0);
+    const gsAvg = P => P.games.reduce((s, p) => s + gameScoreOf(p), 0) / P.gp;
+    players = `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STK</th><th>TOV</th><th>PF</th><th>+/-</th><th>Game Score</th></tr></thead><tbody>`
+      + [...PL].sort((a, b) => avg(b, x => x.pts) - avg(a, x => x.pts) || b.tot.min - a.tot.min).map(P => {
+        const pm = pmSum(P);
+        return `<tr><td>${sPName(P)}</td><td>${P.gp}</td><td>${sMM(avg(P, x => x.min))}</td><td><b>${avg(P, x => x.pts).toFixed(1)}</b></td>`
+          + `<td>${avg(P, x => x.oreb + x.dreb).toFixed(1)}</td><td>${avg(P, x => x.ast).toFixed(1)}</td><td>${avg(P, x => x.stl + x.blk).toFixed(1)}</td>`
+          + `<td>${avg(P, x => x.tov).toFixed(1)}</td><td>${avg(P, x => x.pf).toFixed(1)}</td>`
+          + `<td class="${pm > 0 ? 'good' : pm < 0 ? 'bad' : ''}">${pm > 0 ? '+' : ''}${pm}</td><td>${gsAvg(P).toFixed(1)}</td></tr>`;
+      }).join('') + '</tbody></table></div>'
+      + `<p class="rpnote">Per game averages over the games each player played (GP) out of the ${nb} with a final box score. +/- is the season total. STK = steals + blocks.</p>`;
+    const RL = PL.filter(P => P.tot.min >= SEASON_MIN);
+    const ts = x => (x.fga + x.fta ? x.pts / (2 * (x.fga + 0.44 * x.fta)) : null);
+    const ma = (x, m, a) => `${x[m]}-${x[a]} <small>${pct(x[m], x[a])}</small>`;
+    rates = RL.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>FG</th><th>3P</th><th>FT</th><th>eFG%</th><th>TS%</th><th>PTS/32</th><th>GmSc/32</th><th>USG%</th></tr></thead><tbody>`
+      + [...RL].sort((a, b) => b.tot.pts / b.tot.min - a.tot.pts / a.tot.min).map(P => {
+        const x = P.tot, efg = x.fga ? (x.fgm + 0.5 * x.tpm) / x.fga : null;
+        const usg = teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null;
+        const gs = P.games.reduce((s, p) => s + gameScoreOf(p), 0);
+        return `<tr><td>${sPName(P)}</td><td>${ma(x, 'fgm', 'fga')}</td><td>${ma(x, 'tpm', 'tpa')}</td><td>${ma(x, 'ftm', 'fta')}</td>`
+          + `<td><b>${pct0(efg)}</b></td><td>${pct0(ts(x))}</td><td>${(x.pts * 1920 / x.min).toFixed(1)}</td><td>${(gs * 1920 / x.min).toFixed(1)}</td><td>${pct0(usg)}</td></tr>`;
+      }).join('') + '</tbody></table></div><p class="rpnote">Season shooting (makes-attempts), with rates over every minute played. Players with 10:00 or more in all.</p>'
+      : '<div class="rpnote" style="margin:0">No player has 10:00 or more yet.</div>';
+    totals = `<details class="sdet"><summary>Season totals</summary><div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>GP</th><th>MIN</th><th>PTS</th><th>FG</th><th>3P</th><th>FT</th><th>OREB</th><th>DREB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th></tr></thead><tbody>`
+      + [...PL].sort((a, b) => b.tot.pts - a.tot.pts).map(P => { const x = P.tot; return `<tr><td>${sPName(P)}</td><td>${P.gp}</td><td>${sMM(x.min)}</td><td><b>${x.pts}</b></td>`
+        + `<td>${x.fgm}-${x.fga}</td><td>${x.tpm}-${x.tpa}</td><td>${x.ftm}-${x.fta}</td><td>${x.oreb}</td><td>${x.dreb}</td><td>${x.ast}</td><td>${x.stl}</td><td>${x.blk}</td><td>${x.tov}</td><td>${x.pf}</td></tr>`; }).join('')
+      + '</tbody></table></div></details>';
+    // Last 3 games vs the season (players with 4+ games)
+    const L3 = PL.filter(P => P.gp >= 4);
+    const arrow = (a, b) => (Math.abs(b - a) < 0.05 ? '' : b > a ? ' <span class="good">▲</span>' : ' <span class="bad">▼</span>');
+    last3 = L3.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th rowspan="2">Player</th><th colspan="3">Season</th><th colspan="3">Last 3 games</th></tr>`
+      + '<tr><th>MIN</th><th>PTS</th><th>Game Score</th><th>MIN</th><th>PTS</th><th>Game Score</th></tr></thead><tbody>'
+      + [...L3].sort((a, b) => b.tot.pts / b.gp - a.tot.pts / a.gp).map(P => {
+        const r3g = P.games.slice(-3), l = f => r3g.reduce((s, p) => s + f(p), 0) / r3g.length, s = f => P.games.reduce((t, p) => t + f(p), 0) / P.gp;
+        const sp = s(p => n0(p.pts)), lp = l(p => n0(p.pts)), sg = s(gameScoreOf), lg = l(gameScoreOf);
+        return `<tr><td>${sPName(P)}</td><td>${sMM(s(p => n0(p.min)))}</td><td>${sp.toFixed(1)}</td><td>${sg.toFixed(1)}</td>`
+          + `<td>${sMM(l(p => n0(p.min)))}</td><td><b>${lp.toFixed(1)}</b>${arrow(sp, lp)}</td><td><b>${lg.toFixed(1)}</b>${arrow(sg, lg)}</td></tr>`;
+      }).join('') + '</tbody></table></div><p class="rpnote">Per game averages: the whole season vs the player&rsquo;s last 3 games. ▲/▼ = hotter or colder lately. Players with 4 or more games.</p>'
+      : '<div class="rpnote" style="margin:0">Last 3 vs season shows up once a player has 4 games with a box score.</div>';
+  }
+
+  // ---- Trends: game-by-game lines ----
+  const short = s => (s.length > 10 ? s.slice(0, 9) + '…' : s);
+  const tp = E.map(e => {
+    const ca = e.st.A.total.chains, cb = e.st.B.total.chains, bx = e.box;
+    const sa = bx ? reportSide(bx.us, bx.them, e.st.A, e.st.A) : null, sb = bx ? reportSide(bx.them, bx.us, e.st.B, e.st.B) : null;
+    return { label: short(tn(e.g).B), date: fmtDate(e.g.created),
+             ppp: [ca ? e.pts[0] / ca : null, cb ? e.pts[1] / cb : null],
+             efg: [sa ? sa.efg : metrics(e.st.A.total).efg, sb ? sb.efg : metrics(e.st.B.total).efg],
+             to: [ca ? (bx ? n0(bx.us.tov) : e.st.A.total.to) / ca : null, cb ? (bx ? n0(bx.them.tov) : e.st.B.total.to) / cb : null] };
+  });
+  const series = k => tp.map(p => ({ label: p.label, date: p.date, a: p[k][0], b: p[k][1] }));
+  const charts = n >= 2
+    ? `<div class="slegend"><span><i style="background:${SC_COLORS.A}"></i>${escH(names.A)}</span><span><i style="background:${SC_COLORS.B}"></i>${escH(names.B)}</span></div>`
+      + '<div class="schgrid">' + seasonChart('sc-ppp', 'Points per possession', series('ppp'), dec2, true)
+      + seasonChart('sc-efg', 'eFG%', series('efg'), pct0, true)
+      + seasonChart('sc-to', 'Turnovers (% of possessions)', series('to'), pct0, false) + '</div>'
+      + '<p class="rpnote">One point per game, oldest on the left. Tap or hover a game to see both numbers. The Game log above has every value.</p>'
+    : '<div class="rpnote" style="margin:0">Trend charts show up after 2 games.</div>';
+
+  const gloss = `<details class="sdet" id="sGloss"><summary>What the stats mean</summary><dl class="gldl">`
+    + [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term)).map(e => `<div id="sgl-${e.id}"><dt>${e.term}</dt><dd>${e.def}</dd></div>`).join('') + '</dl></details>';
+
+  return `<div class="rphead"><div><div class="rptitle">Season</div><div class="rpsub">${escH(names.A)} · ${n} final game${n === 1 ? '' : 's'}`
+    + ` · ${nb} with a box score · this iPad only</div></div></div>`
+    + card('Team season vs opponents', team) + card('Shot clock summary', clock) + card('Game log', glog)
+    + card('Players: per game', players) + (rates ? card('Players: shooting and rates', rates) + totals : '')
+    + card('Trends', charts) + (last3 ? card('Last 3 games vs season', last3) : '')
+    + `<div class="rpcard">${gloss}</div>`
+    + '<p class="rpnote">Season numbers combine every final game saved on this iPad (imported game files and games tracked here). '
+    + 'Tap a stat with a dotted underline to see what it means.</p>';
+}
+function renderSeason() {
+  const el = $('sView');
+  el.innerHTML = seasonHTML();
+  tagGlossary(el);
+}
+// Season tab: glossary taps, and the trend charts' hover/tap readout
+$('sView').addEventListener('click', e => {
+  if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
+  const b = e.target.closest('[data-r]');
+  if (!b) return;
+  if (b.dataset.r === 'gl') return showGlossaryTip(b.dataset.gl, $('sView'), `<button data-r="sgl" data-gl="${b.dataset.gl}">All stats explained</button>`);
+  if (b.dataset.r === 'glclose') { const p = $('sView').querySelector('.glpop'); if (p) p.remove(); return; }
+  if (b.dataset.r === 'sgl') {
+    const p = $('sView').querySelector('.glpop'); if (p) p.remove();
+    const d = $('sGloss'); d.open = true;
+    d.querySelectorAll('.glhit').forEach(x => x.classList.remove('glhit'));
+    const t = $('sgl-' + b.dataset.gl); if (t) { t.classList.add('glhit'); t.scrollIntoView({ block: 'center' }); }
+  }
+});
+function seasonChartHover(e) {
+  const hit = e.target.closest && e.target.closest('.schhit');
+  const ch = e.target.closest && e.target.closest('.schart');
+  document.querySelectorAll('#sView .schart').forEach(c => { if (c !== ch || !hit) { c.querySelector('.schtip').hidden = true; c.querySelector('.schx').setAttribute('visibility', 'hidden'); } });
+  if (!hit || !ch) return;
+  const tip = ch.querySelector('.schtip'), xl = ch.querySelector('.schx'), svg = ch.querySelector('svg');
+  xl.setAttribute('x1', hit.dataset.x); xl.setAttribute('x2', hit.dataset.x); xl.setAttribute('visibility', 'visible');
+  tip.innerHTML = hit.dataset.tip; tip.hidden = false;
+  const sr = svg.getBoundingClientRect(), cr = ch.getBoundingClientRect(), px = sr.left - cr.left + (Number(hit.dataset.x) / Number(svg.dataset.w)) * sr.width;
+  tip.style.left = Math.max(4, Math.min(cr.width - tip.offsetWidth - 4, px - tip.offsetWidth / 2)) + 'px';
+}
+$('sView').addEventListener('pointermove', seasonChartHover);
+$('sView').addEventListener('pointerdown', seasonChartHover);
+$('sView').addEventListener('pointerleave', () => seasonChartHover({ target: document.body }));
+
 /* ---- Possessions tab ---- */
 function renderPossessions() {
   const g = gameByKey(HUB.key);
@@ -3929,16 +4407,19 @@ function renderViewerBar() {
 function renderHub() {
   renderViewerBar();
   document.querySelector('.tabs button[data-t="games"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="season"]').hidden = !!VIEW; // the QR viewer has one game, no season
   document.querySelector('.gback').hidden = !!VIEW;
-  if (VIEW && HUB.tab === 'games') HUB.tab = 'dash';
+  if (VIEW && (HUB.tab === 'games' || HUB.tab === 'season')) HUB.tab = 'dash';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === HUB.tab));
   $('dashView').hidden = HUB.tab !== 'dash';
   $('possView').hidden = HUB.tab !== 'poss';
+  $('seasonView').hidden = HUB.tab !== 'season';
   $('gamesView').hidden = HUB.tab !== 'games';
-  $('gameBar').hidden = HUB.tab === 'games';
-  if (HUB.tab !== 'games') renderGameBar();
+  $('gameBar').hidden = HUB.tab === 'games' || HUB.tab === 'season';
+  if (HUB.tab !== 'games' && HUB.tab !== 'season') renderGameBar();
   if (HUB.tab === 'dash') renderDashboard();
   else if (HUB.tab === 'poss') renderPossessions();
+  else if (HUB.tab === 'season') renderSeason();
   else renderGames();
 }
 function showGames(on) {
@@ -3956,6 +4437,8 @@ $('games').addEventListener('click', async e => {
   if (what === 'half') { HUB.half = b.dataset.h; return renderDashboard(); }
   if (what === 'truep') { HUB.trueP = b.dataset.v === '1'; return renderDashboard(); }
   if (what === 'update') return checkForUpdate(true);
+  if (what === 'storeget') return downloadAllReports();
+  if (what === 'storesave') { const f = RSTORE.file; RSTORE.file = null; renderStoreNote(); return f && deliver(f.blob, f.name); } // share sheet straight from the tap
   if (what === 'newgame') { if (await startNewGame(Date.now())) { HUB.key = 'cur'; showGames(false); } return; }
   if (what === 'report') return deliver(reportImage(), reportName());
   if (what === 'boximport') { BOX_KIND = b.dataset.kind === 'half' ? 'half' : 'final'; return $('boxFile').click(); }
@@ -4128,6 +4611,7 @@ function openViewerFromLink() {
 function openReportFromLink() {
   const h = location.hash;
   let parts;
+  if (/^#g(=|%3d)/i.test(h)) { openCloudReport(h.replace(/^#g(=|%3d)/i, '')); return true; }
   if (h.startsWith('#r=')) parts = h.slice(3).split('.');            // older link, no checksum
   else if (/^#r2(=|%3d)/i.test(h)) {
     // Undo what apps and email do to long links: %-encoding, line breaks, spaces, <brackets>, a trailing period
@@ -4143,6 +4627,10 @@ function openReportFromLink() {
       return false;
     }
   } else return false;
+  return showReportParts(parts);
+}
+// "<snapshot>.<box>[.<halftime box>]" -> the read-only report
+function showReportParts(parts) {
   const [a, b, c] = parts;
   let g, box, half = null;
   try { g = decodeSnapshot(a); box = decodeBox(b || ''); if (c) { half = decodeBox(c); box.kind = 'final'; half.kind = 'half'; } }
@@ -4150,6 +4638,62 @@ function openReportFromLink() {
   save = () => {};
   showReport(g, box, true, half);
   return true;
+}
+// A coach's phone, short link "#g=<id>.<key>": fetch the scrambled report, unscramble it here, show it.
+// The last copy is kept on the phone (opens with no signal). While open, it checks for a newer version
+// (e.g. the final after a halftime report) every minute and when the phone comes back to it.
+const CLOUD = { id: null, key: null, ts: 0, timer: null };
+async function openCloudReport(raw) {
+  let s = raw;
+  try { s = decodeURIComponent(s); } catch (e) {}
+  s = s.replace(/[^A-Za-z0-9_.\-]/g, '').replace(/^\.+|\.+$/g, '');
+  const [id, key] = s.split('.');
+  if (!id || !key || id.length !== 16 || key.length !== 22) {
+    msgScreen('This link didn’t arrive in one piece', 'Part of the report link was cut off or changed on the way. Ask for the report to be sent again, or scan the QR code on the iPad.');
+    return;
+  }
+  Object.assign(CLOUD, { id, key, ts: 0 });
+  save = () => {};
+  const el = $('report');
+  el.innerHTML = '<div style="padding:40px 16px;text-align:center;font-size:18px;opacity:.8">Loading the report&hellip;</div>';
+  el.hidden = false;
+  await refreshCloudReport(true);
+  if (!CLOUD.timer) {
+    CLOUD.timer = setInterval(() => { if (document.visibilityState === 'visible') refreshCloudReport(false); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshCloudReport(false); });
+  }
+}
+async function refreshCloudReport(first) {
+  const { id, key } = CLOUD, cacheKey = 'shotclock.cloud.' + id;
+  let data = null, status = 0;
+  try {
+    const res = await fetch(`${REPORT_STORE}/r/${id}`, { cache: 'no-store' });
+    status = res.status;
+    if (res.ok) data = await res.text();
+  } catch (e) {}
+  let saved = null;
+  try { saved = localStorage.getItem(cacheKey); } catch (e) {}
+  const fromSaved = !data && !!saved;
+  if (!data) data = saved;
+  if (!data) {
+    if (first) msgScreen(status === 404 ? 'This report isn’t available' : 'Can’t load the report',
+      status === 404 ? 'It may have expired or been switched off. Ask for a new link.' : 'Check the phone’s signal and open the link again.');
+    return;
+  }
+  let p;
+  try { p = JSON.parse(await openSealed(key, data)); }
+  catch (e) {
+    if (first) msgScreen('This link didn’t arrive in one piece', 'The report couldn’t be unlocked with this link. Ask for the report to be sent again, or scan the QR code on the iPad.');
+    return;
+  }
+  if (p.ts <= CLOUD.ts) return;                                   // nothing new
+  const updated = CLOUD.ts > 0;
+  if (!fromSaved) { try { localStorage.setItem(cacheKey, data); } catch (e) {} }
+  CLOUD.ts = p.ts;
+  const top = $('report').scrollTop;
+  if (!showReportParts(String(p.body).split('.'))) return;
+  if (updated) toast('The report was updated.', 4000);
+  else { $('report').scrollTop = top; if (fromSaved && first) toast('No signal: showing the copy saved on this phone.', 4000); }
 }
 window.addEventListener('hashchange', openViewerFromLink);
 document.addEventListener('visibilitychange', () => {

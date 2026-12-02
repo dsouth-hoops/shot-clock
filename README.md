@@ -105,6 +105,30 @@ Use this on iPad 2, after scanning iPad 1's QR code.
      email), the report says **This link didn't arrive in one piece** instead of opening. Send it again, or have them
      scan the QR code.
 
+### Short links that update after the game
+
+Once iPad 2 is paired, coaches get a short link (about 60 characters) instead of a long one, and **the link sent at
+halftime shows the final report after the game**. There's nothing to send again.
+
+- **Pair once:** open **Coaches Report**. In the box at the top, tap **Set up** and paste iPad 2's report secret (saved in
+  your password manager; it's `WRITE_KEY` in Cloudflare). Do it once in the home-screen app, and once in Safari if you
+  send the halftime report from a scanned QR code (Safari and the home-screen app keep separate settings).
+- **At halftime:** open **Coaches Report** as usual. The box says the coaches' link is up to date; send it or show the QR code.
+- **After the game:** import the game file and the Final CSV, then open **Coaches Report**. That's the update: the box says
+  "up to date (final report)". Coaches who open the halftime link now see the final; a page already open checks every
+  minute and says **The report was updated**. Allow up to about a minute for the update to reach every phone.
+- **No signal on iPad 2:** the box says so, and QR / Send use the long link instead.
+- **On a coach's phone:** the link needs a signal the first time. After that, the last copy opens even with no signal.
+- **Privacy:** the report is stored online (Cloudflare) **scrambled**, and only the link can unscramble it. Cloudflare can't see
+  names or stats. Anyone with the link can see the report, the same as before.
+- **Kept 6 months:** each stored report deletes itself about 6 months after it was last saved. In the home-screen app,
+  **Dashboard > Games** shows how many are stored, and a yellow warning a month before the first one is deleted.
+  Tap **Download all reports**, then **Save file**: you get one file (`coaches-reports-<date>.html`) with every game and a
+  link to each report. Those links hold the whole report inside them, so they keep working after the online copy is
+  deleted. The file has player names; keep it private.
+- **New secret** (lost, or someone saw it): make a new one, replace `WRITE_KEY` in Cloudflare, and pair again. Games
+  reported after that get new links.
+
 The report opens on **Who's reading?**. Tap a name to see that page:
 
 - **Each coach's page** (Valdez, Stevens, Phonz, Jaymo, Ty and Queice so far) shows only the stats that coach asked for.
@@ -259,6 +283,25 @@ the current game at any time with **Tools ▾ > Simple Mode** (on a phone: **Men
 - Simple games show a **SIMPLE** tag under the shot clock and in the Games list. Points don't include
   free throws and assist share is blank. Exports have a `game_mode` column, and Simple fouls are
   exported as `foul_free_throws`.
+
+## Season tab (iPad 2)
+
+**Dashboard > Season** combines every finished game saved on this iPad: games AirDropped from iPad 1 (Import Game File)
+and games tracked here. Box score numbers (shooting, rebounds, assists, players) come from the games with a **Final CSV**
+imported; the top line says how many that is.
+
+- **Team season vs opponents:** record, points and possessions per game, points per possession, shooting, free throw and
+  3-point rates, turnovers, rebound %, assists, stocks, fouls, late shot clock, kills and the biggest run, us vs all
+  opponents.
+- **Shot clock summary:** how much of each team's offense ended early, mid or late in the shot clock, and how well it scored there.
+- **Game log:** one row per game, newest first, with the result and us · them numbers. **Open** goes to that game's Dashboard
+  (and its Coaches Report).
+- **Players:** per game averages, season shooting and rates (per 32, true shooting, usage), and season totals.
+- **Trends:** points per possession, eFG% and turnover % game by game. Tap or hover a game to see both numbers.
+- **Last 3 games vs season:** who's hot or cold lately (players with 4 or more games).
+- Tap a stat with a dotted underline to see what it means; **What the stats mean** at the bottom lists them all.
+
+The Season tab is on iPad 2 only for now. A version coaches can open on their phones (through the short report links) is planned.
 
 ## Managing games
 
