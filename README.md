@@ -69,8 +69,10 @@ version doesn't support that, set **Settings > Display & Brightness > Auto-Lock 
 Denver South staff can sign in so every game is also kept online, behind a username and password. Anyone else can
 keep using the app without signing in; their games stay on their device only.
 
-- **Sign in:** Games tab > **Team cloud** > Sign in. Sign in once in the home-screen app (Safari keeps its own sign-in).
-  You stay signed in for 30 days after you last used it.
+- **First page:** when the app opens signed out, it asks you to **sign in** (staff) or **Continue as guest** (the app
+  as before, games on this device only; asked once). Report links texted to coaches skip this page.
+- **Sign in:** on the first page, or later on Games tab > **Team cloud** > Sign in. Sign in once in the home-screen app
+  (Safari keeps its own sign-in). You stay signed in for 30 days after you last used it. Signing out goes back to the first page.
 - **Sync is automatic** on owner and tracker accounts. Each game shows **Backed up** or **Not backed up yet**.
   **Sync now** does it right away. No signal is fine: it catches up later.
 - **During a game (no QR code or AirDrop needed):**
@@ -90,8 +92,12 @@ keep using the app without signing in; their games stay on their device only.
   is overwritten. The Team cloud box asks which copy to keep: this device's or the cloud's.
 - **Deleting** a game on iPad 2 keeps it deleted there (it isn't added back from the cloud). Team games > Copy to this
   device brings it back.
-- **Roles:** Owner (everything, plus Accounts; gets live games by itself), Tracker (sends games), Coach (can open the
-  Team games list; reports on phones come in a later version).
+- **Roles:** Owner (everything, plus Accounts; gets live games by itself), Tracker (the shot clock; sends games),
+  Coach (reports only, see below).
+- **Coaches on their phones:** sign in with your coach account. You see the team's games (newest first, Live during a
+  game) with a **Halftime report** or **Final report** button; a lock shows while that half's box score isn't in yet.
+  An open report updates by itself during the game, and the phone remembers your page. **‹ Games** goes back to the list.
+  Tip: add the app to the home screen (Share > Add to Home Screen) so it opens like an app.
 - **Accounts (owner):** add someone (name, username, role; a password is suggested), give a new password, change a role,
   switch an account off, or delete it. Any of these signs that person out. Everyone can **Change password**.
 - **Wrong passwords:** after 5 wrong tries, that username waits 15 minutes (the owner can give a new password to unlock it).

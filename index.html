@@ -420,6 +420,21 @@
   .tmrow { border-top: 1px solid #3f3f46; padding: 10px 0; }
   .tmrow small { color: #a1a1aa; }
   .tmlink { background: none; border: 0; color: #c4b5fd; text-decoration: underline; padding: 0; font-size: 15px; margin-top: 12px; }
+  /* Page 1 (sign in or guest) and the coach home (stage 3): full screen over the app */
+  .homescr { position: fixed; inset: 0; z-index: 12; background: #18181b; color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; font-size: 17px; line-height: 1.4; }
+  .homebox { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .homebox.wide { max-width: 760px; }
+  .homett { font-size: 26px; font-weight: 800; } .homesub { color: #a1a1aa; font-size: 16px; }
+  .homescr .tmwin { max-height: none; overflow: visible; }
+  .homescr .tmbtns button { font-size: 1.05rem; padding: .65em 1.2em; }
+  .homescr .copyright { color: #71717a; font-size: 13px; text-align: center; }
+  .chhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .chgame { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 14px; padding: 12px 14px; }
+  .chgame.live { border-color: #16a34a; }
+  .chtop { display: flex; justify-content: space-between; gap: 10px; font-size: 19px; }
+  .chsc { font-weight: 800; white-space: nowrap; } .chgame small { color: #a1a1aa; }
+  .chlive { color: #4ade80; font-weight: 700; } .chlock { color: #d4d4d8; font-size: 15px; padding: .4em 0; }
   .gnew button { font-size: 1.15rem; font-weight: 700; padding: .8em 1.6em; border-radius: 12px; background: #15803d; border-color: #15803d; }
   .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; }
   .tabs button { font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
@@ -825,7 +840,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-1';
+const APP_VERSION = '2026.12.02-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2932,13 +2947,15 @@ function teamSignedOut(expired) {
   try { localStorage.removeItem(TEAM_KEY); } catch (e) {}
   TEAM.conflicts = {}; TEAM.err = '';
   teamRefresh();
-  if (expired) toast('Signed out of the team cloud. Sign in again on the Games tab.', 5000);
+  routeHome();   // back to page 1 (sign in or guest)
+  if (expired) toast('Signed out of the team cloud. Sign in again.', 5000);
 }
 function teamSummary(g) {
   const pts = t => g.records.filter(r => r.team === t).reduce((s, r) => s + recPoints(r), 0);
   const fb = g.boxes && g.boxes.final;
   return { created: g.created, teams: tn(g), phase: g.phase || '', sc: [pts('A'), pts('B')], box: fb ? [n0(fb.us.pts), n0(fb.them.pts)] : null,
-           n: g.records.length, simple: !!g.simple, half: !!(g.boxes && g.boxes.half), final: !!fb, app: APP_VERSION };
+           n: g.records.length, simple: !!g.simple, half: !!(g.boxes && g.boxes.half), final: !!fb, app: APP_VERSION,
+           p: g.records.reduce((m, r) => Math.max(m, r.period || 1), 0) };   // p: last period played (coach home: is the 2nd half on?)
 }
 // Where each of this device's games stands: 'ok' backed up, 'todo' not yet, 'off' left out, 'conflict'
 function teamState(g, sync) {
@@ -3283,13 +3300,8 @@ function teamSignInScreen(setup) {
     try {
       const res = await teamApi(setup ? '/auth/setup' : '/auth/login', { method: 'POST', noAuth: true,
         json: { username, password, name: formVal(f, 'fullname'), secret: formVal(f, 'secret').trim(), device: teamDevice() } });
-      const j = await res.json();
-      if (!lsPut(TEAM_KEY, { token: j.token, user: j.user, exp: j.expires })) throw new Error('This device wouldn’t save the sign-in (private browsing?).');
+      teamSignedIn(await res.json());
       d.remove();
-      TEAM.conflicts = {};
-      toast(`Signed in as ${j.user.name}.${j.user.role !== 'coach' && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
-      teamRefresh();
-      teamSoon(500);
     } catch (x) { err.textContent = x.message; go.disabled = false; }
   });
   (sec && !sec.value ? sec : f.querySelector('[name="username"]')).focus();
@@ -3424,6 +3436,212 @@ async function teamGamesScreen() {
       teamGamesScreen();
     } catch (x) { toast(x.message, 4500); b.disabled = false; }
   });
+}
+
+/* ===================== Page 1 + coach home (PLAN.md §5b stage 3) =====================
+   Opening the app (not from a report link): signed out and never chose guest -> page 1: sign in with a Denver South
+   account, or continue as a guest (the app exactly as before, games on this device only; the choice is remembered).
+   Owner and tracker accounts get the full app (shot clock, Games, Dashboard). Coach accounts get the coach home:
+   the team's games from the cloud with their reports, read-only. The list checks for news every 30 s while a game
+   is live (every 5 min otherwise, and when the phone comes back to the app); an open report redraws itself when
+   newer numbers arrive, on the same page. Same report rule as the iPad (reportGate). The phone keeps the last list
+   and the last two reports opened, for no signal; games are never added to its Games list. */
+const GUEST_KEY = 'shotclock.guest', COACH_KEY = 'shotclock.coach';   // coach: { list, games: { id: { rev, brev, g, boxes, at } } }
+const COACH = { timer: 0, busy: false, err: '', list: null, open: null };
+const isGuest = () => { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; } };
+const coachLive = x => (x.summary || {}).phase !== 'final' && Date.now() - x.updated < LIVE_MS;
+function routeHome() {
+  if (VIEW || /^#(g|r2?|v)(=|%3d)/i.test(location.hash)) return;   // a report or QR link: never in the way
+  const a = teamAuth(), pg = document.getElementById('startScreen'), ch = document.getElementById('coachHome');
+  if (a && a.user.role === 'coach') { if (pg) pg.remove(); coachHome(); return; }
+  if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
+    ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
+    if (RP.back) $('report').hidden = true;
+    try { localStorage.removeItem(COACH_KEY); } catch (e) {}
+  }
+  if (!a && !isGuest()) startScreen();
+  else if (pg) pg.remove();
+}
+// After a sign-in (page 1 or the Games tab's Sign in window)
+function teamSignedIn(j) {
+  if (!lsPut(TEAM_KEY, { token: j.token, user: j.user, exp: j.expires })) throw new Error('This device wouldn’t save the sign-in (private browsing?).');
+  try { localStorage.removeItem(GUEST_KEY); } catch (e) {}   // signing out later comes back to page 1
+  TEAM.conflicts = {};
+  toast(`Signed in as ${j.user.name}.${j.user.role !== 'coach' && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
+  teamRefresh();
+  teamSoon(500);
+  routeHome();
+}
+function startScreen() {
+  if (document.getElementById('startScreen')) return;
+  const d = document.createElement('div');
+  d.id = 'startScreen'; d.className = 'homescr';
+  d.innerHTML = `<div class="homebox">
+    <div><div class="homett">Denver South Basketball</div><div class="homesub">Shot clock and coaches&rsquo; reports</div></div>
+    <form class="tmwin">
+      <h2>Staff sign in</h2>
+      <div><small>Enter your username and password to access</small></div>
+      <label>Username<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password"></label>
+      <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
+      <div class="tmbtns"><button type="submit" class="pri">Sign in</button></div>
+    </form>
+    <div class="tmwin"><h2>Not on the staff?</h2>
+      <div><small>Use the shot clock on this device only. Nothing is sent anywhere and your games stay on this device. You can sign in later on the Games tab.</small></div>
+      <div class="tmbtns"><button type="button" data-h="guest">Continue as guest</button></div></div>
+    <button type="button" class="tmlink" data-h="setup" style="align-self:center">First time? Set up the owner account</button>
+    <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
+  </div>`;
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-h]');
+    if (!b) return;
+    if (b.dataset.h === 'setup') teamSignInScreen(true);
+    else if (b.dataset.h === 'guest') {
+      try { localStorage.setItem(GUEST_KEY, '1'); } catch (x) {}
+      d.remove();
+      render();
+    }
+  });
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]'), go = f.querySelector('button[type="submit"]');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const username = formVal(f, 'username').trim(), password = formVal(f, 'password');
+    if (!username || !password) { err.textContent = 'Fill in the username and password.'; return; }
+    err.textContent = 'Signing in…'; go.disabled = true;
+    try {
+      const res = await teamApi('/auth/login', { method: 'POST', noAuth: true, json: { username, password, device: teamDevice() } });
+      teamSignedIn(await res.json());
+    } catch (x) { err.textContent = x.message; go.disabled = false; }
+  });
+  document.body.appendChild(d);
+}
+
+// Coach home: whether a game's report can open, from the cloud list alone (same rule as reportGate)
+function coachGate(x) {
+  const s = x.summary || {}, bs = x.bsummary || {};
+  if (bs.final || s.final) return { ok: true, what: 'Final report' };
+  if (s.phase === 'final' || (s.p || 0) >= 3) return { ok: false, what: 'Final report: waiting for the final box score' };
+  if (bs.half || s.half) return { ok: true, what: s.p == null ? 'Open the report' : 'Halftime report' };   // no p: sent by an older app
+  return { ok: false, what: s.n ? 'Halftime report: waiting for the box score' : 'Not started yet' };
+}
+function coachHome() {
+  let d = document.getElementById('coachHome');
+  if (!d) {
+    d = document.createElement('div');
+    d.id = 'coachHome'; d.className = 'homescr';
+    d.addEventListener('click', coachClick);
+    document.body.appendChild(d);
+    if (!COACH.list) COACH.list = lsJSON(COACH_KEY, {}).list || null;   // last list seen (no signal)
+  }
+  drawCoachHome();
+  coachRefresh(false);
+}
+function drawCoachHome() {
+  const d = document.getElementById('coachHome'), a = teamAuth();
+  if (!d || !a) return;
+  const made = x => x.created || (x.summary || {}).created || 0;
+  const list = (COACH.list || []).slice().sort((p, q) => made(q) - made(p));
+  const rows = list.map(x => {
+    const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, bs = x.bsummary || {}, gt = coachGate(x), live = coachLive(x);
+    const sc = bs.final || s.box || s.sc;
+    const res = (bs.final || s.box) && s.phase === 'final' ? (sc[0] > sc[1] ? 'W ' : sc[0] < sc[1] ? 'L ' : 'T ') : '';
+    const state = s.phase === 'final' ? 'Final' : live ? `<span class="chlive">&#9679; Live</span> &middot; updated ${clockTime(x.updated)}` : 'Not finished';
+    return `<div class="chgame${live ? ' live' : ''}"><div class="chtop"><b>vs ${escH(t.B)}</b><span class="chsc">${sc ? `${res}${sc[0]}&ndash;${sc[1]}` : ''}</span></div>
+      <small>${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</small>
+      <div class="tmbtns">${gt.ok ? `<button class="pri" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">&#128274; ${gt.what}</span>`}</div></div>`;
+  }).join('');
+  const top = d.scrollTop;
+  d.innerHTML = `<div class="homebox wide">
+    <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
+      <div class="tmbtns"><button data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
+        <button data-c="password">Change password</button><button data-c="signout">Sign out</button></div></div>
+    ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
+    ${COACH.list ? rows || '<div class="gnote">No games in the team cloud yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
+    <div class="gnote">A report opens once the box score for that half is in: the halftime report at halftime, the final report after the game.
+      During a game this list and an open report update by themselves.</div>
+    <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
+  </div>`;
+  d.scrollTop = top;
+}
+async function coachRefresh(manual) {
+  if (COACH.busy || !document.getElementById('coachHome')) return;
+  clearTimeout(COACH.timer);
+  COACH.busy = true;
+  if (manual) drawCoachHome();
+  try {
+    const list = await (await teamApi('/games')).json();
+    COACH.list = list; COACH.err = '';
+    const c = lsJSON(COACH_KEY, {}); c.list = list; lsPut(COACH_KEY, c);
+    if (COACH.open) await coachUpdateOpen();
+  } catch (e) { COACH.err = navigator.onLine ? e.message : 'No signal: showing what this phone saw last.'; }
+  COACH.busy = false;
+  if (!document.getElementById('coachHome')) return;   // signed out meanwhile
+  drawCoachHome();
+  if (manual && !COACH.err) toast('Up to date.');
+  if (document.visibilityState === 'visible')
+    COACH.timer = setTimeout(() => coachRefresh(false), (COACH.list || []).some(coachLive) ? LIVE_POLL_MS : 5 * 60000);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.getElementById('coachHome')) coachRefresh(false); });
+// A cloud game as a game object (both parts), from this phone's last two if unchanged, else downloaded
+async function coachFetch(x) {
+  const c = lsJSON(COACH_KEY, {}), games = c.games || {}, brev = x.brev || 0;
+  let hit = games[x.id];
+  if (!hit || hit.rev !== x.rev || hit.brev !== brev) {
+    try {
+      const [p, b] = await Promise.all([teamGetPart(gamePath(x.id)), brev ? teamGetPart(gamePath(x.id) + '/boxes') : Promise.resolve({ v: null, rev: 0 })]);
+      hit = { rev: p.rev, brev: b.rev, g: p.v, boxes: b.v };
+    } catch (e) { if (!hit) throw e; toast('No signal: showing the copy saved on this phone.', 4000); }
+  }
+  hit.at = Date.now();
+  games[x.id] = hit;
+  c.games = Object.fromEntries(Object.entries(games).sort((p, q) => q[1].at - p[1].at).slice(0, 2));
+  if (!lsPut(COACH_KEY, c)) { c.games = { [x.id]: hit }; lsPut(COACH_KEY, c); }
+  const g = hit.g && typeof hit.g === 'object' ? JSON.parse(JSON.stringify(hit.g)) : null;
+  if (!g || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) throw new Error('That game couldn’t be read.');
+  migrate(g); cleanImported(g);
+  if (hit.boxes) g.boxes = cleanBoxes(hit.boxes);
+  return { g, rev: hit.rev, brev: hit.brev };
+}
+async function coachOpen(id, btn) {
+  const x = (COACH.list || []).find(y => y.id === id);
+  if (!x) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening…'; }
+  try {
+    const { g, rev, brev } = await coachFetch(x);
+    const gate = reportGate(g);
+    if (gate) toast(/final/.test(gate) ? 'The final report opens once the final box score is in.' : 'The halftime report opens once the halftime box score is in.', 4500);
+    else {
+      COACH.open = { id, rev, brev };
+      showReport(g, mainBox(g), true, halfBoxFor(g), true);   // standalone: remembers this coach's page
+    }
+  } catch (e) { toast(e.message, 4500); }
+  drawCoachHome();
+}
+// The open report: newer numbers in the cloud -> redraw on the same page (never into a mixed halftime/2nd-half report)
+async function coachUpdateOpen() {
+  const o = COACH.open, x = o && (COACH.list || []).find(y => y.id === o.id);
+  if (!o || $('report').hidden) { COACH.open = null; return; }
+  if (!x || (x.rev === o.rev && (x.brev || 0) === o.brev)) return;
+  const { g, rev, brev } = await coachFetch(x);
+  if (COACH.open !== o || $('report').hidden) return;
+  Object.assign(o, { rev, brev });
+  if (reportGate(g)) return;   // 2nd half under way, final box score not in yet: keep the halftime report as it is
+  Object.assign(RP, { g, box: mainBox(g), half: halfBoxFor(g) });
+  const el = $('report'), top = el.scrollTop;
+  if (el.querySelector('.glpop')) return;   // reading a glossary card: next round
+  drawReport();
+  el.scrollTop = top;
+  toast('The report was updated.', 3000);
+}
+function coachClosed() { COACH.open = null; drawCoachHome(); }
+function coachClick(e) {
+  const b = e.target.closest('[data-c]');
+  if (!b || b.disabled) return;
+  const what = b.dataset.c;
+  if (what === 'open') coachOpen(b.dataset.id, b);
+  else if (what === 'refresh') coachRefresh(true);
+  else if (what === 'password') teamPasswordScreen();
+  else if (what === 'signout') teamSignOut();
 }
 
 /* ---- Where the game stands, e.g. "Halftime", "Q3 5:12", "Final" ---- */
@@ -4207,8 +4425,8 @@ function reportHTML(g, box, standalone, pageId, half) {
 // Which page is showing. A coach's phone remembers their page for next time.
 const RP = { g: null, box: null, half: null, standalone: false, page: null };
 const RP_KEY = 'shotclock.reportPage';
-function showReport(g, box, standalone, half) {
-  Object.assign(RP, { g, box, half: half || null, standalone, page: null });
+function showReport(g, box, standalone, half, back) {
+  Object.assign(RP, { g, box, half: half || null, standalone, page: null, back: !!back });   // back: coach home's "‹ Games" button
   if (standalone) {
     try { const id = localStorage.getItem(RP_KEY); if (REPORT_PAGES.some(p => p.id === id && p.sections)) RP.page = id; } catch (e) {}
   }
@@ -4219,6 +4437,7 @@ function drawReport(glId) {
   const el = $('report');
   el.innerHTML = reportHTML(RP.g, RP.box, RP.standalone, RP.page, RP.half);
   el.scrollTop = 0;
+  if (RP.back) { const bt = el.querySelector('.rpbtns'); if (bt) bt.insertAdjacentHTML('afterbegin', '<button class="rpclose" data-r="close">‹ Games</button>'); }
   const on = el.querySelector('.rptabs .on');
   if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (RP.page !== 'glossary') { tagGlossary(el); return; }
@@ -4233,7 +4452,7 @@ $('report').addEventListener('click', e => {
   if (e.target.classList.contains('glpop')) { e.target.remove(); return; } // tap outside the glossary card closes it
   const b = e.target.closest('[data-r]');
   if (!b) return;
-  if (b.dataset.r === 'close') { $('report').hidden = true; return; }
+  if (b.dataset.r === 'close') { $('report').hidden = true; if (RP.back) coachClosed(); return; }
   if (b.dataset.r === 'gl') { showGlossaryTip(b.dataset.gl); return; }
   if (b.dataset.r === 'glclose') { const p = $('report').querySelector('.glpop'); if (p) p.remove(); return; }
   const next = b.dataset.r === 'page' ? b.dataset.p : null;
@@ -5358,6 +5577,7 @@ document.addEventListener('visibilitychange', () => {
 
 render();
 openViewerFromLink();
+routeHome();   // page 1 (sign in or guest), the coach home, or the app as before
 </script>
 </body>
 </html>
