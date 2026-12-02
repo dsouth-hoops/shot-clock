@@ -845,7 +845,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-3';
+const APP_VERSION = '2026.12.02-4';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2747,7 +2747,9 @@ async function openSealed(key, data) {
 async function uploadReport(g, box, half) {
   const secret = storeSecret();
   const { id, key } = await cloudIds(g, secret);
-  const data = await sealReport(key, JSON.stringify({ v: 1, ts: Date.now(), body: reportBody(g, box, half) }));
+  // final: the final box score is in, so phones viewing the link stop checking every minute (openCloudReport)
+  const final = !!gameBoxes(g).final && box === gameBoxes(g).final;
+  const data = await sealReport(key, JSON.stringify({ v: 1, ts: Date.now(), final, body: reportBody(g, box, half) }));
   const meta = await sealReport(await wrapKey(secret), JSON.stringify({ t: Math.floor(g.created / 1000) }));
   const res = await fetch(`${REPORT_STORE}/r/${id}?days=${STORE_DAYS}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + secret, 'X-Meta': meta }, body: data });
   if (res.status === 401) throw new Error('key');
@@ -5583,7 +5585,22 @@ function showReportParts(parts) {
 // A coach's phone, short link "#g=<id>.<key>": fetch the scrambled report, unscramble it here, show it.
 // The last copy is kept on the phone (opens with no signal). While open, it checks for a newer version
 // (e.g. the final after a halftime report) every minute and when the phone comes back to it.
-const CLOUD = { id: null, key: null, ts: 0, timer: null };
+// To keep Worker requests low (free plan: 100k a day), the every-minute check stops once the final report is in,
+// or after CLOUD_POLL_MS (a page left open); then a "Tap to refresh" button shows. Coming back to the page still checks once.
+const CLOUD = { id: null, key: null, ts: 0, timer: null, opened: 0, final: false };
+const CLOUD_POLL_MS = 4 * 3600000;
+function stopCloudPolling(showButton) {
+  if (CLOUD.timer) { clearInterval(CLOUD.timer); CLOUD.timer = null; }
+  let b = $('cloudRefresh');
+  if (!showButton) { if (b) b.remove(); return; }
+  if (b) return;
+  b = document.createElement('button');
+  b.id = 'cloudRefresh';
+  b.textContent = 'Tap to refresh';
+  b.style.cssText = 'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;padding:10px 16px;font-size:16px;border-radius:999px;border:0;background:#2563eb;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+  b.onclick = async () => { b.disabled = true; b.textContent = 'Checking…'; await refreshCloudReport(false); b.disabled = false; b.textContent = 'Tap to refresh'; };
+  document.body.appendChild(b);
+}
 async function openCloudReport(raw) {
   let s = raw;
   try { s = decodeURIComponent(s); } catch (e) {}
@@ -5593,15 +5610,22 @@ async function openCloudReport(raw) {
     msgScreen('This link didn’t arrive in one piece', 'Part of the report link was cut off or changed on the way. Ask for the report to be sent again, or scan the QR code on the iPad.');
     return;
   }
-  Object.assign(CLOUD, { id, key, ts: 0 });
+  Object.assign(CLOUD, { id, key, ts: 0, opened: Date.now(), final: false });
   save = () => {};
   const el = $('report');
   el.innerHTML = '<div style="padding:40px 16px;text-align:center;font-size:18px;opacity:.8">Loading the report&hellip;</div>';
   el.hidden = false;
+  stopCloudPolling(false);
   await refreshCloudReport(true);
-  if (!CLOUD.timer) {
-    CLOUD.timer = setInterval(() => { if (document.visibilityState === 'visible') refreshCloudReport(false); }, 60000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshCloudReport(false); });
+  if (!CLOUD.timer && !CLOUD.final) {
+    CLOUD.timer = setInterval(() => {
+      if (Date.now() - CLOUD.opened > CLOUD_POLL_MS) { stopCloudPolling(true); return; }
+      if (document.visibilityState === 'visible') refreshCloudReport(false);
+    }, 60000);
+  }
+  if (!CLOUD.listening) {
+    CLOUD.listening = true;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && CLOUD.id) refreshCloudReport(false); });
   }
 }
 async function refreshCloudReport(first) {
@@ -5627,6 +5651,8 @@ async function refreshCloudReport(first) {
     if (first) msgScreen('This link didn’t arrive in one piece', 'The report couldn’t be unlocked with this link. Ask for the report to be sent again, or scan the QR code on the iPad.');
     return;
   }
+  // The final report is in (older reports: a halftime box rides along only with the final one): stop checking every minute
+  if (p.final || String(p.body).split('.').length >= 3) { CLOUD.final = true; stopCloudPolling(false); }
   if (p.ts <= CLOUD.ts) return;                                   // nothing new
   const updated = CLOUD.ts > 0;
   if (!fromSaved) { try { localStorage.setItem(cacheKey, data); } catch (e) {} }
