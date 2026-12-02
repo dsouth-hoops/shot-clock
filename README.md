@@ -101,6 +101,9 @@ Use this on iPad 2, after scanning iPad 1's QR code.
    - **Send Link**: opens the share sheet so you can text, email or AirDrop the report to the coaches
      (a group text works). They tap the link and the report opens, read-only, like scanning the code.
      On a computer, the link is copied instead; paste it into a message.
+     If a coach gets a link that was cut off on the way (this can happen in group texts with Android phones, or in
+     email), the report says **This link didn't arrive in one piece** instead of opening. Send it again, or have them
+     scan the QR code.
 
 The report opens on **Who's reading?**. Tap a name to see that page:
 
@@ -109,15 +112,55 @@ The report opens on **Who's reading?**. Tap a name to see that page:
   makes/attempts (%). On a phone, each stat takes two lines: its name, then both teams' numbers.
   - **Coach Ty:** free throws, fouls committed and free throw attempts (each with who has more), and the shot clock summary.
   - **Coach Queice:** points, rebound and assist leaders (our players), the shot clock summary, and every team stat.
-- **Full game report** (purple buttons): **Summary** (score, pace, four factors, points by quarter, 1st half vs
-  2nd half), **Offense**, and **Players** (full box with EFF and assist-to-turnover, +/-, and each player's 1st
-  and 2nd half).
+- **Full game report** (purple buttons): **Summary** (game flow, kills, score, pace, four factors, 1st half vs
+  2nd half), **Offense**, and **Players** (full box with EFF and assist-to-turnover, per 32 minutes, usage, +/-, and
+  each player's 1st and 2nd half).
+- **Per 32 minutes** (Players and All Stats): points, rebounds, assists, stocks (steals + blocks) and +/- at each player's
+  rate over a full 32-minute game, plus true shooting % (2s, 3s and free throws in one number). **Usage** is the share of
+  our plays (shots, free throw trips, turnovers) a player finished while on the floor; an even share is 20%. Both list only
+  players with 4:00 or more, since a few minutes make rates jump around. Per 32 also has fouls per 32.
+- **Game Score** (Players and All Stats, every player who played): one number for a player's whole game. Points,
+  makes, rebounds, assists, steals and blocks count for him; misses, fouls and turnovers count against him. About 10
+  is a good game, 15+ a great one, below 0 a rough one. **per 32** is the same rate over a full game (4:00 or more only).
+- **Minutes and rotation** (Players and All Stats): a bar for each player's minutes (a full bar = every minute of the
+  game; with both box scores, split into 1st half and 2nd half), then the top 5 in minutes vs. the bench: minutes,
+  points and share of our points, rebounds, assists, stocks and turnovers. The box score doesn't say who started, so
+  the top 5 in minutes stand in for the starters.
+- **1st half vs 2nd half rates** (Players and All Stats, needs both box scores): each player's points and Game Score
+  per 32 in each half, with ▲/▼ showing who picked it up or faded after halftime (4:00 or more in a half to get a rate).
+- **Per 100 possessions** (Players and All Stats, players with 4:00 or more): points, rebounds, assists, turnovers and
+  stocks per 100 of our possessions while he was on the floor (estimated from his minutes and the shot clock app's
+  possession count). Like per 32, but it evens out fast and slow games, so it's the fairer one to compare across games.
+  The last two rows are both teams per 100 of their own possessions.
+- **Role stats** (Players and All Stats, players with 4:00 or more): what share of the available chances each player
+  got while on the floor (estimated from his minutes). **OREB% / DREB%**: missed shots at that end he rebounded.
+  **AST%**: teammates' baskets he assisted. **TOV%**: plays he finished that were turnovers. **STL%**: their
+  possessions he stole. **BLK%**: their 2-point tries he blocked.
+- **Shooting profile** (Players and All Stats, players with 4:00 or more and at least one shot): FG, 3P and FT
+  makes-attempts, **eFG%** (a 3 counts as 1.5 makes), **PTS/shot** (points from field goals per shot; 1.00 is solid),
+  **3PA rate** (share of his shots that are 3s) and **FT rate** (free throw attempts per shot). The last two rows are
+  both teams' totals.
+- **Game flow** (Summary and All Stats, from the shot clock app's possessions): each team's biggest scoring run, largest
+  lead, and longest scoring drought (game time and empty trips), plus lead changes, times tied, and every run of 8+ points.
+- **Quarter by quarter** (Summary and All Stats, from the shot clock app): for each team and each quarter, points,
+  possessions, points per possession (green/red = better/worse than the other team that quarter), eFG%, turnovers, and
+  seconds per possession (higher = slower pace).
+- **Kills** (Summary and All Stats): a kill is when the defense holds the other team without a point for 3 or more trips
+  in a row (an offensive rebound keeps the same trip). One kill per streak, however long; the list shows how many stops
+  each kill ran and when. Free throw trips with no "made" count (and all foul trips in Simple Mode) are left out of runs
+  and kills, since their points aren't known.
 - **Takeaways** lists the three biggest gaps between the teams.
 - **All Stats** has every team stat, the shot clock summary, steals by shot clock, and our full player box.
+- **Glossary** explains every stat that isn't obvious (PPP, eFG%, usage, kills, per 32 and so on) in plain words. On any
+  page, a stat with a dotted underline can be tapped to see what it means; **All stats explained** jumps to it in the
+  Glossary, and **Back** returns to the page.
 - **Analyst** is every stat on one line each, as a heatmap. Warm means better, blue means worse, gray means
   close. Each number comes from one app only, noted under its label.
 
-Every page shows the score and any of our players with 2 or more fouls. On the iPad, the names also appear as tabs
+Every page shows the score, the score by quarter, and any of our players with 2 or more fouls (before the final, each
+also shows his foul pace: how soon he'd pick up a 5th foul at his rate so far). The quarter scores come
+from the shot clock app (the box score CSV doesn't split by quarter); if they don't add up to the box score's total, or the
+game was tracked in Simple Mode (no free throws), a note under them says so. On the iPad, the names also appear as tabs
 across the top. On a coach's phone, the report remembers their page and opens straight to it next time. **Switch**
 goes back to the list.
 

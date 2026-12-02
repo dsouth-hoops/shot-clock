@@ -3,7 +3,9 @@
 Hand-off document so any Claude session, on any device, can pick this project up.
 Start a new session with: **"Read PLAN.md and continue with the next step."**
 
-Last updated: 2026-11-28 (2026.11.28-9).
+Last updated: 2026-12-01 (2026.12.01-2).
+
+**`2026.12.01-2` = the version to upload next (not uploaded yet).** `APP_VERSION` was bumped from -1 (never uploaded) to -2 so it carries both chats' unreleased work: everything listed below under 2026.11.28-9 and 2026.12.01-1 (coach pages, quarter scores, per-32, usage and the second batch) plus the sturdier report links (§3, "Sturdier report links"). `sw.js` didn't change, so its `CACHE` name stays. Upload `index.html` and `README.md`.
 
 ---
 
@@ -14,7 +16,7 @@ Last updated: 2026-11-28 (2026.11.28-9).
 **`2026.11.28-6` uploaded and verified live 2026-11-28 (commit 782e855, byte-identical to the local file)** = step (b) (game file AirDrop, halftime + final box scores saved with the game, full game report pages; see §3 "Step (b) status") plus the copyright notice below.
 **`2026.11.28-7` is live (commit 6ecb54a)** = Analyst heatmap phone fix: under 600px wide the `.rcmp.heat` table stacks each stat (label on its own line, both teams' colored boxes below) so text stays inside the boxes.
 **`2026.11.28-8` uploaded and verified live 2026-11-28 (index.html, README.md, sw.js, manifest byte-identical to local)** = the same 2-line phone layout for every us-vs-them table on report pages with the shot clock summary (`.rp2` on Stevens, Phonz, Jaymo, Summary, Offense, All Stats), and the Defense and Data Check report pages removed from `REPORT_PAGES` (Data Check will live somewhere else; its `dataCheck` block is still in `reportHTML`).
-**`2026.11.28-9` built and tested locally, not uploaded yet** = Coach Ty and Coach Queice pages (see §3 Report pages), new `gapRow` stat lines (`pfGap`, `ftaGap`: count plus "We/They committed n more" under the label, via a row's optional `sub(a, b)`), player leaderboard blocks (`leadPts`, `leadReb`, `leadAst`: our players with at least 1, highest first), and the 2-line phone layout (`.rp2`) now on every coach page (no `group`, not `extra`), which adds it to Valdez.
+**`2026.11.28-9` built and tested locally, not uploaded yet** = Coach Ty and Coach Queice pages (see §3 Report pages), new `gapRow` stat lines (`pfGap`, `ftaGap`: count plus "We/They committed n more" under the label, via a row's optional `sub(a, b)`), player leaderboard blocks (`leadPts`, `leadReb`, `leadAst`: our players with at least 1, highest first), and the 2-line phone layout (`.rp2`) now on every coach page (no `group`, not `extra`), which adds it to Valdez. **`2026.12.01-1` built and tested locally, not uploaded yet** = everything in -9 above (never uploaded) plus a **quarter-by-quarter score** (`qStrip`, `.rpq`) inside the score card at the top of every report page and the picker. Q1–Q4 always shown (unplayed = –), plus any OT, and a T column. It comes from the shot clock app (`qPts`), because the box score CSV has no quarter data. A note appears when the shot clock totals differ from the box score or the game is in Simple Mode. Since it's now on every page, the `quarters` block was taken off Summary (the `RBLOCKS.quarters` entry is still there).
 **Copyright notice (in -6):** a copyright notice, "© 2026 Parker Kalstein. All rights reserved." (`.copyright`), on the Games tab under the version line and at the bottom of the New Game dialog (`#ngModal`). Still undecided: header comments, a LICENSE file, a hidden fingerprint, a private repo, minifying the published copy, and registering the copyright. Stamping reports and exports with the notice is up to the reports/exports chat.
 **Local folder:** `C:\Users\parke\OneDrive\Shot-Clock-App` (synced by OneDrive).
 
@@ -187,6 +189,12 @@ Inputs: the QR snapshot + the halftime CSV.
     - Count stats are scaled by the share of the game played.
   - Shooting is shown as M/A (P%). Coach pages are team-only, except Phonz's +/-.
   - Turnovers show count (% of possessions). Possessions = shot clock chains.
+- **Sturdier report links (2026-12-01, local, not uploaded, in the same unreleased build):** links sent after a game kept failing (long links ~1,300–2,600 chars get broken by group texts with Android phones, email line wrapping, and apps dropping a trailing `-`/`_`). Now:
+  - Format `#r2=<snap>.<box>[.<half>].<check>`; `<check>` = `linkCheck` (CRC32 of everything before it, 7 base-36 chars), so a link always ends in a letter or digit. Old `#r=` links still open.
+  - `openReportFromLink` undoes common mangling first (%-encoding, line breaks, spaces, `<>`, trailing period), then checks the checksum. A cut-off or changed link shows a full-screen "This link didn't arrive in one piece" message (`msgScreen`) instead of a toast over the clock screen.
+  - **Send Link** shares only the link, with the score as the title (Mail's subject). If copying fails, the link appears in a full-screen box to copy by hand (`prompt()` cut long links off).
+  - Tested locally (port 8771): good, cut-off, mangled, changed and old-style links. Not tested on real phones yet.
+  - Caveat: a phone that has an older cached copy of the app opens `#r2=` links as the plain app until it updates. Shorter links (send totals instead of every possession, compression) are still a possible next step.
 - **Next:** Coach Ward's list. Coaches will request changes over time; edit `REPORT_PAGES` (and add `RROWS` / `RBLOCKS` entries for new stats).
 
 **Step (b) status (2026-11-28): built and tested locally in `2026.11.28-6`, uploaded and verified live 2026-11-28.**
@@ -224,7 +232,36 @@ Nº,Player,MIN,PTS,FGM,FGA,FG%,3PM,3PA,3P%,2PM,2PA,2P%,FTM,FTA,FT%,OREB,DREB,REB
 - The box score app's own possession estimate (62/63 in the sample) differs from the shot clock app. **The shot clock app is the source of truth for possessions.**
 - Halftime and final exports have the same format, so **2nd-half player stats = final minus halftime.**
 
-## 5. Open questions (ask when relevant)
+## 5. Report stats backlog (brainstormed 2026-12-01)
+
+**Built in `2026.12.01-1` (local):** `RBLOCKS.per32` ("Per 32 minutes": PTS/32, REB/32, AST/32, STK/32 = steals + blocks, +/-/32, TS%) and `RBLOCKS.usage` (USG% = (FGA + 0.44·FTA + TOV) × (team seconds / 5) ÷ (player seconds × team (FGA + 0.44·FTA + TOV)), with FGA, FTA, TOV, PTS, MIN). Both only show our players with **4:00 or more** (`MIN_RATE = 240` s), and are on the **Players** and **All Stats** pages. Any coach page can list `per32` / `usage`.
+
+**Also built in `2026.12.01-1` (local), second batch:**
+- **Foul pace:** each foul trouble line adds "n in mm:ss played · 5th foul in mm:ss more at this pace" (hidden once the game is Final). PF/32 column in `per32`.
+- **`gameFlow(g)`** (top-level, before `REPORT_PAGES`): reads the possession log. A possession's points land at its end clock = the next possession's `gameClockStartMs` (0:00 at a period's end). Trips = chains (O-board = same trip, `CONTINUES`). FT trips with no made count (`hasFTs && ftMade == null`, always in Simple Mode) are "unknown": they break runs and kill streaks, and a note says so.
+- **`RBLOCKS.flow` "Game flow":** biggest run per team, largest lead (score + when), longest scoring drought (game time, empty trips, from → to, "now" if live), lead changes, times tied, list of runs of 8+.
+- **`RBLOCKS.kills` "Kills"** (user's new stat): the defense holds the other team scoreless **3+ trips in a row = 1 kill, one per streak however long**; the list shows each kill's **Stops** (streak length) and from → to, so a 7-stop kill is visible. Streaks carry across quarters.
+- Both on **Summary** (top) and **All Stats**.
+- Tested on demo game 2: runs sum to the shot clock points (74/72); kill streaks match an independent recount; drought empty trips match; a forced 8-stop streak = 1 kill showing 8.
+
+**Next, in this order:**
+1. ~~Foul pace~~ (done).
+2. ~~Scoring runs + largest lead~~ (done). Still open from it: a score-margin chart.
+3. ~~Other share stats~~ (done, in -2): `RBLOCKS.roles` "Role stats" on **Players** and **All Stats**, our players with 4:00+, sorted by minutes. On-floor share `onFl = MIN / (team seconds / 5)`. OREB% = OREB / (onFl × (our OREB + their DREB)); DREB% = DREB / (onFl × (our DREB + their OREB)); AST% = AST / (onFl × team FGM − own FGM); TOV% = TOV / (FGA + 0.44·FTA + TOV); STL% = STL / (onFl × their shot clock possessions (chains), 1st half when the box is a halftime one); BLK% = BLK / (onFl × their 2PA). STL% and BLK% show one decimal. Checked by hand on demo game 2.
+4. ~~Per-player shooting~~ (done, in -2): `RBLOCKS.shooting` "Shooting profile" on **Players** and **All Stats**. Our players with 4:00+ and at least one FGA or FTA, most FGA first, then team-total rows for both teams (opponent team only). Columns FG, 3P, FT (M-A), eFG%, PTS/shot = field goal points / FGA (FTs left out), 3PA rate = 3PA / FGA, FT rate = FTA / FGA.
+5. ~~Points per 100 possessions~~ (done, in -2): `RBLOCKS.per100` "Per 100 possessions" on **Players** (after Per 32) and **All Stats**. Player Poss = our shot clock chains (1st half when the box is a halftime one) × `onFl`. Columns Poss, PTS/100, REB/100, AST/100, TOV/100, STK/100; players with 4:00+, best PTS/100 first; team rows for both teams use each team's own possessions (team PTS/100 = PPP × 100). Most useful later in the season views.
+6. ~~Game Score~~ (done, in -2): `RBLOCKS.gameScore` "Game Score" on **Players** (right after the full box) and **All Stats**. Hollinger formula (`gmSc`), every player who played, best first; green at 10+, red below 0; per 32 column only for 4:00+ (— otherwise); PTS, REB, AST, STK, TOV alongside.
+7. ~~Minutes and rotation~~ (done, in -2), on **Players** (after Shooting profile) and **All Stats**:
+   - `RBLOCKS.rotation` "Minutes and rotation": a bar per player (`.rpbars`/`.rpbar`, CSS only), full bar = game length so far (team seconds / 5); with both box scores each bar splits into 1st half (solid) and 2nd half (faded). Then a "Top 5 in minutes" vs "Bench" table (players, MIN, PTS, % of PTS, REB, AST, STK, TOV); top 5 by minutes stands in for starters (the CSV has no starter flag).
+   - `RBLOCKS.halfRates` "1st half vs 2nd half rates": PTS/32 and Game Score/32 per half with ▲/▼ on the 2nd half; 4:00 in that half needed for a rate. Needs both box scores (2nd half = `boxDiff`); otherwise a note asks for them.
+8. ~~Team flow by quarter~~ (done, in -2): `RBLOCKS.byQuarter` "Quarter by quarter" on **Summary** (after the four factors) and **All Stats**. One table per team, rows Q1–Q4 played (+ OT combined), Total; columns PTS, Poss (chains), PPP (green/red vs the other team that quarter, 0.05 threshold), eFG%, TO (% of poss), Sec/poss = live game time per chain. Shot clock app only; Simple Mode note.
+9. Halftime extras: "who's hot" (vs season per-minute averages, needs step (c)), minutes on pace for 28+.
+
+**Glossary (done, in -2, 2026-12-01):** `GLOSSARY` (next to `TEAM_ROWS`) holds 32 plain-language definitions (id, term, `match` = exact label strings or RegExps, def). After each page draws, `tagGlossary` wraps any matching `.rcmp td.l` label, `.stbl th` header or card `h3`/`h4` title in `span.gl` (dotted underline); tapping one opens a bottom card (`showGlossaryTip`, `.glpop`) with "All stats explained" (→ Glossary page, scrolled to and highlighting that term) and Close (or tap outside). New **Glossary** page under More (`RBLOCKS.glossary`, alphabetical), with "‹ Back to <page>" (`RP.prev`); a coach's phone never remembers Glossary as its page. Every page's footer links to it. Obvious stats (points, rebounds, assists, makes/attempts, MIN) are left out. **When adding a new stat, add a GLOSSARY entry.**
+
+**Limit:** no on-floor/lineup data (the shot clock app doesn't know who's playing), so no true lineup or net ratings; anything "while on the floor" is estimated from minutes.
+
+## 6. Open questions (ask when relevant)
 - Each coach's specific asks (add as tab sections or takeaways).
 - Whether the box score app's exports at halftime vs final are always the same layout (assumed yes).
 - Whether 2nd-chance points and points off turnovers matter enough to approximate from shot clock data.
