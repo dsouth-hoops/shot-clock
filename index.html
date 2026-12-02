@@ -417,6 +417,11 @@
   .tmwin label { display: block; margin-top: 10px; font-size: 15px; color: #d4d4d8; }
   .tmwin input, .tmwin select { width: 100%; margin-top: 4px; padding: 10px; font-size: 17px; background: #000; color: #fff; border: 1px solid var(--line); border-radius: 8px;
     user-select: text; -webkit-user-select: text; box-sizing: border-box; }
+  /* Show / Hide on password boxes (addPwEyes) */
+  .pwwrap { position: relative; display: block; }
+  .pwwrap input { padding-right: 76px !important; }
+  .pweye { position: absolute; right: 6px; bottom: 6px; width: auto; margin: 0; padding: 6px 10px; font-size: 14px; font-weight: 600;
+    background: #3f3f46; color: #fff; border: 0; border-radius: 6px; }
   .tmrow { border-top: 1px solid #3f3f46; padding: 10px 0; }
   .tmrow small { color: #a1a1aa; }
   .tmlink { background: none; border: 0; color: #c4b5fd; text-decoration: underline; padding: 0; font-size: 15px; margin-top: 12px; }
@@ -840,7 +845,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-2';
+const APP_VERSION = '2026.12.02-3';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2859,6 +2864,7 @@ function pairScreen(done) {
     toast('Paired. Coaches now get a short link that updates after the game.', 4000);
     if (done) done();
   });
+  addPwEyes(d);
   document.body.appendChild(d);
   inp.focus();
 }
@@ -3256,6 +3262,21 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setTimeout(() => { if (canBackup()) teamSoon(0); }, 8000);   // a while after opening (not now: VIEW isn't set up yet)
 
 /* ---- Team cloud windows (full screen, built here so they need no markup) ---- */
+// A Show / Hide button inside every password box in `root`, so people can check what they typed
+function addPwEyes(root) {
+  root.querySelectorAll('input[type="password"]:not([data-eye])').forEach(inp => {
+    inp.dataset.eye = '1';
+    const w = document.createElement('span'), b = document.createElement('button');
+    w.className = 'pwwrap';
+    inp.replaceWith(w); w.append(inp, b);
+    b.type = 'button'; b.className = 'pweye';
+    const set = show => { inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
+    set(false);
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); set(inp.type === 'password'); inp.focus(); });
+    // hidden again when the form is sent, so the browser offers to save it as a password
+    if (inp.form) inp.form.addEventListener('submit', () => set(false), true);
+  });
+}
 function teamWin(html, onClick) {
   const old = document.getElementById('msgScreen'); if (old) old.remove();
   const d = document.createElement('div');
@@ -3263,6 +3284,7 @@ function teamWin(html, onClick) {
   d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML = `<div class="tmwin" role="dialog" aria-modal="true">${html}</div>`;
   d.addEventListener('click', e => { const b = e.target.closest('[data-tm]'); if (b && !b.disabled) onClick(b.dataset.tm, b, d); });
+  addPwEyes(d);
   document.body.appendChild(d);
   return d;
 }
@@ -3553,6 +3575,7 @@ function startScreen() {
       teamSignedIn(await res.json());
     } catch (x) { err.textContent = x.message; go.disabled = false; }
   });
+  addPwEyes(d);
   document.body.appendChild(d);
 }
 
@@ -3564,6 +3587,8 @@ function coachGate(x) {
   if (bs.half || s.half) return { ok: true, what: s.p == null ? 'Open the report' : 'Halftime report' };   // no p: sent by an older app
   return { ok: false, what: s.n ? 'Halftime report: waiting for the box score' : 'Not started yet' };
 }
+// Coaches see only games that have a box score in (halftime or final): not empty, test or just-started games (user's rule, 2026-12-02)
+const coachShown = x => { const s = x.summary || {}, bs = x.bsummary || {}; return !!(bs.final || bs.half || s.final || s.half || s.box); };
 function coachHome() {
   let d = document.getElementById('coachHome');
   if (!d) {
@@ -3580,7 +3605,7 @@ function drawCoachHome() {
   const d = document.getElementById('coachHome'), a = teamAuth();
   if (!d || !a) return;
   const made = x => x.created || (x.summary || {}).created || 0;
-  const list = (COACH.list || []).slice().sort((p, q) => made(q) - made(p));
+  const list = (COACH.list || []).filter(coachShown).sort((p, q) => made(q) - made(p));
   const rows = list.map(x => {
     const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, bs = x.bsummary || {}, gt = coachGate(x), live = coachLive(x);
     const sc = bs.final || s.box || s.sc;
@@ -3596,8 +3621,8 @@ function drawCoachHome() {
       <div class="tmbtns"><button data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button data-c="password">Change password</button><button data-c="signout">Sign out</button></div></div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
-    ${COACH.list ? rows || '<div class="gnote">No games in the team cloud yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
-    <div class="gnote">A report opens once the box score for that half is in: the halftime report at halftime, the final report after the game.
+    ${COACH.list ? rows || '<div class="gnote">No games with a box score yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
+    <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
       During a game this list and an open report update by themselves.</div>
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>`;
