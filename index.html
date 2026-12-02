@@ -317,6 +317,20 @@
   .glbtns button, .glback { background: #3f3f46; color: #fafafa; border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
   .glback { margin-bottom: 12px; }
   .gllink { background: none; border: 0; padding: 0; font: inherit; color: #93c5fd; text-decoration: underline; cursor: pointer; }
+  /* Edit page (report layouts the staff can change) */
+  .rpx { margin-left: 8px; font-size: .85rem; font-weight: 700; padding: .25em .6em; border-radius: 8px; border: 0; background: #b91c1c; color: #fff; vertical-align: middle; white-space: nowrap; }
+  .rpedit { background: #172554; border: 1px solid #3b82f6; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; }
+  .rpedit small { display: block; opacity: .75; margin-top: 2px; }
+  .rpeditbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .rpeditbtns button { font-size: 1rem; font-weight: 700; padding: .55em 1em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; }
+  .rpeditbtns button.pri { background: #2563eb; border-color: #2563eb; }
+  .rpadd { position: fixed; inset: 0; z-index: 16; background: rgba(0,0,0,.65); overflow-y: auto; padding: 16px; }
+  .rpaddcard { max-width: 560px; margin: 0 auto; background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 14px 16px; }
+  .rpaddcard h4 { margin: 14px 0 4px; color: #a1a1aa; font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; }
+  .rpai { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; color: inherit; font-size: 1rem; font-weight: 700; }
+  .rpai small { display: block; font-weight: 400; opacity: .75; margin-top: 2px; }
+  .rpundo { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15; background: #111; border: 1px solid #52525b; border-radius: 12px; padding: 8px 10px 8px 14px; display: flex; gap: 12px; align-items: center; max-width: 92vw; }
+  .rpundo button { font-weight: 700; padding: .45em .9em; border-radius: 8px; background: #2563eb; border: 0; }
   .gldl { margin: 0; display: grid; gap: 4px; }
   .gldl > div { padding: 10px 8px; border-bottom: 1px solid #3f3f46; border-radius: 8px; }
   .gldl dt { font-weight: 700; margin-bottom: 3px; }
@@ -417,6 +431,11 @@
   .tmwin label { display: block; margin-top: 10px; font-size: 15px; color: #d4d4d8; }
   .tmwin input, .tmwin select { width: 100%; margin-top: 4px; padding: 10px; font-size: 17px; background: #000; color: #fff; border: 1px solid var(--line); border-radius: 8px;
     user-select: text; -webkit-user-select: text; box-sizing: border-box; }
+  /* Team accounts: which report pages an account may edit */
+  .tmedit { margin-top: 10px; font-size: 15px; color: #d4d4d8; }
+  .tmedit .tmchks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
+  .tmwin .tmedit label.tmchk { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+  .tmwin .tmedit input[type="checkbox"] { width: 20px; height: 20px; margin: 0; padding: 0; }
   /* Show / Hide on password boxes (addPwEyes) */
   .pwwrap { position: relative; display: block; }
   .pwwrap input { padding-right: 76px !important; }
@@ -845,7 +864,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-4';
+const APP_VERSION = '2026.12.02-5';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3364,10 +3383,14 @@ async function teamAccountsScreen(note) {
   // Stage 3 4b: the report page a coach's phone opens on ('' = the coach picks)
   const pageSel = (u, sel) => `<select ${u ? `data-page="${escAttr(u)}"` : 'name="page"'}><option value="">Their choice</option>${coachPresetPages().map(p =>
     `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select>`;
+  // Report pages each account may edit (Edit page in the Coaches Report). None by default; the owner edits every page.
+  const editChecks = (u, list) => `<div class="tmedit">Can edit these report pages${u ? '' : ' (none is fine)'}:<div class="tmchks">${editablePages().map(p =>
+    `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div></div>`;
   const rows = users.map(u => `<div class="tmrow"><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}
       ${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}<br>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
       ${u.username === me ? `<div><small>${ROLE_HELP[u.role]}</small></div>` : `${roleSel(u.username, u.role)}
       ${u.role === 'coach' ? `<label>Report opens on${pageSel(u.username, u.page || '')}</label>` : ''}
+      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : editChecks(u.username, u.edit)}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New password</button>
         <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch on' : 'Switch off'}</button>
         <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div>`).join('');
@@ -3380,6 +3403,7 @@ async function teamAccountsScreen(note) {
       <label>Username (lower case, no spaces)<input name="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ward"></label>
       <label>Role${roleSel('', 'coach')}</label>
       <label>Report opens on (coaches)${pageSel('', '')}</label>
+      ${editChecks('', [])}
       <label>Password (tell them; they can change it after signing in)<input name="password" value="${teamSuggestPw()}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
       <div class="tmbtns"><button type="submit" class="pri">Add account</button></div>
@@ -3416,6 +3440,14 @@ async function teamAccountsScreen(note) {
       toast(s.value ? `${s.dataset.page}’s report now opens on ${s.selectedOptions[0].textContent}.` : `${s.dataset.page} picks their own report page.`, 4000);
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
+  d.querySelectorAll('input[data-edit]').forEach(c => c.addEventListener('change', async () => {
+    const who = c.dataset.edit, edit = [...d.querySelectorAll('input[data-edit]')].filter(x => x.dataset.edit === who && x.checked).map(x => x.value);
+    try {
+      await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { edit } });
+      const names = edit.map(id => (REPORT_PAGES.find(p => p.id === id) || {}).name).filter(Boolean);
+      toast(names.length ? `${who} can edit: ${names.join(', ')}.` : `${who} can’t edit any report page.`, 4000);
+    } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
+  }));
   const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
   f.addEventListener('submit', async e => {
     e.preventDefault();
@@ -3423,7 +3455,8 @@ async function teamAccountsScreen(note) {
     const username = formVal(f, 'username').trim().toLowerCase(), password = formVal(f, 'password');
     try {
       await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), role: formVal(f, 'role'), password,
-        page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '' } });
+        page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '',
+        edit: formVal(f, 'role') === 'owner' ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value) } });
       teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Games tab &gt; Team cloud &gt; Sign in):<br>
         Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
     } catch (x) { err.textContent = x.message; }
@@ -3506,7 +3539,9 @@ async function coachCheckMe() {
   COACH.meAt = Date.now();
   const j = await (await teamApi('/auth/me')).json(), a = teamAuth();
   if (!a || !j.user || j.user.username !== a.user.username) return;
-  if (j.user.page !== a.user.page) { a.user.page = j.user.page; lsPut(TEAM_KEY, a); }
+  if (j.user.page !== a.user.page || JSON.stringify(j.user.edit || []) !== JSON.stringify(a.user.edit || [])) {
+    a.user.page = j.user.page; a.user.edit = j.user.edit || []; lsPut(TEAM_KEY, a);   // edit: report pages this account may edit
+  }
   applyCoachPreset(j.user);
 }
 const isGuest = () => { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; } };
@@ -3690,6 +3725,8 @@ async function coachUpdateOpen() {
   const o = COACH.open, x = o && (COACH.list || []).find(y => y.id === o.id);
   if (!o || $('report').hidden) { COACH.open = null; return; }
   if (!x || (x.rev === o.rev && (x.brev || 0) === o.brev)) return;
+  // 2nd half with no final box score yet: the halftime report stays as it is, so don't download the game every round
+  if (!coachGate(x).ok) return;
   const { g, rev, brev } = await coachFetch(x);
   if (COACH.open !== o || $('report').hidden) return;
   Object.assign(o, { rev, brev });
@@ -3994,6 +4031,81 @@ function showGlossaryTip(id, host, allBtn) {
   host.appendChild(d);
 }
 
+/* ---- Edited report pages (PLAN.md §7 idea 8). The owner, or an account the owner allowed that page (Team accounts
+   window), can remove stats from a page and add others. One layout per page in the team cloud (cloudflare-worker.js
+   /layouts), shared by everyone who opens that page, short links too. REPORT_PAGES stays the default; Reset to default
+   deletes the edit. No reordering: an added stat goes in its usual place (ADD_ORDER, the All Stats order). The score,
+   quarter strip and foul trouble aren't sections, so they can't be removed. ---- */
+const LAYOUT_KEY = 'shotclock.layouts';
+const LAYOUTS = { pages: lsJSON(LAYOUT_KEY, {}), edit: null, at: 0, q: Promise.resolve() };
+const editablePages = () => REPORT_PAGES.filter(p => p.sections && !p.extra);
+const expandSections = list => list.flatMap(id => (id === 'TEAM_ROWS' ? TEAM_ROWS : [id]));
+function pageSections(p) {
+  const l = LAYOUTS.pages[p.id];
+  return l && Array.isArray(l.sections) && !p.extra ? l.sections : p.sections;
+}
+// What "+ Add a stat" offers, by kind (block ids are the keys of RBLOCKS in reportHTML)
+const ADD_GROUPS = [
+  ['Scoring', ['pts', 'poss', 'ppp', 'scp', 'quarters', 'byQuarter', 'halves']],
+  ['Shooting', ['fg', 'fg2', 'tp', 'ft', 'efg', 'fta', 'ftaGap', 'ftr', 'tpar']],
+  ['Rebounding', ['oreb', 'orebPct', 'dreb', 'drebPct', 'reb', 'leadReb']],
+  ['Ball control', ['ast', 'astPct', 'tov', 'lateTo', 'leadAst']],
+  ['Defense', ['stl', 'blk', 'stocks', 'pf', 'pfGap', 'stlClock', 'stlEarly', 'stlMid', 'stlLate', 'stlLast5', 'kills']],
+  ['Shot clock', ['clock', 'avgSecs', 'late', 'pppEarly', 'pppMid', 'pppLate', 'pppLast5']],
+  ['Players', ['leadPts', 'plusMinus', 'players', 'playersPost', 'playersHalves', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'halfRates']],
+  ['Game flow', ['flow', 'takeaways']]
+];
+const ADD_ORDER = [...new Set([...expandSections(REPORT_PAGES.find(p => p.id === 'all').sections), ...ADD_GROUPS.flatMap(g => g[1])])];
+// Can the signed-in account edit this page? The Worker checks again on every save.
+function canEditPage(id) {
+  const a = teamAuth();
+  if (!a || !editablePages().some(p => p.id === id)) return false;
+  if (a.user.role === 'owner' || LAYOUTS.edit === '*') return true;
+  return (Array.isArray(LAYOUTS.edit) ? LAYOUTS.edit : a.user.edit || []).includes(id);
+}
+// Layouts from the cloud (at most every 10 minutes unless forced). true = something changed.
+async function loadLayouts(force) {
+  if (!force && Date.now() - LAYOUTS.at < 10 * 60000) return false;
+  LAYOUTS.at = Date.now();
+  let j;
+  try { j = await (await teamApi('/layouts')).json(); } catch (e) { return false; }   // no signal, or the Worker before /layouts
+  const pages = j && j.layouts && typeof j.layouts === 'object' ? j.layouts : {}, edit = j && j.edit !== undefined ? j.edit : null;
+  const changed = JSON.stringify(pages) !== JSON.stringify(LAYOUTS.pages) || JSON.stringify(edit) !== JSON.stringify(LAYOUTS.edit);
+  LAYOUTS.pages = pages; LAYOUTS.edit = edit;
+  lsPut(LAYOUT_KEY, pages);
+  return changed;
+}
+// Save a page's layout (null = back to the default). Shown at once; saves in order; a failed save reloads the cloud's copy.
+function saveLayout(pageId, sections) {
+  if (sections) LAYOUTS.pages[pageId] = { sections, updated: Date.now(), updated_by: teamAuth().user.username };
+  else delete LAYOUTS.pages[pageId];
+  lsPut(LAYOUT_KEY, LAYOUTS.pages);
+  drawReport(null, true);
+  const path = '/layouts/' + encodeURIComponent(pageId), opts = sections ? { method: 'PUT', json: { sections } } : { method: 'DELETE' };
+  LAYOUTS.q = LAYOUTS.q.then(() => teamApi(path, opts)).catch(async e => {
+    toast('Not saved: ' + e.message, 5000);
+    await loadLayouts(true);
+    drawReport(null, true);
+  });
+}
+function layoutRemove(id) {
+  const p = REPORT_PAGES.find(x => x.id === RP.page), cur = expandSections(pageSections(p)), i = cur.indexOf(id);
+  if (i < 0) return;
+  RP.undo = { page: p.id, id, i };
+  saveLayout(p.id, cur.filter(x => x !== id));
+}
+function layoutAdd(id, at) {
+  const p = REPORT_PAGES.find(x => x.id === RP.page), cur = expandSections(pageSections(p));
+  if (cur.includes(id)) return;
+  if (at == null) {   // its usual place: before the first stat on the page that comes after it in the All Stats order
+    const r = ADD_ORDER.indexOf(id);
+    at = cur.findIndex(x => ADD_ORDER.indexOf(x) > r);
+    if (at < 0) at = cur.length;
+  }
+  cur.splice(Math.min(at, cur.length), 0, id);
+  saveLayout(p.id, cur);
+}
+
 // Everything a stat line needs for one team. x = this team's box score total, y = the opponent's.
 // Possessions come from the shot clock app, with an offensive rebound counted as the same possession.
 function reportSide(x, y, T, D) {
@@ -4040,6 +4152,10 @@ function reportHTML(g, box, standalone, pageId, half) {
   const [A, B] = sides(box, st, 'full');
   const st1 = computeStats(g, 'h1'), st2 = computeStats(g, 'h2'), h2box = half ? boxDiff(box, half) : null;
   const page = REPORT_PAGES.find(p => p.id === pageId && p.sections);
+  const secs = page ? pageSections(page) : [];
+  const ed = !!(page && RP.edit && RP.page === page.id && canEditPage(page.id));   // Edit page mode
+  // ✕ on a stat line (narrow phones), ✕ Remove on a card
+  const rmBtn = (id, short) => (ed ? `<button class="rpx" data-r="rm" data-s="${id}" aria-label="Remove">${short ? '✕' : '✕ Remove'}</button>` : '');
   // share of a full game played so far, so count stats (rebounds, fouls...) are judged fairly at halftime
   const mins = box.players.reduce((s, p) => s + n0(p.min), 0) / 300;
   const k = Math.max(0.4, Math.min(1.25, (mins || maxP * 8) / 32));
@@ -4052,7 +4168,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     if (!row) return '';
     const [ha, hb] = heat ? heatPair(row, row.val(a), row.val(b), k) : ['', ''];
     const sub = heat ? row.src : row.sub ? row.sub(a, b) : '';
-    return `<tr><td class="v" style="${ha}">${row.txt(a)}</td><td class="l">${row.label}${sub ? `<small>${sub}</small>` : ''}</td><td class="v" style="${hb}">${row.txt(b)}</td></tr>`;
+    return `<tr><td class="v" style="${ha}">${row.txt(a)}</td><td class="l">${row.label}${sub ? `<small>${sub}</small>` : ''}${heat ? '' : rmBtn(key, true)}</td><td class="v" style="${hb}">${row.txt(b)}</td></tr>`;
   }).join('') + '</tbody></table></div>';
 
   // Three takeaways: the biggest gaps between the teams, scaled so different stats compare fairly
@@ -4454,8 +4570,10 @@ function reportHTML(g, box, standalone, pageId, half) {
   const pages = REPORT_PAGES.filter(p => p.sections);
   const header = `<div class="rphead"><div><div class="rptitle">${page ? escH(page.name) : 'Coaches Report'}</div>
       <div class="rpsub">${escH(names.A)} vs ${escH(names.B)} · ${escH(stateLabel(g))} · as of ${asOf}${standalone ? ' · read-only' : ''}</div></div>
-      <div class="rpbtns">${page ? '<button class="rpswitch" data-r="pick">Switch</button>' : ''}${standalone ? '' : '<button class="rpclose" data-r="close">Close</button>'}</div></div>`
-    + (page ? `<div class="rptabs">${pages.map(p => `<button data-r="page" data-p="${p.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}${p.group === 'post' ? ' p' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
+      <div class="rpbtns">${ed ? '<button class="rpclose" data-r="done">Done</button>'
+        : (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit page</button>' : '')
+          + (page ? '<button class="rpswitch" data-r="pick">Switch</button>' : '') + (standalone ? '' : '<button class="rpclose" data-r="close">Close</button>')}</div></div>`
+    + (page && !ed ? `<div class="rptabs">${pages.map(p => `<button data-r="page" data-p="${p.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}${p.group === 'post' ? ' p' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
     + `<div class="rpscore">
       <div class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</div>
       <div class="rppts">${n0(box.us.pts)} – ${n0(box.them.pts)}</div>
@@ -4475,16 +4593,44 @@ function reportHTML(g, box, standalone, pageId, half) {
   // Build the page in its order; stat lines next to each other share one table
   let body = '', run = [];
   const flush = () => { if (run.length) { body += `<div class="rpcard">${rowsTable(run, false)}</div>`; run = []; } };
-  for (const id of page.sections) {
+  for (const id of secs) {
     if (id === 'TEAM_ROWS') { run.push(...TEAM_ROWS); continue; }
     if (RROWS[id]) { run.push(id); continue; }
     flush();
     const b = RBLOCKS[id];
-    if (b) body += `<div class="rpcard"><h3>${b[0]}</h3>${b[1]}</div>`;
+    if (b) body += `<div class="rpcard"><h3>${b[0]}${rmBtn(id)}</h3>${b[1]}</div>`;
   }
   flush();
-  const twoLine = page.sections.includes('clock') || (!page.group && !page.extra);
-  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${body}${fouls}
+  // Edit page mode: what this is, + Add a stat, Reset to default; the Add list; Undo after a removal
+  let edit = '';
+  if (ed) {
+    const l = LAYOUTS.pages[page.id], cur = expandSections(secs);
+    edit = `<div class="rpedit"><b>Editing ${escH(page.name)}.</b> Changes save right away, for everyone who opens this page.
+        <small>${l && l.updated_by ? `Last changed by ${escH(l.updated_by)}, ${new Date(l.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'This is the default page.'}
+        The score and foul trouble always show.</small>
+        <div class="rpeditbtns"><button class="pri" data-r="add">+ Add a stat</button>${l ? '<button data-r="reset">Reset to default</button>' : ''}</div></div>`;
+    if (!body) body = '<div class="rpnote">Nothing on this page yet. Tap <b>+ Add a stat</b>.</div>';
+    if (RP.adding) {
+      const label = id => (RROWS[id] ? RROWS[id].label : RBLOCKS[id] ? RBLOCKS[id][0] : '');
+      const hint = id => {   // the one-line meaning from the Glossary, when the stat has one
+        const e = glossaryFind(label(id).replace(/&rsquo;/g, '’'));
+        if (!e) return '';
+        const t = e.def.replace(/<[^>]*>/g, '').replace(/&rsquo;/g, '’').replace(/&[a-z]+;/g, ' '), i = t.indexOf('. ');
+        return i > 0 ? t.slice(0, i + 1) : t;   // the first sentence
+      };
+      const groups = ADD_GROUPS.map(([name, ids]) => {
+        const left = ids.filter(id => label(id) && !cur.includes(id));
+        return left.length ? `<h4>${name}</h4>` + left.map(id => `<button class="rpai" data-r="addstat" data-s="${id}">${label(id)}${hint(id) ? `<small>${escH(hint(id))}</small>` : ''}</button>`).join('') : '';
+      }).join('');
+      edit += `<div class="rpadd" data-r="addclose"><div class="rpaddcard"><div class="rphead" style="margin:0"><div class="rptitle" style="font-size:1.2rem">Add a stat to ${escH(page.name)}</div>
+          <div class="rpbtns"><button class="rpclose" data-r="addclose">Close</button></div></div>
+          <div class="rpnote" style="margin:6px 0 0">It goes in its usual place on the page.</div>${groups || '<div class="rpnote">Every stat is already on this page.</div>'}</div></div>`;
+    }
+    const u = RP.undo && RP.undo.page === page.id ? RP.undo : null;
+    if (u) edit += `<div class="rpundo"><span>Removed <b>${RROWS[u.id] ? RROWS[u.id].label : RBLOCKS[u.id] ? RBLOCKS[u.id][0] : u.id}</b></span><button data-r="undo">Undo</button></div>`;
+  }
+  const twoLine = secs.includes('clock') || (!page.group && !page.extra);
+  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${edit}${body}${fouls}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession. Opponent: team totals only.
       Tap a stat with a dotted underline to see what it means, or open <button class="gllink" data-r="page" data-p="glossary">Glossary</button>.</p>
@@ -4494,21 +4640,28 @@ function reportHTML(g, box, standalone, pageId, half) {
 const RP = { g: null, box: null, half: null, standalone: false, page: null };
 const RP_KEY = 'shotclock.reportPage';
 function showReport(g, box, standalone, half, back) {
-  Object.assign(RP, { g, box, half: half || null, standalone, page: null, back: !!back });   // back: coach home's "‹ Games" button
-  if (standalone) {
+  // A newer copy of the open report (short link update) keeps Edit page mode; opening a report starts without it
+  const keepEdit = !$('report').hidden && RP.edit;
+  Object.assign(RP, { g, box, half: half || null, standalone, page: keepEdit ? RP.page : null, back: !!back });   // back: coach home's "‹ Games" button
+  if (!keepEdit) Object.assign(RP, { edit: false, adding: false, undo: null });
+  if (standalone && !keepEdit) {
     try { const id = localStorage.getItem(RP_KEY); if (REPORT_PAGES.some(p => p.id === id && p.sections)) RP.page = id; } catch (e) {}
   }
-  drawReport();
+  drawReport(null, keepEdit);
   $('report').hidden = false;
+  // The staff's edited page layouts (and whether this account may edit): redraw if they changed
+  loadLayouts().then(ch => { if (ch && !$('report').hidden && RP.g === g) drawReport(null, true); });
 }
-function drawReport(glId) {
-  const el = $('report');
+// keep: stay at the same scroll position (an edit, or a newer copy of the report)
+function drawReport(glId, keep) {
+  const el = $('report'), top = el.scrollTop;
   el.innerHTML = reportHTML(RP.g, RP.box, RP.standalone, RP.page, RP.half);
-  el.scrollTop = 0;
-  if (RP.back) { const bt = el.querySelector('.rpbtns'); if (bt) bt.insertAdjacentHTML('afterbegin', '<button class="rpclose" data-r="close">‹ Games</button>'); }
+  el.scrollTop = keep ? top : 0;
+  if (RP.edit && !(RP.page && canEditPage(RP.page))) Object.assign(RP, { edit: false, adding: false, undo: null });   // access taken away
+  if (RP.back && !RP.edit) { const bt = el.querySelector('.rpbtns'); if (bt) bt.insertAdjacentHTML('afterbegin', '<button class="rpclose" data-r="close">‹ Games</button>'); }
   const on = el.querySelector('.rptabs .on');
   if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (RP.page !== 'glossary') { tagGlossary(el); return; }
+  if (RP.page !== 'glossary') { if (!RP.edit) tagGlossary(el); return; }   // glossary taps are off while editing
   // Glossary page: a way back to the page the reader came from, and jump to the stat they tapped
   const prev = REPORT_PAGES.find(p => p.id === RP.prev && p.sections);
   const first = el.querySelector('.rpcard');
@@ -4523,6 +4676,33 @@ $('report').addEventListener('click', e => {
   if (b.dataset.r === 'close') { $('report').hidden = true; if (RP.back) coachClosed(); return; }
   if (b.dataset.r === 'gl') { showGlossaryTip(b.dataset.gl); return; }
   if (b.dataset.r === 'glclose') { const p = $('report').querySelector('.glpop'); if (p) p.remove(); return; }
+  // Edit page mode
+  const r = b.dataset.r;
+  if (r === 'edit') {
+    Object.assign(RP, { edit: true, adding: false, undo: null });
+    drawReport(null, true);
+    loadLayouts(true).then(ch => { if (ch) drawReport(null, true); });   // edit the cloud's latest copy
+    return;
+  }
+  if (r === 'done') {
+    const name = (REPORT_PAGES.find(p => p.id === RP.page) || {}).name || 'this page';
+    Object.assign(RP, { edit: false, adding: false, undo: null });
+    drawReport(null, true);
+    toast(`Saved. Everyone who opens ${name} sees this page.`, 3500);
+    return;
+  }
+  if (r === 'addclose') { if (b.classList.contains('rpadd') && e.target !== b) return; RP.adding = false; drawReport(null, true); return; }
+  if (r === 'add') { RP.adding = true; drawReport(null, true); return; }
+  if (r === 'addstat') { RP.adding = false; RP.undo = null; layoutAdd(b.dataset.s); toast('Added.', 1500); return; }
+  if (r === 'rm') { layoutRemove(b.dataset.s); return; }
+  if (r === 'undo') { const u = RP.undo; RP.undo = null; if (u && u.page === RP.page) layoutAdd(u.id, u.i); return; }
+  if (r === 'reset') {
+    const p = REPORT_PAGES.find(x => x.id === RP.page);
+    if (!p || !confirm(`Put ${p.name} back to the default page? This changes it for everyone who opens it.`)) return;
+    RP.undo = null; saveLayout(p.id, null);
+    return;
+  }
+  if (RP.edit) return;   // nothing else while editing
   const next = b.dataset.r === 'page' ? b.dataset.p : null;
   if (next === 'glossary' && RP.page !== 'glossary') RP.prev = RP.page;
   RP.page = next;
