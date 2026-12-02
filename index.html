@@ -864,7 +864,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-5';
+const APP_VERSION = '2026.12.02-6';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3846,9 +3846,9 @@ function gameFlow(g) {
 const REPORT_PAGES = [
   { id: 'valdez',    name: 'Coach Valdez',  sections: ['fta', 'tov', 'fg', 'tp', 'orebPct'] },
   { id: 'stevens',   name: 'Coach Stevens', sections: ['fg2', 'tp', 'ft', 'oreb', 'dreb', 'tov', 'clock'] },
-  { id: 'phonz',     name: 'Coach Phonz',   sections: ['clock', 'oreb', 'dreb', 'tov', 'fg', 'fg2', 'tp', 'ft', 'plusMinus', 'stlClock'] },
+  { id: 'ward',      name: 'Coach Ward',    sections: [] }, // starts blank: he builds it with Edit page (owner ticks it for him)
+  { id: 'phonz',    name: 'Coach Phonz',   sections: ['clock', 'oreb', 'dreb', 'tov', 'fg', 'fg2', 'tp', 'ft', 'plusMinus', 'stlClock'] },
   { id: 'jaymo',     name: 'Coach Jaymo',   sections: ['fg', 'fg2', 'tp', 'ft', 'ast', 'clock', 'stocks', 'oreb', 'dreb'] },
-  { id: 'ward',      name: 'Coach Ward',    sections: null }, // waiting on this coach's list
   { id: 'ty',        name: 'Coach Ty',      sections: ['ft', 'pfGap', 'ftaGap', 'clock'] },
   { id: 'queice',    name: 'Coach Queice',  sections: ['leadPts', 'leadReb', 'leadAst', 'clock', 'TEAM_ROWS'] },
   // Full game report (group: 'post'): best after the final box score; 1st vs 2nd half needs the halftime one too
@@ -4629,6 +4629,8 @@ function reportHTML(g, box, standalone, pageId, half) {
     const u = RP.undo && RP.undo.page === page.id ? RP.undo : null;
     if (u) edit += `<div class="rpundo"><span>Removed <b>${RROWS[u.id] ? RROWS[u.id].label : RBLOCKS[u.id] ? RBLOCKS[u.id][0] : u.id}</b></span><button data-r="undo">Undo</button></div>`;
   }
+  if (!body) body = `<div class="rpcard"><div class="rpnote" style="margin:0">No stats on ${escH(page.name)} yet.${canEditPage(page.id)
+    ? ' Tap <b>Edit page</b>, then <b>+ Add a stat</b>.' : ' Only the score and foul trouble show for now.'}</div></div>`;   // a blank page (Coach Ward's to start)
   const twoLine = secs.includes('clock') || (!page.group && !page.extra);
   return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${edit}${body}${fouls}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
