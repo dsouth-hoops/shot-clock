@@ -3337,9 +3337,13 @@ async function teamAccountsScreen(note) {
   const when = ts => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not signed in');
   const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'owner'].map(r =>
     `<option value="${r}" ${r === sel ? 'selected' : ''}>${ROLE_HELP[r]}</option>`).join('')}</select>`;
+  // Stage 3 4b: the report page a coach's phone opens on ('' = the coach picks)
+  const pageSel = (u, sel) => `<select ${u ? `data-page="${escAttr(u)}"` : 'name="page"'}><option value="">Their choice</option>${coachPresetPages().map(p =>
+    `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select>`;
   const rows = users.map(u => `<div class="tmrow"><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}
       ${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}<br>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
       ${u.username === me ? `<div><small>${ROLE_HELP[u.role]}</small></div>` : `${roleSel(u.username, u.role)}
+      ${u.role === 'coach' ? `<label>Report opens on${pageSel(u.username, u.page || '')}</label>` : ''}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New password</button>
         <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch on' : 'Switch off'}</button>
         <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div>`).join('');
@@ -3351,6 +3355,7 @@ async function teamAccountsScreen(note) {
       <label>Name<input name="fullname" placeholder="Coach Ward"></label>
       <label>Username (lower case, no spaces)<input name="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ward"></label>
       <label>Role${roleSel('', 'coach')}</label>
+      <label>Report opens on (coaches)${pageSel('', '')}</label>
       <label>Password (tell them; they can change it after signing in)<input name="password" value="${teamSuggestPw()}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
       <div class="tmbtns"><button type="submit" class="pri">Add account</button></div>
@@ -3381,13 +3386,20 @@ async function teamAccountsScreen(note) {
     } catch (x) { toast(x.message, 4500); }
     teamAccountsScreen();
   }));
+  d.querySelectorAll('select[data-page]').forEach(s => s.addEventListener('change', async () => {
+    try {
+      await teamApi('/users/' + encodeURIComponent(s.dataset.page), { method: 'PATCH', json: { page: s.value } });
+      toast(s.value ? `${s.dataset.page}’s report now opens on ${s.selectedOptions[0].textContent}.` : `${s.dataset.page} picks their own report page.`, 4000);
+    } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
+  }));
   const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
   f.addEventListener('submit', async e => {
     e.preventDefault();
     err.textContent = 'Adding…';
     const username = formVal(f, 'username').trim().toLowerCase(), password = formVal(f, 'password');
     try {
-      await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), role: formVal(f, 'role'), password } });
+      await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), role: formVal(f, 'role'), password,
+        page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '' } });
       teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Games tab &gt; Team cloud &gt; Sign in):<br>
         Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
     } catch (x) { err.textContent = x.message; }
@@ -3447,7 +3459,32 @@ async function teamGamesScreen() {
    newer numbers arrive, on the same page. Same report rule as the iPad (reportGate). The phone keeps the last list
    and the last two reports opened, for no signal; games are never added to its Games list. */
 const GUEST_KEY = 'shotclock.guest', COACH_KEY = 'shotclock.coach';   // coach: { list, games: { id: { rev, brev, g, boxes, at } } }
-const COACH = { timer: 0, busy: false, err: '', list: null, open: null };
+const COACH = { timer: 0, busy: false, err: '', list: null, open: null, meAt: 0 };
+// Stage 3 4b: the owner can set the report page a coach's phone opens on (Accounts; the account's `page`).
+// When the owner's choice changes, the phone switches to it once; after that the coach's own taps are
+// remembered as before (shotclock.reportPage). '' = the coach picks.
+const RP_SET_KEY = 'shotclock.reportPageSet';
+const coachPresetPages = () => REPORT_PAGES.filter(p => p.sections && p.id !== 'glossary');
+function applyCoachPreset(user) {
+  const p = (user && user.role === 'coach' && user.page) || '';
+  let last = '';
+  try { last = localStorage.getItem(RP_SET_KEY) || ''; } catch (e) {}
+  if (last === p) return false;
+  try {
+    localStorage.setItem(RP_SET_KEY, p);
+    if (coachPresetPages().some(x => x.id === p)) localStorage.setItem(RP_KEY, p);
+  } catch (e) {}
+  return true;
+}
+// The coach's account again (every 10 min at most), so a page the owner set shows up without signing in again
+async function coachCheckMe() {
+  if (Date.now() - COACH.meAt < 10 * 60000) return;
+  COACH.meAt = Date.now();
+  const j = await (await teamApi('/auth/me')).json(), a = teamAuth();
+  if (!a || !j.user || j.user.username !== a.user.username) return;
+  if (j.user.page !== a.user.page) { a.user.page = j.user.page; lsPut(TEAM_KEY, a); }
+  applyCoachPreset(j.user);
+}
 const isGuest = () => { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; } };
 const coachLive = x => (x.summary || {}).phase !== 'final' && Date.now() - x.updated < LIVE_MS;
 function routeHome() {
@@ -3457,7 +3494,8 @@ function routeHome() {
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
     ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
     if (RP.back) $('report').hidden = true;
-    try { localStorage.removeItem(COACH_KEY); } catch (e) {}
+    try { localStorage.removeItem(COACH_KEY); localStorage.removeItem(RP_SET_KEY); } catch (e) {}
+    COACH.meAt = 0;
   }
   if (!a && !isGuest()) startScreen();
   else if (pg) pg.remove();
@@ -3466,6 +3504,8 @@ function routeHome() {
 function teamSignedIn(j) {
   if (!lsPut(TEAM_KEY, { token: j.token, user: j.user, exp: j.expires })) throw new Error('This device wouldn’t save the sign-in (private browsing?).');
   try { localStorage.removeItem(GUEST_KEY); } catch (e) {}   // signing out later comes back to page 1
+  applyCoachPreset(j.user);
+  COACH.meAt = Date.now();
   TEAM.conflicts = {};
   toast(`Signed in as ${j.user.name}.${j.user.role !== 'coach' && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
   teamRefresh();
@@ -3571,6 +3611,7 @@ async function coachRefresh(manual) {
   try {
     const list = await (await teamApi('/games')).json();
     COACH.list = list; COACH.err = '';
+    try { await coachCheckMe(); } catch (e) { /* the page preset waits for next time */ }
     const c = lsJSON(COACH_KEY, {}); c.list = list; lsPut(COACH_KEY, c);
     if (COACH.open) await coachUpdateOpen();
   } catch (e) { COACH.err = navigator.onLine ? e.message : 'No signal: showing what this phone saw last.'; }
