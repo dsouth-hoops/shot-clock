@@ -55,13 +55,38 @@ version doesn't support that, set **Settings > Display & Brightness > Auto-Lock 
 
 ## Where your games are saved (important)
 
-- Games are saved **only on that device, inside the home-screen app**. They are never uploaded.
+- Games are saved **on that device, inside the home-screen app**. They're uploaded only if a staff member signs in to
+  the team cloud on that device (see "Team cloud" below).
 - The Safari tab and the home-screen app keep **separate** saved games. Always use the home-screen app.
 - **Deleting the home-screen app deletes its saved games.** A different site address (for example
   after renaming your GitHub account) also starts with an empty app.
 - **Export after every game** (Dashboard > Export Excel). The Excel/CSV files are your real backup.
 - Updating the app (Update now) keeps your saved games.
 - Storage is limited (about 5 MB). A finished game uses about 45 KB, so well over 100 games fit.
+
+## Team cloud (sign-in and backup)
+
+Denver South staff can sign in so every game is also kept online, behind a username and password. Anyone else can
+keep using the app without signing in; their games stay on their device only.
+
+- **Sign in:** Games tab > **Team cloud** > Sign in. Sign in once in the home-screen app (Safari keeps its own sign-in).
+  You stay signed in for 30 days after you last used it.
+- **Backup is automatic** on owner and tracker accounts: a few seconds after a game is saved to the Games list, when the
+  Games tab opens, every 5 minutes, and when the signal comes back. Each game shows **Backed up** or **Not backed up
+  yet**. **Back up now** does it right away. No signal is fine: it catches up later.
+- **Team games** lists every game in the cloud. **Copy to this device** puts one back in the Games list (for example
+  on a new iPad, or after deleting it here). Deleting a game on a device never deletes the cloud copy; only the owner
+  can (Team games > Delete from cloud).
+- **Changed in two places:** if a game was changed on another device since this one backed it up, nothing is
+  overwritten. The Team cloud box asks which copy to keep: this device's or the cloud's.
+- **Roles:** Owner (everything, plus Accounts), Tracker (backs up games), Coach (sees the games).
+- **Accounts (owner):** add someone (name, username, role; a password is suggested), give a new password, change a role,
+  switch an account off, or delete it. Any of these signs that person out. Everyone can **Change password**.
+- **Wrong passwords:** after 5 wrong tries, that username waits 15 minutes (the owner can give a new password to unlock it).
+- **First time only:** "First time? Set up the owner account" on the sign-in screen. It asks for the report secret
+  (`WRITE_KEY` in Cloudflare), so only you can do it, and only while there are no accounts.
+- **Privacy:** passwords are stored only as scrambled hashes. The games themselves are stored readable on Cloudflare (not
+  scrambled like the report links), protected by the sign-in.
 
 ## Sending stats to a second iPad (QR code)
 
@@ -300,6 +325,11 @@ imported; the top line says how many that is.
 - **Trends:** points per possession, eFG% and turnover % game by game. Tap or hover a game to see both numbers.
 - **Last 3 games vs season:** who's hot or cold lately (players with 4 or more games).
 - Tap a stat with a dotted underline to see what it means; **What the stats mean** at the bottom lists them all.
+- **Export Season Excel** (green button at the top, also in the Dashboard's season view) saves one Excel file with:
+  **Game Log** (one row per game), **Players** (season totals, per game averages, shooting and rates per player),
+  **Player Games** (every player's box score line from every game, good for pivot tables), and the shot clock sheets
+  (Season Dashboard, By Opponent, All Possessions). Rates are fractions (0.52 = 52%) and minutes are decimal minutes.
+  The file has player names; keep it private.
 
 The Season tab is on iPad 2 only for now. A version coaches can open on their phones (through the short report links) is planned.
 

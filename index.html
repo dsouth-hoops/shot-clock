@@ -325,6 +325,7 @@
   /* Season tab */
   #seasonView { margin-top: .6em; }
   #seasonView .rphead { margin-bottom: 12px; }
+  .sxl { flex: none; padding: .45em 1em; font-size: .9rem; border-radius: 8px; background: #15803d; border: 0; color: #fafafa; font-weight: 600; }
   .sopen { padding: .3em .8em; font-size: .85rem; border-radius: 8px; background: #3f3f46; border: 0; color: #fafafa; }
   .sdet summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
   .sdet[open] summary { margin-bottom: 8px; }
@@ -401,6 +402,24 @@
   .gnew button[data-g="gameimport"] { background: #3f3f46; border-color: #52525b; text-align: left; }
   .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: #d4d4d8; margin-top: .2em; }
   .badge.imp { background: #5b21b6; }
+  .badge.cl { background: #0e7490; } .badge.cloff { background: #3f3f46; color: #d4d4d8; } .badge.clwarn { background: #b45309; }
+  /* Team cloud (sign-in + backup): the Games tab card and its full-screen windows */
+  .tmcard { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 14px; padding: .8em 1em; margin-bottom: 1.2em; color: #d4d4d8; line-height: 1.5; }
+  .tmcard b { color: #fff; }
+  .tmbtns { display: flex; flex-wrap: wrap; gap: .5em; margin-top: .5em; }
+  .tmbtns button, .tmwin .tmbtns button { font-size: .95rem; font-weight: 600; padding: .5em 1em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; color: #fff; }
+  .tmbtns button.pri { background: var(--south); border-color: var(--south); }
+  .tmbtns button.danger { background: transparent; color: #fca5a5; border-color: #7f1d1d; }
+  .tmwarn { color: #fcd34d; } .tmerr { color: #fca5a5; }
+  .tmwin { background: #18181b; color: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: 620px; width: 100%;
+    font-size: 17px; line-height: 1.4; max-height: 92vh; max-height: 92dvh; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+  .tmwin h2 { font-size: 21px; margin: 0 0 8px; }
+  .tmwin label { display: block; margin-top: 10px; font-size: 15px; color: #d4d4d8; }
+  .tmwin input, .tmwin select { width: 100%; margin-top: 4px; padding: 10px; font-size: 17px; background: #000; color: #fff; border: 1px solid var(--line); border-radius: 8px;
+    user-select: text; -webkit-user-select: text; box-sizing: border-box; }
+  .tmrow { border-top: 1px solid #3f3f46; padding: 10px 0; }
+  .tmrow small { color: #a1a1aa; }
+  .tmlink { background: none; border: 0; color: #c4b5fd; text-decoration: underline; padding: 0; font-size: 15px; margin-top: 12px; }
   .gnew button { font-size: 1.15rem; font-weight: 700; padding: .8em 1.6em; border-radius: 12px; background: #15803d; border-color: #15803d; }
   .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; }
   .tabs button { font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
@@ -756,6 +775,7 @@
     <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
       <button data-g="gameimport">Import Game File<small>a game AirDropped from iPad 1</small></button></div>
     <input type="file" id="gameFile" class="vhide" accept=".json,application/json,text/plain" tabindex="-1" aria-hidden="true">
+    <div class="tmcard" id="teamNote" hidden></div>
     <div id="glist"></div>
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
@@ -1438,7 +1458,7 @@ function loadArchive() {
   } catch (e) { return []; }
 }
 function saveArchive(arch) {
-  try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arch)); return true; }
+  try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arch)); teamSoon(4000); return true; } // teamSoon: back up to the team cloud if signed in
   catch (e) { toast('Storage is full. Export and delete older games on the Games screen first.', 5000); return false; }
 }
 function newGame() {
@@ -2843,6 +2863,425 @@ function msgScreen(title, text, link) {
   if (ta) { ta.focus(); ta.select(); }
 }
 
+/* ===================== Team cloud: sign-in + game backup (PLAN.md §5b, stage 1) =====================
+   The same Cloudflare Worker as the report links (REPORT_STORE, cloudflare-worker.js) keeps the staff's usernames
+   and passwords (D1 database) and a copy of every game. Signing in keeps a pass on this device (Safari and the
+   home-screen app sign in separately, like the report secret). Owner and tracker accounts back up this device's
+   games by themselves: a few seconds after the Games list is saved, when the Games tab opens, every 5 minutes and
+   when the signal comes back. Each game has a revision number; if the cloud copy changed on another device since
+   this one last backed it up, nothing is overwritten and the Team cloud card asks which copy to keep.
+   Deleting a game here never deletes the cloud copy. Signed out, the app works exactly as before. */
+var TEAM = { busy: false, last: 0, err: '', timer: 0, conflicts: {} };   // var: saveArchive may call teamSoon before this line runs
+const TEAM_KEY = 'shotclock.signin', TSYNC_KEY = 'shotclock.cloudSync';  // the pass; per game { rev, sig, off }
+const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach' };
+const ROLE_HELP = { tracker: 'Tracker: backs up games', coach: 'Coach: sees games', owner: 'Owner: everything + accounts' };
+const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const teamAuth = () => { const a = lsJSON(TEAM_KEY, null); return a && a.token && a.user ? a : null; };
+const canBackup = () => { const a = teamAuth(); return !!a && !VIEW && (a.user.role === 'owner' || a.user.role === 'tracker'); };
+const backupText = g => JSON.stringify(Object.assign({}, g, { undo: [] }));
+const gameSig = text => text.length.toString(36) + '.' + crc32(new TextEncoder().encode(text)).toString(36);
+const teamLabel = g => `${tn(g).A} vs ${tn(g).B} (${fmtDate(g.created)})`;
+function teamDevice() {
+  const ua = navigator.userAgent;
+  const kind = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad'
+    : /Android/.test(ua) ? 'Android' : 'Computer';
+  const home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  return `${kind} (${home ? 'home-screen app' : 'browser'})`;
+}
+async function teamApi(path, opts = {}) {
+  const a = opts.noAuth ? null : teamAuth(), headers = Object.assign({}, opts.headers);
+  if (a) headers.Authorization = 'Bearer ' + a.token;
+  let body = opts.body;
+  if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.json); }
+  let res;
+  try { res = await fetch(REPORT_STORE + path, { method: opts.method || 'GET', headers, body, cache: 'no-store' }); }
+  catch (e) { throw new Error('Can’t reach the team cloud. Check the internet connection and try again.'); }
+  if (res.ok || (res.status === 409 && opts.allow409)) return res;
+  let msg = `The team cloud answered with an error (${res.status}).`;
+  try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
+  if (res.status === 401 && a) teamSignedOut(true);   // the pass expired, or the owner signed this account out
+  throw new Error(msg);
+}
+function teamRefresh() {
+  renderTeamNote();
+  if (!$('games').hidden && HUB.tab === 'games') renderGames();
+}
+function teamSignedOut(expired) {
+  try { localStorage.removeItem(TEAM_KEY); } catch (e) {}
+  TEAM.conflicts = {}; TEAM.err = '';
+  teamRefresh();
+  if (expired) toast('Signed out of the team cloud. Sign in again on the Games tab.', 5000);
+}
+function teamSummary(g) {
+  const pts = t => g.records.filter(r => r.team === t).reduce((s, r) => s + recPoints(r), 0);
+  const fb = g.boxes && g.boxes.final;
+  return { created: g.created, teams: tn(g), phase: g.phase || '', sc: [pts('A'), pts('B')], box: fb ? [n0(fb.us.pts), n0(fb.them.pts)] : null,
+           n: g.records.length, simple: !!g.simple, half: !!(g.boxes && g.boxes.half), final: !!fb, app: APP_VERSION };
+}
+// Where each of this device's games stands: 'ok' backed up, 'todo' not yet, 'off' left out, 'conflict'
+function teamState(g, sync) {
+  const st = sync[g.gameId];
+  if (TEAM.conflicts[g.gameId]) return 'conflict';
+  if (st && st.off) return 'off';
+  return st && st.sig === gameSig(backupText(g)) ? 'ok' : 'todo';
+}
+function teamBadge(g) {
+  if (!canBackup() || !g.records.length) return '';
+  const s = teamState(g, lsJSON(TSYNC_KEY, {}));
+  return s === 'ok' ? ' <span class="badge cl" title="A copy is in the team cloud">Backed up</span>'
+    : s === 'conflict' ? ' <span class="badge clwarn" title="Changed on another device: see Team cloud above">Cloud: check</span>'
+    : s === 'off' ? ' <span class="badge cloff" title="Deleted from the team cloud, so it isn&rsquo;t backed up">Not in cloud</span>'
+    : ' <span class="badge cloff">Not backed up yet</span>';
+}
+function teamSoon(ms) {
+  if (!TEAM) return;
+  clearTimeout(TEAM.timer);
+  TEAM.timer = setTimeout(() => teamBackup(false), ms);
+}
+async function teamPut(g, text, base) {
+  const res = await teamApi('/games/' + encodeURIComponent(g.gameId), { method: 'PUT', body: text, allow409: true,
+    headers: { 'X-Summary': encodeURIComponent(JSON.stringify(teamSummary(g))), 'X-Base-Rev': String(base) } });
+  const j = await res.json();
+  return res.status === 409 ? { conflict: j } : { rev: j.rev };
+}
+async function teamBackup(manual) {
+  if (!canBackup()) return;
+  if (TEAM.busy) { if (manual) toast('Already backing up…'); return; }
+  TEAM.busy = true; TEAM.err = '';
+  renderTeamNote();
+  const sync = lsJSON(TSYNC_KEY, {});
+  let sent = 0;
+  try {
+    for (const { g } of gameList()) {
+      if (!g.records.length || !g.gameId) continue;
+      const st = sync[g.gameId] || {};
+      if (st.off || TEAM.conflicts[g.gameId]) continue;
+      const text = backupText(g), sig = gameSig(text);
+      if (st.sig === sig) continue;
+      const r = await teamPut(g, text, st.rev || 0);
+      if (r.conflict) { TEAM.conflicts[g.gameId] = r.conflict; continue; }
+      sync[g.gameId] = { rev: r.rev, sig };
+      lsPut(TSYNC_KEY, sync);
+      sent++;
+    }
+    TEAM.last = Date.now();
+  } catch (e) { TEAM.err = e.message; }
+  TEAM.busy = false;
+  teamRefresh();
+  if (manual) toast(TEAM.err || (sent ? `Backed up ${sent} game${sent === 1 ? '' : 's'}.` : 'Everything is already backed up.'), 4000);
+}
+// Copy a game from the cloud onto this device (new, or replacing this device's copy)
+async function teamDownload(id) {
+  const res = await teamApi('/games/' + encodeURIComponent(id));
+  const rev = Number(res.headers.get('X-Rev')) || 0;
+  let g = null;
+  try { g = JSON.parse(await res.text()); } catch (e) { /* checked below */ }
+  if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) throw new Error('That cloud copy isn’t a shot clock game.');
+  migrate(g); cleanImported(g);
+  g.undo = [];
+  if (!g.gameId) g.gameId = id;
+  if (g.gameId === S.gameId) {
+    if (!confirm(`${teamLabel(g)} is the game on the clock on this device. Replace it with the cloud copy?`)) return false;
+    S = g; save();
+  } else {
+    const arch = loadArchive(), i = arch.findIndex(x => x.gameId === g.gameId);
+    if (i >= 0) {
+      if (!confirm(`Replace this device’s copy of ${teamLabel(g)} with the cloud copy? Changes made here that aren’t in the cloud are lost.`)) return false;
+      arch[i] = g;
+    } else {
+      const at = arch.findIndex(x => x.created < g.created);   // keep newest first
+      arch.splice(at < 0 ? arch.length : at, 0, g);
+    }
+    if (!saveArchive(arch)) return false;
+  }
+  const saved = gameList().find(x => x.g.gameId === g.gameId);
+  const sync = lsJSON(TSYNC_KEY, {});
+  sync[g.gameId] = { rev, sig: gameSig(backupText(saved ? saved.g : g)) };
+  lsPut(TSYNC_KEY, sync);
+  delete TEAM.conflicts[g.gameId];
+  HUB.key = 'cur';   // list positions may have shifted
+  return true;
+}
+async function teamKeepMine(id) {
+  const c = TEAM.conflicts[id], hit = gameList().find(x => x.g.gameId === id);
+  if (!c || !hit) return;
+  try {
+    const text = backupText(hit.g), r = await teamPut(hit.g, text, c.rev || 0);
+    if (r.conflict) { TEAM.conflicts[id] = r.conflict; throw new Error('It changed again on the other device. Try once more.'); }
+    const sync = lsJSON(TSYNC_KEY, {});
+    sync[id] = { rev: r.rev, sig: gameSig(text) };
+    lsPut(TSYNC_KEY, sync);
+    delete TEAM.conflicts[id];
+    toast('This device’s copy is now the cloud copy.', 3500);
+  } catch (e) { toast(e.message, 4500); }
+  teamRefresh();
+}
+function teamLeaveOut(id) {
+  const sync = lsJSON(TSYNC_KEY, {});
+  sync[id] = Object.assign({}, sync[id], { off: true });
+  lsPut(TSYNC_KEY, sync);
+  delete TEAM.conflicts[id];
+  teamRefresh();
+}
+function renderTeamNote() {
+  const el = $('teamNote');
+  if (!el || !TEAM) return;
+  if (VIEW) { el.hidden = true; return; }
+  el.hidden = false;
+  const a = teamAuth();
+  if (!a) {
+    el.innerHTML = `<b>Team cloud:</b> not signed in. Games are saved on this device only.
+      <div class="tmbtns"><button class="pri" data-tm="signin">Sign in</button></div>`;
+    return;
+  }
+  const u = a.user, sync = lsJSON(TSYNC_KEY, {});
+  let status = '', warn = '';
+  if (!canBackup()) status = 'Coach accounts can open the team&rsquo;s games (Team games). The owner&rsquo;s and tracker&rsquo;s iPads back them up.';
+  else {
+    const n = { ok: 0, todo: 0, off: 0, conflict: 0 };
+    for (const { g } of gameList()) if (g.records.length) n[teamState(g, sync)]++;
+    status = TEAM.busy ? 'Backing up&hellip;'
+      : n.todo ? `<span class="tmwarn">${n.todo} game${n.todo === 1 ? '' : 's'} not backed up yet${navigator.onLine ? '' : ' (no internet: it backs up when the signal is back)'}.</span>`
+      : n.conflict ? `<span class="tmwarn">${n.ok} game${n.ok === 1 ? '' : 's'} backed up; ${n.conflict} need${n.conflict === 1 ? 's' : ''} a choice below.</span>`
+      : `&#10003; ${n.ok ? `All ${n.ok} game${n.ok === 1 ? '' : 's'} on this device ${n.ok === 1 ? 'is' : 'are'} backed up.` : 'Nothing to back up yet.'}`;
+    if (n.off) status += ` ${n.off} left out (deleted from the cloud).`;
+    if (TEAM.last && !TEAM.busy) status += ` <small>Checked ${new Date(TEAM.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</small>`;
+    for (const [id, c] of Object.entries(TEAM.conflicts)) {
+      const hit = gameList().find(x => x.g.gameId === id);
+      if (!hit) continue;
+      const by = c.updated_by ? ` by ${escH(c.updated_by)}` : '', when = c.updated ? ` (${new Date(c.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` : '';
+      warn += `<div class="tmrow"><span class="tmwarn">&#9888; ${escH(teamLabel(hit.g))}</span> ${c.rev
+          ? `was changed on another device${by}${when} since this device last backed it up. Which copy should the cloud keep?`
+          : 'was deleted from the team cloud. Back it up again?'}
+        <div class="tmbtns"><button class="pri" data-tm="keep" data-id="${escAttr(id)}">${c.rev ? 'This device&rsquo;s copy' : 'Back it up again'}</button>
+          ${c.rev ? `<button data-tm="usecloud" data-id="${escAttr(id)}">The cloud copy</button>` : `<button data-tm="leaveout" data-id="${escAttr(id)}">Leave it out</button>`}</div></div>`;
+    }
+  }
+  el.innerHTML = `<b>Team cloud:</b> signed in as <b>${escH(u.name)}</b> (${ROLE_LABEL[u.role] || escH(u.role)}). ${status}`
+    + (TEAM.err ? `<br><span class="tmerr">${escH(TEAM.err)}</span>` : '') + warn
+    + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Back up now</button>` : ''}
+        <button data-tm="games">Team games</button>${u.role === 'owner' ? '<button data-tm="accounts">Accounts</button>' : ''}
+        <button data-tm="password">Change password</button><button data-tm="signout">Sign out</button></div>`;
+}
+async function teamSignOut() {
+  if (canBackup()) {
+    const sync = lsJSON(TSYNC_KEY, {});
+    const todo = gameList().filter(x => x.g.records.length && teamState(x.g, sync) === 'todo').length;
+    if (todo && !confirm(`${todo} game${todo === 1 ? ' isn’t' : 's aren’t'} backed up yet. Sign out anyway? ${todo === 1 ? 'It stays' : 'They stay'} on this device.`)) return;
+  }
+  try { await teamApi('/auth/logout', { method: 'POST' }); } catch (e) { /* signed out here either way */ }
+  teamSignedOut(false);
+  toast('Signed out of the team cloud.');
+}
+$('teamNote').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-tm]');
+  if (!b || b.disabled) return;
+  const what = b.dataset.tm, id = b.dataset.id;
+  if (what === 'signin') return teamSignInScreen(false);
+  if (what === 'backup') return teamBackup(true);
+  if (what === 'games') return teamGamesScreen();
+  if (what === 'accounts') return teamAccountsScreen();
+  if (what === 'password') return teamPasswordScreen();
+  if (what === 'signout') return teamSignOut();
+  if (what === 'keep') return teamKeepMine(id);
+  if (what === 'leaveout') return teamLeaveOut(id);
+  if (what === 'usecloud') {
+    try { if (await teamDownload(id)) toast('This device now has the cloud copy.', 3500); } catch (x) { toast(x.message, 4500); }
+    teamRefresh();
+  }
+});
+setInterval(() => { if (canBackup() && navigator.onLine) teamSoon(0); }, 5 * 60000);
+window.addEventListener('online', () => { if (canBackup()) teamSoon(2000); });
+setTimeout(() => { if (canBackup()) teamSoon(0); }, 8000);   // a while after opening (not now: VIEW isn't set up yet)
+
+/* ---- Team cloud windows (full screen, built here so they need no markup) ---- */
+function teamWin(html, onClick) {
+  const old = document.getElementById('msgScreen'); if (old) old.remove();
+  const d = document.createElement('div');
+  d.id = 'msgScreen';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = `<div class="tmwin" role="dialog" aria-modal="true">${html}</div>`;
+  d.addEventListener('click', e => { const b = e.target.closest('[data-tm]'); if (b && !b.disabled) onClick(b.dataset.tm, b, d); });
+  document.body.appendChild(d);
+  return d;
+}
+const formVal = (f, n) => { const el = f.querySelector(`[name="${n}"]`); return el ? el.value : ''; };
+function teamSuggestPw() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(r, x => abc[x % abc.length]).join('');
+}
+function teamSignInScreen(setup) {
+  const d = teamWin(`<form>
+    <h2>${setup ? 'Create the owner account' : 'Sign in to the team cloud'}</h2>
+    <div>${setup ? 'Do this once, the first time. It needs iPad 2&rsquo;s report secret (WRITE_KEY in Cloudflare). You become the owner and add the rest of the staff.'
+                 : 'Denver South staff: sign in with the username and password the owner gave you. Games stay on this device too.'}</div>
+    ${setup ? `<label>Report secret<input name="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Your name (what the staff see)<input name="fullname" autocomplete="name"></label>` : ''}
+    <label>Username<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label>Password${setup ? ' (8 or more characters)' : ''}<input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}"></label>
+    <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
+    <div class="tmbtns"><button type="button" data-tm="cancel">Cancel</button><button type="submit" class="pri">${setup ? 'Create and sign in' : 'Sign in'}</button></div>
+    <button type="button" class="tmlink" data-tm="${setup ? 'signin' : 'setup'}">${setup ? 'Back to sign in' : 'First time? Set up the owner account'}</button>
+  </form>`, (what, b, dd) => {
+    if (what === 'cancel') dd.remove();
+    else if (what === 'setup') teamSignInScreen(true);
+    else if (what === 'signin') teamSignInScreen(false);
+  });
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]'), go = f.querySelector('button[type="submit"]');
+  const sec = f.querySelector('[name="secret"]');
+  if (sec && storeSecret()) sec.value = storeSecret();   // this device is already paired for report links
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const username = formVal(f, 'username').trim(), password = formVal(f, 'password');
+    if (!username || !password) { err.textContent = 'Fill in the username and password.'; return; }
+    err.textContent = setup ? 'Creating…' : 'Signing in…';
+    go.disabled = true;
+    try {
+      const res = await teamApi(setup ? '/auth/setup' : '/auth/login', { method: 'POST', noAuth: true,
+        json: { username, password, name: formVal(f, 'fullname'), secret: formVal(f, 'secret').trim(), device: teamDevice() } });
+      const j = await res.json();
+      if (!lsPut(TEAM_KEY, { token: j.token, user: j.user, exp: j.expires })) throw new Error('This device wouldn’t save the sign-in (private browsing?).');
+      d.remove();
+      TEAM.conflicts = {};
+      toast(`Signed in as ${j.user.name}.${j.user.role !== 'coach' && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
+      teamRefresh();
+      teamSoon(500);
+    } catch (x) { err.textContent = x.message; go.disabled = false; }
+  });
+  (sec && !sec.value ? sec : f.querySelector('[name="username"]')).focus();
+}
+function teamPasswordScreen() {
+  const d = teamWin(`<form>
+    <h2>Change your password</h2>
+    <input name="username" autocomplete="username" value="${escAttr(teamAuth().user.username)}" hidden>
+    <label>Current password<input name="old" type="password" autocomplete="current-password"></label>
+    <label>New password (8 or more characters)<input name="new1" type="password" autocomplete="new-password"></label>
+    <label>New password again<input name="new2" type="password" autocomplete="new-password"></label>
+    <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
+    <div class="tmbtns"><button type="button" data-tm="cancel">Cancel</button><button type="submit" class="pri">Change password</button></div>
+  </form>`, (what, b, dd) => { if (what === 'cancel') dd.remove(); });
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (formVal(f, 'new1') !== formVal(f, 'new2')) { err.textContent = 'The two new passwords don’t match.'; return; }
+    err.textContent = 'Saving…';
+    try {
+      await teamApi('/auth/password', { method: 'POST', json: { old: formVal(f, 'old'), new: formVal(f, 'new1') } });
+      d.remove();
+      toast('Password changed. Your other devices were signed out.', 4500);
+    } catch (x) { err.textContent = x.message; }
+  });
+  f.querySelector('[name="old"]').focus();
+}
+async function teamAccountsScreen(note) {
+  let users;
+  try { users = await (await teamApi('/users')).json(); }
+  catch (e) { toast(e.message, 4500); return; }
+  const me = teamAuth().user.username;
+  const when = ts => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not signed in');
+  const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'owner'].map(r =>
+    `<option value="${r}" ${r === sel ? 'selected' : ''}>${ROLE_HELP[r]}</option>`).join('')}</select>`;
+  const rows = users.map(u => `<div class="tmrow"><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}
+      ${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}<br>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
+      ${u.username === me ? `<div><small>${ROLE_HELP[u.role]}</small></div>` : `${roleSel(u.username, u.role)}
+      <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New password</button>
+        <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch on' : 'Switch off'}</button>
+        <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div>`).join('');
+  const d = teamWin(`<h2>Team accounts</h2>
+    ${note ? `<div class="tmcard" style="margin:8px 0">${note}</div>` : ''}
+    <div><small>Changing someone&rsquo;s role or password, or switching them off, signs them out everywhere.</small></div>
+    ${rows}
+    <form class="tmrow" autocomplete="off"><h2 style="margin-top:6px">Add someone</h2>
+      <label>Name<input name="fullname" placeholder="Coach Ward"></label>
+      <label>Username (lower case, no spaces)<input name="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ward"></label>
+      <label>Role${roleSel('', 'coach')}</label>
+      <label>Password (tell them; they can change it after signing in)<input name="password" value="${teamSuggestPw()}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
+      <div class="tmbtns"><button type="submit" class="pri">Add account</button></div>
+    </form>
+    <div class="tmbtns" style="margin-top:12px"><button data-tm="close">Close</button></div>`, async (what, b, dd) => {
+    const who = b.dataset.u;
+    try {
+      if (what === 'close') return dd.remove();
+      if (what === 'pw') {
+        const pw = prompt(`New password for ${who} (8 or more characters). Tell them the new password.`, teamSuggestPw());
+        if (pw == null) return;
+        await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { password: pw } });
+        return teamAccountsScreen(`<b>New password for ${escH(who)}:</b> ${escH(pw)} &middot; they were signed out and sign in again with it.`);
+      } else if (what === 'off' || what === 'on') {
+        if (what === 'off' && !confirm(`Switch off ${who}? They’re signed out and can’t sign in until you switch them back on.`)) return;
+        await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { disabled: what === 'off' } });
+      } else if (what === 'del') {
+        if (!confirm(`Delete the account ${who}? They’re signed out everywhere. Games they backed up stay in the cloud.`)) return;
+        await teamApi('/users/' + encodeURIComponent(who), { method: 'DELETE' });
+      } else return;
+      teamAccountsScreen();
+    } catch (x) { toast(x.message, 4500); }
+  });
+  d.querySelectorAll('select[data-role]').forEach(s => s.addEventListener('change', async () => {
+    try {
+      await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: { role: s.value } });
+      toast(`${s.dataset.role} is now ${ROLE_LABEL[s.value]}. They were signed out.`, 4000);
+    } catch (x) { toast(x.message, 4500); }
+    teamAccountsScreen();
+  }));
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    err.textContent = 'Adding…';
+    const username = formVal(f, 'username').trim().toLowerCase(), password = formVal(f, 'password');
+    try {
+      await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), role: formVal(f, 'role'), password } });
+      teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Games tab &gt; Team cloud &gt; Sign in):<br>
+        Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
+    } catch (x) { err.textContent = x.message; }
+  });
+}
+async function teamGamesScreen() {
+  let list;
+  try { list = await (await teamApi('/games')).json(); }
+  catch (e) { toast(e.message, 4500); return; }
+  const a = teamAuth(), owner = a && a.user.role === 'owner', sync = lsJSON(TSYNC_KEY, {});
+  const here = new Map(VIEW ? [] : gameList().map(x => [x.g.gameId, x.g]));
+  const when = ts => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const rows = list.map(x => {
+    const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, local = here.get(x.id), st = sync[x.id];
+    const score = s.box ? `${s.box[0]}–${s.box[1]}` : s.sc ? `${s.sc[0]}–${s.sc[1]}` : '';
+    let where, btn = '';
+    if (VIEW) where = '';
+    else if (!local) { where = 'Not on this device.'; btn = `<button class="pri" data-tm="get" data-id="${escAttr(x.id)}">Copy to this device</button>`; }
+    else {
+      const sig = gameSig(backupText(local));
+      if (st && st.rev === x.rev && st.sig === sig) where = '&#10003; Same as this device.';
+      else if (st && st.sig === sig) { where = 'The cloud copy is newer than this device&rsquo;s.'; btn = `<button class="pri" data-tm="get" data-id="${escAttr(x.id)}">Get the newer copy</button>`; }
+      else { where = 'This device&rsquo;s copy is different (changes not backed up yet).'; btn = `<button data-tm="get" data-id="${escAttr(x.id)}">Use the cloud copy here</button>`; }
+    }
+    return `<div class="tmrow"><b>${escH(t.A)} vs ${escH(t.B)}</b> ${score ? `<b>${score}</b>` : ''} <small>${s.phase === 'final' ? 'Final' : 'Not finished'}
+      · ${fmtDate(x.created || s.created)}${s.final ? ' · box score' : ''}<br>Backed up ${when(x.updated)} by ${escH(x.updated_by)} · ${Math.max(1, Math.round(x.size / 1024))} KB</small>
+      ${where ? `<div><small>${where}</small></div>` : ''}
+      <div class="tmbtns">${btn}${owner ? `<button class="danger" data-tm="del" data-id="${escAttr(x.id)}">Delete from cloud</button>` : ''}</div></div>`;
+  }).join('') || '<div class="tmrow">No games in the team cloud yet.</div>';
+  teamWin(`<h2>Team games in the cloud</h2><div><small>${list.length} game${list.length === 1 ? '' : 's'}. Copying one to this device adds it to the Games list.</small></div>
+    ${rows}<div class="tmbtns" style="margin-top:12px"><button data-tm="close">Close</button></div>`, async (what, b, dd) => {
+    const id = b.dataset.id;
+    try {
+      if (what === 'close') { dd.remove(); return; }
+      if (what === 'get') {
+        b.disabled = true;
+        if (await teamDownload(id)) { toast('Copied to this device’s Games list.', 3500); teamRefresh(); }
+        else b.disabled = false;
+      } else if (what === 'del') {
+        const local = here.get(id);
+        if (!confirm(`Delete this game from the team cloud? Copies on devices stay.${local ? ' This device won’t back it up again.' : ''}`)) return;
+        await teamApi('/games/' + encodeURIComponent(id), { method: 'DELETE' });
+        if (local) teamLeaveOut(id);
+      } else return;
+      teamGamesScreen();
+    } catch (x) { toast(x.message, 4500); b.disabled = false; }
+  });
+}
+
 /* ---- Where the game stands, e.g. "Halftime", "Q3 5:12", "Final" ---- */
 function stateLabel(g) {
   const m = g.viewerMeta;
@@ -3968,6 +4407,8 @@ function gameSummary(g) {
 function renderGames() {
   $('appVer').textContent = APP_VERSION;
   renderStoreNote();
+  renderTeamNote();
+  if (canBackup() && Date.now() - TEAM.last > 60000) teamSoon(1500);
   const list = gameList().filter(x => x.key === 'cur' || x.g.records.length);
   const when = ts => new Date(ts).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   $('glist').innerHTML = list.map(({ g, key }) => {
@@ -3979,7 +4420,7 @@ function renderGames() {
     const vbadge = v.verified ? '<span class="badge ok">Verified</span>'
       : g.phase === 'final' ? `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span>` : '';
     return `<div class="gcard">
-      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.imported ? ' <span class="badge imp" title="Imported from a game file">Imported</span>' : ''}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}</div>
+      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.imported ? ' <span class="badge imp" title="Imported from a game file">Imported</span>' : ''}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}${teamBadge(g)}</div>
       <div class="gmeta">${when(g.created)} · ${gameSummary(g)}<br>Game ID ${g.gameId}</div>
       <div class="gbtns">
         <button data-g="dash" data-k="${key}" ${hasData ? '' : 'disabled'}>View Dashboard</button>
@@ -4334,13 +4775,67 @@ function seasonHTML() {
     + [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term)).map(e => `<div id="sgl-${e.id}"><dt>${e.term}</dt><dd>${e.def}</dd></div>`).join('') + '</dl></details>';
 
   return `<div class="rphead"><div><div class="rptitle">Season</div><div class="rpsub">${escH(names.A)} · ${n} final game${n === 1 ? '' : 's'}`
-    + ` · ${nb} with a box score · this iPad only</div></div></div>`
+    + ` · ${nb} with a box score · this iPad only</div></div><button class="xl sxl" data-g="sxlsx">Export Season Excel</button></div>`
     + card('Team season vs opponents', team) + card('Shot clock summary', clock) + card('Game log', glog)
     + card('Players: per game', players) + (rates ? card('Players: shooting and rates', rates) + totals : '')
     + card('Trends', charts) + (last3 ? card('Last 3 games vs season', last3) : '')
     + `<div class="rpcard">${gloss}</div>`
     + '<p class="rpnote">Season numbers combine every final game saved on this iPad (imported game files and games tracked here). '
     + 'Tap a stat with a dotted underline to see what it means.</p>';
+}
+/* Season Excel sheets: the same games and rules as the Season tab (final games; player numbers only from games with a
+   final box score). Numbers stay numbers so Excel can sort and sum; minutes are decimal minutes. */
+const xN = (v, d = 3) => (v == null || !isFinite(v) ? '' : Math.round(v * 10 ** d) / 10 ** d);
+const xMin = s => xN(n0(s) / 60, 2);
+function seasonGameLogRows(E) {
+  const rows = [['date', 'game_id', 'opponent', 'result', 'ds_points', 'opp_points', 'final_box_score', 'ds_possessions', 'opp_possessions',
+    'ds_ppp', 'opp_ppp', 'ds_efg', 'opp_efg', 'ds_to_rate', 'opp_to_rate', 'ds_oreb_pct', 'opp_oreb_pct', 'ds_ft_rate', 'opp_ft_rate',
+    'ds_late_share', 'opp_late_share', 'ds_kills', 'opp_kills', 'ds_biggest_run', 'opp_biggest_run', 'lead_changes', 'times_tied', 'verified']];
+  for (const e of E) {
+    const bx = e.box, ca = e.st.A.total.chains, cb = e.st.B.total.chains;
+    const sa = reportSide(bx ? bx.us : {}, bx ? bx.them : {}, e.st.A, e.st.A), sb = reportSide(bx ? bx.them : {}, bx ? bx.us : {}, e.st.B, e.st.B);
+    const run = t => Math.max(0, ...e.fl.runs.filter(r => r.team === t).map(r => r.pts));
+    rows.push([fmtDate(e.g.created), e.g.gameId, tn(e.g).B, e.res, e.pts[0], e.pts[1], bx ? 'yes' : 'no', ca, cb,
+      xN(ca ? e.pts[0] / ca : null), xN(cb ? e.pts[1] / cb : null),
+      xN(bx ? sa.efg : metrics(e.st.A.total).efg), xN(bx ? sb.efg : metrics(e.st.B.total).efg),
+      xN(ca ? (bx ? n0(bx.us.tov) : e.st.A.total.to) / ca : null), xN(cb ? (bx ? n0(bx.them.tov) : e.st.B.total.to) / cb : null),
+      bx ? xN(sa.orbPct) : '', bx ? xN(sb.orbPct) : '', bx ? xN(sa.ftr) : '', bx ? xN(sb.ftr) : '',
+      xN(sa.late.share), xN(sb.late.share), e.fl.kills.A.length, e.fl.kills.B.length, run('A'), run('B'),
+      e.fl.changes, e.fl.ties, verifyGame(e.g).verified ? 'yes' : 'no']);
+  }
+  return rows;
+}
+// One row per player: totals, per game averages and season rates (rates only with 10:00+ in all, like the Season tab)
+function seasonPlayerRows(BX) {
+  const PL = seasonPlayers(BX);
+  const teamSec = BX.reduce((s, e) => s + e.box.players.reduce((t, p) => t + n0(p.min), 0), 0);
+  const uS = sumSide(BX.map(e => e.box.us)), plays = x => n0(x.fga) + 0.44 * n0(x.fta) + n0(x.tov);
+  const rows = [['number', 'player', 'games', 'minutes', 'points', 'fgm', 'fga', 'fg_pct', '3pm', '3pa', '3p_pct', 'ftm', 'fta', 'ft_pct',
+    'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'stocks', 'tov', 'pf', 'plus_minus', 'game_score_total',
+    'min_pg', 'pts_pg', 'reb_pg', 'ast_pg', 'stocks_pg', 'tov_pg', 'pf_pg', 'game_score_pg',
+    'efg', 'ts', 'pts_per32', 'reb_per32', 'ast_per32', 'game_score_per32', 'usage']];
+  for (const P of [...PL].sort((a, b) => b.tot.pts / b.gp - a.tot.pts / a.gp || b.tot.min - a.tot.min)) {
+    const x = P.tot, g = P.gp, reb = x.oreb + x.dreb, stk = x.stl + x.blk;
+    const gs = P.games.reduce((s, p) => s + gameScoreOf(p), 0), pm = P.games.reduce((s, p) => s + (p.pm == null ? 0 : n0(p.pm)), 0);
+    const ok = x.min >= SEASON_MIN, p32 = v => (ok ? xN(v * 1920 / x.min, 2) : '');
+    const usg = ok && teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null;
+    rows.push([P.no == null ? '' : P.no, P.name, g, xMin(x.min), x.pts, x.fgm, x.fga, xN(x.fga ? x.fgm / x.fga : null), x.tpm, x.tpa,
+      xN(x.tpa ? x.tpm / x.tpa : null), x.ftm, x.fta, xN(x.fta ? x.ftm / x.fta : null), x.oreb, x.dreb, reb, x.ast, x.stl, x.blk, stk,
+      x.tov, x.pf, pm, xN(gs, 1), xMin(x.min / g), xN(x.pts / g, 1), xN(reb / g, 1), xN(x.ast / g, 1), xN(stk / g, 1), xN(x.tov / g, 1),
+      xN(x.pf / g, 1), xN(gs / g, 1),
+      ok ? xN(x.fga ? (x.fgm + 0.5 * x.tpm) / x.fga : null) : '', ok ? xN(x.fga + x.fta ? x.pts / (2 * (x.fga + 0.44 * x.fta)) : null) : '',
+      p32(x.pts), p32(reb), p32(x.ast), p32(gs), xN(usg)]);
+  }
+  return rows;
+}
+// One row per player per game (the raw box score lines, for pivot tables)
+function seasonPlayerGameRows(BX) {
+  const rows = [['date', 'game_id', 'opponent', 'number', 'player', 'minutes',
+    ...BOX_F.filter(k => k !== 'min').map(k => ({ tpm: '3pm', tpa: '3pa', pm: 'plus_minus' })[k] || k), 'reb', 'game_score']];
+  for (const e of BX.slice().reverse()) for (const p of e.box.players.filter(q => n0(q.min) > 0))
+    rows.push([fmtDate(e.g.created), e.g.gameId, tn(e.g).B, p.no == null ? '' : p.no, p.name, xMin(p.min),
+      ...BOX_F.filter(k => k !== 'min').map(k => (p[k] == null ? '' : n0(p[k]))), n0(p.oreb) + n0(p.dreb), xN(gameScoreOf(p), 1)]);
+  return rows;
 }
 function renderSeason() {
   const el = $('sView');
@@ -4448,7 +4943,11 @@ $('games').addEventListener('click', async e => {
     const games = seasonGames(), stamp = makeGameId(Date.now()).replace(/^G/, '');
     const allPoss = [possessionRows(games[0] || newState())[0], ...games.flatMap(x => possessionRows(x).slice(1))];
     if (what === 'sxlsx') {
-      await deliver(buildXLSX([{ name: 'Season Dashboard', rows: statsRows(games, 'season', SEASON_NAMES) },
+      const E = seasonEntries(), BX = E.filter(e => e.box), note = [['note'], ['Import a Final CSV for each game (Dashboard > Import Final CSV) to fill this sheet.']];
+      await deliver(buildXLSX([{ name: 'Game Log', rows: seasonGameLogRows(E) },
+                               { name: 'Players', rows: BX.length ? seasonPlayerRows(BX) : note },
+                               { name: 'Player Games', rows: BX.length ? seasonPlayerGameRows(BX) : note },
+                               { name: 'Season Dashboard', rows: statsRows(games, 'season', SEASON_NAMES) },
                                { name: 'By Opponent', rows: opponentRows(games) }, { name: 'All Possessions', rows: allPoss }]),
                     `Season_${stamp}.xlsx`);
     } else if (what === 'scsv') await deliver(new Blob([toCSV(allPoss)], { type: 'text/csv' }), `Season_${stamp}_possessions.csv`);
