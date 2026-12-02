@@ -825,7 +825,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.01-3';
+const APP_VERSION = '2026.12.02-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -1449,6 +1449,7 @@ function deleteGame(key) {
   if (!confirm(`Delete ${what}${key === 'cur' ? ', the current game,' : ''} from this device? This cannot be undone. Export it first if you need it.`)) return false;
   if (key === 'cur') { S = newState(); save(); }
   else { const arch = loadArchive(); arch.splice(Number(key), 1); if (!saveArchive(arch)) return false; }
+  teamForget(g.gameId);   // the team cloud copy stays; the owner's iPad won't add it back by itself
   toast('Game deleted.');
   return true;
 }
@@ -1475,6 +1476,8 @@ function newGame() {
 const PERSIST_UNDO = 5;
 let lastSaveWarn = 0;
 function save() {
+  teamSoon(30000);   // signed in: send the game on the clock to the team cloud within 30 s (iPad 1, stage 2). A number, not
+                     // TRACK_PUSH_MS: save() can run before that line does
   try { localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, S, { undo: S.undo.slice(-PERSIST_UNDO) }))); return; }
   catch (e) { /* fall through */ }
   try {
@@ -2863,23 +2866,31 @@ function msgScreen(title, text, link) {
   if (ta) { ta.focus(); ta.select(); }
 }
 
-/* ===================== Team cloud: sign-in + game backup (PLAN.md §5b, stage 1) =====================
+/* ===================== Team cloud: sign-in + game sync (PLAN.md §5b, stages 1 and 2) =====================
    The same Cloudflare Worker as the report links (REPORT_STORE, cloudflare-worker.js) keeps the staff's usernames
    and passwords (D1 database) and a copy of every game. Signing in keeps a pass on this device (Safari and the
-   home-screen app sign in separately, like the report secret). Owner and tracker accounts back up this device's
-   games by themselves: a few seconds after the Games list is saved, when the Games tab opens, every 5 minutes and
-   when the signal comes back. Each game has a revision number; if the cloud copy changed on another device since
-   this one last backed it up, nothing is overwritten and the Team cloud card asks which copy to keep.
+   home-screen app sign in separately, like the report secret).
+   Each game is two parts in the cloud, each with its own revision number: the possessions (sent by the iPad that
+   tracks the game) and the box scores (sent by the iPad that imports the CSVs), so the two iPads never overwrite
+   each other. Owner and tracker accounts send what changed here: within 30 s of a tap during a game, a few seconds
+   after the Games list is saved, when the Games tab opens, every 5 minutes and when the signal comes back (no signal:
+   it catches up later). They also take newer parts from the cloud for games they have (never the possessions of the
+   game on their own clock). The owner's iPad also adds games from the last 7 days it doesn't have, so iPad 1's game
+   shows up on iPad 2 by itself, and checks every 30 s while a game is live. If this device changed the possessions
+   and so did another, nothing is overwritten and the Team cloud card asks which copy to keep.
    Deleting a game here never deletes the cloud copy. Signed out, the app works exactly as before. */
-var TEAM = { busy: false, last: 0, err: '', timer: 0, conflicts: {} };   // var: saveArchive may call teamSoon before this line runs
-const TEAM_KEY = 'shotclock.signin', TSYNC_KEY = 'shotclock.cloudSync';  // the pass; per game { rev, sig, off }
+var TEAM = { busy: false, last: 0, err: '', timer: 0, due: 0, again: false, conflicts: {}, cloud: null, live: [] };   // var: save/saveArchive may call teamSoon before this line runs
+const TEAM_KEY = 'shotclock.signin', TSYNC_KEY = 'shotclock.cloudSync';  // the pass; per game { rev, sig, brev, bsig, off, removed, pulled }
+const LIVE_POLL_MS = 30000, LIVE_MS = 3600000, ADD_DAYS = 7;
 const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach' };
 const ROLE_HELP = { tracker: 'Tracker: backs up games', coach: 'Coach: sees games', owner: 'Owner: everything + accounts' };
 const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const teamAuth = () => { const a = lsJSON(TEAM_KEY, null); return a && a.token && a.user ? a : null; };
 const canBackup = () => { const a = teamAuth(); return !!a && !VIEW && (a.user.role === 'owner' || a.user.role === 'tracker'); };
-const backupText = g => JSON.stringify(Object.assign({}, g, { undo: [] }));
+// The possessions part (everything but Undo and the box scores) and the box scores part
+const backupText = g => JSON.stringify(Object.assign({}, g, { undo: [], boxes: undefined }));
+const boxText = g => (g.boxes && (g.boxes.half || g.boxes.final) ? JSON.stringify(g.boxes) : '');
 const gameSig = text => text.length.toString(36) + '.' + crc32(new TextEncoder().encode(text)).toString(36);
 const teamLabel = g => `${tn(g).A} vs ${tn(g).B} (${fmtDate(g.created)})`;
 function teamDevice() {
@@ -2903,9 +2914,19 @@ async function teamApi(path, opts = {}) {
   if (res.status === 401 && a) teamSignedOut(true);   // the pass expired, or the owner signed this account out
   throw new Error(msg);
 }
-function teamRefresh() {
+// A window is open over the Games screen (editor, report, a team window...): don't change the list under it
+const teamUIBusy = () => !!document.getElementById('msgScreen') || ['editor', 'crModal', 'report', 'ngModal'].some(id => $(id) && !$(id).hidden);
+function teamRefresh(changed) {
   renderTeamNote();
-  if (!$('games').hidden && HUB.tab === 'games') renderGames();
+  if ($('games').hidden || teamUIBusy()) return;
+  if (HUB.tab === 'games') renderGames();
+  else if (changed) renderHub();
+}
+// Adding a game shifts the Games list positions: keep the Dashboard on the same game
+async function teamKeepHub(fn) {
+  const id = HUB.key !== 'cur' && HUB.key !== 'view' && HUB.key !== SEASON ? (gameByKey(HUB.key) || {}).gameId : null;
+  try { return await fn(); }
+  finally { if (id) { const i = loadArchive().findIndex(x => x.gameId === id); HUB.key = i >= 0 ? String(i) : 'cur'; } }
 }
 function teamSignedOut(expired) {
   try { localStorage.removeItem(TEAM_KEY); } catch (e) {}
@@ -2921,73 +2942,181 @@ function teamSummary(g) {
 }
 // Where each of this device's games stands: 'ok' backed up, 'todo' not yet, 'off' left out, 'conflict'
 function teamState(g, sync) {
-  const st = sync[g.gameId];
+  const st = sync[g.gameId] || {};
   if (TEAM.conflicts[g.gameId]) return 'conflict';
-  if (st && st.off) return 'off';
-  return st && st.sig === gameSig(backupText(g)) ? 'ok' : 'todo';
+  if (st.off) return 'off';
+  const bt = boxText(g);
+  return st.sig === gameSig(backupText(g)) && (!bt || st.bsig === gameSig(bt)) ? 'ok' : 'todo';
 }
-function teamBadge(g) {
+// A game another device is tracking right now (cloud copy not final, sent in the last hour)
+const teamLiveFor = id => (TEAM && TEAM.live || []).find(x => x.id === id);
+const clockTime = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function teamBadge(g, key) {
   if (!canBackup() || !g.records.length) return '';
-  const s = teamState(g, lsJSON(TSYNC_KEY, {}));
+  const s = teamState(g, lsJSON(TSYNC_KEY, {})), live = key !== 'cur' && teamLiveFor(g.gameId);
+  if (live && s === 'ok') return ` <span class="badge live" title="Updates itself from the tracker&rsquo;s iPad">Live sync &middot; ${clockTime(live.updated)}</span>`;
   return s === 'ok' ? ' <span class="badge cl" title="A copy is in the team cloud">Backed up</span>'
     : s === 'conflict' ? ' <span class="badge clwarn" title="Changed on another device: see Team cloud above">Cloud: check</span>'
     : s === 'off' ? ' <span class="badge cloff" title="Deleted from the team cloud, so it isn&rsquo;t backed up">Not in cloud</span>'
     : ' <span class="badge cloff">Not backed up yet</span>';
 }
+// Sooner wins: a later request never pushes back a sync that's already waiting (taps during a game keep coming)
 function teamSoon(ms) {
   if (!TEAM) return;
+  const due = Date.now() + ms;
+  if (TEAM.timer && TEAM.due <= due) return;
   clearTimeout(TEAM.timer);
-  TEAM.timer = setTimeout(() => teamBackup(false), ms);
+  TEAM.due = due;
+  TEAM.timer = setTimeout(() => { TEAM.timer = 0; teamSync(false); }, ms);
 }
-async function teamPut(g, text, base) {
-  const res = await teamApi('/games/' + encodeURIComponent(g.gameId), { method: 'PUT', body: text, allow409: true,
-    headers: { 'X-Summary': encodeURIComponent(JSON.stringify(teamSummary(g))), 'X-Base-Rev': String(base) } });
+const gamePath = id => '/games/' + encodeURIComponent(id);
+async function teamPutPart(path, text, base, summary) {
+  const res = await teamApi(path, { method: 'PUT', body: text, allow409: true,
+    headers: { 'X-Summary': encodeURIComponent(JSON.stringify(summary)), 'X-Base-Rev': String(base) } });
   const j = await res.json();
   return res.status === 409 ? { conflict: j } : { rev: j.rev };
 }
-async function teamBackup(manual) {
-  if (!canBackup()) return;
-  if (TEAM.busy) { if (manual) toast('Already backing up…'); return; }
-  TEAM.busy = true; TEAM.err = '';
-  renderTeamNote();
-  const sync = lsJSON(TSYNC_KEY, {});
+const teamPut = (g, text, base) => teamPutPart(gamePath(g.gameId), text, base, teamSummary(g));
+const boxSummary = b => ({ half: b.half ? [n0(b.half.us.pts), n0(b.half.them.pts)] : null, final: b.final ? [n0(b.final.us.pts), n0(b.final.them.pts)] : null });
+async function teamGetPart(path) {
+  const res = await teamApi(path);
+  const rev = Number(res.headers.get('X-Rev')) || 0;
+  let v = null;
+  try { v = JSON.parse(await res.text()); } catch (e) { /* checked by the caller */ }
+  return { v, rev };
+}
+// Box scores from the cloud, checked and cleaned like an imported game file's
+function cleanBoxes(b) {
+  const t = { teams: DEFAULT_TEAMS, records: [], boxes: b && typeof b === 'object' ? b : null };
+  cleanImported(t);
+  return t.boxes || {};
+}
+// Put box scores on this device's copy of a game (the game on the clock, or one in the Games list)
+function teamSetBoxes(id, boxes) {
+  if (S.gameId === id) { S.boxes = boxes; save(); return true; }
+  const arch = loadArchive(), i = arch.findIndex(x => x.gameId === id);
+  if (i < 0) return false;
+  arch[i].boxes = boxes;
+  return saveArchive(arch);
+}
+// Send each part that changed here since the last sync
+async function teamPush(sync) {
   let sent = 0;
-  try {
-    for (const { g } of gameList()) {
-      if (!g.records.length || !g.gameId) continue;
-      const st = sync[g.gameId] || {};
-      if (st.off || TEAM.conflicts[g.gameId]) continue;
+  for (const { g } of gameList()) {
+    if (!g.records.length || !g.gameId) continue;
+    const id = g.gameId, st = sync[id] = sync[id] || {};
+    if (st.off) continue;
+    if (!TEAM.conflicts[id]) {
       const text = backupText(g), sig = gameSig(text);
-      if (st.sig === sig) continue;
-      const r = await teamPut(g, text, st.rev || 0);
-      if (r.conflict) { TEAM.conflicts[g.gameId] = r.conflict; continue; }
-      sync[g.gameId] = { rev: r.rev, sig };
+      if (st.sig !== sig) {
+        const r = await teamPut(g, text, st.rev || 0);
+        if (r.conflict) TEAM.conflicts[id] = r.conflict;
+        else { st.rev = r.rev; st.sig = sig; lsPut(TSYNC_KEY, sync); sent++; }
+      }
+    }
+    const bt = boxText(g);
+    if (bt && st.bsig !== gameSig(bt)) {
+      let r = await teamPutPart(gamePath(id) + '/boxes', bt, st.brev || 0, boxSummary(g.boxes));
+      if (r.conflict) {
+        // Another device sent box scores too: keep both (this device's file wins for the same half) and send that
+        const cloud = r.conflict.rev ? await teamGetPart(gamePath(id) + '/boxes') : { v: {}, rev: 0 };
+        const merged = Object.assign({}, cleanBoxes(cloud.v), g.boxes), mt = JSON.stringify(merged);
+        r = await teamPutPart(gamePath(id) + '/boxes', mt, cloud.rev, boxSummary(merged));
+        if (r.conflict) continue;   // changed again: next round
+        if (mt !== bt) teamSetBoxes(id, merged);
+        st.bsig = gameSig(mt);
+      } else st.bsig = gameSig(bt);
+      st.brev = r.rev;
       lsPut(TSYNC_KEY, sync);
       sent++;
     }
+  }
+  return sent;
+}
+// Take newer parts from the cloud; the owner's iPad also adds recent games it doesn't have (iPad 1's live game)
+async function teamPull(sync) {
+  const list = await (await teamApi('/games')).json();
+  TEAM.cloud = list;
+  TEAM.live = list.filter(x => (x.summary || {}).phase !== 'final' && Date.now() - x.updated < LIVE_MS);
+  if (teamUIBusy()) return 0;          // never change games under an open window
+  const owner = teamAuth().user.role === 'owner';
+  const here = new Map(gameList().map(x => [x.g.gameId, x]));
+  let got = 0;
+  for (const x of list) {
+    const st = sync[x.id] = sync[x.id] || {}, h = here.get(x.id);
+    if (st.off) continue;
+    if (!h) {
+      if (owner && !st.removed && Date.now() - (x.created || 0) < ADD_DAYS * 86400000 && await teamCopyHere(x.id, { quiet: true, sync })) got++;
+      continue;
+    }
+    if (TEAM.conflicts[x.id]) continue;
+    // Possessions: never into the game on this device's clock, and only if this copy hasn't changed since the last sync
+    if (h.key !== 'cur' && x.rev > (st.rev || 0) && st.sig && st.sig === gameSig(backupText(h.g))) {
+      if (await teamCopyHere(x.id, { quiet: true, sync })) got++;   // brings the box scores too
+      continue;
+    }
+    if (x.brev > (st.brev || 0)) {
+      const bt = boxText(h.g);
+      if (bt && st.bsig !== gameSig(bt)) continue;      // box scores imported here and not sent yet: sent next round
+      const { v, rev } = await teamGetPart(gamePath(x.id) + '/boxes');
+      const boxes = cleanBoxes(v);
+      if (teamSetBoxes(x.id, boxes)) {
+        Object.assign(st, { brev: rev, bsig: boxText({ boxes }) ? gameSig(JSON.stringify(boxes)) : '', pulled: Date.now() });
+        lsPut(TSYNC_KEY, sync);
+        got++;
+      }
+    }
+  }
+  return got;
+}
+async function teamSync(manual) {
+  const a = teamAuth();
+  if (!a || VIEW || a.user.role === 'coach') return;   // coach accounts don't sync (yet: stage 3)
+  if (TEAM.busy) { TEAM.again = true; if (manual) toast('Already syncing…'); return; }
+  TEAM.busy = true; TEAM.err = '';
+  renderTeamNote();
+  const sync = lsJSON(TSYNC_KEY, {});
+  let sent = 0, got = 0;
+  try {
+    sent = await teamPush(sync);
+    got = await teamKeepHub(() => teamPull(sync));
     TEAM.last = Date.now();
   } catch (e) { TEAM.err = e.message; }
+  lsPut(TSYNC_KEY, sync);
   TEAM.busy = false;
-  teamRefresh();
-  if (manual) toast(TEAM.err || (sent ? `Backed up ${sent} game${sent === 1 ? '' : 's'}.` : 'Everything is already backed up.'), 4000);
+  teamRefresh(got > 0);
+  if (manual) toast(TEAM.err || (sent || got ? `Synced: ${sent} sent, ${got} received.` : 'Everything is already in sync.'), 4000);
+  // Next round: right away if something changed meanwhile, a minute after a failure (no signal), and every 30 s
+  // on the owner's iPad while a game is live
+  if (TEAM.again) { TEAM.again = false; teamSoon(1000); }
+  else if (TEAM.err) teamSoon(60000);
+  else if (a.user.role === 'owner' && TEAM.live.length && document.visibilityState === 'visible') teamSoon(LIVE_POLL_MS);
 }
-// Copy a game from the cloud onto this device (new, or replacing this device's copy)
-async function teamDownload(id) {
-  const res = await teamApi('/games/' + encodeURIComponent(id));
-  const rev = Number(res.headers.get('X-Rev')) || 0;
-  let g = null;
-  try { g = JSON.parse(await res.text()); } catch (e) { /* checked below */ }
+// Copy a game from the cloud onto this device: new, or replacing this device's copy. Box scores imported here and
+// not sent yet are kept. opts.quiet = automatic: no questions, and never the game on this device's clock.
+async function teamCopyHere(id, opts = {}) {
+  const sync = opts.sync || lsJSON(TSYNC_KEY, {}), st = sync[id] || {};
+  const { v: g, rev } = await teamGetPart(gamePath(id));
   if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) throw new Error('That cloud copy isn’t a shot clock game.');
   migrate(g); cleanImported(g);
   g.undo = [];
   if (!g.gameId) g.gameId = id;
-  if (g.gameId === S.gameId) {
-    if (!confirm(`${teamLabel(g)} is the game on the clock on this device. Replace it with the cloud copy?`)) return false;
+  let boxes = g.boxes || {}, brev = 0;                    // g.boxes: games backed up before box scores had their own part
+  const cl = (TEAM.cloud || []).find(x => x.id === id);
+  if (!cl || cl.brev) {
+    try { const b = await teamGetPart(gamePath(id) + '/boxes'); boxes = cleanBoxes(b.v); brev = b.rev; } catch (e) { /* none in the cloud */ }
+  }
+  const old = gameList().find(x => x.g.gameId === id), ob = old && boxText(old.g);
+  const keepLocal = !!ob && st.bsig !== gameSig(ob);
+  if (keepLocal) boxes = Object.assign({}, boxes, old.g.boxes);
+  if (boxes.half || boxes.final) g.boxes = boxes; else delete g.boxes;
+  if (old && old.key === 'cur') {
+    if (opts.quiet || !confirm(`${teamLabel(g)} is the game on the clock on this device. Replace it with the cloud copy?`)) return false;
     S = g; save();
   } else {
-    const arch = loadArchive(), i = arch.findIndex(x => x.gameId === g.gameId);
+    const arch = loadArchive(), i = arch.findIndex(x => x.gameId === id);
     if (i >= 0) {
-      if (!confirm(`Replace this device’s copy of ${teamLabel(g)} with the cloud copy? Changes made here that aren’t in the cloud are lost.`)) return false;
+      if (!opts.quiet && !confirm(`Replace this device’s copy of ${teamLabel(g)} with the cloud copy? Changes made here that aren’t in the cloud are lost.`)) return false;
       arch[i] = g;
     } else {
       const at = arch.findIndex(x => x.created < g.created);   // keep newest first
@@ -2995,13 +3124,19 @@ async function teamDownload(id) {
     }
     if (!saveArchive(arch)) return false;
   }
-  const saved = gameList().find(x => x.g.gameId === g.gameId);
-  const sync = lsJSON(TSYNC_KEY, {});
-  sync[g.gameId] = { rev, sig: gameSig(backupText(saved ? saved.g : g)) };
+  const saved = (gameList().find(x => x.g.gameId === id) || { g }).g, bt = boxText(saved);
+  // bsig left blank (or old) = box scores to send: kept from here, or from a backup made before they had their own part
+  sync[id] = { rev, sig: gameSig(backupText(saved)), brev, bsig: keepLocal ? st.bsig || '' : bt && brev ? gameSig(bt) : '', pulled: Date.now() };
   lsPut(TSYNC_KEY, sync);
-  delete TEAM.conflicts[g.gameId];
-  HUB.key = 'cur';   // list positions may have shifted
+  delete TEAM.conflicts[id];
   return true;
+}
+// Forget a game deleted on this device, so the owner's iPad doesn't add it back from the cloud
+function teamForget(id) {
+  if (!TEAM || !id) return;
+  const sync = lsJSON(TSYNC_KEY, {});
+  sync[id] = Object.assign({}, sync[id], { removed: true, sig: '', bsig: '' });
+  lsPut(TSYNC_KEY, sync);
 }
 async function teamKeepMine(id) {
   const c = TEAM.conflicts[id], hit = gameList().find(x => x.g.gameId === id);
@@ -3010,7 +3145,7 @@ async function teamKeepMine(id) {
     const text = backupText(hit.g), r = await teamPut(hit.g, text, c.rev || 0);
     if (r.conflict) { TEAM.conflicts[id] = r.conflict; throw new Error('It changed again on the other device. Try once more.'); }
     const sync = lsJSON(TSYNC_KEY, {});
-    sync[id] = { rev: r.rev, sig: gameSig(text) };
+    sync[id] = Object.assign({}, sync[id], { rev: r.rev, sig: gameSig(text), off: false });
     lsPut(TSYNC_KEY, sync);
     delete TEAM.conflicts[id];
     toast('This device’s copy is now the cloud copy.', 3500);
@@ -3041,12 +3176,19 @@ function renderTeamNote() {
   else {
     const n = { ok: 0, todo: 0, off: 0, conflict: 0 };
     for (const { g } of gameList()) if (g.records.length) n[teamState(g, sync)]++;
-    status = TEAM.busy ? 'Backing up&hellip;'
+    status = TEAM.busy ? 'Syncing&hellip;'
       : n.todo ? `<span class="tmwarn">${n.todo} game${n.todo === 1 ? '' : 's'} not backed up yet${navigator.onLine ? '' : ' (no internet: it backs up when the signal is back)'}.</span>`
       : n.conflict ? `<span class="tmwarn">${n.ok} game${n.ok === 1 ? '' : 's'} backed up; ${n.conflict} need${n.conflict === 1 ? 's' : ''} a choice below.</span>`
       : `&#10003; ${n.ok ? `All ${n.ok} game${n.ok === 1 ? '' : 's'} on this device ${n.ok === 1 ? 'is' : 'are'} backed up.` : 'Nothing to back up yet.'}`;
     if (n.off) status += ` ${n.off} left out (deleted from the cloud).`;
-    if (TEAM.last && !TEAM.busy) status += ` <small>Checked ${new Date(TEAM.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</small>`;
+    if (TEAM.last && !TEAM.busy) status += ` <small>Checked ${clockTime(TEAM.last)}.</small>`;
+    // Games another device is tracking right now (the owner's iPad gets them by itself)
+    for (const x of TEAM.live) {
+      const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, mine = S.gameId === x.id;
+      if (mine) continue;
+      warn += `<div class="tmrow">&#9679; <b>Live:</b> ${escH(t.A)} ${s.sc ? s.sc[0] : ''}&ndash;${s.sc ? s.sc[1] : ''} ${escH(t.B)}
+        <small>(shot clock points) &middot; last sent ${clockTime(x.updated)} by ${escH(x.updated_by)}${x.brev ? ` &middot; box score in: ${x.bsummary && x.bsummary.final ? 'final' : 'halftime'}` : ' &middot; no box score yet'}</small></div>`;
+    }
     for (const [id, c] of Object.entries(TEAM.conflicts)) {
       const hit = gameList().find(x => x.g.gameId === id);
       if (!hit) continue;
@@ -3060,7 +3202,7 @@ function renderTeamNote() {
   }
   el.innerHTML = `<b>Team cloud:</b> signed in as <b>${escH(u.name)}</b> (${ROLE_LABEL[u.role] || escH(u.role)}). ${status}`
     + (TEAM.err ? `<br><span class="tmerr">${escH(TEAM.err)}</span>` : '') + warn
-    + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Back up now</button>` : ''}
+    + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Sync now</button>` : ''}
         <button data-tm="games">Team games</button>${u.role === 'owner' ? '<button data-tm="accounts">Accounts</button>' : ''}
         <button data-tm="password">Change password</button><button data-tm="signout">Sign out</button></div>`;
 }
@@ -3079,7 +3221,7 @@ $('teamNote').addEventListener('click', async e => {
   if (!b || b.disabled) return;
   const what = b.dataset.tm, id = b.dataset.id;
   if (what === 'signin') return teamSignInScreen(false);
-  if (what === 'backup') return teamBackup(true);
+  if (what === 'backup') return teamSync(true);
   if (what === 'games') return teamGamesScreen();
   if (what === 'accounts') return teamAccountsScreen();
   if (what === 'password') return teamPasswordScreen();
@@ -3087,12 +3229,13 @@ $('teamNote').addEventListener('click', async e => {
   if (what === 'keep') return teamKeepMine(id);
   if (what === 'leaveout') return teamLeaveOut(id);
   if (what === 'usecloud') {
-    try { if (await teamDownload(id)) toast('This device now has the cloud copy.', 3500); } catch (x) { toast(x.message, 4500); }
+    try { if (await teamKeepHub(() => teamCopyHere(id))) toast('This device now has the cloud copy.', 3500); } catch (x) { toast(x.message, 4500); }
     teamRefresh();
   }
 });
 setInterval(() => { if (canBackup() && navigator.onLine) teamSoon(0); }, 5 * 60000);
 window.addEventListener('online', () => { if (canBackup()) teamSoon(2000); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && canBackup()) teamSoon(1500); });
 setTimeout(() => { if (canBackup()) teamSoon(0); }, 8000);   // a while after opening (not now: VIEW isn't set up yet)
 
 /* ---- Team cloud windows (full screen, built here so they need no markup) ---- */
@@ -3247,7 +3390,8 @@ async function teamGamesScreen() {
   const when = ts => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const rows = list.map(x => {
     const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, local = here.get(x.id), st = sync[x.id];
-    const score = s.box ? `${s.box[0]}–${s.box[1]}` : s.sc ? `${s.sc[0]}–${s.sc[1]}` : '';
+    const fb = (x.bsummary && x.bsummary.final) || s.box;
+    const score = fb ? `${fb[0]}–${fb[1]}` : s.sc ? `${s.sc[0]}–${s.sc[1]}` : '';
     let where, btn = '';
     if (VIEW) where = '';
     else if (!local) { where = 'Not on this device.'; btn = `<button class="pri" data-tm="get" data-id="${escAttr(x.id)}">Copy to this device</button>`; }
@@ -3258,7 +3402,7 @@ async function teamGamesScreen() {
       else { where = 'This device&rsquo;s copy is different (changes not backed up yet).'; btn = `<button data-tm="get" data-id="${escAttr(x.id)}">Use the cloud copy here</button>`; }
     }
     return `<div class="tmrow"><b>${escH(t.A)} vs ${escH(t.B)}</b> ${score ? `<b>${score}</b>` : ''} <small>${s.phase === 'final' ? 'Final' : 'Not finished'}
-      · ${fmtDate(x.created || s.created)}${s.final ? ' · box score' : ''}<br>Backed up ${when(x.updated)} by ${escH(x.updated_by)} · ${Math.max(1, Math.round(x.size / 1024))} KB</small>
+      · ${fmtDate(x.created || s.created)}${x.bsummary && x.bsummary.final ? ' · final box score' : x.bsummary && x.bsummary.half ? ' · halftime box score' : s.final ? ' · box score' : ''}<br>Backed up ${when(x.updated)} by ${escH(x.updated_by)} · ${Math.max(1, Math.round(x.size / 1024))} KB</small>
       ${where ? `<div><small>${where}</small></div>` : ''}
       <div class="tmbtns">${btn}${owner ? `<button class="danger" data-tm="del" data-id="${escAttr(x.id)}">Delete from cloud</button>` : ''}</div></div>`;
   }).join('') || '<div class="tmrow">No games in the team cloud yet.</div>';
@@ -3269,7 +3413,7 @@ async function teamGamesScreen() {
       if (what === 'close') { dd.remove(); return; }
       if (what === 'get') {
         b.disabled = true;
-        if (await teamDownload(id)) { toast('Copied to this device’s Games list.', 3500); teamRefresh(); }
+        if (await teamKeepHub(() => teamCopyHere(id))) { toast('Copied to this device’s Games list.', 3500); teamRefresh(true); }
         else b.disabled = false;
       } else if (what === 'del') {
         const local = here.get(id);
@@ -4101,17 +4245,28 @@ $('report').addEventListener('click', e => {
 });
 
 /* ---- Import bar on the Dashboard: 1 shot clock game + 2 box score -> Coaches Report ---- */
+// The Coaches Report waits for the box score of the half it covers (user's rule, 2026-12-02): until the 3rd quarter
+// starts it needs the halftime (or final) CSV; once the 2nd half has started, or the game is over, the final CSV.
+// So a report never mixes a 1st-half box score with 2nd-half shot clock numbers. '' = ready, else why not.
+function reportGate(g) {
+  const bx = gameBoxes(g);
+  if (bx.final) return '';
+  const second = g.phase === 'final' || (g.viewerMeta && g.viewerMeta.final) || g.records.some(r => (r.period || 1) >= 3);
+  if (second) return 'The Coaches Report opens again once the final box score CSV is imported (the halftime report already sent stays as it is).';
+  return bx.half ? '' : 'The Coaches Report opens once the halftime box score CSV is imported.';
+}
 function renderCoachBar(g) {
   const el = $('crBar');
   if (!g) { el.hidden = true; el.innerHTML = ''; return; }
-  const bx = gameBoxes(g), box = mainBox(g), n = g.records.filter(r => r.endTs != null).length;
+  const bx = gameBoxes(g), box = mainBox(g), n = g.records.filter(r => r.endTs != null).length, gate = reportGate(g);
   const warn = ['half', 'final'].flatMap(k => (bx[k] ? boxWarnings(g, bx[k]).map(w => `${k === 'half' ? 'Halftime' : 'Final'} file: ${w}`) : []));
   const desc = b => (b ? `<b>${n0(b.us.pts)}–${n0(b.them.pts)}</b>` : '—');
   el.innerHTML = `<span class="crstep"><b class="${n ? 'ok' : ''}">${n ? '✓' : '1'}</b>Shot clock: ${n} possessions · ${escH(stateLabel(g))}</span>`
     + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box score: Halftime ${desc(bx.half)} · Final ${desc(bx.final)}</span>`
     + `<button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
     + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
-    + `<button class="go" data-g="coachrep" ${box && n ? '' : 'disabled'}>Coaches Report</button>`
+    + `<button class="go" data-g="coachrep" ${box && n && !gate ? '' : 'disabled'}>Coaches Report</button>`
+    + (n && gate ? `<div class="crwarn" style="color:#d4d4d8">${escH(gate)}</div>` : '')
     + (warn.length ? `<div class="crwarn">⚠ ${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '');
   el.hidden = false;
 }
@@ -4153,6 +4308,8 @@ let CR = null;
 function openCoachChoice(g) {
   const box = g && mainBox(g);
   if (!box) return;
+  const gate = reportGate(g);
+  if (gate) { toast(gate, 5000); return; }
   CR = { g, box, half: halfBoxFor(g), link: null, cloud: 'off' };
   $('crMeta').textContent = `${tn(g).A} ${n0(box.us.pts)} – ${n0(box.them.pts)} ${tn(g).B} · ${stateLabel(g)}`;
   $('crModal').hidden = false;
@@ -4420,7 +4577,7 @@ function renderGames() {
     const vbadge = v.verified ? '<span class="badge ok">Verified</span>'
       : g.phase === 'final' ? `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span>` : '';
     return `<div class="gcard">
-      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.imported ? ' <span class="badge imp" title="Imported from a game file">Imported</span>' : ''}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}${teamBadge(g)}</div>
+      <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.imported ? ' <span class="badge imp" title="Imported from a game file">Imported</span>' : ''}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}${teamBadge(g, key)}</div>
       <div class="gmeta">${when(g.created)} · ${gameSummary(g)}<br>Game ID ${g.gameId}</div>
       <div class="gbtns">
         <button data-g="dash" data-k="${key}" ${hasData ? '' : 'disabled'}>View Dashboard</button>

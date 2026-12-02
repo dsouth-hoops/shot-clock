@@ -71,15 +71,27 @@ keep using the app without signing in; their games stay on their device only.
 
 - **Sign in:** Games tab > **Team cloud** > Sign in. Sign in once in the home-screen app (Safari keeps its own sign-in).
   You stay signed in for 30 days after you last used it.
-- **Backup is automatic** on owner and tracker accounts: a few seconds after a game is saved to the Games list, when the
-  Games tab opens, every 5 minutes, and when the signal comes back. Each game shows **Backed up** or **Not backed up
-  yet**. **Back up now** does it right away. No signal is fine: it catches up later.
+- **Sync is automatic** on owner and tracker accounts. Each game shows **Backed up** or **Not backed up yet**.
+  **Sync now** does it right away. No signal is fine: it catches up later.
+- **During a game (no QR code or AirDrop needed):**
+  1. iPad 1 (signed in as the tracker) sends the game by itself, within 30 seconds of each tap.
+  2. iPad 2 (signed in as the owner, home-screen app) gets the game by itself. It appears in the Games list with a
+     **Live sync** tag and updates every 30 seconds while the app is open.
+  3. At halftime, on iPad 2: Dashboard > pick the game > **Import Halftime CSV** > **Coaches Report**.
+  4. After the game: **Import Final CSV** > **Coaches Report** (the coaches' short link switches to the final report).
+  Box scores imported on iPad 2 go to the cloud too and never clash with iPad 1's possessions.
+- **The Coaches Report waits for the box score:** it stays closed until the halftime CSV is imported, and once the 2nd
+  half starts it stays closed until the final CSV is imported. The halftime report already sent to coaches stays as it is.
+- The QR code and Share Game File still work as a backup plan (no signal, or not signed in).
 - **Team games** lists every game in the cloud. **Copy to this device** puts one back in the Games list (for example
   on a new iPad, or after deleting it here). Deleting a game on a device never deletes the cloud copy; only the owner
   can (Team games > Delete from cloud).
-- **Changed in two places:** if a game was changed on another device since this one backed it up, nothing is
-  overwritten. The Team cloud box asks which copy to keep: this device's or the cloud's.
-- **Roles:** Owner (everything, plus Accounts), Tracker (backs up games), Coach (sees the games).
+- **Changed in two places:** if a game's possessions were changed on another device since this one sent them, nothing
+  is overwritten. The Team cloud box asks which copy to keep: this device's or the cloud's.
+- **Deleting** a game on iPad 2 keeps it deleted there (it isn't added back from the cloud). Team games > Copy to this
+  device brings it back.
+- **Roles:** Owner (everything, plus Accounts; gets live games by itself), Tracker (sends games), Coach (can open the
+  Team games list; reports on phones come in a later version).
 - **Accounts (owner):** add someone (name, username, role; a password is suggested), give a new password, change a role,
   switch an account off, or delete it. Any of these signs that person out. Everyone can **Change password**.
 - **Wrong passwords:** after 5 wrong tries, that username waits 15 minutes (the owner can give a new password to unlock it).
