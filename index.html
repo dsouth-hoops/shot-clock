@@ -440,6 +440,27 @@
   .dchk { width: 100%; }
   .dchk td.l { color: #71717a; font-size: .85rem; }
   @media (max-width: 700px) { .dchkgrid { grid-template-columns: 1fr; } }
+  /* iPad 2 Dashboard: Finish the game list + Rematch card (report colors outside .rp) */
+  #dFinish .good { color: #4ade80; }
+  #dFinish .bad { color: #f87171; }
+  #dFinish td.good, #dFinish td.bad { font-weight: 700; }
+  #dFinish .rpcard { margin-top: 14px; }
+  .fnlist { list-style: none; margin: 0; padding: 0; }
+  .fnlist li { display: flex; align-items: center; gap: 10px; padding: .5em 0; border-bottom: 1px solid #303035; }
+  .fnlist li:last-child { border-bottom: none; }
+  .fnlist li > b { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 99px; background: #3f3f46; color: #fff; }
+  .fnlist li.ok > b { background: #15803d; }
+  .fnlist li.warn > b { background: #b45309; }
+  .fnlist li.opt > b { background: transparent; border: 1px dashed #71717a; color: #a1a1aa; }
+  .fnlist li > span { flex: 1; min-width: 0; font-weight: 600; }
+  .fnlist li.ok > span { color: #a1a1aa; }
+  .fnlist li small { display: block; font-weight: 400; color: #a1a1aa; font-size: .85rem; margin-top: .1em; }
+  .fnlist li.warn small { color: #facc15; }
+  .fnlist li > button { flex: none; font-size: .95rem; font-weight: 700; padding: .5em 1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
+  .fnlist li > button:disabled { opacity: .45; }
+  .fnchk { margin-top: .8em; }
+  .fnchk summary { cursor: pointer; color: #a1a1aa; font-weight: 600; }
+  hr.rmsep { border: none; border-top: 1px solid #3f3f46; margin: 1.1em 0 .6em; }
   @media (max-width: 600px) {
     .rppickgrid { grid-template-columns: 1fr 1fr; }
     .rppickgrid button { font-size: 1.05rem; padding: .9em .5em; }
@@ -869,6 +890,7 @@
       </div>
     </div>
     <div class="crbar" id="crBar" hidden></div>
+    <div id="dFinish"></div>
     <input type="file" id="boxFile" class="vhide" accept=".csv,text/csv,text/comma-separated-values" tabindex="-1" aria-hidden="true">
     <div class="dexp" id="dExp"></div>
     <div class="dteams" id="dTeams"></div>
@@ -940,7 +962,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-11';
+const APP_VERSION = '2026.12.02-12';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3933,7 +3955,7 @@ function routeHome() {
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
     ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
     if (RP.back) $('report').hidden = true;
-    try { localStorage.removeItem(COACH_KEY); localStorage.removeItem(RP_SET_KEY); } catch (e) {}
+    try { localStorage.removeItem(COACH_KEY); localStorage.removeItem(RP_SET_KEY); localStorage.removeItem(PBASE_KEY); } catch (e) {}
     COACH.meAt = 0;
   }
   if (!a && !isGuest()) startScreen();
@@ -4095,7 +4117,9 @@ async function coachOpen(id, btn) {
     if (gate) toast(/final/.test(gate) ? 'The final report opens once the final box score is in.' : 'The halftime report opens once the halftime box score is in.', 4500);
     else {
       COACH.open = { id, rev, brev };
+      RM.state = '';   // the Rematch page downloads the last meeting again (after a failed try, or a newer copy)
       showReport(g, mainBox(g), true, halfBoxFor(g), true);   // standalone: remembers this coach's page
+      coachLoadBase();   // season averages for "Who's hot" (first time only; then just new games)
     }
   } catch (e) { toast(e.message, 4500); }
   drawCoachHome();
@@ -4168,10 +4192,12 @@ function gameFlow(g) {
   // Leads, lead changes, ties (running score after each possession)
   const lead = { A: { n: 0 }, B: { n: 0 } };
   let sa = 0, sb = 0, leader = null, changes = 0, ties = 0;
+  const marks = [];   // score margin chart: the running score after each scoring possession
   for (const e of ev) {
     if (!e.pts) continue;
     if (e.team === 'A') sa += e.pts; else sb += e.pts;
     const d = sa - sb, now = d > 0 ? 'A' : d < 0 ? 'B' : null;
+    marks.push({ t: e.t, d, sa, sb, p: e.p, ms: e.endMs, team: e.team, pts: e.pts });
     if (now && Math.abs(d) > lead[now].n) lead[now] = { n: Math.abs(d), at: at(e.p, e.endMs), score: `${sa}–${sb}` };
     if (now === null) ties++;
     else { if (leader && leader !== now) changes++; leader = now; }
@@ -4212,7 +4238,145 @@ function gameFlow(g) {
     for (const tr of trips) { if (tr.pts || tr.unknown) close(); else streak.push(tr); }
     close();
   }
-  return { runs, lead, changes, ties, drought, kills, simple: !!g.simple, unknownFT: ev.some(e => e.unknown) };
+  return { runs, lead, changes, ties, drought, kills, marks, lastP, final, endT: ev.length ? ev[ev.length - 1].t : 0,
+           simple: !!g.simple, unknownFT: ev.some(e => e.unknown) };
+}
+
+/* ---- Data Check: box score totals vs the shot clock app, both teams, so the right tracker gets fixed.
+   Used by the report's dataCheck block and iPad 2's "Finish the game" list. ---- */
+function dataCheckDefs(g, bx, stX, t) {
+  const simple = !!g.simple, x = t === 'A' ? bx.us : bx.them, T = stX[t].total;
+  return [['Points', x.pts, T.pts], ['FG made', x.fgm, T.fgm], ['FG attempts', x.fga, T.fga], ['3PT made', x.tpm, T.tpm],
+          ['3PT attempts', x.tpa, T.tpa], ['FT made', x.ftm, simple ? null : T.ftm], ['Turnovers', x.tov, T.to],
+          ['Assists', x.ast, simple ? null : T.ast + T.unast ? T.ast : null], ['Steals', x.stl, stX[t].stl]];
+}
+// The numbers that don't match: [{ t, label, gap }] (gap = shot clock minus box score)
+function dataCheckGaps(g, bx, stX) {
+  return ['A', 'B'].flatMap(t => dataCheckDefs(g, bx, stX, t).filter(([, bv, cv]) => cv != null && n0(cv) !== n0(bv))
+    .map(([label, bv, cv]) => ({ t, label, gap: n0(cv) - n0(bv) })));
+}
+function dataCheckHTML(g, bx, stX, title) {
+  const names = tn(g), lines = dataCheckGaps(g, bx, stX).map(x => `${names[x.t]} ${x.label.toLowerCase()}`);
+  const team = t => `<table class="stbl dchk"><thead><tr><th>${escH(names[t])}</th><th>Box score</th><th>Shot clock</th><th>Gap</th></tr></thead><tbody>`
+    + dataCheckDefs(g, bx, stX, t).map(([label, bv, cv]) => {
+      const d = cv == null ? 0 : n0(cv) - n0(bv);
+      const gap = cv == null ? '<td class="l">not tracked</td>' : d ? `<td class="bad">${d > 0 ? '+' + d : d}</td>` : '<td class="good">✓</td>';
+      return `<tr><td>${label}</td><td>${n0(bv)}</td><td>${cv == null ? '—' : cv}</td>${gap}</tr>`;
+    }).join('') + '</tbody></table>';
+  return `<h4>${title}</h4><div class="rpsum ${lines.length ? 'bad' : 'good'}">${lines.length
+    ? `${lines.length} number${lines.length === 1 ? ' doesn’t' : 's don’t'} match: ${escH(lines.join(', '))}` : 'Everything matches.'}</div>`
+    + `<div class="dchkgrid">${team('A')}${team('B')}</div>`;
+}
+
+/* ---- Rematch / scouting: the last meeting(s) with today's opponent (PLAN §7 idea 7) ----
+   Earlier final games vs the same opponent (name matched loosely: case, spaces, "High School"/"HS" ignored).
+   iPad 2 uses the games saved on it (Dashboard card + the Rematch report page). A signed-in coach's phone downloads
+   them from the team cloud when the Rematch page opens (rematchLoad). Short links can't: the page says to sign in.
+   Opponent: team totals only (four factors, shot clock usage, runs, kills); top scorers are ours. */
+const REMATCH_MAX = 2;
+const oppKey = s => String(s || '').toLowerCase().replace(/\b(high school|hs|h\.s\.)\b/g, '').replace(/[^a-z0-9]/g, '');
+// An unnamed opponent ("Opponent") never matches, so unnamed games aren't all "rematches" of each other
+const oppNamed = s => !!oppKey(s) && oppKey(s) !== oppKey(DEFAULT_TEAMS.B);
+function rematchLocal(g) {
+  const k = oppKey(tn(g).B);
+  if (!oppNamed(tn(g).B)) return [];
+  return seasonEntries().filter(e => e.g.created < g.created && e.g.gameId !== g.gameId && oppKey(tn(e.g).B) === k)
+    .reverse().slice(0, REMATCH_MAX).map(e => ({ g: e.g, box: e.box }));
+}
+// One earlier game: result, four factors, their shot clock usage, runs and kills, our top scorers
+function rematchGameHTML(p) {
+  const g = p.g, box = p.box, names = tn(g), st = computeStats(g, 'full'), fl = gameFlow(g);
+  const pts = box ? [n0(box.us.pts), n0(box.them.pts)] : [st.A.total.pts, st.B.total.pts];
+  const res = pts[0] > pts[1] ? 'W' : pts[0] < pts[1] ? 'L' : 'T';
+  const head = `<div class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</div>`;
+  const line = (label, a, b) => `<tr><td class="v">${a}</td><td class="l">${label}</td><td class="v">${b}</td></tr>`;
+  const tbl = rows => `<div class="rcmp"><table><thead><tr><th>${head}</th><th></th><th><span class="rpteam b">${escH(names.B)}<i style="background:${teamColor('B')}"></i></span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  let h = `<h4>${fmtDate(g.created)} · <span class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : ''}">${res} ${pts[0]}–${pts[1]}</span>${box ? '' : ' <small>(shot clock score)</small>'}</h4>`;
+  // Four factors (box score) + PPP (box points ÷ shot clock possessions); without a final box score, shot clock numbers only
+  const ppp = (x, T) => (T.total.chains ? dec2(x / T.total.chains) : '—');
+  if (box) {
+    const A = reportSide(box.us, box.them, st.A, st.A), B = reportSide(box.them, box.us, st.B, st.B);
+    h += tbl(line('Points per possession', dec2(A.ppp), dec2(B.ppp)) + line('eFG%', pct0(A.efg), pct0(B.efg))
+      + line('Turnovers (% of possessions)', pct0(A.tovRate), pct0(B.tovRate)) + line('Offensive rebound %', pct0(A.orbPct), pct0(B.orbPct))
+      + line('Free throw rate (FTA/FGA)', dec2(A.ftr), dec2(B.ftr)));
+  } else {
+    const tr = T => (T.total.chains ? pct0(T.total.to / T.total.chains) : '—');
+    h += tbl(line('Points per possession', ppp(st.A.total.pts, st.A), ppp(st.B.total.pts, st.B)) + line('Turnovers (% of possessions)', tr(st.A), tr(st.B)))
+      + '<p class="rpnote">No final box score for that game, so shooting and rebounding aren&rsquo;t here.</p>';
+  }
+  // Their offense by the shot clock: share of their possessions and points per possession in each part of the clock
+  const rolls = st.B.rollups.filter(r => r.key !== NSC_KEY), nB = rolls.reduce((s, r) => s + r.b.poss, 0);
+  if (nB) h += `<div class="rpnote" style="margin:.8em 0 .3em"><b>${escH(names.B)}&rsquo;s offense by the shot clock</b></div>`
+    + '<div class="tscroll"><table class="stbl"><thead><tr><th>Shot clock</th><th>Share</th><th>PPP</th></tr></thead><tbody>'
+    + rolls.map(r => `<tr><td style="text-align:left">${ROLL_LBL[r.key] || r.key}</td><td>${pct0(r.b.poss / nB)}</td><td>${r.b.poss ? dec2(r.b.pts / r.b.poss) : '—'}</td></tr>`).join('')
+    + '</tbody></table></div>';
+  // Runs and kills
+  const best = t => fl.runs.filter(r => r.team === t).reduce((m, r) => Math.max(m, r.pts), 0);
+  h += tbl(line('Biggest run', best('A') ? best('A') + '–0' : '—', best('B') ? best('B') + '–0' : '—')
+    + line('Kills', fl.kills.A.length, fl.kills.B.length));
+  // Our top scorers (never opponent players)
+  if (box) {
+    const top = box.players.filter(x => n0(x.pts) > 0).sort((a, b) => n0(b.pts) - n0(a.pts)).slice(0, 3);
+    h += `<p class="rpnote"><b>Our top scorers:</b> ${top.length ? top.map(x => `${x.no != null && x.no !== '' ? '#' + escH(x.no) + ' ' : ''}${escH(x.name)} ${n0(x.pts)}`
+      + ` <small>(${n0(x.fgm)}-${n0(x.fga)} FG, ${n0(x.tpm)}-${n0(x.tpa)} 3P)</small>`).join(' · ') : 'no one scored'}</p>`;
+  }
+  return h;
+}
+// The card: every earlier meeting (newest first), or why there's none
+function rematchHTML(g, prevs) {
+  const opp = escH(tn(g).B);
+  if (!oppNamed(tn(g).B)) return '<div class="rpnote" style="margin:0">This game&rsquo;s opponent has no name, so there&rsquo;s no earlier meeting to show.</div>';
+  if (!prevs.length) return `<div class="rpnote" style="margin:0">First meeting with ${opp} this season: no earlier final game against them is saved.</div>`;
+  return prevs.map(rematchGameHTML).join('<hr class="rmsep">')
+    + '<p class="rpnote">Earlier final games against the same opponent, newest first. Their columns are team totals only.</p>';
+}
+// iPad 2 Dashboard: the card under the import bar, only when there's an earlier meeting
+function rematchDash(g) {
+  const prevs = g && g !== VIEW ? rematchLocal(g) : [];
+  return prevs.length ? `<div class="rpcard dopp"><h3>Rematch: last time vs ${escH(tn(g).B)}</h3>${rematchHTML(g, prevs)}</div>` : '';
+}
+// Coach's phone: the earlier meetings from the team cloud, downloaded once per open game (kept in memory only)
+const RM = { for: '', state: '', games: [], cache: {} };
+function rematchCloudList(curId) {
+  const list = COACH.list || [], cur = list.find(y => y.id === curId);
+  if (!cur) return [];
+  const made = x => x.created || (x.summary || {}).created || 0, team = x => ((x.summary || {}).teams || DEFAULT_TEAMS).B;
+  if (!oppNamed(team(cur))) return [];
+  return list.filter(x => x.id !== curId && made(x) < made(cur) && oppKey(team(x)) === oppKey(team(cur)) && (x.summary || {}).phase === 'final')
+    .sort((p, q) => made(q) - made(p)).slice(0, REMATCH_MAX);
+}
+async function rematchLoad(curId) {
+  if (RM.state === 'busy' && RM.for === curId) return;
+  Object.assign(RM, { for: curId, state: 'busy', games: [] });
+  try {
+    const games = [];
+    for (const x of rematchCloudList(curId)) {
+      const tag = `${x.id}|${x.rev}|${x.brev || 0}`;
+      if (!RM.cache[tag]) {
+        const [p, b] = await Promise.all([teamGetPart(gamePath(x.id)), x.brev ? teamGetPart(gamePath(x.id) + '/boxes') : Promise.resolve({ v: null })]);
+        const g = p.v && typeof p.v === 'object' ? p.v : null;
+        if (!g || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) continue;
+        migrate(g); cleanImported(g);
+        if (b.v) g.boxes = cleanBoxes(b.v);
+        RM.cache[tag] = g;
+      }
+      const g = RM.cache[tag];
+      games.push({ g, box: (g.boxes || {}).final || null });
+    }
+    if (RM.for !== curId) return;
+    Object.assign(RM, { state: 'ok', games });
+  } catch (e) { if (RM.for === curId) RM.state = 'fail'; }
+  if (!$('report').hidden && RP.page === 'rematch' && COACH.open && COACH.open.id === curId) drawReport(null, true);
+}
+// The Rematch report page's card: iPad 2 = games on this device; coach = from the cloud; a short link = sign in
+function rematchBlock(g) {
+  if (!RP.standalone) return rematchHTML(g, rematchLocal(g));
+  const id = RP.back && COACH.open && COACH.open.id;
+  if (!id) return '<div class="rpnote" style="margin:0">The last meeting with this opponent shows in the team app: sign in on the Coaches page to see it.</div>';
+  if (RM.for !== id || !RM.state) { setTimeout(() => rematchLoad(id), 0); return '<div class="rpnote" style="margin:0">Loading the last meeting&hellip;</div>'; }
+  if (RM.state === 'busy') return '<div class="rpnote" style="margin:0">Loading the last meeting&hellip;</div>';
+  if (RM.state === 'fail') return '<div class="rpnote" style="margin:0">Couldn&rsquo;t load the last meeting (no signal?). Tap <b>Refresh</b> on the games list and open the report again.</div>';
+  return rematchHTML(g, RM.games);
 }
 
 /* ===================== Coaches Report pages =====================
@@ -4232,10 +4396,10 @@ const REPORT_PAGES = [
   { id: 'ty',        name: 'Coach Ty',      sections: ['ft', 'pfGap', 'ftaGap', 'clock'] },
   { id: 'queice',    name: 'Coach Queice',  sections: ['leadPts', 'leadReb', 'leadAst', 'clock', 'TEAM_ROWS'] },
   // Full game report (group: 'post'): best after the final box score; 1st vs 2nd half needs the halftime one too
-  { id: 'summary',   name: 'Summary',       group: 'post', sections: ['flow', 'kills', 'pts', 'poss', 'ppp', 'efg', 'tov', 'orebPct', 'ftr', 'byQuarter', 'halves', 'clock', 'takeaways'] },
+  { id: 'summary',   name: 'Summary',       group: 'post', sections: ['flow', 'margin', 'kills', 'pts', 'poss', 'ppp', 'efg', 'tov', 'orebPct', 'ftr', 'byQuarter', 'halves', 'clock', 'takeaways'] },
   { id: 'offense',   name: 'Offense',       group: 'post', sections: ['ppp', 'efg', 'fg2', 'tp', 'tpar', 'ft', 'ftr', 'ast', 'astPct', 'oreb', 'orebPct', 'scp',
                                                                        'clock', 'pppEarly', 'pppMid', 'pppLate', 'pppLast5', 'lateTo', 'atoPpp', 'atoTo'] },
-  { id: 'players',   name: 'Box Score',     group: 'post', sections: ['playersPost', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'halfRates', 'plusMinus', 'playersHalves'] },
+  { id: 'players',   name: 'Box Score',     group: 'post', sections: ['playersPost', 'hot', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'minPace', 'halfRates', 'plusMinus', 'playersHalves'] },
   // By Player: a button per player; tap one for his stats only (built in reportHTML, not from sections; not editable)
   { id: 'byplayer',  name: 'By Player',     group: 'post', byPlayer: true, sections: [] },
   // Advanced: needs the play-by-play CSV, imported after the game; until then the page says it's coming
@@ -4243,7 +4407,8 @@ const REPORT_PAGES = [
   // Defense and Data Check pages removed (Data Check will live somewhere else); their RBLOCKS sections stay for reuse
   { id: 'takeaways', name: 'Takeaways',     sections: ['takeaways'], extra: true },
   { id: 'goals',     name: 'Goals',         sections: ['goalsAll'], extra: true },   // every coach's goals, by page
-  { id: 'all',       name: 'All Stats',     sections: ['TEAM_ROWS', 'clock', 'stlClock', 'flow', 'kills', 'byQuarter', 'players', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'halfRates'], extra: true },
+  { id: 'rematch',   name: 'Rematch',       sections: ['rematch'], extra: true },    // the last meeting(s) with this opponent
+  { id: 'all',       name: 'All Stats',     sections: ['TEAM_ROWS', 'clock', 'stlClock', 'flow', 'margin', 'kills', 'byQuarter', 'players', 'hot', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'minPace', 'halfRates'], extra: true },
   { id: 'analyst',   name: 'Analyst',       sections: ['heatmap'], extra: true },
   { id: 'glossary',  name: 'Glossary',      sections: ['glossary'], extra: true }
 ];
@@ -4388,6 +4553,16 @@ const GLOSSARY = [
     def: 'The defense holds the other team without a point for 3 or more trips in a row (an offensive rebound keeps the same trip). One kill per streak, however long; Stops shows how long each one ran.' },
   { id: 'run', term: 'Scoring run', match: ['Biggest run', 'Runs of 8+ points'],
     def: 'Points in a row by one team before the other team scores, from the shot clock app&rsquo;s possessions.' },
+  { id: 'margin', term: 'Score margin chart', match: ['Score margin'],
+    def: 'Our lead or deficit over the whole game, after every score: above the line we led, below it we trailed. Tap it for the score at that moment. From the shot clock app&rsquo;s points, so the end can differ a little from the box score.' },
+  { id: 'hot', term: 'Who’s hot', match: [/^Who.s hot/],
+    def: 'Players whose Game Score per 32 minutes this game is 5 or more above (hot) or below (cold) their own rate in our other games with a final box score. Needs 4:00 this game, and 2 earlier games with 8:00 in all.' },
+  { id: 'minPace', term: 'Minutes on pace', match: [/^Minutes on pace/, 'On pace for'],
+    def: 'At halftime, a player&rsquo;s minutes so far stretched over a full 32-minute game (minutes ÷ game minutes played × 32). 28:00 or more is a heavy load. After the final box score, the minutes he played.' },
+  { id: 'rematch', term: 'Rematch (last meeting)', match: [/^Last time vs /],
+    def: 'The Rematch page shows our last one or two final games against this opponent: the score, the four factors (eFG%, turnover %, offensive rebound %, free throw rate) plus points per possession, '
+      + 'how their offense used the shot clock (share of their possessions ending Early, Mid, Late and Last 5, and their points per possession in each), the biggest run and kills each way, and our top scorers. '
+      + 'Opponent: team totals only. On a phone it needs the team sign-in (it loads the earlier game from the team cloud).' },
   { id: 'drought', term: 'Scoring drought', match: ['Longest scoring drought'],
     def: 'The longest stretch of game time a team went without a point, and how many empty trips it had in that time.' },
   { id: 'starters', term: 'Starters', match: ['Starters', 'Top 5 in minutes', 'Minutes and rotation'],
@@ -4470,8 +4645,8 @@ const ADD_GROUPS = [
   ['Ball control', ['ast', 'astPct', 'tov', 'lateTo', 'leadAst']],
   ['Defense', ['stl', 'blk', 'stocks', 'pf', 'pfGap', 'stlClock', 'stlEarly', 'stlMid', 'stlLate', 'stlLast5', 'kills']],
   ['Shot clock', ['clock', 'avgSecs', 'late', 'pppEarly', 'pppMid', 'pppLate', 'pppLast5']],
-  ['Players', ['leadPts', 'plusMinus', 'players', 'playersPost', 'playersHalves', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'halfRates']],
-  ['Game flow', ['flow', 'takeaways', 'atoPpp', 'atoTo']],
+  ['Players', ['leadPts', 'plusMinus', 'players', 'playersPost', 'playersHalves', 'hot', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'minPace', 'halfRates']],
+  ['Game flow', ['flow', 'margin', 'takeaways', 'atoPpp', 'atoTo']],
   ['Advanced (play-by-play)', ['advTeam', 'advOnOff', 'advBpm', 'advRatings', 'advLineups']]
 ];
 const ADD_ORDER = [...new Set([...expandSections(REPORT_PAGES.find(p => p.id === 'all').sections), ...ADD_GROUPS.flatMap(g => g[1])])];
@@ -4891,8 +5066,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     : rateNone;
 
   // Game Score (John Hollinger): one number for a player's game. Every player who played; per 32 only with 4:00+.
-  const gmSc = x => n0(x.pts) + 0.4 * n0(x.fgm) - 0.7 * n0(x.fga) - 0.4 * (n0(x.fta) - n0(x.ftm)) + 0.7 * n0(x.oreb) + 0.3 * n0(x.dreb)
-    + n0(x.stl) + 0.7 * n0(x.ast) + 0.7 * n0(x.blk) - 0.4 * n0(x.pf) - n0(x.tov);
+  const gmSc = gameScoreOf;
   const gsList = box.players.filter(boxPlayed);
   const gameScoreBlock = gsList.length
     ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th><th>Game Score</th><th>per 32</th><th>PTS</th><th>REB</th><th>AST</th><th>STK</th><th>TOV</th></tr></thead><tbody>`
@@ -4956,6 +5130,49 @@ function reportHTML(g, box, standalone, pageId, half) {
       }).join('')
       + '</tbody></table></div><p class="rpnote">Points and Game Score per 32 minutes in each half; ▲/▼ = up or down in the 2nd half. '
       + 'A half needs 4:00 or more to get a rate (— otherwise). 2nd half = final box score minus halftime box score.</p>';
+
+  // Who's hot: this game's Game Score per 32 vs his season rate (every other game with a final box score).
+  // Built only when the page shows it, since it reads every game on the device.
+  const HOT_GAP = 5;   // Game Score per 32 this far above (below) his season rate = hot (cold)
+  const hotBlock = !secs.includes('hot') ? '' : (() => {
+    if (!rateList.length) return rateNone;
+    const base = playerSeasonBase(g.gameId);
+    if (!base.size) return '<div class="rpnote" style="margin:0">Season averages come from our other games with a final box score: none on this device yet.'
+      + (standalone ? ' Opened from the coaches&rsquo; app, they download the first time a report is opened.' : '') + '</div>';
+    const rows = rateList.map(p => {
+      const s = base.get(pKey(p)), ok = s && s.gp >= 2 && s.min >= 480;
+      const now = per32(p, gmSc(p)), was = ok ? (s.gs * 1920) / s.min : null;
+      return { p, s: ok ? s : null, now, was, gap: ok ? now - was : null, ptsNow: per32(p, n0(p.pts)), ptsWas: ok ? (s.pts * 1920) / s.min : null };
+    }).sort((a, b) => (b.gap == null ? -1e9 : b.gap) - (a.gap == null ? -1e9 : a.gap) || n0(b.p.min) - n0(a.p.min));
+    const hot = rows.filter(r => r.gap != null && r.gap >= HOT_GAP), cold = rows.filter(r => r.gap != null && r.gap <= -HOT_GAP).reverse();
+    const sg1 = v => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1));
+    return (rows.some(r => r.gap != null) ? `<ul class="rptk" style="margin-bottom:10px">`
+      + `<li><span class="tkm good">▲</span><span><b>Hot:</b> ${hot.length ? hot.map(r => pName(r.p)).join(', ') : 'no one'}</span></li>`
+      + `<li><span class="tkm bad">▼</span><span><b>Cold:</b> ${cold.length ? cold.map(r => pName(r.p)).join(', ') : 'no one'}</span></li></ul>`
+      : '<p class="rpnote" style="margin:0 0 8px">No one has a season rate yet (2 earlier games with a final box score).</p>')
+      + `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>±</th><th>GmSc/32</th><th>season</th><th>PTS/32</th><th>season</th><th>MIN</th></tr></thead><tbody>`
+      + rows.map(r => `<tr><td>${pName(r.p)}</td><td class="${r.gap == null ? '' : r.gap >= HOT_GAP ? 'good' : r.gap <= -HOT_GAP ? 'bad' : ''}"><b>${sg1(r.gap)}</b></td>`
+        + `<td>${r1(r.now)}</td><td>${r1(r.was)}</td><td>${r1(r.ptsNow)}</td><td>${r1(r.ptsWas)}</td><td>${mmss(r.p.min)}</td></tr>`).join('')
+      + `</tbody></table></div><p class="rpnote">This game&rsquo;s Game Score and points per 32 minutes next to his own rate in our other games `
+      + `(final box scores); ± = this game minus his season, in Game Score per 32. <b>Hot</b> = Game Score per 32 at least ${HOT_GAP} above his season rate, <b>cold</b> = ${HOT_GAP} below. `
+      + 'Players with 4:00 or more this game; a season rate needs 2 games and 8:00 or more (— otherwise).</p>';
+  })();
+
+  // Minutes on pace: at halftime, each player's minutes so far stretched over a full 32-minute game; 28+ = a heavy load.
+  // After the final box score it's the minutes he played.
+  const PACE_MIN = 28 * 60, atHalf = box.kind === 'half';
+  const paceOf = p => (atHalf ? (n0(p.min) * 1920) / gameSec : n0(p.min));
+  const paceList = [...minList].sort((a, b) => paceOf(b) - paceOf(a));
+  const heavy = paceList.filter(p => paceOf(p) >= PACE_MIN);
+  const minPaceBlock = !paceList.length ? '<div class="rpnote" style="margin:0">No one has played yet.</div>'
+    : `<p class="rpnote" style="margin:0 0 8px"><b>${heavy.length}</b> player${heavy.length === 1 ? '' : 's'} ${atHalf ? 'on pace for' : 'played'} 28:00 or more`
+      + `${heavy.length ? ': ' + heavy.map(pName).join(', ') : ''}.</p>`
+      + `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th>${atHalf ? '<th>On pace for</th>' : ''}</tr></thead><tbody>`
+      + paceList.map(p => { const v = paceOf(p), f = v >= PACE_MIN ? '<b class="warn">28+</b> ' : '';
+        return `<tr><td>${pName(p)}</td><td>${atHalf ? mmss(p.min) : f + mmss(p.min)}</td>${atHalf ? `<td>${f}${mmss(Math.round(v))}</td>` : ''}</tr>`; }).join('')
+      + '</tbody></table></div><p class="rpnote">' + (atHalf
+        ? 'On pace = minutes so far ÷ game minutes played so far × 32. 28:00 or more of a 32-minute game is a heavy load for the 2nd half.'
+        : 'Minutes played the whole game; 28:00 or more of 32 is a heavy load (overtime adds to it).') + '</p>';
 
   // Team flow by quarter (shot clock app): points, possessions (O-board = same), PPP, eFG%, turnovers, seconds per possession.
   const qFilters = [1, 2, 3, 4].filter(p => p <= maxP).map(p => ['q' + p, periodLabel(p)]).concat(maxP > 4 ? [['ot', 'OT']] : []);
@@ -5034,26 +5251,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   }
 
   // Data Check: box score totals vs the shot clock app, both teams, so the right tracker gets fixed
-  const checkBlock = (bx, stX, title) => {
-    const simple = !!g.simple, lines = [];
-    const team = t => {
-      const x = t === 'A' ? bx.us : bx.them, T = stX[t].total;
-      const defs = [['Points', x.pts, T.pts], ['FG made', x.fgm, T.fgm], ['FG attempts', x.fga, T.fga], ['3PT made', x.tpm, T.tpm],
-                    ['3PT attempts', x.tpa, T.tpa], ['FT made', x.ftm, simple ? null : T.ftm], ['Turnovers', x.tov, T.to],
-                    ['Assists', x.ast, simple ? null : T.ast + T.unast ? T.ast : null], ['Steals', x.stl, stX[t].stl]];
-      return `<table class="stbl dchk"><thead><tr><th>${escH(names[t])}</th><th>Box score</th><th>Shot clock</th><th>Gap</th></tr></thead><tbody>`
-        + defs.map(([label, bv, cv]) => {
-          let gap;
-          if (cv == null) gap = '<td class="l">not tracked</td>';
-          else { const d = n0(cv) - n0(bv); if (d) lines.push(`${names[t]} ${label.toLowerCase()}`); gap = d ? `<td class="bad">${d > 0 ? '+' + d : d}</td>` : '<td class="good">✓</td>'; }
-          return `<tr><td>${label}</td><td>${n0(bv)}</td><td>${cv == null ? '—' : cv}</td>${gap}</tr>`;
-        }).join('') + '</tbody></table>';
-    };
-    const tables = team('A') + team('B');
-    return `<h4>${title}</h4><div class="rpsum ${lines.length ? 'bad' : 'good'}">${lines.length
-      ? `${lines.length} number${lines.length === 1 ? ' doesn’t' : 's don’t'} match: ${escH(lines.join(', '))}` : 'Everything matches.'}</div>`
-      + `<div class="dchkgrid">${tables}</div>`;
-  };
+  const checkBlock = (bx, stX, title) => dataCheckHTML(g, bx, stX, title);
   const bxKind = bx => (bx.kind === 'half' ? 'h1' : 'full');
   const dataCheck = (half ? checkBlock(half, st1, 'Halftime box score vs shot clock 1st half') : '')
     + checkBlock(box, bxKind(box) === 'h1' ? st1 : st, bxKind(box) === 'h1' ? 'Halftime box score vs shot clock 1st half' : 'Box score vs shot clock, full game')
@@ -5092,6 +5290,50 @@ function reportHTML(g, box, standalone, pageId, half) {
         + `<td><b>${k.stops}</b></td><td>${k.from} → ${k.to}</td></tr>`).join('') + '</tbody></table></div>' : '')
     + '<p class="rpnote">A kill = the defense holds the other team without a point for 3 or more trips in a row. One kill per streak, however long; '
     + 'Stops shows how long each one ran. An offensive rebound keeps the same trip.</p>' + flowNote;
+
+  // Score margin chart: our lead (+) or deficit (−) over game time, from the shot clock app's possession log.
+  // Area above the 0 line in our color, below in theirs; the x axis is the whole game (OT added when played).
+  const marginChart = (() => {
+    const M = fl.marks;
+    if (!M.length) return '<div class="rpnote" style="margin:0">No points yet.</div>';
+    const W = 420, H = 210, L = 34, R = 40, T = 12, Bm = 24;
+    const total = 4 * PERIOD_MS + Math.max(0, fl.lastP - 4) * OT_MS;
+    const top = Math.max(5, Math.ceil(Math.max(...M.map(m => Math.abs(m.d))) / 5) * 5);
+    const x = t => L + (Math.max(0, Math.min(total, t)) / total) * (W - L - R), y = d => T + ((top - d) / (2 * top)) * (H - T - Bm);
+    const xEnd = x(fl.final ? total : fl.endT), y0 = y(0), f1 = v => v.toFixed(1);
+    let d = `M${L},${f1(y0)}`, prev = 0;
+    M.forEach(m => { d += `H${f1(x(m.t))}V${f1(y(m.d))}`; prev = m.d; });
+    d += `H${f1(xEnd)}`;
+    const area = `${d}V${f1(y0)}H${L}Z`;
+    const pStart = p => (p <= 4 ? (p - 1) * PERIOD_MS : 4 * PERIOD_MS + (p - 5) * OT_MS);
+    const periods = Array.from({ length: Math.max(4, fl.lastP) }, (_, i) => i + 1);
+    const sg = v => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
+    const clip = (id, y1, y2) => `<clipPath id="${id}"><rect x="0" y="${f1(y1)}" width="${W}" height="${f1(Math.max(0, y2 - y1))}"/></clipPath>`;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" data-w="${W}" class="schsvg" role="img" aria-label="Score margin over the game">`
+      + `<defs>${clip('mgUp', 0, y0)}${clip('mgDn', y0, H)}</defs>`
+      + periods.map(p => `<line x1="${f1(x(pStart(p)))}" x2="${f1(x(pStart(p)))}" y1="${T}" y2="${H - Bm}" stroke="#3f3f46" stroke-width="1"${p === 1 ? '' : ' stroke-dasharray="3 3"'}/>`
+        + `<text x="${f1((x(pStart(p)) + x(pStart(p) + periodLen(p))) / 2)}" y="${H - 6}" text-anchor="middle" class="schax">${periodLabel(p)}</text>`).join('')
+      + [top, -top].map(v => `<line x1="${L}" x2="${W - R}" y1="${f1(y(v))}" y2="${f1(y(v))}" stroke="#3f3f46" stroke-width="1"/>`).join('')
+      + [top, 0, -top].map(v => `<text x="${L - 6}" y="${f1(y(v) + 4)}" text-anchor="end" class="schax">${sg(v)}</text>`).join('')
+      + `<path d="${area}" fill="${SC_COLORS.A}" fill-opacity=".3" clip-path="url(#mgUp)"/><path d="${area}" fill="${SC_COLORS.B}" fill-opacity=".3" clip-path="url(#mgDn)"/>`
+      + `<line x1="${L}" x2="${W - R}" y1="${f1(y0)}" y2="${f1(y0)}" stroke="#71717a" stroke-width="1"/>`
+      + `<path d="${d}" fill="none" stroke="${SC_COLORS.A}" stroke-width="2" stroke-linejoin="round" clip-path="url(#mgUp)"/>`
+      + `<path d="${d}" fill="none" stroke="${SC_COLORS.B}" stroke-width="2" stroke-linejoin="round" clip-path="url(#mgDn)"/>`
+      + `<text x="${f1(xEnd + 6)}" y="${f1(y(prev) + 5)}" class="schlbl">${sg(prev)}</text>`
+      + `<line class="schx" x1="0" x2="0" y1="${T}" y2="${H - Bm}" stroke="#a1a1aa" stroke-width="1" visibility="hidden"/>`
+      + M.map((m, i) => {
+        const x1 = x(m.t), x2 = i + 1 < M.length ? x(M[i + 1].t) : xEnd, w = Math.max(6, x2 - x1);
+        const who = m.d > 0 ? `${escH(names.A)} by ${m.d}` : m.d < 0 ? `${escH(names.B)} by ${-m.d}` : 'Tied';
+        return `<rect class="schhit" x="${f1(x1 - 3)}" y="0" width="${f1(w)}" height="${H}" fill="transparent" data-x="${f1(x1)}"`
+          + ` data-tip="${escAttr(`<b>${periodLabel(m.p)} ${fmtGC(m.ms)}</b> ${m.sa}–${m.sb}<br><i style="background:${SC_COLORS[m.team]}"></i>${escH(names[m.team])} +${m.pts} · ${who}`)}"/>`;
+      }).join('')
+      + '</svg>';
+    return `<div class="slegend"><span><i style="background:${SC_COLORS.A}"></i>${escH(names.A)} ahead (above the line)</span> `
+      + `<span><i style="background:${SC_COLORS.B}"></i>${escH(names.B)} ahead (below)</span></div>`
+      + `<div class="schart" style="max-width:560px">${svg}<div class="schtip" hidden></div></div>`
+      + `<p class="rpnote">Our lead (above the line) or how far behind we were (below), after every score. Tap the chart for the score at that moment. `
+      + `From the shot clock app&rsquo;s points, so the end can differ a little from the box score.</p>` + flowNote;
+  })();
 
   // Goals: this page's at the top of the page; every page's on the Goals page
   const GC = { A, B, fl }, gPace = box.kind === 'half' ? Math.min(1, (mins || maxP * 8) / 32) : 1;
@@ -5184,6 +5426,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     advNote: ['About the advanced stats', advNote],
     takeaways: ['Takeaways', takeaways],
     goalsAll: ['Every coach&rsquo;s goals', goalsAll],
+    rematch: [`Last time vs ${escH(names.B)}`, page && page.id === 'rematch' ? rematchBlock(g) : ''],   // only built on its own page (it may download)
     clock: ['Shot clock summary', clock],
     stlClock: ['Steals by the opponent&rsquo;s shot clock', stlClock],
     plusMinus: ['Player +/-', plusMinus],
@@ -5194,7 +5437,10 @@ function reportHTML(g, box, standalone, pageId, half) {
     players: ['Our players', players],
     per32: ['Per 32 minutes', per32Block],
     flow: ['Game flow', flow],
+    margin: ['Score margin', marginChart],
     kills: ['Kills', kills],
+    hot: ['Who&rsquo;s hot (vs his season)', hotBlock],
+    minPace: ['Minutes on pace (28+)', minPaceBlock],
     usage: ['Usage', usageBlock],
     roles: ['Role stats', rolesBlock],
     shooting: ['Shooting profile', shootingBlock],
@@ -5551,11 +5797,15 @@ const SEARCH_STATS = [
   ['Steals by the opponent’s shot clock', 'steals by shot clock', 'stlClock'],
   ['Game flow', 'flow|runs|scoring run|biggest run|drought|scoring drought', 'flow'],
   ['Kills', 'kills|stops|3 stops', 'kills'],
+  ['Score margin', 'margin|score margin|lead chart|lead|deficit|score chart|worm', 'margin'],
+  ['Who’s hot', 'hot|who is hot|whos hot|cold|hot hand|vs season|season average', 'hot', null, null, 1],
+  ['Minutes on pace', 'minutes on pace|on pace|heavy minutes|28 minutes|fatigue|tired', 'minPace', null, null, 1],
   ['Takeaways', 'takeaways|keys', 'takeaways'],
   ['Quarter by quarter', 'quarters|by quarter|q1|q2|q3|q4', 'byQuarter'],
   ['Points by quarter', 'points by quarter', 'quarters'],
   ['1st half vs 2nd half', 'halves|first half|second half|1st half|2nd half', 'halves'],
   ['Goals', 'goals|targets', 'goalsAll'],
+  ['Rematch (last meeting)', 'rematch|last meeting|last time|scouting|scout|previous game', 'rematch'],
   ['Every stat (heat map)', 'heat map|heatmap|analyst', 'heatmap'],
   // Advanced page (play-by-play)
   ['Offensive rating (ORtg)', 'ortg|offensive rating|off rating|off rtg|o rating|team offensive rating|points per 100', 'advTeam', null, 'Offensive rating (pts per 100 poss)'],
@@ -5895,6 +6145,52 @@ function renderCoachBar(g) {
     + (warn.length ? `<div class="crwarn">⚠ ${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '');
   el.hidden = false;
 }
+/* ---- "Finish the game" list on iPad 2's Dashboard (PLAN §7 idea 3): the postgame steps with a check mark on each;
+   each step's button runs the existing action. Data Check (box score vs shot clock) lives here now (idea 2).
+   This iPad remembers what it did per game in shotclock.finish: { games: { gameId: { final, checked, rep, repAt } }, xl }
+   final = when the Final CSV was imported, checked = Data Check marked as looked at, rep/repAt = the last report sent
+   or saved to the coaches' link ('half' or 'final'), xl = the last full Season Excel export. ---- */
+const FINISH_KEY = 'shotclock.finish';
+const finishAll = () => { const f = lsJSON(FINISH_KEY, {}); if (!f.games || typeof f.games !== 'object') f.games = {}; return f; };
+const finishOf = g => finishAll().games[g.gameId] || {};
+function finishMark(g, patch) {
+  if (!g || g === VIEW || !g.gameId) return;
+  const f = finishAll();
+  f.games[g.gameId] = Object.assign({}, f.games[g.gameId], patch);
+  lsPut(FINISH_KEY, f);
+}
+function finishExcelDone() { const f = finishAll(); f.xl = Date.now(); lsPut(FINISH_KEY, f); }
+function finishHTML(g) {
+  if (!g || g === VIEW || !g.records.some(r => r.endTs != null)) return '';
+  const bx = gameBoxes(g), f = finishOf(g), fin = isFinalGame(g), finalAt = f.final || 0, k = HUB.key;
+  const gate = reportGate(g), gaps = bx.final ? dataCheckGaps(g, bx.final, computeStats(g, 'full')) : [];
+  const names = tn(g), sg = d => (d > 0 ? '+' + d : String(d));
+  const steps = [
+    { done: fin, label: 'Game in', txt: fin ? 'Final' : 'Waiting for the final buzzer (iPad 1: Share Game File or QR)' },
+    { done: !!bx.half, label: 'Halftime CSV', txt: bx.half ? `${n0(bx.half.us.pts)}–${n0(bx.half.them.pts)}` : '',
+      btn: bx.half ? '' : '<button data-g="boximport" data-kind="half">Import Halftime CSV</button>' },
+    { done: !!bx.final, label: 'Final CSV', txt: bx.final ? `${n0(bx.final.us.pts)}–${n0(bx.final.them.pts)}` : '',
+      btn: bx.final ? '' : `<button data-g="boximport" data-kind="final" ${fin ? '' : 'disabled'}>Import Final CSV</button>` },
+    { done: !!bx.final && (!gaps.length || (f.checked || 0) > finalAt), label: 'Data Check',
+      warn: !!bx.final && gaps.length > 0,
+      txt: !bx.final ? 'after the Final CSV' : !gaps.length ? 'everything matches'
+        : `${gaps.length} don’t match: ${gaps.map(x => `${escH(names[x.t])} ${x.label.toLowerCase()} ${sg(x.gap)}`).join(', ')}${(f.checked || 0) > finalAt ? ' (looked at)' : ''}`,
+      btn: bx.final && gaps.length && !((f.checked || 0) > finalAt) ? `<button data-g="finchk" data-k="${k}">Looked at it</button>` : '' },
+    { done: f.rep === 'final' && (f.repAt || 0) >= finalAt && !!bx.final, label: 'Coaches&rsquo; report updated',
+      txt: f.rep === 'final' && bx.final ? 'final report sent' : f.rep === 'half' ? 'halftime report sent' : '',
+      btn: `<button data-g="coachrep" ${mainBox(g) && !gate ? '' : 'disabled'}>Coaches Report</button>` },
+    { done: !!bx.final && (finishAll().xl || 0) > Math.max(finalAt, g.created), label: 'Season Excel exported',
+      btn: '<button data-g="sxlsx">Export Season Excel</button>' }
+  ];
+  const n = steps.filter(s => s.done).length;
+  const li = (s, i) => `<li class="${s.done ? 'ok' : s.warn ? 'warn' : ''}"><b>${s.done ? '✓' : s.warn ? '!' : i + 1}</b><span>${s.label}${s.txt ? `<small>${s.txt}</small>` : ''}</span>${s.done ? '' : s.btn || ''}</li>`;
+  const pbp = `<li class="${bx.pbp ? 'ok' : 'opt'}"><b>${bx.pbp ? '✓' : '+'}</b><span>Play-by-play CSV (optional)<small>${bx.pbp ? `${bx.pbp.ev.length} plays: Advanced page` : 'for the Advanced page, about 15 min after the game'}</small></span>`
+    + (bx.pbp ? '' : `<button data-g="boximport" data-kind="pbp" ${fin ? '' : 'disabled'}>Import Play-by-play CSV</button>`) + '</li>';
+  const chk = bx.final ? `<details class="fnchk"><summary>Data Check numbers</summary>${dataCheckHTML(g, bx.final, computeStats(g, 'full'), 'Final box score vs shot clock, full game')}`
+    + '<p class="rpnote">Gap = shot clock minus box score. A gap means one tracker missed or mis-tapped something: check that possession on iPad 1 '
+    + '(Possessions tab, Edit), or fix it in Basketball Stats Assistant and import the Final CSV again.</p></details>' : '';
+  return `<div class="rpcard finish"><h3>Finish the game · ${n} of ${steps.length} done${n === steps.length ? ' ✓' : ''}</h3><ol class="fnlist">${steps.map(li).join('')}${pbp}</ol>${chk}</div>`;
+}
 let BOX_KIND = 'final'; // which button opened the file picker: 'half' or 'final'
 $('boxFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
@@ -5913,6 +6209,7 @@ $('boxFile').addEventListener('change', async e => {
     const box = parseBox(await f.text(), f.name);
     box.kind = BOX_KIND;
     if (!storeBox(HUB.key, BOX_KIND, box)) return;
+    if (BOX_KIND === 'final') finishMark(g, { final: Date.now() });   // Finish the game: Data Check, report and Excel are due again
     const w = boxWarnings(g, box), what = BOX_KIND === 'half' ? 'Halftime' : 'Final';
     toast(w.length ? `Imported, but check: ${w[0]}.` : `${what} box score imported: ${n0(box.us.pts)}–${n0(box.them.pts)}.`, w.length ? 5000 : 2500);
   } catch (err) {
@@ -5950,12 +6247,18 @@ function openCoachChoice(g) {
 }
 // Opening the Coaches Report stores the current report under this game's short link (replacing the halftime
 // one after the game). QR and Send wait until it's stored, so the share sheet opens straight from the tap.
+// Finish the game: this game's report reached the coaches (saved to the short link, or sent / shown as a QR)
+function finishReportSent(c) {
+  finishMark(c.g, { rep: c.box === gameBoxes(c.g).final ? 'final' : 'half', repAt: Date.now() });
+  const cur = HUB.key !== SEASON && gameByKey(HUB.key);
+  if (!$('dashView').hidden && cur && cur.gameId === c.g.gameId) renderDashboard();
+}
 async function prepareCloud() {
   const c = CR;
   c.link = null;
   if (!storeSecret()) { c.cloud = 'off'; drawCloud(); return; }
   c.cloud = 'busy'; drawCloud();
-  try { c.link = await uploadReport(c.g, c.box, c.half); c.cloud = 'ok'; }
+  try { c.link = await uploadReport(c.g, c.box, c.half); c.cloud = 'ok'; finishReportSent(c); }
   catch (e) { c.cloud = e.message === 'key' ? 'badkey' : 'fail'; }
   if (CR === c) drawCloud();
 }
@@ -5979,6 +6282,7 @@ $('crModal').addEventListener('click', e => {
   $('crModal').hidden = true;
   if (!b || !CR) return;
   const url = CR.link || reportLink(CR.g, CR.box, CR.half);
+  if (b.dataset.c === 'send' || b.dataset.c === 'qr') finishReportSent(CR);
   if (b.dataset.c === 'view') showReport(CR.g, CR.box, false, CR.half);
   else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box, url);
   else if (b.dataset.c === 'qr') {
@@ -6320,6 +6624,7 @@ function renderDashboard() {
       + `<button class="del" data-g="delete" data-k="${HUB.key}">Delete Game</button>`;
   if (VIEW) $('dExp').innerHTML = `<button data-g="report" ${dis}>Share Report (image)</button><button data-g="csvstats" data-k="view" ${dis}>CSV: Dashboard</button>`;
   $('dSeason').innerHTML = season ? opponentTable(games) : '';
+  $('dFinish').innerHTML = season ? '' : finishHTML(games[0]) + rematchDash(games[0]);   // under the import bar
   renderCoachBar(season ? null : games[0]);
   if (!has) { $('dTeams').innerHTML = '<div class="dempty">No finished possessions yet.</div>'; return; }
 
@@ -6433,6 +6738,44 @@ function seasonPlayers(BX) {
     map.get(k).games.push(Object.assign({ gi }, p));
   }));
   return [...map.values()].map(P => Object.assign(P, { gp: P.games.length, tot: sumSide(P.games) }));
+}
+/* "Who's hot": each player's season totals (minutes, points, Game Score) from every OTHER game with a final box score.
+   This device's own games, plus PBASE_KEY: a compact copy of the team's final box scores that a coach's phone
+   downloads once per game (coachLoadBase), since a phone keeps only the last two games. Matched by number + name. */
+const PBASE_KEY = 'shotclock.playerBase';
+const pbaseRow = p => [p.no, p.name, n0(p.min), n0(p.pts), Math.round(gameScoreOf(p) * 10) / 10];
+function playerSeasonBase(excludeId) {
+  const games = {};
+  gameList().forEach(({ g }) => { const b = gameBoxes(g).final; if (b && isFinalGame(g)) games[g.gameId] = b.players.filter(boxPlayed).map(pbaseRow); });
+  Object.entries(lsJSON(PBASE_KEY, {})).forEach(([id, e]) => { if (!games[id] && e && Array.isArray(e.p)) games[id] = e.p; });
+  delete games[excludeId];
+  const map = new Map();
+  Object.values(games).forEach(rows => rows.forEach(([no, name, min, pts, gs]) => {
+    if (!(min > 0)) return;
+    const k = `${no}|${name}`, s = map.get(k) || { gp: 0, min: 0, pts: 0, gs: 0 };
+    s.gp++; s.min += min; s.pts += pts; s.gs += gs; map.set(k, s);
+  }));
+  return map;
+}
+// Coach's phone: download the final box score of each team game not copied yet (once per game), then redraw the open report
+async function coachLoadBase() {
+  if (COACH.baseBusy) return;
+  COACH.baseBusy = true;
+  try {
+    const c = lsJSON(PBASE_KEY, {}), list = (COACH.list || []).filter(x => (x.bsummary || {}).final);
+    let changed = false;
+    for (const id of Object.keys(c)) if (!list.some(x => x.id === id)) { delete c[id]; changed = true; }   // deleted games
+    for (const x of list.filter(y => !c[y.id] || c[y.id].brev !== y.brev).slice(0, 40)) {
+      const b = await teamGetPart(gamePath(x.id) + '/boxes'), f = b.v ? cleanBoxes(b.v).final : null;
+      c[x.id] = { brev: x.brev, p: f ? f.players.filter(boxPlayed).map(pbaseRow) : [] };
+      changed = true;
+    }
+    if (!changed) return;
+    lsPut(PBASE_KEY, c);
+    const el = $('report');
+    if (COACH.open && !el.hidden && RP.g && !el.querySelector('.glpop') && !RP.edit && !RP.goalsEdit) { const top = el.scrollTop; drawReport(); el.scrollTop = top; }
+  } catch (e) { /* no signal: next time */ }
+  finally { COACH.baseBusy = false; }
 }
 // A small line chart, one line per team, x = games in date order. Hover/tap shows both values for that game.
 function seasonChart(id, title, pts, fmt, betterHigh) {
@@ -6744,7 +7087,7 @@ $('sView').addEventListener('click', e => {
 function seasonChartHover(e) {
   const hit = e.target.closest && e.target.closest('.schhit');
   const ch = e.target.closest && e.target.closest('.schart');
-  document.querySelectorAll('#sView .schart').forEach(c => { if (c !== ch || !hit) { c.querySelector('.schtip').hidden = true; c.querySelector('.schx').setAttribute('visibility', 'hidden'); } });
+  (e.currentTarget && e.currentTarget.querySelectorAll ? e.currentTarget : $('sView')).querySelectorAll('.schart').forEach(c => { if (c !== ch || !hit) { c.querySelector('.schtip').hidden = true; c.querySelector('.schx').setAttribute('visibility', 'hidden'); } });
   if (!hit || !ch) return;
   const tip = ch.querySelector('.schtip'), xl = ch.querySelector('.schx'), svg = ch.querySelector('svg');
   xl.setAttribute('x1', hit.dataset.x); xl.setAttribute('x2', hit.dataset.x); xl.setAttribute('visibility', 'visible');
@@ -6765,6 +7108,8 @@ $('sView').addEventListener('change', e => {
 });
 $('sView').addEventListener('pointermove', seasonChartHover);
 $('sView').addEventListener('pointerdown', seasonChartHover);
+$('report').addEventListener('pointermove', seasonChartHover);   // the score margin chart in the Coaches Report
+$('report').addEventListener('pointerdown', seasonChartHover);
 $('sView').addEventListener('pointerleave', () => seasonChartHover({ target: document.body }));
 
 /* ---- Possessions tab ---- */
@@ -6848,6 +7193,7 @@ $('games').addEventListener('click', async e => {
                                { name: 'Season Dashboard', rows: statsRows(games, 'season', SEASON_NAMES) },
                                { name: 'By Opponent', rows: opponentRows(games) }, { name: 'All Possessions', rows: allPoss }]),
                     `Season_${stamp}.xlsx`);
+      if (!filt) { finishExcelDone(); if (HUB.tab === 'dash' && HUB.key !== SEASON) renderDashboard(); }   // Finish the game list
     } else if (what === 'scsv') await deliver(new Blob([toCSV(allPoss)], { type: 'text/csv' }), `Season_${stamp}_possessions.csv`);
     else await deliver(new Blob([toCSV(statsRows(games, 'season', SEASON_NAMES))], { type: 'text/csv' }), `Season_${stamp}_dashboard.csv`);
     return;
@@ -6856,6 +7202,7 @@ $('games').addEventListener('click', async e => {
   if (!g) return;
   if (what === 'dash') { HUB.tab = 'dash'; HUB.key = key; $('games').scrollTop = 0; return renderHub(); }
   if (what === 'edit') return openEditor(key, Number(b.dataset.n));
+  if (what === 'finchk') { finishMark(g, { checked: Date.now() }); return renderDashboard(); }   // Finish the game: Data Check gaps looked at
   if (what === 'gamefile') return shareGameFile(g);
   if (what === 'xlsx') {
     await deliver(buildXLSX([{ name: 'Possessions', rows: possessionRows(g) }, { name: 'Pauses and Log', rows: logRows(g) },
