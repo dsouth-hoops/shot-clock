@@ -190,9 +190,9 @@ The report opens on **Who's reading?**. Tap a name to see that page:
   makes, rebounds, assists, steals and blocks count for him; misses, fouls and turnovers count against him. About 10
   is a good game, 15+ a great one, below 0 a rough one. **per 32** is the same rate over a full game (4:00 or more only).
 - **Minutes and rotation** (Players and All Stats): a bar for each player's minutes (a full bar = every minute of the
-  game; with both box scores, split into 1st half and 2nd half), then the top 5 in minutes vs. the bench: minutes,
-  points and share of our points, rebounds, assists, stocks and turnovers. The box score doesn't say who started, so
-  the top 5 in minutes stand in for the starters.
+  game; with both box scores, split into 1st half and 2nd half), then the starters vs. the bench: minutes,
+  points and share of our points, rebounds, assists, stocks and turnovers. Starters are our first 5 on the floor in the
+  play-by-play; until it's imported (and on report links, which don't carry it) the top 5 in minutes stand in.
 - **1st half vs 2nd half rates** (Players and All Stats, needs both box scores): each player's points and Game Score
   per 32 in each half, with ▲/▼ showing who picked it up or faded after halftime (4:00 or more in a half to get a rate).
 - **Per 100 possessions** (Players and All Stats, players with 4:00 or more): points, rebounds, assists, turnovers and

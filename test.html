@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot Clock self-test</title>
+<!-- Automatic test page for index.html (NOT uploaded to GitHub, like serve.ps1 and demo/).
+     Open it from the local test server, e.g.  .\serve.ps1 -Port 8777  ->  http://localhost:8777/test.html
+     It loads index.html into a hidden frame with in-memory storage and the network switched off (nothing is saved,
+     nothing is sent to the team cloud), feeds it the demo games and CSVs from demo/, and checks known numbers.
+     Two kinds of checks:
+       - "independent": the test works the number out itself from the raw demo files and compares.
+       - "pinned": a value that was checked by hand once (2026-12-02) and must not change unless a stat's rules change.
+         If you change a stat on purpose, update its value in PIN below and say so in PLAN.md. -->
+<style>
+  :root { --bg: #18181b; --card: #27272a; --fg: #f4f4f5; --dim: #a1a1aa; --ok: #16a34a; --bad: #dc2626; --new: #ca8a04; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  #sum { padding: 12px 14px; border-radius: 10px; margin: 12px 0 16px; font-weight: 600; background: var(--card); }
+  #sum.ok { background: var(--ok); } #sum.bad { background: var(--bad); }
+  button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 0; background: #3f3f46; color: var(--fg); cursor: pointer; }
+  section { background: var(--card); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 2px 0 8px; }
+  .c { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 3px 0; border-top: 1px solid #3f3f46; }
+  .c:first-of-type { border-top: 0; }
+  .m { font-weight: 700; } .ok .m { color: #4ade80; } .bad .m { color: #f87171; } .new .m { color: #facc15; }
+  .d { color: var(--dim); font-size: 13px; word-break: break-word; }
+  .bad .d { color: #fecaca; }
+  iframe { position: absolute; left: -10000px; top: 0; width: 1024px; height: 768px; visibility: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shot Clock self-test</h1>
+  <div class="d">Runs index.html's own code against the demo games in <code>demo/</code>. Nothing is saved or sent.</div>
+  <div id="sum">Running…</div>
+  <button id="again">Run again</button>
+  <div id="out" style="margin-top:12px"></div>
+</main>
+<script>
+'use strict';
+/* ---------- Fixtures (all in demo/) ---------- */
+const GAMES = [
+  { id: 'G1', json: 'demo/demo-game.json', half: 'stats-denver_south-vs-demo_opponent-26-11-2026-halftime.csv',
+    final: 'stats-denver_south-vs-demo_opponent-26-11-2026.csv', box: [64, 66] },
+  { id: 'G2', json: 'demo/demo-game-2-DenverSouth-74-72.json', half: 'stats-denver_south-vs-demo_rival-28-11-2026-halftime.csv',
+    final: 'stats-denver_south-vs-demo_rival-28-11-2026.csv', box: [74, 72] }
+];
+
+/* ---------- Pinned values (checked by hand 2026-12-02). Change only when a stat's rules change on purpose. ---------- */
+const PIN = {
+  G1: { chainsA: 50, chainsB: 49, killsA: 2, killsB: 4, runA: 7, runB: 10, lead: [3, 15], changesTies: [5, 2] },
+  G2: { chainsA: 50, chainsB: 49, killsA: 1, killsB: 1, runA: 6, runB: 7, lead: [9, 4], changesTies: [6, 7] },
+  // Play-by-play (demo/pbp-denver_south-vs-north.csv): possessions and sec/poss recounted in PowerShell; Oliver ratings worked by hand
+  PBP: { poss: [61, 60], secs: [14.16, 16.97], oliverTop: ['Brody Shepherd', 158.2, 33.3],
+         bpmTeam: 103.80, bpmRel: [18.19, 11.20, -25.10] }
+};
+
+/* ---------- Tiny test framework ---------- */
+let groups = [], cur = null;
+const group = name => { cur = { name, checks: [] }; groups.push(cur); };
+const fmt = v => (typeof v === 'string' ? v : JSON.stringify(v));
+function check(name, got, want, tol) {
+  let ok;
+  if (want === undefined) { cur.checks.push({ name, st: 'new', detail: `no pinned value yet · got ${fmt(got)}` }); return; }
+  if (typeof want === 'number' && typeof got === 'number') ok = Math.abs(got - want) <= (tol || 0) + 1e-9;
+  else ok = JSON.stringify(got) === JSON.stringify(want);
+  cur.checks.push({ name, st: ok ? 'ok' : 'bad', detail: ok ? fmt(got) : `expected ${fmt(want)} · got ${fmt(got)}` });
+}
+const truthy = (name, cond, detail) => cur.checks.push({ name, st: cond ? 'ok' : 'bad', detail: detail || '' });
+function attempt(name, fn) {
+  try { fn(); } catch (e) { cur.checks.push({ name, st: 'bad', detail: 'threw: ' + (e && e.stack || e) }); }
+}
+
+/* ---------- Independent helpers (do not use the app's code) ---------- */
+const sec = s => { const m = /^(\d+):(\d{1,2})$/.exec(String(s).trim()); return m ? +m[1] * 60 + +m[2] : 0; };
+const num = s => { const n = Number(String(s).replace('%', '').trim()); return Number.isFinite(n) ? n : 0; };
+function rawCSV(text) {   // demo CSVs have no quoted fields
+  const rows = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()).map(l => l.split(','));
+  const h = rows[0].map(x => x.trim().toUpperCase()), c = k => h.indexOf(k);
+  const line = r => ({ no: r[0], name: r[c('PLAYER')], min: sec(r[c('MIN')]), pts: num(r[c('PTS')]), fgm: num(r[c('FGM')]), fga: num(r[c('FGA')]),
+    tpm: num(r[c('3PM')]), tpa: num(r[c('3PA')]), ftm: num(r[c('FTM')]), fta: num(r[c('FTA')]), oreb: num(r[c('OREB')]), dreb: num(r[c('DREB')]),
+    ast: num(r[c('AST')]), tov: num(r[c('TOV')]), stl: num(r[c('STL')]), blk: num(r[c('BLK')]), pf: num(r[c('PF')]) });
+  const players = [], tot = [];
+  for (const r of rows.slice(1)) {
+    const n = (r[c('PLAYER')] || '').trim();
+    if (n === '-') continue;
+    if (n.toLowerCase() === 'total') { tot.push(line(r)); continue; }
+    if (!tot.length) players.push(line(r));
+  }
+  return { players, us: tot[0], them: tot[1] };
+}
+const gmScore = x => x.pts + 0.4 * x.fgm - 0.7 * x.fga - 0.4 * (x.fta - x.ftm) + 0.7 * x.oreb + 0.3 * x.dreb + x.stl + 0.7 * x.ast + 0.7 * x.blk - 0.4 * x.pf - x.tov;
+const recPts = r => (r.outcome === 'made3' ? 3 : r.outcome === 'made2' ? 2 : 0) + (r.ftMade || 0);
+const pLabel = p => `${/^\d{1,3}$/.test(String(p.no).trim()) ? '#' + Number(p.no) + ' ' : ''}${p.name.trim()}`;
+// Kill recount: trips per team (an offensive rebound or FT retain by the same team in the same period = same trip),
+// 3+ empty trips in a row = one kill for the defense
+function killRecount(g) {
+  const recs = g.records.filter(r => r.endTs != null), cont = new Set(['oreb_keep', 'oreb_25', 'ft_retain_25']);
+  const out = { A: [], B: [] };
+  for (const off of ['A', 'B']) {
+    const trips = [];
+    recs.forEach(r => {
+      if (r.team !== off) return;
+      const prev = g.records[r.num - 2];
+      const same = cont.has(r.startType) && prev && prev.team === r.team && (prev.period || 1) === (r.period || 1);
+      if (!same || !trips.length) trips.push({ pts: 0, unk: false });
+      const t = trips[trips.length - 1];
+      t.pts += recPts(r); t.unk = t.unk || ((r.outcome === 'foul' || r.outcome === 'bonus' || !!r.andOne) && r.ftMade == null);
+    });
+    let s = 0;
+    for (const t of trips) { if (t.pts || t.unk) { if (s >= 3) out[off === 'A' ? 'B' : 'A'].push(s); s = 0; } else s++; }
+    if (s >= 3) out[off === 'A' ? 'B' : 'A'].push(s);
+  }
+  return out;
+}
+// Runs / leads / lead changes / ties recount from the running score (no unknown FT trips in the demo games)
+function flowRecount(g) {
+  let sa = 0, sb = 0, leader = null, changes = 0, ties = 0, run = null;
+  const lead = { A: 0, B: 0 }, best = { A: 0, B: 0 };
+  for (const r of g.records.filter(x => x.endTs != null)) {
+    const p = recPts(r);
+    if (!p) continue;
+    if (r.team === 'A') sa += p; else sb += p;
+    run = run && run.t === r.team ? { t: r.team, n: run.n + p } : { t: r.team, n: p };
+    best[r.team] = Math.max(best[r.team], run.n);
+    const d = sa - sb, now = d > 0 ? 'A' : d < 0 ? 'B' : null;
+    if (now) { lead[now] = Math.max(lead[now], Math.abs(d)); if (leader && leader !== now) changes++; leader = now; } else ties++;
+  }
+  return { best, lead: [lead.A, lead.B], ct: [changes, ties] };
+}
+// After-timeout recount: after each timeout (team marked), the first possession still going when it ended; counted for
+// the team that called it only if that team has the ball. The trip runs on through offensive rebounds / FT retains.
+function atoRecount(g) {
+  const recs = g.records.filter(r => r.endTs != null).sort((a, b) => a.endTs - b.endTs), cont = new Set(['oreb_keep', 'oreb_25', 'ft_retain_25']);
+  const out = { A: { n: 0, pts: 0, to: 0 }, B: { n: 0, pts: 0, to: 0 } }, used = new Set();
+  for (const p of g.pauses.filter(x => x.reason === 'timeout' && x.timeoutTeam && x.endTs != null)) {
+    const r = recs.find(x => x.endTs > p.endTs);
+    if (!r || used.has(r) || r.team !== p.timeoutTeam || (r.period || 1) !== (p.period || r.period || 1)) continue;
+    used.add(r);
+    const o = out[r.team]; o.n++; o.pts += recPts(r); if (r.outcome === 'to') o.to++;
+    for (let i = recs.indexOf(r) + 1; i < recs.length; i++) {
+      const q = recs[i];
+      if (q.team !== r.team || (q.period || 1) !== (r.period || 1) || !cont.has(q.startType)) break;
+      used.add(q); o.pts += recPts(q); if (q.outcome === 'to') o.to++;
+    }
+  }
+  return out;
+}
+// Read a table out of report HTML: the card whose <h3> is `title` -> array of rows (cell texts)
+function cardTable(html, title) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const card = [...doc.querySelectorAll('.rpcard')].find(c => { const h = c.querySelector('h3'); return h && h.textContent.trim() === title; });
+  if (!card) return null;
+  return [...card.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+}
+// A us-vs-them line by its label (first .rcmp row whose label starts with `label`) -> [us, them]
+function cmpLine(html, label) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  for (const tr of doc.querySelectorAll('.rcmp tbody tr')) {
+    const l = tr.querySelector('td.l');
+    if (l && l.firstChild && l.firstChild.textContent.trim() === label) { const v = tr.querySelectorAll('td.v'); return [v[0].textContent.trim(), v[1].textContent.trim()]; }
+  }
+  return null;
+}
+
+/* ---------- Load index.html into a sealed frame ---------- */
+const SHIM = `<script>(function () {
+  const mk = () => { const m = new Map(); return { __fake: true, getItem: k => (m.has(String(k)) ? m.get(String(k)) : null),
+    setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(),
+    key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  Object.defineProperty(window, 'localStorage', { value: mk(), configurable: true });
+  Object.defineProperty(window, 'sessionStorage', { value: mk(), configurable: true });
+  window.fetch = () => Promise.reject(new Error('network is off in the self-test'));
+  window.XMLHttpRequest = function () { throw new Error('network is off in the self-test'); };
+  try { Object.defineProperty(navigator, 'serviceWorker', { value: { register: () => Promise.reject(new Error('off')) }, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch (e) {}
+  window.confirm = () => true; window.alert = () => {}; window.prompt = () => null;
+  window.__errors = [];
+  addEventListener('error', e => __errors.push(e.message));
+  addEventListener('unhandledrejection', e => { const m = String(e.reason && e.reason.message || e.reason); if (!/network is off|^off$/.test(m)) __errors.push('promise: ' + m); });
+})();<\/script>`;
+
+async function loadApp() {
+  const html = await (await fetch('index.html?check=' + Date.now(), { cache: 'no-store' })).text();   // ?check: sw.js never answers it from its cache
+  const i = html.indexOf('<script>');
+  if (i < 0) throw new Error('No <script> in index.html');
+  const old = document.querySelector('iframe'); if (old) old.remove();
+  const f = document.createElement('iframe');
+  document.body.appendChild(f);
+  await new Promise((res, rej) => { f.onload = res; f.onerror = rej; f.srcdoc = html.slice(0, i) + SHIM + html.slice(i); });
+  const W = f.contentWindow;
+  if (!W.localStorage || W.localStorage.__fake !== true) throw new Error('Fake storage did not take: stopped so the real saved games are never touched.');
+  return { W, html };
+}
+const text = async p => { const r = await fetch(p + '?check=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); };
+
+/* ---------- The tests ---------- */
+async function run() {
+  groups = []; cur = null;
+  $('sum').className = ''; $('sum').textContent = 'Running…'; $('out').innerHTML = '';
+  group('Setup');
+  let W, appHtml;
+  try { ({ W, html: appHtml } = await loadApp()); } catch (e) { truthy('Load index.html in a sealed frame', false, String(e)); return show(); }
+  const E = s => W.eval(s);
+  const ver = (appHtml.match(/const APP_VERSION = '([^']+)'/) || [])[1];
+  truthy('index.html loaded with fake storage and no network', true, `APP_VERSION ${ver}`);
+
+  // Fixtures: the game JSON, parsed in the frame, plus both CSVs through the app's own parseBox
+  const fx = {};
+  for (const G of GAMES) {
+    const [js, h, fn] = await Promise.all([text(G.json), text('demo/' + G.half), text('demo/' + G.final)]);
+    const raw = JSON.parse(js), g0 = raw.game || raw;
+    const g = W.JSON.parse(JSON.stringify(g0));
+    let half, final;
+    attempt(`${G.id}: parseBox reads both CSVs`, () => {
+      half = E('parseBox')(h, G.half); half.kind = 'half';
+      final = E('parseBox')(fn, G.final); final.kind = 'final';
+    });
+    g.boxes = { half, final };
+    E('migrate')(g);
+    fx[G.id] = { G, g, raw: g0, csvH: rawCSV(h), csvF: rawCSV(fn), half, final };
+  }
+  // Put both games in the (fake) Games list, as if imported on iPad 2
+  E('localStorage').setItem(E('ARCHIVE_KEY'), JSON.stringify([fx.G2.g, fx.G1.g]));
+  truthy('Both demo games in the Games list', E('loadArchive')().length === 2);
+
+  for (const id of Object.keys(fx)) {
+    const { G, g, raw, csvH, csvF, half, final } = fx[id], P = PIN[id];
+    group(`${id}: ${raw.teams.A} vs ${raw.teams.B} (${G.box.join('–')})`);
+    const fin = raw.records.filter(r => r.endTs != null);
+    const scPts = t => fin.filter(r => r.team === t).reduce((s, r) => s + recPts(r), 0);
+    attempt('Box score totals (parseBox vs raw CSV)', () => {
+      check('Final CSV score us–them', [final.us.pts, final.them.pts], G.box);
+      check('parseBox players = raw CSV players', final.players.length, csvF.players.length);
+      check('parseBox player points sum = team total', final.players.reduce((s, p) => s + (p.pts || 0), 0), csvF.us.pts);
+      check('Halftime CSV score', [half.us.pts, half.them.pts], [csvH.us.pts, csvH.them.pts]);
+    });
+    attempt('computeStats', () => {
+      const st = E('computeStats')(g, 'full');
+      check('Shot clock points us (recount)', st.A.total.pts, scPts('A'));
+      check('Shot clock points them (recount)', st.B.total.pts, scPts('B'));
+      check('Shot clock points match the box score', [st.A.total.pts, st.B.total.pts], G.box);
+      check('Possessions (chains) us', st.A.total.chains, P.chainsA);
+      check('Possessions (chains) them', st.B.total.chains, P.chainsB);
+      const side = E('reportSide');
+      const a = side(final.us, final.them, st.A, st.A), b = side(final.them, final.us, st.B, st.B);
+      check('PPP us = box points / chains', a.ppp, G.box[0] / st.A.total.chains, 1e-9);
+      check('PPP them = box points / chains', b.ppp, G.box[1] / st.B.total.chains, 1e-9);
+      check('eFG% us = (FGM + 0.5·3PM) / FGA', a.efg, (csvF.us.fgm + 0.5 * csvF.us.tpm) / csvF.us.fga, 1e-9);
+      check('OREB% us', a.orbPct, csvF.us.oreb / (csvF.us.oreb + csvF.them.dreb), 1e-9);
+      check('TO rate us', a.tovRate, csvF.us.tov / st.A.total.chains, 1e-9);
+      const h1 = E('computeStats')(g, 'h1'), h2 = E('computeStats')(g, 'h2');
+      check('1st half + 2nd half = full (points us)', h1.A.total.pts + h2.A.total.pts, st.A.total.pts);
+      check('1st half shot clock points = halftime CSV', [h1.A.total.pts, h1.B.total.pts], [csvH.us.pts, csvH.them.pts]);
+    });
+    attempt('gameFlow (runs, kills, leads)', () => {
+      const fl = E('gameFlow')(g);
+      const runSum = t => fl.runs.filter(r => r.team === t).reduce((s, r) => s + r.pts, 0);
+      check('Runs add up to points us', runSum('A'), scPts('A'));
+      check('Runs add up to points them', runSum('B'), scPts('B'));
+      const kr = killRecount(g);
+      check('Kills us (recount, stops per kill)', fl.kills.A.map(k => k.stops), kr.A);
+      check('Kills them (recount, stops per kill)', fl.kills.B.map(k => k.stops), kr.B);
+      check('Kills us (pinned)', fl.kills.A.length, P.killsA);
+      check('Kills them (pinned)', fl.kills.B.length, P.killsB);
+      check('Biggest run us', Math.max(0, ...fl.runs.filter(r => r.team === 'A').map(r => r.pts)), P.runA);
+      check('Biggest run them', Math.max(0, ...fl.runs.filter(r => r.team === 'B').map(r => r.pts)), P.runB);
+      check('Largest lead us / them', [fl.lead.A.n, fl.lead.B.n], P.lead);
+      check('Lead changes / times tied', [fl.changes, fl.ties], P.changesTies);
+      const fr = flowRecount(g);
+      check('Biggest runs us / them (recount)', [Math.max(0, ...fl.runs.filter(r => r.team === 'A').map(r => r.pts)), Math.max(0, ...fl.runs.filter(r => r.team === 'B').map(r => r.pts))], [fr.best.A, fr.best.B]);
+      check('Largest lead us / them (recount)', [fl.lead.A.n, fl.lead.B.n], fr.lead);
+      check('Lead changes / times tied (recount)', [fl.changes, fl.ties], fr.ct);
+    });
+    attempt('Report: Players page (Game Score, per 32)', () => {
+      const html = E('reportHTML')(g, final, false, 'players', half);
+      const gs = cardTable(html, 'Game Score');
+      truthy('Game Score table is there', !!gs && gs.length > 0);
+      const played = csvF.players.filter(p => p.min > 0 || p.pts || p.fga || p.fta || p.oreb || p.dreb || p.ast || p.tov || p.stl || p.blk || p.pf);
+      check('Game Score rows = players who played', gs.length, played.length);
+      const bad = [];
+      for (const p of played) {
+        const row = gs.find(r => r[0] === pLabel(p));
+        if (!row) { bad.push(`${pLabel(p)}: missing`); continue; }
+        const v = gmScore(p);
+        if (Math.abs(num(row[2]) - v) > 0.051) bad.push(`${pLabel(p)}: GmSc ${row[2]} vs ${v.toFixed(2)}`);
+        const want32 = p.min >= 240 ? (v * 1920 / p.min) : null;
+        if (want32 == null ? row[3] !== '—' : Math.abs(num(row[3]) - want32) > 0.051) bad.push(`${pLabel(p)}: GmSc/32 ${row[3]} vs ${want32 == null ? '—' : want32.toFixed(2)}`);
+      }
+      truthy('Game Score and its per 32 for every player (recomputed from the CSV)', !bad.length, bad.join('; ') || `${played.length} players`);
+      const top = [...played].sort((a, b) => gmScore(b) - gmScore(a))[0];
+      check('Best Game Score listed first', gs[0][0], pLabel(top));
+      const p32 = cardTable(html, 'Per 32 minutes');
+      const rated = csvF.players.filter(p => p.min >= 240);
+      check('Per 32 rows = players with 4:00+', p32.length, rated.length);
+      const bad2 = [];
+      for (const p of rated) {
+        const row = p32.find(r => r[0] === pLabel(p)), f = v => v * 1920 / p.min;
+        if (!row) { bad2.push(`${pLabel(p)}: missing`); continue; }
+        [['PTS/32', 2, f(p.pts)], ['REB/32', 3, f(p.oreb + p.dreb)], ['AST/32', 4, f(p.ast)], ['STK/32', 5, f(p.stl + p.blk)], ['PF/32', 6, f(p.pf)]]
+          .forEach(([k, i, want]) => { if (Math.abs(num(row[i]) - want) > 0.051) bad2.push(`${pLabel(p)} ${k}: ${row[i]} vs ${want.toFixed(2)}`); });
+      }
+      truthy('Per 32 PTS/REB/AST/STK/PF (recomputed from the CSV)', !bad2.length, bad2.join('; ') || `${rated.length} players`);
+    });
+    attempt('Report pages render', () => {
+      const pages = E('REPORT_PAGES').filter(p => p.sections).map(p => p.id);
+      const bad = [];
+      for (const pid of pages) {
+        try { const h = E('reportHTML')(g, final, false, pid, half); if (/NaN|undefined/.test(h.replace(/<[^>]*>/g, ' '))) bad.push(pid + ': NaN/undefined in text'); }
+        catch (e) { bad.push(pid + ': ' + e.message); }
+      }
+      truthy(`Every report page renders without NaN (${pages.length} pages)`, !bad.length, bad.join('; '));
+      const sh = cardTable(E('reportHTML')(g, half, false, 'all'), 'Game Score');
+      truthy('Halftime-only report renders (Game Score from the halftime CSV)', !!sh && sh.length > 0);
+    });
+    attempt('After-timeout plays (ATO)', () => {
+      const a = E('atoStats')(g), rc = atoRecount(g);
+      check('ATO trips / points / turnovers us (recount)', [a.A.n, a.A.pts, a.A.to], [rc.A.n, rc.A.pts, rc.A.to]);
+      check('ATO trips / points / turnovers them (recount)', [a.B.n, a.B.pts, a.B.to], [rc.B.n, rc.B.pts, rc.B.to]);
+      truthy('Some timeouts counted', a.A.n + a.B.n > 0, `${a.A.n} + ${a.B.n} trips`);
+      check('ATO PPP us = pts / trips', a.A.ppp, a.A.n ? a.A.pts / a.A.n : null, 1e-9);
+      const line = cmpLine(E('reportHTML')(g, final, false, 'offense', half), 'After-timeout PPP');
+      check('Offense page shows After-timeout PPP', line && line[0].split(' ')[0], a.A.n ? a.A.ppp.toFixed(2) : '—');
+    });
+    attempt('2nd half = final − halftime', () => {
+      const d = E('boxDiff')(final, half);
+      check('2nd half points us / them', [d.us.pts, d.them.pts], [csvF.us.pts - csvH.us.pts, csvF.them.pts - csvH.them.pts]);
+    });
+  }
+
+  /* ---- Season tab and Season Excel ---- */
+  group('Season tab');
+  let SE;
+  attempt('seasonEntries', () => {
+    SE = E('seasonEntries')();
+    check('Final games in the season', SE.length, 2);
+    check('Oldest first', SE.map(e => e.g.gameId), [fx.G1.g.gameId, fx.G2.g.gameId]);
+    check('Results', SE.map(e => e.res), GAMES.map(G => (G.box[0] > G.box[1] ? 'W' : G.box[0] < G.box[1] ? 'L' : 'T')));
+  });
+  attempt('seasonHTML', () => {
+    const h = E('seasonHTML')();
+    const W1 = GAMES.filter(G => G.box[0] > G.box[1]).length, L1 = GAMES.length - W1;
+    check('Record line', cmpLine(h, 'Record'), [`${W1}–${L1}`, `${L1}–${W1}`]);
+    const ppg = i => (GAMES.reduce((s, G) => s + G.box[i], 0) / GAMES.length).toFixed(1);
+    check('Points per game', cmpLine(h, 'Points per game'), [ppg(0), ppg(1)]);
+    const allChains = t => GAMES.reduce((s, G) => s + E('computeStats')(fx[G.id].g, 'full')[t].total.chains, 0);
+    check('Possessions per game', cmpLine(h, 'Possessions per game'), [(allChains('A') / 2).toFixed(1), (allChains('B') / 2).toFixed(1)]);
+    truthy('No NaN or undefined on the Season tab', !/NaN|undefined/.test(h.replace(/<[^>]*>/g, ' ')));
+  });
+  attempt('Season filters', () => {
+    const F = E('SFILT'), filt = E('seasonFilter'), ids = x => x.map(e => e.g.gameId);
+    const reset = () => Object.assign(F, E('SF_EMPTY'));
+    const res = G => (G.box[0] > G.box[1] ? 'W' : G.box[0] < G.box[1] ? 'L' : 'T');
+    try {
+      F.last = 1; check('Last 1 = the newest game', ids(filt(SE)), [fx.G2.g.gameId]);
+      reset(); F.res = 'W'; check('Wins only', ids(filt(SE)), GAMES.filter(G => res(G) === 'W').map(G => fx[G.id].g.gameId));
+      reset(); F.res = 'L'; check('Losses only', ids(filt(SE)), GAMES.filter(G => res(G) === 'L').map(G => fx[G.id].g.gameId));
+      reset(); F.margin = 'close'; check('Close games (5 or less)', ids(filt(SE)), GAMES.filter(G => Math.abs(G.box[0] - G.box[1]) <= 5).map(G => fx[G.id].g.gameId));
+      reset(); F.opp = E('tn')(SE[0].g).B; check('One opponent', ids(filt(SE)), ids(SE.filter(e => E('tn')(e.g).B === F.opp)));
+      reset(); F.last = 1; const h = E('seasonHTML')(), G2 = GAMES[GAMES.length - 1];
+      check('Last 1: Record line counts only that game', cmpLine(h, 'Record'), res(G2) === 'W' ? ['1–0', '0–1'] : ['0–1', '1–0']);
+      check('Last 1: Points per game = that game', cmpLine(h, 'Points per game'), [G2.box[0].toFixed(1), G2.box[1].toFixed(1)]);
+      truthy('Filtered Season tab without NaN', !/NaN|undefined/.test(h.replace(/<[^>]*>/g, ' ')));
+      reset(); F.opp = 'No Such Team'; truthy('No match shows a message, not an error', /No games match/.test(E('seasonHTML')()));
+      // date range: a day key per game, local time
+      const day = E('dayKey'), d1 = day(SE[0].g.created), d2 = day(SE[1].g.created);
+      reset(); F.from = d2; check('From the newest game’s day', ids(filt(SE)), d1 === d2 ? ids(SE) : [fx.G2.g.gameId]);
+      reset(); F.to = d1; check('To the oldest game’s day', ids(filt(SE)), d1 === d2 ? ids(SE) : [fx.G1.g.gameId]);
+      // player: games where that player has minutes in the final box score
+      const P = E('seasonPlayers')(SE.filter(e => e.box))[0], pk = E('sfPlayerKey')(P);
+      reset(); F.player = pk;
+      check('Player: games they played', ids(filt(SE)), ids(SE.filter(e => e.box && e.box.players.some(p => p.min > 0 && `${p.no}|${p.name}` === pk))));
+      // where + playoffs (set on the start screen; missing = not set)
+      const g1 = SE[0].g, g2 = SE[1].g;
+      try {
+        g1.site = 'home'; g1.playoff = true; g2.site = 'away';
+        reset(); F.site = 'home'; check('Where: Home', ids(filt(SE)), [g1.gameId]);
+        reset(); F.site = 'neutral'; check('Where: Neutral (none)', ids(filt(SE)), []);
+        reset(); F.po = 'yes'; check('Playoffs only', ids(filt(SE)), [g1.gameId]);
+        reset(); F.po = 'no'; check('Regular season only', ids(filt(SE)), [g2.gameId]);
+        reset(); F.site = 'home'; F.po = 'yes'; check('Home + playoffs together', ids(filt(SE)), [g1.gameId]);
+        const gl = E('seasonGameLogRows')(SE), H = gl[0];
+        check('Excel game log site / playoff', gl.slice(1).map(r => [r[H.indexOf('site')], r[H.indexOf('playoff')]]), [['Home', 'yes'], ['Away', 'no']]);
+        const bad = { teams: {}, records: [], site: 'moon', playoff: 'yes' }; E('cleanImported')(bad);
+        truthy('Imported game: unknown site / playoff dropped', !('site' in bad) && !('playoff' in bad));
+      } finally { delete g1.site; delete g1.playoff; delete g2.site; }
+    } finally { reset(); }
+  });
+  group('Goals');
+  attempt('Goals on a coach page, the Goals page and the Season tab', () => {
+    const G1 = fx.G1, g = G1.g, gid = g.gameId, L = E('LAYOUTS');
+    L.goals = { valdez: { goals: [
+      { id: 's1', stat: 'pts', target: 60 },                      // season: points ≥ 60
+      { id: 's2', stat: 'oppPts', target: 60 },                   // season: points allowed ≤ 60
+      { id: 'g1', stat: 'pts', target: 70, game: gid, vs: 'X' },  // G1 only: points ≥ 70 replaces s1
+      { id: 's3', stat: 'tov', target: 0.15 }
+    ] }, phonz: { goals: [{ id: 'p1', stat: 'kills', target: 2 }] } };
+    const fg = E('goalsForGame')('valdez', gid);
+    check('One-game goal replaces the season goal for the same stat', fg.map(q => q.id), ['s2', 's3', 'g1']);
+    check('Other games keep the season goal', E('goalsForGame')('valdez', 'other').map(q => q.id), ['s1', 's2', 's3']);
+    const html = E('reportHTML')(g, G1.final, false, 'valdez', G1.half);
+    const rows = cardTable(html, 'Goals') || [];
+    check('Goals card rows on Coach Valdez', rows.length, 3);
+    const pts = rows.find(r => r[1].startsWith('Points scored')) || [], opp = rows.find(r => r[1].startsWith('Points allowed')) || [];
+    // Actual cell = the number, then how far under it
+    check('Points ≥ 70 (this game) vs 64: missed by 6', [pts[0], pts[3]], ['✗', `${G1.G.box[0]}missed by ${70 - G1.G.box[0]}`]);
+    check('Points allowed ≤ 60 vs 66: missed by 6', [opp[0], opp[3]], ['✗', `${G1.G.box[1]}missed by ${G1.G.box[1] - 60}`]);
+    truthy('Coach Phonz’s goal is not on Coach Valdez’s page', !rows.some(r => r[1].startsWith('Kills')));
+    const ph = cardTable(E('reportHTML')(g, G1.final, false, 'phonz', G1.half), 'Goals') || [];
+    const k = E('gameFlow')(g).kills.A.length;
+    check('Kills goal on Coach Phonz’s page', ph.map(r => [r[0], parseInt(r[3], 10)]), [[k >= 2 ? '✓' : '✗', k]]);
+    const all = E('reportHTML')(g, G1.final, false, 'goals', G1.half);
+    check('Goals page lists both pages', (all.match(/<h4>(Coach [A-Za-z]+)<\/h4>/g) || []).length, 2);
+    truthy('Pages render without NaN with goals set', ['valdez', 'phonz', 'goals', 'summary'].every(p => !/NaN|undefined/.test(E('reportHTML')(g, G1.final, false, p, G1.half).replace(/<[^>]*>/g, ' '))));
+    // Halftime: counts on pace for a full game
+    const r = E('goalResult')({ stat: 'pts', target: 60 }, { A: { x: { pts: 32 } }, B: {}, fl: {} }, 0.5);
+    check('Halftime pace: 32 at the half = pace 64, on pace', [r.v, r.hit, r.txt], [64, true, 'on pace, 4 ahead']);
+    const r2 = E('goalResult')({ stat: 'tov', target: 0.15 }, { A: { tovRate: 0.2 }, B: {}, fl: {} }, 0.5);
+    check('Rates are not projected (TO% 20% vs ≤ 15%)', [r2.hit, r2.txt], [false, 'missed by 5%']);
+    // Season tab
+    const sg = cardTable(E('seasonHTML')(), 'Season goals') || [];
+    const sp = sg.find(x => x[0].startsWith('Points scored') && x[0].includes('every game')) || [];
+    const hitsPts = GAMES.filter(G => G.box[0] >= 60).length;
+    check('Season: points ≥ 60 hit', sp[2], `${hitsPts} of ${GAMES.length}`);
+    const avgPts = GAMES.reduce((s, G) => s + G.box[0], 0) / GAMES.length, f1 = v => String(+v.toFixed(1));
+    check('Season: per game average and how far (avg + "N better/short")', sp[3], `${f1(avgPts)}${f1(Math.abs(avgPts - 60))} ${avgPts >= 60 ? 'better than' : 'short of'} the goal`);
+    const sg1 = sg.find(x => x[0].includes('one game')) || [];
+    check('Season: the one-game goal counts only its game', sg1[2], '0 of 1');
+    truthy('Season tab without NaN with goals set', !/NaN|undefined/.test(E('seasonHTML')().replace(/<[^>]*>/g, ' ')));
+    L.goals = {};
+  });
+  group('Season Excel sheets');
+  attempt('Game Log (seasonGameLogRows)', () => {
+    const rows = E('seasonGameLogRows')(SE), H = rows[0], col = k => H.indexOf(k);
+    check('Rows = header + one per game', rows.length, 1 + GAMES.length);
+    GAMES.forEach((G, i) => {
+      const r = rows[i + 1], st = E('computeStats')(fx[G.id].g, 'full');
+      check(`${G.id}: points / result`, [r[col('ds_points')], r[col('opp_points')], r[col('result')]], [G.box[0], G.box[1], G.box[0] > G.box[1] ? 'W' : 'L']);
+      check(`${G.id}: possessions`, [r[col('ds_possessions')], r[col('opp_possessions')]], [st.A.total.chains, st.B.total.chains]);
+      check(`${G.id}: PPP (3 decimals)`, r[col('ds_ppp')], Math.round(G.box[0] / st.A.total.chains * 1000) / 1000, 1e-9);
+      check(`${G.id}: kills`, [r[col('ds_kills')], r[col('opp_kills')]], [PIN[G.id].killsA, PIN[G.id].killsB]);
+    });
+  });
+  attempt('Players (seasonPlayerRows)', () => {
+    const BX = SE.filter(e => e.box), rows = E('seasonPlayerRows')(BX), H = rows[0], col = k => H.indexOf(k);
+    const all = GAMES.flatMap(G => fx[G.id].csvF.players.filter(p => p.min > 0));
+    const names = new Set(all.map(p => `${p.no}|${p.name}`));
+    check('One row per player', rows.length - 1, names.size);
+    check('Points add up to both box totals', rows.slice(1).reduce((s, r) => s + r[col('points')], 0), GAMES.reduce((s, G) => s + fx[G.id].csvF.players.filter(p => p.min > 0).reduce((t, p) => t + p.pts, 0), 0));
+    const bad = [];
+    for (const r of rows.slice(1)) {
+      const mine = all.filter(p => p.name === r[col('player')] && String(r[col('number')]) === (/^\d{1,3}$/.test(String(p.no).trim()) ? String(Number(p.no)) : ''));
+      const gs = mine.reduce((s, p) => s + gmScore(p), 0), min = mine.reduce((s, p) => s + p.min, 0);
+      if (r[col('games')] !== mine.length) bad.push(`${r[col('player')]}: games ${r[col('games')]} vs ${mine.length}`);
+      if (Math.abs(r[col('game_score_total')] - gs) > 0.051) bad.push(`${r[col('player')]}: GmSc ${r[col('game_score_total')]} vs ${gs.toFixed(2)}`);
+      const p32 = r[col('pts_per32')];
+      if (min >= 600 ? Math.abs(p32 - mine.reduce((s, p) => s + p.pts, 0) * 1920 / min) > 0.006 : p32 !== '') bad.push(`${r[col('player')]}: PTS/32 ${p32}`);
+    }
+    truthy('Games, Game Score total and PTS/32 per player (recomputed)', !bad.length, bad.join('; ') || `${rows.length - 1} players`);
+  });
+  attempt('Player Games (seasonPlayerGameRows)', () => {
+    const BX = SE.filter(e => e.box), rows = E('seasonPlayerGameRows')(BX), H = rows[0];
+    const n = GAMES.reduce((s, G) => s + fx[G.id].csvF.players.filter(p => p.min > 0).length, 0);
+    check('One row per player per game', rows.length - 1, n);
+    check('Newest game first', rows[1][1], fx.G2.g.gameId);
+    truthy('Every row has the header\'s column count', rows.every(r => r.length === H.length));
+    truthy('No NaN anywhere', !rows.some(r => r.some(v => typeof v === 'number' && !Number.isFinite(v))));
+  });
+
+  /* ---- Page 1 (sign in or guest) and the coach home, against a stand-in team cloud ---- */
+  group('Page 1 and coach home');
+  try {
+    const D = W.document, byId = id => D.getElementById(id);
+    const wait = async (cond, ms = 3000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 30)); } return true; };
+    truthy('Signed out, no guest choice: page 1 shows', !!byId('startScreen'));
+    byId('startScreen').querySelector('[data-h="guest"]').click();
+    truthy('Continue as guest: page 1 goes away and is remembered', !byId('startScreen') && W.localStorage.getItem('shotclock.guest') === '1');
+    E('routeHome')();
+    truthy('Guest reopening the app: no page 1', !byId('startScreen'));
+    // Stand-in cloud: 4 games in different states, built from the demo games
+    const g2 = fx.G2.g, cut = p => Object.assign(W.JSON.parse(JSON.stringify(g2)), { records: g2.records.filter(r => (r.period || 1) <= p), phase: 'live' });
+    const cloud = [
+      { id: 'C-FINAL', g: fx.G1.g, boxes: { half: fx.G1.half, final: fx.G1.final }, updated: Date.now() - 864e5 },
+      { id: 'C-HALF', g: cut(2), boxes: { half: fx.G2.half }, updated: Date.now() - 6e4 },
+      { id: 'C-Q3', g: cut(3), boxes: { half: fx.G2.half }, updated: Date.now() - 6e4 },
+      { id: 'C-NOBOX', g: cut(2), boxes: null, updated: Date.now() - 6e4 }
+    ];
+    cloud.forEach((c, i) => { c.g = Object.assign(W.JSON.parse(JSON.stringify(c.g)), { gameId: c.id, created: c.g.created + i * 1000 }); if (c.boxes) c.g.boxes = c.boxes; else delete c.g.boxes; });
+    const hits = [];
+    W.fetch = async (url, o) => {
+      const path = String(url).replace(E('REPORT_STORE'), ''), m = path.match(/^\/games\/([^/]+)(\/boxes)?$/);
+      if (path === '/auth/login') {
+        const b = JSON.parse(o.body);
+        return b.password === 'right-pass' ? new W.Response(JSON.stringify({ token: 's.test', expires: Date.now() + 864e5, user: { username: b.username, name: 'Coach Test', role: 'coach' } }))
+          : new W.Response('{"error":"Wrong username or password."}', { status: 401 });
+      }
+      hits.push((o && o.method || 'GET') + ' ' + path);
+      if ((o && o.method || 'GET') !== 'GET') return new W.Response('{"error":"coach accounts can\'t change games"}', { status: 403 });
+      if (path === '/games') return new W.Response(JSON.stringify(cloud.map(c => ({ id: c.id, rev: 1, brev: c.boxes ? 1 : 0, created: c.g.created, updated: c.updated, updated_by: 'tracker',
+        size: 60000, summary: E('teamSummary')(c.g), bsummary: c.boxes ? E('boxSummary')(c.boxes) : null }))));
+      const c = m && cloud.find(x => x.id === decodeURIComponent(m[1]));
+      if (!c) return new W.Response('{"error":"not found"}', { status: 404 });
+      return new W.Response(m[2] ? JSON.stringify(c.boxes) : E('backupText')(c.g), { headers: { 'X-Rev': '1' } });
+    };
+    // Sign in on page 1 (a guest can get page 1 back only by signing in on the Games tab; here: forget the guest choice)
+    W.localStorage.removeItem('shotclock.guest');
+    E('routeHome')();
+    const form = byId('startScreen').querySelector('form');
+    const signIn = async pw => { form.querySelector('[name="username"]').value = 'ct'; form.querySelector('[name="password"]').value = pw;
+      form.querySelector('button[type="submit"]').click(); await wait(() => !byId('startScreen') || /Wrong|Fill/.test(form.querySelector('[data-m="err"]').textContent)); };
+    await signIn('wrong');
+    check('Wrong password: message on page 1', form.querySelector('[data-m="err"]').textContent, 'Wrong username or password.');
+    await signIn('right-pass');
+    truthy('Coach signs in on page 1: coach home shows', !!byId('coachHome') && !byId('startScreen'));
+    const ready = await wait(() => byId('coachHome').querySelectorAll('.chgame').length === 3);
+    truthy('Coach home lists the 3 cloud games with a box score', ready, byId('coachHome').innerText.slice(0, 200));
+    truthy('A game with no box score yet is hidden from coaches', !byId('coachHome').querySelector('[data-id="C-NOBOX"]'));
+    const texts = [...byId('coachHome').querySelectorAll('.chgame')].map(el => el.querySelector('.tmbtns').innerText.trim());
+    check('Report buttons / locks, newest first', texts, ['🔒 Final report: waiting for the final box score', 'Halftime report', 'Final report']);
+    truthy('Live games marked Live', byId('coachHome').querySelectorAll('.chgame.live').length === 2);
+    byId('coachHome').querySelector('[data-id="C-FINAL"]').click();
+    const opened = await wait(() => !byId('report').hidden);
+    truthy('Final report opens from the list', opened);
+    const rep = byId('report');
+    truthy('It shows the final box score and a ‹ Games button', /64\s*–\s*66/.test(rep.querySelector('.rppts').textContent) && !!rep.querySelector('.rpbtns [data-r="close"]'));
+    rep.querySelector('[data-r="page"][data-p="valdez"]').click();
+    check('Coach page remembered on this phone', W.localStorage.getItem('shotclock.reportPage'), 'valdez');
+    rep.querySelector('.rpbtns [data-r="close"]').click();
+    truthy('‹ Games goes back to the list', rep.hidden && !!byId('coachHome'));
+    byId('coachHome').querySelector('[data-id="C-HALF"]').click();
+    await wait(() => !byId('report').hidden);
+    truthy('Halftime report opens on the remembered page', !rep.hidden && /Coach Valdez/.test(rep.querySelector('.rptitle').textContent) && /22\s*–\s*33|\d+\s*–\s*\d+/.test(rep.querySelector('.rppts').textContent),
+      rep.querySelector('.rptitle').textContent + ' · ' + rep.querySelector('.rppts').textContent);
+    rep.querySelector('.rpbtns [data-r="close"]').click();
+    // Stage 3 4b: the owner presets this coach's page (Accounts); the phone picks it up from /auth/me
+    let mePage = 'offense';
+    const games = W.fetch;
+    W.fetch = async (url, o) => String(url).endsWith('/auth/me')
+      ? (hits.push('GET /auth/me'), new W.Response(JSON.stringify({ user: { username: 'ct', name: 'Coach Test', role: 'coach', page: mePage }, expires: Date.now() + 864e5 })))
+      : games(url, o);
+    E('COACH').meAt = 0;
+    await E('coachCheckMe')();
+    check('Owner preset: phone switches to the preset page', W.localStorage.getItem('shotclock.reportPage'), 'offense');
+    check('Owner preset: kept with the sign-in', E('teamAuth')().user.page, 'offense');
+    byId('coachHome').querySelector('[data-id="C-FINAL"]').click();
+    await wait(() => !byId('report').hidden);
+    truthy('Report opens on the preset page', /Offense/.test(rep.querySelector('.rptitle').textContent), rep.querySelector('.rptitle').textContent);
+    rep.querySelector('[data-r="page"][data-p="valdez"]').click();
+    rep.querySelector('.rpbtns [data-r="close"]').click();
+    E('COACH').meAt = 0;
+    await E('coachCheckMe')();
+    check('Same preset again: the coach’s own pick stays', W.localStorage.getItem('shotclock.reportPage'), 'valdez');
+    mePage = '';
+    E('COACH').meAt = 0;
+    await E('coachCheckMe')();
+    check('Preset cleared ("Their choice"): the coach’s pick stays', W.localStorage.getItem('shotclock.reportPage'), 'valdez');
+    mePage = 'glossary';
+    E('COACH').meAt = 0;
+    await E('coachCheckMe')();
+    check('A page that can’t be a start page is ignored', W.localStorage.getItem('shotclock.reportPage'), 'valdez');
+    check('Preset choices: every page with stats but the Glossary', E('coachPresetPages')().map(p => p.id).includes('glossary') || E('coachPresetPages')().some(p => !p.sections), false);
+    W.fetch = games;
+    truthy('Coach sent nothing (GET only)', hits.every(h => h.startsWith('GET ')), hits.filter(h => !h.startsWith('GET ')).join(', '));
+    truthy('Phone keeps at most 2 games', Object.keys(JSON.parse(W.localStorage.getItem('shotclock.coach')).games).length <= 2);
+    W.fetch = async () => new W.Response('{}', { status: 200 });   // logout
+    byId('coachHome').querySelector('[data-c="signout"]').click();
+    await wait(() => !byId('coachHome'));
+    truthy('Sign out: back to page 1, saved games forgotten', !byId('coachHome') && !!byId('startScreen') && !W.localStorage.getItem('shotclock.coach') && !W.localStorage.getItem('shotclock.reportPageSet'));
+    W.fetch = () => Promise.reject(new Error('network is off in the self-test'));
+  } catch (e) { truthy('Page 1 / coach home tests ran', false, String(e && e.stack || e)); }
+
+  /* ---- Play-by-play import + Advanced page (demo/pbp-denver_south-vs-north.csv: a real export, with late-entered plays) ---- */
+  group('Play-by-play (Advanced page)');
+  try {
+    const csv = await text('demo/pbp-denver_south-vs-north.csv');
+    const rows = csv.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()).map(l => l.split(',')), hd = rows[0];   // no quoted fields in this file
+    const col = n => hd.indexOf(n), body = rows.slice(1);
+    // Independent counts straight from the CSV
+    const ptsOf = ev => ({ 'Two pointer made': 2, 'Three pointer made': 3, 'Free throw made': 1 }[ev] || 0);
+    const usPts = body.filter(r => r[col('Team')] === 'Denver South').reduce((s, r) => s + ptsOf(r[col('Event')]), 0);
+    const themPts = body.filter(r => r[col('Team')] === 'North').reduce((s, r) => s + ptsOf(r[col('Event')]), 0);
+    const plPts = {};
+    body.filter(r => r[col('Team')] === 'Denver South' && ptsOf(r[col('Event')])).forEach(r => { plPts[r[col('Player')]] = (plPts[r[col('Player')]] || 0) + ptsOf(r[col('Event')]); });
+    const p = E('parsePBP')(csv, 'Denver_South_vs_North_play_by_play.csv');
+    check('Teams: us / opponent', [p.us, p.opp], ['Denver South', 'North']);
+    check('Date (day first: 01/12/2026 = 1 Dec)', new Date(p.date).toDateString(), new Date(2026, 11, 1).toDateString());
+    check('Every play read (none skipped)', [p.ev.length, Object.keys(p.skipped).length], [body.length, 0]);
+    check('Plays repaired: wrong quarter (Q2 opening rows labeled Q1)', p.fixes.quarter, 2);
+    truthy('Plays in clock order after repair', p.ev.every((e, i) => !i || e[0] > p.ev[i - 1][0] || (e[0] === p.ev[i - 1][0] && e[1] <= p.ev[i - 1][1])));
+    truthy('Every lineup has 5 players (except between a sub out and its sub in)', p.ev.every(e => e[4] === 'so' || p.lus[e[5]].length === 5));
+    const firstUs = body.find(r => r[col('Home player 1')]), hpCols = [1, 2, 3, 4, 5].map(i => col('Home player ' + i));
+    check('Starters = first 5 on the floor (from the CSV)', [...E('pbpStarters')(p)].sort(), hpCols.map(i => firstUs[i]).sort());
+    const s = E('pbpStats')(p);
+    check('Final score from the play-by-play (recounted from the CSV)', [s.T.pts, s.O.pts], [usPts, themPts]);
+    const badPl = s.P.filter(x => x.pts !== (plPts[x.name] || 0)).map(x => `${x.name}: ${x.pts} vs ${plPts[x.name] || 0}`);
+    truthy('Player points (recounted from the CSV)', !badPl.length, badPl.join('; ') || `${s.P.length} players`);
+    check('Floor time: 5 players × game length', s.P.reduce((a, x) => a + x.sec, 0), 5 * s.gameSec);
+    check('Player +/- adds up to 5 × the margin', s.P.reduce((a, x) => a + x.on.pm, 0), 5 * (usPts - themPts));
+    check('Lineup minutes add up to the game', s.L.reduce((a, l) => a + l.sec, 0), s.gameSec);
+    check('Lineup possessions add up to team possessions', [s.L.reduce((a, l) => a + l.oPoss, 0), s.L.reduce((a, l) => a + l.dPoss, 0)], [s.A.poss, s.B.poss]);
+    truthy('Possessions alternate (teams within 1 per quarter)', Math.abs(s.A.poss - s.B.poss) <= s.quarters, `${s.A.poss} vs ${s.B.poss}`);
+    check('Possessions us / them', [s.A.poss, s.B.poss], PIN.PBP.poss);
+    check('Pace = avg possessions × 32 ÷ minutes', s.pace, ((s.A.poss + s.B.poss) / 2) * 1920 / s.gameSec, 1e-9);
+    check('Offensive ratings = 100 × pts ÷ poss', [s.A.rtg, s.B.rtg], [100 * usPts / s.A.poss, 100 * themPts / s.B.poss]);
+    check('Seconds per possession us / them', [+s.A.secs.toFixed(2), +s.B.secs.toFixed(2)], PIN.PBP.secs);
+    const odd = s.P.filter(x => x.sec >= 240 && ((x.ortg != null && (x.ortg < 0 || x.ortg > 250)) || x.drtg == null || x.drtg < 0 || x.drtg > 250)).map(x => x.name);
+    truthy('Dean Oliver ratings in a sane range (0–250) for 4:00+ players', !odd.length, odd.join(', '));
+    truthy('Ind ORtg left blank under 3 possessions used', s.P.every(x => (x.totPoss >= 3) === (x.ortg != null)));
+    check('Dean Oliver Ind ORtg / Ind DRtg, top scorer', (() => { const x = [...s.P].sort((a, b) => b.pts - a.pts)[0]; return [x.name, +x.ortg.toFixed(1), +x.drtg.toFixed(1)]; })(), PIN.PBP.oliverTop);
+    // Box Plus-Minus 2.0 (values re-derived in PowerShell from the published spec, 2026-12-02)
+    const bt = s.bpmTeam, bp = s.P.filter(x => x.rel), mw = f => bp.reduce((a, x) => a + f(x) * x.sec, 0) / (5 * s.gameSec);
+    check('BPM: team adjustment (net rating + 0.175 × avg lead)', +bt.teamAdj.toFixed(2), PIN.PBP.bpmTeam);
+    check('BPM: minutes-weighted total = team adjustment', mw(x => x.bpm), bt.teamAdj, 1e-6);
+    check('BPM vs team: minutes-weighted total is 0 (BPM and OBPM)', [+mw(x => x.rel.bpm).toFixed(9), +mw(x => x.rel.obpm).toFixed(9)], [0, 0]);
+    check('Position estimates: minutes-weighted team average 3', +(bp.reduce((a, x) => a + x.pos * x.sec, 0) / bp.reduce((a, x) => a + x.sec, 0)).toFixed(6), 3);
+    truthy('DBPM = BPM − OBPM', bp.every(x => Math.abs(x.dbpm - (x.bpm - x.obpm)) < 1e-9));
+    check('BPM vs team: Shepherd / McDonald / Rodel', ['Brody Shepherd', 'Alphonso McDonald II', 'Joey Rodel'].map(n => +s.P.find(x => x.name === n).rel.bpm.toFixed(2)), PIN.PBP.bpmRel);
+    const usgSum = s.P.reduce((a, x) => a + (x.usg || 0) * x.teamPlays, 0), plays = s.T.fga + 0.44 * s.T.fta + s.T.tov;
+    check('USG%: plays finished add up to the team’s', usgSum, plays, 1e-6);
+    // Saved with the game: survives the import cleaner, and a broken one is dropped
+    const gp = W.JSON.parse(JSON.stringify(fx.G1.g)); gp.boxes = { final: fx.G1.final, pbp: JSON.parse(JSON.stringify(p)) };
+    E('cleanImported')(gp);
+    check('Cleaner keeps a good play-by-play', gp.boxes.pbp && gp.boxes.pbp.ev.length, p.ev.length);
+    const gq = W.JSON.parse(JSON.stringify(fx.G1.g)); gq.boxes = { final: fx.G1.final, pbp: { ev: 'x' } };
+    E('cleanImported')(gq);
+    check('Cleaner drops a broken play-by-play', 'pbp' in gq.boxes, false);
+    check('Game backup text includes the play-by-play', E('boxText')(gp).includes('"pbp"'), true);
+    const w = E('pbpWarnings')(gp, gp.boxes.pbp);
+    truthy('Warns when the play-by-play is from another game (demo game vs North)', w.length > 0, w.join(' · '));
+    // Advanced page: with and without the play-by-play
+    const withP = E('reportHTML')(gp, gp.boxes.final, false, 'advanced', null);
+    truthy('Advanced page renders every block without NaN', ['Pace and ratings', 'On the floor', 'Box Plus-Minus', 'Individual ratings', 'Lineups'].every(t => withP.includes(t))
+      && !/NaN|undefined/.test(withP.replace(/<[^>]*>/g, ' ')));
+    const noP = E('reportHTML')(fx.G1.g, fx.G1.final, false, 'advanced', null);
+    truthy('Advanced page before the play-by-play: says it’s coming, no empty tables', noP.includes('once the play-by-play CSV is imported') && !noP.includes('Lineups (5'));
+    const unknownG = E('GLOSSARY').map(e => e.id);
+    truthy('Glossary entries for the new stats', ['pace', 'ortg', 'drtg', 'net', 'onoff', 'oliver', 'lineups', 'usgPbp', 'bpm', 'obpm', 'plays'].every(id => unknownG.includes(id)));
+  } catch (e) { truthy('Play-by-play tests ran', false, String(e && e.stack || e)); }
+
+  group('Health');
+  check('No errors from the app while testing', W.__errors, []);
+  show();
+}
+
+function show() {
+  const all = groups.flatMap(g => g.checks), nb = all.filter(c => c.st === 'bad').length, nn = all.filter(c => c.st === 'new').length;
+  const nok = all.length - nb - nn;
+  const sum = $('sum');
+  sum.className = nb ? 'bad' : nn ? '' : 'ok';
+  sum.textContent = nb ? `✗ ${nb} failed · ${nok} passed${nn ? ` · ${nn} not pinned` : ''}` : `✓ All ${nok} checks passed${nn ? ` · ${nn} not pinned yet` : ''}`;
+  document.title = (nb ? '✗ ' : '✓ ') + 'Shot Clock self-test';
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  $('out').innerHTML = groups.map(g => `<section><h2>${esc(g.name)}</h2>${g.checks.map(c =>
+    `<div class="c ${c.st}"><span class="m">${c.st === 'ok' ? '✓' : c.st === 'bad' ? '✗' : '?'}</span><div>${esc(c.name)}${c.detail ? `<div class="d">${esc(c.detail)}</div>` : ''}</div></div>`).join('')}</section>`).join('');
+  window.TEST_RESULT = { passed: nok, failed: nb, unpinned: nn, failures: all.filter(c => c.st === 'bad').map(c => c.name + ': ' + c.detail) };
+}
+function $(id) { return document.getElementById(id); }
+$('again').addEventListener('click', run);
+// Opening index.html on this port installs the app's offline cache (sw.js), which would then hand out old copies of
+// this page and of index.html. Remove it and reload once, so the test always runs the files on disk.
+(async () => {
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    location.reload();
+    return new Promise(() => {});
+  }
+})().then(run).catch(e => { group('Crashed'); truthy('Test page error', false, String(e && e.stack || e)); show(); });
+</script>
+</body>
+</html>
