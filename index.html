@@ -967,7 +967,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-13';
+const APP_VERSION = '2026.12.03-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2766,6 +2766,54 @@ function boxDiff(a, b) {
            us: sub(a.us, b.us), them: sub(a.them, b.them), fileName: '', kind: 'h2' };
 }
 const boxPlayed = p => n0(p.min) > 0 || BOX_F.some(k => k !== 'min' && k !== 'pm' && p[k]);
+/* Which number wins (rule set 2026-12-02): a stat that is both in the shot clock app and in an imported Basketball Stats
+   Assistant CSV comes from the CSV (box score first), since that's the official book. Possession counts are the exception:
+   always the shot clock app's (the play-by-play's timing is sometimes off). A stat only one side has (shot clock buckets,
+   lineups, on/off) comes from that side. */
+// The imported box score that covers exactly this part of the game (a FILTERS key), or null
+function boxForFilter(g, f) {
+  const b = gameBoxes(g), maxP = g.records.reduce((m, r) => Math.max(m, r.period || 1), 1);
+  if (f === 'full') return b.final || (b.half && maxP <= 2 ? b.half : null);
+  if (f === 'h1') return b.half || null;
+  if (f === 'h2') return b.final && b.half ? boxDiff(b.final, b.half) : null;
+  return null;
+}
+// Team counts over one game or several, for a FILTERS key: each game's box score when one covers it, else what the shot
+// clock app logged. astOf = makes the assist share is out of (box: FGM; shot clock app: makes marked assisted or not).
+function bestCounts(games, f) {
+  if (!Array.isArray(games)) games = [games];
+  const K = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'tov', 'ast', 'stl'];
+  const z = () => Object.assign(Object.fromEntries(K.map(k => [k, 0])), { astOf: 0 });
+  const res = { A: z(), B: z(), nBox: 0, n: games.length };
+  for (const g of games) {
+    const bx = boxForFilter(g, f);
+    if (bx) {
+      res.nBox++;
+      for (const [t, x] of [['A', bx.us], ['B', bx.them]]) { const c = res[t]; K.forEach(k => { c[k] += n0(x[k]); }); c.astOf += n0(x.fgm); }
+      continue;
+    }
+    const st = computeStats(g, f);
+    for (const t of ['A', 'B']) {
+      const b = st[t].total, c = res[t];
+      for (const k of ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'ast']) c[k] += b[k];
+      c.tov += b.to; c.astOf += b.ast + b.unast; c.stl += st[t].stl;
+    }
+  }
+  return res;
+}
+// metrics() for one team: possessions and seconds per possession from the shot clock app (T = computeStats(...)[t]),
+// everything else from c = bestCounts(...)[t]
+function bestMetrics(T, c, trueP) {
+  const m = metrics(T.total, trueP), p = m.poss;
+  return Object.assign(m, { pts: c.pts, fgPct: c.fga ? c.fgm / c.fga : null, tpPct: c.tpa ? c.tpm / c.tpa : null,
+    efg: c.fga ? (c.fgm + 0.5 * c.tpm) / c.fga : null, toRate: p ? c.tov / p : null, ppp: p ? c.pts / p : null,
+    astPct: c.astOf ? c.ast / c.astOf : null });
+}
+// One line under a Dashboard / report image saying where the numbers came from
+function bestSrcNote(c) {
+  return !c.nBox ? '' : c.nBox === c.n ? 'Points, shooting, turnovers, assists and steals: imported box score. Possessions: shot clock app.'
+    : `Points, shooting, turnovers, assists and steals: imported box score for ${c.nBox} of ${c.n} games (the shot clock app for the rest). Possessions: shot clock app.`;
+}
 const escH = s => escAttr(s).replace(/>/g, '&gt;');
 function csvRows(text) {
   const rows = []; let row = [], f = '', q = false;
@@ -2950,7 +2998,11 @@ function pbpAdd(b, code) {
   const k = { or: 'oreb', dr: 'dreb', as: 'ast', st: 'stl', bk: 'blk', to: 'tov', pf: 'pf' }[code];
   if (k) b[k]++;
 }
-function pbpStats(p) {
+/* over (the report passes it; see boxForFilter): { us, them: final box score team totals, poss: [ours, theirs], secs: [ours, theirs] }
+   from the shot clock app. Then team points, ratings, pace and the team totals behind BPM / Dean Oliver come from the box
+   score and the shot clock app's possessions; on/off and lineups stay all play-by-play (they need its own possession split).
+   raw = the play-by-play's own team numbers (the import check compares them with the box score). */
+function pbpStats(p, over) {
   const T = pbpBox(), O = pbpBox();
   // teamOn: our team's stats while the player was on the floor (for BPM's "% of team" stats)
   const P = p.players.map(name => Object.assign(pbpBox(), { name, sec: 0, oPoss: 0, dPoss: 0, pf_: 0, pa_: 0, plays: 0, teamPlays: 0, teamOn: pbpBox() }));
@@ -2989,22 +3041,30 @@ function pbpStats(p) {
   const gameSec = [...quarters].reduce((s, q) => s + pbpQLen(q), 0);
   const side = t => { const ps = poss.filter(x => x.t === t), n = ps.length, pts = t === 0 ? T.pts : O.pts;
     return { poss: n, pts, rtg: n ? (100 * pts) / n : null, secs: n ? ps.reduce((s, x) => s + (x.s0 - x.s1), 0) / n : null }; };
-  const A = side(0), B = side(1);
+  const A0 = side(0), B0 = side(1);                               // the play-by-play's own count
+  // Box score first, shot clock app's possessions (see `over` above)
+  const fromBox = x => Object.fromEntries(Object.keys(pbpBox()).map(k => [k, n0(x[k])]));
+  const TB = over && over.us ? fromBox(over.us) : T, OB = over && over.them ? fromBox(over.them) : O;
+  const best = (s0, i, pts) => { const n = over && over.poss && over.poss[i] > 0 ? over.poss[i] : s0.poss;
+    const secs = over && over.secs && over.secs[i] != null ? over.secs[i] : s0.secs;
+    return { poss: n, pts, rtg: n ? (100 * pts) / n : null, secs }; };
+  const A = best(A0, 0, TB.pts), B = best(B0, 1, OB.pts);
   const teamMin = P.reduce((s, x) => s + x.sec, 0) / 60;
   for (const x of P) {
     x.on = { ortg: x.oPoss ? (100 * x.pf_) / x.oPoss : null, drtg: x.dPoss ? (100 * x.pa_) / x.dPoss : null, pm: x.pf_ - x.pa_ };
     x.on.net = x.on.ortg == null || x.on.drtg == null ? null : x.on.ortg - x.on.drtg;
-    const oo = A.poss - x.oPoss, od = B.poss - x.dPoss;          // our possessions with him on the bench
+    const oo = A0.poss - x.oPoss, od = B0.poss - x.dPoss;        // our possessions with him on the bench (play-by-play throughout)
     x.offNet = oo >= 8 && od >= 8 ? (100 * (T.pts - x.pf_)) / oo - (100 * (O.pts - x.pa_)) / od : null;
     x.onOff = x.on.net == null || x.offNet == null ? null : x.on.net - x.offNet;
     x.usg = x.teamPlays ? x.plays / x.teamPlays : null;
-    Object.assign(x, oliverRatings(x, T, O, teamMin, B.poss));
+    Object.assign(x, oliverRatings(x, TB, OB, teamMin, B.poss));
   }
   for (const l of L) { l.ortg = l.oPoss ? (100 * l.pf_) / l.oPoss : null; l.drtg = l.dPoss ? (100 * l.pa_) / l.dPoss : null;
     l.net = l.ortg == null || l.drtg == null ? null : l.ortg - l.drtg; l.pm = l.pf_ - l.pa_; }
   const avgLead = gameSec ? leadSec / gameSec : 0;
-  return { T, O, A, B, P, L, poss, gameSec, quarters: quarters.size, avgLead, bpmTeam: boxPlusMinus(P, T, A, B, avgLead),
-           pace: gameSec ? (((A.poss + B.poss) / 2) * 1920) / gameSec : null };   // possessions per 32 minutes
+  return { T: TB, O: OB, A, B, P, L, poss, gameSec, quarters: quarters.size, avgLead, bpmTeam: boxPlusMinus(P, TB, A, B, avgLead),
+           pace: gameSec ? (((A.poss + B.poss) / 2) * 1920) / gameSec : null,   // possessions per 32 minutes
+           raw: { T, O, A: A0, B: B0 }, boxed: TB !== T, clockPoss: !!(over && over.poss && over.poss[0] > 0) };
 }
 /* Box Plus-Minus 2.0 (Daniel Myers, Basketball-Reference, 2020): points per 100 possessions better than an average player.
    Coefficients: [at position 1 (point guard), at position 5 (center)], straight line between. FGA/FTA go by offensive role
@@ -5370,7 +5430,9 @@ function reportHTML(g, box, standalone, pageId, half) {
     : '<div class="rpnote" style="margin:0">No one has 2 or more fouls.</div>') + '</div>';
 
   // Advanced page: from the play-by-play CSV (imported after the game). null = not in yet, so the block is left out
-  const pbp = gameBoxes(g).pbp, adv = pbp ? pbpStats(pbp) : null;
+  // Box score first (final), possessions and seconds per possession from the shot clock app
+  const pbp = gameBoxes(g).pbp, fbx = gameBoxes(g).final;
+  const adv = pbp ? pbpStats(pbp, { us: fbx ? fbx.us : null, them: fbx ? fbx.them : null, poss: [A.poss, B.poss], secs: [A.avgSecs, B.avgSecs] }) : null;
   const advWait = `<div class="rpnote" style="margin:0">Advanced stats appear here once the play-by-play CSV is imported, usually about 15 minutes after the game.`
     + `${standalone ? ' Report links don&rsquo;t carry them: sign in to the team app to see them.' : ''}</div>`;
   const sgn1 = v => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1));
@@ -5390,8 +5452,9 @@ function reportHTML(g, box, standalone, pageId, half) {
       + line(sgn1(a.rtg - b.rtg), 'Net rating', sgn1(b.rtg - a.rtg))
       + line(a.secs == null ? '—' : a.secs.toFixed(1) + 's', 'Sec/poss', b.secs == null ? '—' : b.secs.toFixed(1) + 's')
       + line(r1(adv.pace), 'Pace (possessions per 32 min)', r1(adv.pace))
-      + `</tbody></table></div><p class="rpnote">Our defensive rating = their offensive rating (${r0(b.rtg)}). From the play-by-play: `
-      + `${adv.T.pts}–${adv.O.pts}, ${a.poss + b.poss} possessions in ${Math.round(adv.gameSec / 60)} minutes.</p>`;
+      + `</tbody></table></div><p class="rpnote">Our defensive rating = their offensive rating (${r0(b.rtg)}). `
+      + `${adv.T.pts}–${adv.O.pts} (${adv.boxed ? 'final box score' : 'play-by-play'}), ${a.poss + b.poss} possessions (${adv.clockPoss ? 'shot clock app' : 'play-by-play'}) `
+      + `in ${Math.round(adv.gameSec / 60)} minutes.</p>`;
     const ps = adv.P.filter(x => x.sec >= 60).sort((x, y) => y.sec - x.sec);
     advOnOff = ps.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th><th>+/-</th><th>On ORtg</th><th>On DRtg</th><th>On Net</th><th>On/off</th></tr></thead><tbody>`
       + ps.map(x => `<tr><td>${escH(x.name)}</td><td>${mmss(Math.round(x.sec))}</td><td class="${gb(x.on.pm)}"><b>${signed(x.on.pm)}</b></td>`
@@ -5420,8 +5483,9 @@ function reportHTML(g, box, standalone, pageId, half) {
       + '</tbody></table></div><p class="rpnote">Most-used groups of 5 first. Poss = ours + theirs. Small samples swing a lot: read the minutes.</p>' : null;
     const fx = pbp.fixes || {}, sk = Object.entries(pbp.skipped || {});
     const fixTxt = [fx.quarter ? `${fx.quarter} under the wrong quarter` : '', fx.moved ? `${fx.moved} out of clock order` : '', fx.lineup ? `${fx.lineup} lineup corrections` : ''].filter(Boolean);
-    advNote = `<div class="rpnote" style="margin:0">From the Basketball Stats Assistant play-by-play (${pbp.ev.length} plays). Possessions here are counted from the play-by-play, `
-      + 'so they can differ slightly from the shot clock app&rsquo;s count on other pages.'
+    advNote = `<div class="rpnote" style="margin:0">From the Basketball Stats Assistant play-by-play (${pbp.ev.length} plays). `
+      + `${adv.boxed ? 'Team points and totals: the final box score. ' : ''}${adv.clockPoss ? 'Team possessions, ratings and pace: the shot clock app&rsquo;s possessions. ' : ''}`
+      + 'On/off and lineups count possessions from the play-by-play.'
       + (fixTxt.length ? ` Plays repaired on import: ${fixTxt.join(', ')}.` : '')
       + (sk.length ? ` Plays not used: ${sk.map(([k, v]) => `${escH(k)} (${v})`).join(', ')}.` : '') + '</div>';
   }
@@ -5631,6 +5695,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession. Opponent: team totals only.
       Tap a stat with a dotted underline to see what it means, or open <button class="gllink" data-r="page" data-p="glossary">Glossary</button>.</p>
+    <div class="copyright" style="font-size:.75rem;opacity:.6;text-align:center;margin-top:.6em">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>`;
 }
 // Which page is showing. A coach's phone remembers their page for next time.
@@ -6192,13 +6257,12 @@ function ssMark(e, player, root, card) {
   target.scrollIntoView({ block: 'center', inline: 'center' });
   setTimeout(() => { marks.forEach(x => x.classList.remove('sshit')); strong.forEach(x => x.classList.remove('sshit2')); }, 6000);
 }
-// Where the bar goes: the screen on top (report, coach home, Dashboard tabs). Never the clock screen (user's rule, 2026-12-02).
+// Where the bar goes: only on a page of stats, the Coaches Report or the Season tab (user's rule, 2026-12-03).
+// Not on the clock screen, Page 1, coach home, or the Games / Dashboard / Possessions tabs.
 function ssHost() {
   if (!$('report').hidden) return $('report');
-  const ch = document.getElementById('coachHome');
-  if (ch) return ch;
-  if (document.getElementById('startScreen')) return null;
-  return $('games').hidden ? null : $('games');
+  if (document.getElementById('coachHome') || document.getElementById('startScreen')) return null;
+  return !$('games').hidden && HUB.tab === 'season' ? $('games') : null;
 }
 function ssPlace() {
   const host = ssHost(), bar = SS.bar;
@@ -6497,8 +6561,8 @@ function reportImage() {
   const season = HUB.key === SEASON;
   const games = season ? seasonGames() : [gameByKey(HUB.key)];
   const names = season ? SEASON_NAMES : tn(games[0]);
-  const st = computeStats(games, HUB.half);
-  const mA = metrics(st.A.total, HUB.trueP), mB = metrics(st.B.total, HUB.trueP);
+  const st = computeStats(games, HUB.half), bc = bestCounts(games, HUB.half);   // box score first; possessions: shot clock app
+  const mA = bestMetrics(st.A, bc.A, HUB.trueP), mB = bestMetrics(st.B, bc.B, HUB.trueP);
   const W = 1080, P = 56, ink = '#18181b', muted = '#52525b', rule = '#e4e4e7';
   const c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = W; c.height = 2400; // cropped to the content at the end
@@ -6515,10 +6579,10 @@ function reportImage() {
     x.fillStyle = t === 'A' ? '#5b21b6' : '#b91c1c';
     if (x.roundRect) { x.beginPath(); x.roundRect(X, Y - 30, 10, 36, 4); x.fill(); } else x.fillRect(X, Y - 30, 10, 36);
   };
-  swatch('A', P, y); text(`${names.A}  ${st.A.total.pts}`, P + 24, y, { size: 40, weight: 800 });
-  swatch('B', W / 2, y); text(`${names.B}  ${st.B.total.pts}`, W / 2 + 24, y, { size: 40, weight: 800 });
+  swatch('A', P, y); text(`${names.A}  ${bc.A.pts}`, P + 24, y, { size: 40, weight: 800 });
+  swatch('B', W / 2, y); text(`${names.B}  ${bc.B.pts}`, W / 2 + 24, y, { size: 40, weight: 800 });
   y += 26;
-  text('Points include free throws.', P, y, { size: 20, color: muted });
+  text(bestSrcNote(bc) || 'Points include free throws.', P, y, { size: 20, color: muted });
   y += 50;
 
   const table = (title, cols, rows, colX) => {
@@ -6541,12 +6605,12 @@ function reportImage() {
   table('TEAM SUMMARY', ['', names.A, names.B], [
     [HUB.trueP ? 'Possessions (O-boards merged)' : 'Possessions', mA.poss, mB.poss],
     ['Points per possession', pppTxt(mA.ppp), pppTxt(mB.ppp)],
-    ['FG', `${st.A.total.fgm}-${st.A.total.fga}  ${pctTxt(mA.fgPct)}`, `${st.B.total.fgm}-${st.B.total.fga}  ${pctTxt(mB.fgPct)}`],
-    ['3PT', `${st.A.total.tpm}-${st.A.total.tpa}  ${pctTxt(mA.tpPct)}`, `${st.B.total.tpm}-${st.B.total.tpa}  ${pctTxt(mB.tpPct)}`],
+    ['FG', `${bc.A.fgm}-${bc.A.fga}  ${pctTxt(mA.fgPct)}`, `${bc.B.fgm}-${bc.B.fga}  ${pctTxt(mB.fgPct)}`],
+    ['3PT', `${bc.A.tpm}-${bc.A.tpa}  ${pctTxt(mA.tpPct)}`, `${bc.B.tpm}-${bc.B.tpa}  ${pctTxt(mB.tpPct)}`],
     ['eFG%', pctTxt(mA.efg), pctTxt(mB.efg)],
     ['Turnover rate', pctTxt(mA.toRate), pctTxt(mB.toRate)],
-    ['Steals (per 100 opp. possessions)', ...['A', 'B'].map(t => { const r = stealRate(st, t, HUB.trueP); return `${st[t].stl}  ${r == null ? '—' : r.toFixed(1)}`; })],
-    ['Free throws made', st.A.total.ftm, st.B.total.ftm],
+    ['Steals (per 100 opp. possessions)', ...['A', 'B'].map(t => { const r = stealRate(st, t, HUB.trueP, bc[t].stl); return `${bc[t].stl}  ${r == null ? '—' : r.toFixed(1)}`; })],
+    ['Free throws made', bc.A.ftm, bc.B.ftm],
     ['Assisted share of makes', pctTxt(mA.astPct), pctTxt(mB.astPct)],
     ['Avg seconds per possession', secs(mA), secs(mB)],
     ['Ending with 14 or less on the shot clock', late(st.A), late(st.B)],
@@ -6620,9 +6684,8 @@ function fileBase(g) {
 function gameSummary(g) {
   const lastP = g.records.reduce((m, r) => Math.max(m, r.period || 1), 0);
   const per = lastP === 0 ? 'Not started' : lastP > 4 ? `4 quarters + ${lastP - 4} OT` : `${lastP} quarter${lastP > 1 ? 's' : ''}`;
-  const pts = t => g.records.filter(r => r.team === t).reduce((s, r) => s + recPoints(r), 0);
-  const n = g.records.length;
-  return `${per} · ${n} possession${n === 1 ? '' : 's'} · Points ${pts('A')}–${pts('B')}`;
+  const n = g.records.length, c = bestCounts(g, 'full');   // the box score's points when one is imported
+  return `${per} · ${n} possession${n === 1 ? '' : 's'} · Points ${c.A.pts}–${c.B.pts}`;
 }
 function renderGames() {
   $('appVer').textContent = APP_VERSION;
@@ -6693,12 +6756,13 @@ function usageChart(T, t) {
 }
 
 // Steals this team made on defense: count, per 100 opponent possessions, and the opponent's shot clock when stolen
-function stealRate(st, t, trueP) { const opp = metrics(st[other(t)].total, trueP).poss; return opp ? (st[t].stl / opp) * 100 : null; }
-function stealBlock(st, t, trueP) {
-  const D = st[t], rate = stealRate(st, t, trueP);
+// n: the steal count to use (the box score's, when imported); the opponent's shot clock buckets stay the shot clock app's
+function stealRate(st, t, trueP, n) { const opp = metrics(st[other(t)].total, trueP).poss; return opp ? ((n == null ? st[t].stl : n) / opp) * 100 : null; }
+function stealBlock(st, t, trueP, n) {
+  const D = st[t], rate = stealRate(st, t, trueP, n), tot = n == null ? D.stl : n;
   const cells = D.stlRoll.filter(x => x.key !== NSC_KEY || x.n);
   return `<h3>Steals (on defense)</h3>
-    <div class="usum"><b>${D.stl}</b> steal${D.stl === 1 ? '' : 's'} · <b>${rate == null ? '—' : rate.toFixed(1)}</b> per 100 opponent possessions</div>
+    <div class="usum"><b>${tot}</b> steal${tot === 1 ? '' : 's'} · <b>${rate == null ? '—' : rate.toFixed(1)}</b> per 100 opponent possessions${tot !== D.stl ? ` <small>(the shot clock app logged ${D.stl} by clock below)</small>` : ''}</div>
     <div class="tscroll"><table class="stbl"><thead><tr><th>Opponent's shot clock</th>${cells.map(x => `<th>${x.key}</th>`).join('')}</tr></thead>
     <tbody><tr${D.stl ? '' : ' class="zero"'}><td>Steals</td>${cells.map(x => `<td>${x.n}</td>`).join('')}</tr></tbody></table></div>`;
 }
@@ -6754,17 +6818,18 @@ function renderDashboard() {
   renderCoachBar(season ? null : games[0]);
   if (!has) { $('dTeams').innerHTML = '<div class="dempty">No finished possessions yet.</div>'; return; }
 
-  const st = computeStats(games, HUB.half);
+  const st = computeStats(games, HUB.half), bc = bestCounts(games, HUB.half), src = bestSrcNote(bc);
   $('dTeams').innerHTML = ['A', 'B'].map(t => {
-    const T = st[t], m = metrics(T.total, HUB.trueP);
+    const T = st[t], m = bestMetrics(T, bc[t], HUB.trueP);   // box score first; possessions from the shot clock app
     const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
     return `<div class="dteam">
       <div class="dname"><i style="background:${teamColor(t)}"></i>${names[t]}${season ? ` <small class="dsub">${games.length} game${games.length === 1 ? '' : 's'}</small>` : ''}</div>
       <div class="kpis">${kpi(m.poss, HUB.trueP ? 'Poss*' : 'Poss')}${kpi(pppTxt(m.ppp), 'PPP')}${kpi(pctTxt(m.fgPct), 'FG%')}${kpi(pctTxt(m.tpPct), '3P%')}`
       + `${kpi(pctTxt(m.efg), 'eFG%')}${kpi(pctTxt(m.toRate), 'TO%')}${kpi(pctTxt(m.astPct), 'Ast%')}</div>
       ${HUB.trueP ? `<div class="dnote">*Offensive rebounds merged: ${m.poss} possessions (${T.total.poss} shot-clock possessions)</div>` : ''}
+      ${src ? `<div class="dnote">${src} The tables by seconds left are the shot clock app&rsquo;s.</div>` : ''}
       ${usageChart(T, t)}
-      ${stealBlock(st, t, HUB.trueP)}
+      ${stealBlock(st, t, HUB.trueP, bc[t].stl)}
       <h3>By rollup</h3>${statTable(T.rollups, T.total)}
       <h3>By 5-second slice</h3>${statTable(T.slices, T.total)}
     </div>`;
@@ -6776,9 +6841,10 @@ function opponentRows(games) {
   const rows = [['date', 'game_id', 'opponent', 'ds_points', 'opp_points', 'ds_possessions', 'ds_ppp', 'opp_ppp', 'ds_efg', 'opp_efg', 'ds_to_rate', 'opp_to_rate', 'verified',
                  'ds_steals', 'opp_steals']];
   for (const g of games.slice().sort((a, b) => a.created - b.created)) {
-    const st = computeStats(g, 'full'), a = metrics(st.A.total), b = metrics(st.B.total), n = x => (x == null ? '' : r3(x));
-    rows.push([fmtDate(g.created), g.gameId, tn(g).B, st.A.total.pts, st.B.total.pts, st.A.total.poss, n(a.ppp), n(b.ppp),
-               n(a.efg), n(b.efg), n(a.toRate), n(b.toRate), verifyGame(g).verified ? 'yes' : 'no', st.A.stl, st.B.stl]);
+    // box score first (points, shooting, turnovers, steals); possessions from the shot clock app
+    const st = computeStats(g, 'full'), c = bestCounts(g, 'full'), a = bestMetrics(st.A, c.A), b = bestMetrics(st.B, c.B), n = x => (x == null ? '' : r3(x));
+    rows.push([fmtDate(g.created), g.gameId, tn(g).B, c.A.pts, c.B.pts, st.A.total.poss, n(a.ppp), n(b.ppp),
+               n(a.efg), n(b.efg), n(a.toRate), n(b.toRate), verifyGame(g).verified ? 'yes' : 'no', c.A.stl, c.B.stl]);
   }
   return rows;
 }
