@@ -952,8 +952,18 @@
       <button data-c="qr">QR Code for a Phone<small>A coach scans it with the phone&rsquo;s Camera and the report opens on that phone.</small></button>
       <button data-c="view">View Here<small>Open the report on this device to read or pass around.</small></button>
       <button data-c="send" class="crsend">Send Link<small>Text, email or AirDrop the report to coaches. They tap the link to open it.</small></button>
+      <button data-c="recap">Send Recap<small>Score, key stats and the game&rsquo;s notables as a text, with the report link at the bottom.</small></button>
     </div>
     <div class="edact"><button data-c="cancel">Cancel</button></div>
+  </div>
+</div>
+<div id="rcModal" hidden>
+  <div class="ed" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+    <div class="edtitle" id="rcTitle">Post-game Recap</div>
+    <div class="edmeta">Change anything you like, then Share it to the coaches&rsquo; group text or email.</div>
+    <textarea id="rcText" spellcheck="true" style="width:100%;box-sizing:border-box;min-height:46vh;font:inherit;font-size:15px;line-height:1.4;padding:8px"></textarea>
+    <label style="display:block;margin:8px 0"><input type="checkbox" id="rcBad"> Also list season lows</label>
+    <div class="edact"><button data-c="cancel">Cancel</button><button data-c="share">Share</button></div>
   </div>
 </div>
 <div id="report" hidden></div>
@@ -967,7 +977,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.03-1';
+const APP_VERSION = '2026.12.03-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -6423,6 +6433,121 @@ function sendReportLink(g, box, url) {
   if (navigator.share) navigator.share({ title: text, url }).catch(e => { if (e.name !== 'AbortError') copy(); });
   else copy();
 }
+/* ===================== Post-game recap =====================
+   One short text for all coaches after a game: Coaches Report window → Send Recap → edit → Share.
+   The same fixed lines every game (▲/▼ = better/worse than the season average before this game), then 3–5
+   notables picked by how unusual they are. Final box scores only; possessions from the shot clock app.
+   Opponent: team totals only, never opponent players. */
+const RECAP_P = [['pts', 'pts', 10], ['reb', 'reb', 6], ['ast', 'ast', 4], ['stl', 'stl', 3], ['blk', 'blk', 2], ['tpm', '3s', 3]];
+const rcPct = v => v == null ? '–' : Math.round(100 * v) + '%';
+const rcDiv = (a, b) => b ? a / b : null;
+const rcStat = (p, k) => k === 'reb' ? n0(p.oreb) + n0(p.dreb) : n0(p[k]);
+const rcOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// Team numbers for one season entry (seasonEntries() with a final box score)
+function recapTeam(e) {
+  const u = e.box.us, t = e.box.them, mA = metrics(e.st.A.total), mB = metrics(e.st.B.total);
+  return { pts: n0(u.pts), opp: n0(t.pts), fgm: n0(u.fgm), fga: n0(u.fga), fg: rcDiv(n0(u.fgm), n0(u.fga)),
+    tpm: n0(u.tpm), tpa: n0(u.tpa), tp: rcDiv(n0(u.tpm), n0(u.tpa)), ftm: n0(u.ftm), fta: n0(u.fta), ft: rcDiv(n0(u.ftm), n0(u.fta)),
+    tov: n0(u.tov), ast: n0(u.ast), ato: rcDiv(n0(u.ast), n0(u.tov)), orb: rcDiv(n0(u.oreb), n0(u.oreb) + n0(t.dreb)),
+    poss: mA.poss, ppp: rcDiv(n0(u.pts), mA.poss), oppp: rcDiv(n0(t.pts), mB.poss), secs: mA.avgSecs };
+}
+// Team marks: key, better direction (1 = higher is better), enough attempts?, words
+const RECAP_MARKS = [
+  ['tp', 1, x => x.tpa >= 8, x => `${rcPct(x.tp)} from 3 (${x.tpm}/${x.tpa})`],
+  ['fg', 1, x => x.fga >= 10, x => `${rcPct(x.fg)} from the field`],
+  ['ft', 1, x => x.fta >= 6, x => `${rcPct(x.ft)} at the line (${x.ftm}/${x.fta})`],
+  ['ppp', 1, x => x.ppp != null, x => `${x.ppp.toFixed(2)} points per possession`],
+  ['ast', 1, () => true, x => `${x.ast} assists`],
+  ['tov', -1, () => true, x => `${x.tov} turnovers`]];
+// { text, notables: [{ s: score, t }] } for game g, or null when it has no final box score.
+// bad: also list season lows (worst marks). The text is ready to share; the url goes at the bottom.
+function recapData(g, url, bad) {
+  const ents = seasonEntries().sort((a, b) => a.g.created - b.g.created);
+  const all = ents.filter(e => e.box), i = all.findIndex(e => e.g.gameId === g.gameId);
+  if (i < 0) return null;
+  const e = all[i], prior = all.slice(0, i), T = recapTeam(e), P = prior.map(recapTeam), nm = tn(g);
+  // Record through this game (games without a box score count by the shot clock score)
+  const upTo = ents.filter(x => x.g.created <= g.created);
+  const W = upTo.filter(x => x.res === 'W').length, L = upTo.filter(x => x.res === 'L').length, Ti = upTo.length - W - L;
+  const avg = k => { const v = P.map(x => x[k]).filter(x => x != null); return P.length >= 2 && v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  const arrow = (k, dir = 1) => { const a = avg(k), v = T[k]; return a == null || v == null || Math.abs(v - a) < 1e-9 ? '' : (v - a) * dir > 0 ? ' ▲' : ' ▼'; };
+  const lines = [
+    `${nm.A} ${T.pts}, ${nm.B} ${T.opp} · ${e.res} (${W}-${L}${Ti ? '-' + Ti : ''})`, '',
+    `PPP ${T.ppp == null ? '–' : T.ppp.toFixed(2)}${arrow('ppp')} vs ${T.oppp == null ? '–' : T.oppp.toFixed(2)}`,
+    `FG ${rcPct(T.fg)}${arrow('fg')} · 3P ${rcPct(T.tp)} (${T.tpm}/${T.tpa})${arrow('tp')} · FT ${rcPct(T.ft)} (${T.ftm}/${T.fta})${arrow('ft')}`,
+    `TO ${T.tov}${arrow('tov', -1)} · AST ${T.ast}${arrow('ast')} · AST/TO ${T.ato == null ? '–' : T.ato.toFixed(1)}${arrow('ato')}`,
+    `OREB ${rcPct(T.orb)}${arrow('orb')} · ${T.poss} poss${T.secs == null ? '' : `, ${T.secs.toFixed(1)}s each`}`];
+  if (P.length >= 2) lines.push('(▲ better / ▼ worse than season average)');
+  const N = [];
+  // Team marks: season best, or best in 3+ games ("since Jan 12 vs East")
+  if (P.length >= 2) for (const [k, dir, ok, words] of RECAP_MARKS) {
+    if (!ok(T) || T[k] == null) continue;
+    for (const side of bad ? [1, -1] : [1]) {
+      const d = dir * side, comp = P.map((x, j) => ({ x, j })).filter(o => ok(o.x) && o.x[k] != null);
+      if (comp.length < 2) continue;
+      const hit = [...comp].reverse().find(o => (o.x[k] - T[k]) * d >= 0); // most recent game as good (or as bad)
+      const word = side > 0 ? 'best' : 'worst';
+      if (!hit) N.push({ s: 3 + comp.length / 10, t: `Team: ${words(T)}, season ${side > 0 ? 'best' : 'low'}` });
+      else if (comp.length - 1 - comp.indexOf(hit) >= 3) {
+        const h = all[hit.j], back = comp.length - comp.indexOf(hit);
+        N.push({ s: 1 + back / comp.length, t: `Team: ${words(T)}, ${word} since ${fmtDate(h.g.created)} vs ${tn(h.g).B}` });
+      }
+    }
+  }
+  // Players: season highs (one line per player), else an efficiency stand-out
+  const past = {};
+  for (const x of prior) for (const p of x.box.players) (past[p.name] = past[p.name] || []).push(p);
+  for (const p of e.box.players) {
+    const pp = past[p.name] || [], highs = [];
+    let s = 0;
+    if (pp.length >= 2) for (const [k, label, min] of RECAP_P) {
+      const v = rcStat(p, k), mx = Math.max(...pp.map(q => rcStat(q, k)));
+      if (v >= min && v > mx) { highs.push(`${v} ${label}`); s += 2 + (v - mx) / Math.max(1, mx); }
+    }
+    if (highs.length) { N.push({ s, t: `${p.name}: ${highs.join(', ')} (season high${highs.length > 1 ? 's' : ''})` }); continue; }
+    const a = n0(p.ast), to = n0(p.tov), m = n0(p.fgm), fa = n0(p.fga);
+    if (a >= 4 && to <= 1) N.push({ s: 1 + a / 8, t: `${p.name}: ${a} ast, ${to} TO` });
+    else if (fa >= 8 && m / fa >= 0.6) N.push({ s: 1 + (m / fa - 0.6) * 3, t: `${p.name}: ${m}/${fa} shooting, ${n0(p.pts)} pts` });
+  }
+  // Streaks (3+ games)
+  let ws = 0; for (let j = upTo.length - 1; j >= 0 && upTo[j].res === 'W'; j--) ws++;
+  if (ws >= 3) N.push({ s: 1 + ws / 5, t: `${ws} straight wins` });
+  let ts = 0; for (let j = i; j >= 0 && n0(all[j].box.us.tov) < 10; j--) ts++;
+  if (ts >= 3) N.push({ s: 1 + ts / 5, t: `${rcOrd(ts)} straight game under 10 turnovers` });
+  const notables = N.sort((a, b) => b.s - a.s).slice(0, 5);
+  if (notables.length) lines.push('', 'Notables', ...notables.map(x => '• ' + x.t));
+  if (url) lines.push('', 'Full report: ' + url);
+  return { text: lines.join('\n'), notables, team: T };
+}
+// Preview: the coach edits the text, then Share opens the share sheet (straight from the tap, so iOS allows it)
+let RC = null;
+function openRecap(c, url) {
+  const d = recapData(c.g, url, false);
+  if (!d) { toast('The recap needs the final box score. Import it on the Dashboard first.', 5000); return; }
+  RC = { c, url };
+  $('rcBad').checked = false;
+  $('rcText').value = d.text;
+  $('rcModal').hidden = false;
+}
+$('rcModal').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]');
+  if (!b && e.target.id !== 'rcModal') return;
+  if (!b || b.dataset.c === 'cancel') { $('rcModal').hidden = true; return; }
+  const text = $('rcText').value;
+  const copy = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(() => toast('Recap copied. Paste it into a text or email to the coaches.', 4000), () => msgScreen('Copy the recap', 'Select all of it, copy it, and paste it into a text or email.', text));
+    else msgScreen('Copy the recap', 'Select all of it, copy it, and paste it into a text or email.', text);
+  };
+  $('rcModal').hidden = true;
+  finishReportSent(RC.c);
+  if (navigator.share) navigator.share({ text }).catch(err => { if (err.name !== 'AbortError') copy(); });
+  else copy();
+});
+$('rcBad').addEventListener('change', () => {
+  const d = RC && recapData(RC.c.g, RC.url, $('rcBad').checked);
+  if (d) $('rcText').value = d.text;
+});
 // Coaches Report button -> choose a QR code for a phone, view it here, or send the link
 let CR = null;
 function openCoachChoice(g) {
@@ -6462,7 +6587,7 @@ function drawCloud() {
     fail: 'Couldn&rsquo;t reach report storage (no internet?). QR and Send will use the long link instead. <button data-c="retry">Try again</button>',
     badkey: 'This device&rsquo;s report secret no longer matches. QR and Send will use the long link. <button data-c="pair">Set up again</button>'
   }[s];
-  $('crModal').querySelectorAll('[data-c="qr"], [data-c="send"]').forEach(b => { b.disabled = s === 'busy'; });
+  $('crModal').querySelectorAll('[data-c="qr"], [data-c="send"], [data-c="recap"]').forEach(b => { b.disabled = s === 'busy'; });
 }
 $('crModal').addEventListener('click', e => {
   const b = e.target.closest('button[data-c]');
@@ -6475,6 +6600,7 @@ $('crModal').addEventListener('click', e => {
   if (b.dataset.c === 'send' || b.dataset.c === 'qr') finishReportSent(CR);
   if (b.dataset.c === 'view') showReport(CR.g, CR.box, false, CR.half);
   else if (b.dataset.c === 'send') sendReportLink(CR.g, CR.box, url);
+  else if (b.dataset.c === 'recap') openRecap(CR, url);
   else if (b.dataset.c === 'qr') {
     showQR(url, CR.link ? QR_PHONE_CLOUD : QR_PHONE,
       `Coaches Report · ${tn(CR.g).A} ${n0(CR.box.us.pts)} – ${n0(CR.box.them.pts)} ${tn(CR.g).B} · ${stateLabel(CR.g)}`);
