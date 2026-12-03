@@ -316,6 +316,19 @@
   .rppickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .rppickgrid button { font-size: 1.2rem; font-weight: 800; padding: 1em .8em; border-radius: 14px; background: #2563eb; border: 1px solid #2563eb; }
   .rppickgrid button.x { background: #3f3f46; border-color: #52525b; }
+  /* By Player page: a button per player, then that player's stats as tiles */
+  .pvpick button { background: #5b21b6; border-color: #7c3aed; font-size: 1.05rem; padding: .8em .6em; }
+  .pvpick button small { display: block; font-size: .8rem; font-weight: 600; opacity: .8; margin-top: 3px; }
+  .pvhead { margin: 0 0 14px; }
+  .pvhead .glback { margin-bottom: 8px; }
+  .pvname { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+  .pvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .pvt { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 12px; padding: 8px 6px; text-align: center; min-width: 0; }
+  .pvt b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .pvt b small { display: block; font-size: .75rem; font-weight: 600; color: #a1a1aa; }
+  .pvt > span { display: block; font-size: .78rem; color: #a1a1aa; margin-top: 2px; }
+  .pvt.good b { color: #4ade80; } .pvt.bad b { color: #f87171; } .pvt.warn b { color: #facc15; }
+  .pvh th[scope="row"] { color: #d4d4d8; }
   .rpfl { list-style: none; margin: 0; padding: 0; display: grid; gap: .45em; }
   .rpfl li { display: flex; justify-content: space-between; gap: 1em; font-size: 1.05rem; }
   .rpfoul { border-color: #713f12; }
@@ -927,7 +940,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-10';
+const APP_VERSION = '2026.12.02-11';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4222,7 +4235,9 @@ const REPORT_PAGES = [
   { id: 'summary',   name: 'Summary',       group: 'post', sections: ['flow', 'kills', 'pts', 'poss', 'ppp', 'efg', 'tov', 'orebPct', 'ftr', 'byQuarter', 'halves', 'clock', 'takeaways'] },
   { id: 'offense',   name: 'Offense',       group: 'post', sections: ['ppp', 'efg', 'fg2', 'tp', 'tpar', 'ft', 'ftr', 'ast', 'astPct', 'oreb', 'orebPct', 'scp',
                                                                        'clock', 'pppEarly', 'pppMid', 'pppLate', 'pppLast5', 'lateTo', 'atoPpp', 'atoTo'] },
-  { id: 'players',   name: 'Players',       group: 'post', sections: ['playersPost', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'halfRates', 'plusMinus', 'playersHalves'] },
+  { id: 'players',   name: 'Box Score',     group: 'post', sections: ['playersPost', 'gameScore', 'per32', 'per100', 'usage', 'roles', 'shooting', 'rotation', 'halfRates', 'plusMinus', 'playersHalves'] },
+  // By Player: a button per player; tap one for his stats only (built in reportHTML, not from sections; not editable)
+  { id: 'byplayer',  name: 'By Player',     group: 'post', byPlayer: true, sections: [] },
   // Advanced: needs the play-by-play CSV, imported after the game; until then the page says it's coming
   { id: 'advanced',  name: 'Advanced',      group: 'post', sections: ['advTeam', 'advOnOff', 'advBpm', 'advRatings', 'advLineups', 'advNote'] },
   // Defense and Data Check pages removed (Data Check will live somewhere else); their RBLOCKS sections stay for reuse
@@ -4414,7 +4429,7 @@ function tagGlossary(root) {
     s.className = 'gl'; s.dataset.r = 'gl'; s.dataset.gl = e.id; s.textContent = node.textContent;
     node.replaceWith(s);
   };
-  root.querySelectorAll('.rcmp td.l, .stbl th, .rpcard > h3, .rpcard > h4').forEach(el => {
+  root.querySelectorAll('.rcmp td.l, .stbl th, .rpcard > h3, .rpcard > h4, .pvt > span').forEach(el => {
     const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
     if (node) wrap(el, node);
   });
@@ -4441,7 +4456,7 @@ function showGlossaryTip(id, host, allBtn) {
 const LAYOUT_KEY = 'shotclock.layouts';
 const GOALS_KEY = 'shotclock.goals';
 const LAYOUTS = { pages: lsJSON(LAYOUT_KEY, {}), goals: lsJSON(GOALS_KEY, {}), edit: null, at: 0, q: Promise.resolve() };
-const editablePages = () => REPORT_PAGES.filter(p => p.sections && !p.extra);
+const editablePages = () => REPORT_PAGES.filter(p => p.sections && !p.extra && !p.byPlayer);
 const expandSections = list => list.flatMap(id => (id === 'TEAM_ROWS' ? TEAM_ROWS : [id]));
 function pageSections(p) {
   const l = LAYOUTS.pages[p.id];
@@ -5114,6 +5129,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     const l = lastOf(n), twin = pbp && pbp.players.some(o => o !== n && lastOf(o) === l);
     return escH(twin ? `${n[0]}. ${l}` : l);
   };
+  const posName = v => ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)] || '—';
   let advTeam = advWait, advOnOff = null, advRatings = null, advBpm = null, advLineups = null, advNote = null;
   if (adv) {
     const r0 = v => (v == null ? '—' : v.toFixed(0)), { A: a, B: b } = adv;
@@ -5138,7 +5154,6 @@ function reportHTML(g, box, standalone, pageId, half) {
       + 'possessions (lower is better). Read them with usage: a high rating on low usage is easier. Players with 4:00 or more; '
       + 'Ind ORtg shows — for a player who used fewer than 3 possessions.</p>' : null;
     const bt = adv.bpmTeam, bs = bt ? adv.P.filter(x => x.sec >= MIN_RATE && x.rel).sort((x, y) => y.rel.bpm - x.rel.bpm) : [];
-    const posName = v => ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)] || '—';
     advBpm = bs.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>BPM</th><th>OBPM</th><th>DBPM</th><th>Plays like</th><th>MIN</th></tr></thead><tbody>`
       + `<tr><td><b>Team this game</b></td><td><b>${sgn1(bt.teamAdj)}</b></td><td>${sgn1(bt.teamAdjO)}</td><td>${sgn1(bt.teamAdjD)}</td><td></td><td></td></tr>`
       + bs.map(x => `<tr><td>${escH(x.name)}</td><td class="${gb(x.rel.bpm)}"><b>${sgn1(x.rel.bpm)}</b></td><td>${sgn1(x.rel.obpm)}</td><td>${sgn1(x.rel.dbpm)}</td>`
@@ -5205,6 +5220,79 @@ function reportHTML(g, box, standalone, pageId, half) {
       + '(box = Basketball Stats Assistant, clock = shot clock app).</p>']
   };
 
+  // By Player page: a button per player who played (by jersey number); tap one for every stat that is his alone.
+  // No team, opponent or shot clock numbers here (per 100 uses our possessions only to scale his numbers).
+  const byPlayerHTML = () => {
+    const list = box.players.filter(boxPlayed)
+      .sort((a, b) => (parseInt(a.no, 10) >= 0 ? parseInt(a.no, 10) : 999) - (parseInt(b.no, 10) >= 0 ? parseInt(b.no, 10) : 999) || String(a.name).localeCompare(String(b.name)));
+    if (!list.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">No one has played yet.</div></div>';
+    const p = list.find(x => pKey(x) === RP.player);
+    if (!p) return `<div class="rpcard"><h3>Pick a player</h3><div class="rppickgrid pvpick">`
+      + list.map(x => `<button data-r="player" data-k="${escH(pKey(x))}">${pName(x)}<small>${n0(x.pts)} PTS · ${mmss(x.min)}</small></button>`).join('') + '</div></div>';
+    const tile = (label, val, cls) => `<div class="pvt${cls ? ' ' + cls : ''}"><b>${val}</b><span>${label}</span></div>`;
+    const card = (title, tiles, note) => `<div class="rpcard"><h3>${title}</h3><div class="pvgrid">${tiles.join('')}</div>${note ? `<p class="rpnote">${note}</p>` : ''}</div>`;
+    const noteCard = (title, txt) => `<div class="rpcard"><h3>${title}</h3><div class="rpnote" style="margin:0">${txt}</div></div>`;
+    const pctOf = (m, a) => (n0(a) ? pct0(n0(m) / n0(a)) : '—');
+    const mk = (m, a) => `${ma(m, a)}<small>${pctOf(m, a)}</small>`;
+    const r1s = v => (v == null ? '—' : (v > 0 ? '+' : '') + r1(v));
+    const rate = n0(p.min) >= MIN_RATE, gs = gmSc(p), pm = p.pm == null ? null : n0(p.pm);
+    const role = realSt ? (stNames.has(pbpNorm(p.name)) ? 'Starter' : 'Bench') : '';
+    let h = `<div class="pvhead"><button class="glback" data-r="player" data-k="">‹ All players</button>`
+      + `<div class="pvname">${pName(p)}</div><div class="rpnote" style="margin:2px 0 0">${mmss(p.min)} played${role ? ' · ' + role : ''}</div></div>`;
+    h += card('Box score', [tile('PTS', n0(p.pts)), tile('REB', n0(p.oreb) + n0(p.dreb)), tile('OREB', n0(p.oreb)), tile('DREB', n0(p.dreb)),
+      tile('AST', n0(p.ast)), tile('TOV', n0(p.tov)), tile('STL', n0(p.stl)), tile('BLK', n0(p.blk)),
+      tile('PF', n0(p.pf), n0(p.pf) >= 4 ? 'bad' : n0(p.pf) >= 2 ? 'warn' : ''), tile('+/-', signed(p.pm), gb(pm)),
+      tile('EFF', p.eff == null ? '—' : n0(p.eff)), tile('AST/TO', atoTxt(p) || '—')]);
+    h += n0(p.fga) + n0(p.fta)
+      ? card('Shooting', [tile('FG', mk(p.fgm, p.fga)), tile('2P', mk(n0(p.fgm) - n0(p.tpm), n0(p.fga) - n0(p.tpa))), tile('3P', mk(p.tpm, p.tpa)),
+        tile('FT', mk(p.ftm, p.fta)), tile('eFG%', pct0(efgX(p))), tile('TS%', pct0(tsPct(p))), tile('PTS/shot', dec2(ppsX(p))),
+        tile('3PA rate', pct0(tparX(p))), tile('FT rate', dec2(ftrX(p)))])
+      : noteCard('Shooting', 'No shots or free throws.');
+    h += card('Game Score', [tile('Game Score', r1(gs), gs >= 10 ? 'good' : gs < 0 ? 'bad' : ''), tile('per 32', rate ? r1(per32(p, gs)) : '—')],
+      'About 10 is a good game, 15+ a great one, below 0 a rough one.');
+    if (rate) {
+      h += card('Per 32 minutes', [tile('PTS/32', r1(per32(p, n0(p.pts)))), tile('REB/32', r1(per32(p, n0(p.oreb) + n0(p.dreb)))),
+        tile('AST/32', r1(per32(p, n0(p.ast)))), tile('STK/32', r1(per32(p, n0(p.stl) + n0(p.blk)))), tile('PF/32', r1(per32(p, n0(p.pf)))),
+        tile('+/-/32', pm == null ? '—' : r1s(per32(p, pm)), gb(pm))]);
+      if (ourPoss) h += card('Per 100 possessions', [tile('Poss', Math.round(estPoss(p))), tile('PTS/100', r1(p100(n0(p.pts), estPoss(p)))),
+        tile('REB/100', r1(p100(n0(p.oreb) + n0(p.dreb), estPoss(p)))), tile('AST/100', r1(p100(n0(p.ast), estPoss(p)))),
+        tile('TOV/100', r1(p100(n0(p.tov), estPoss(p)))), tile('STK/100', r1(p100(n0(p.stl) + n0(p.blk), estPoss(p))))]);
+      const sp = (v, d) => (v == null ? '—' : (v * 100).toFixed(d) + '%');
+      h += card('Usage and roles', [tile('USG%', pct0(usg(p))), tile('OREB%', pct0(share(n0(p.oreb), n0(us.oreb) + n0(them.dreb), p))),
+        tile('DREB%', pct0(share(n0(p.dreb), n0(us.dreb) + n0(them.oreb), p))), tile('AST%', pct0(astPctP(p))), tile('TOV%', pct0(tovPctP(p))),
+        tile('STL%', sp(share(n0(p.stl), oppPoss, p), 1)), tile('BLK%', sp(share(n0(p.blk), n0(them.fga) - n0(them.tpa), p), 1))],
+        'Shares of what was there to get while he was on the floor, estimated from his minutes.');
+    } else h += noteCard('Rates', 'Per 32, per 100, usage and role stats need 4:00 or more played.');
+    // 1st half vs 2nd half (both box scores in)
+    if (h1Map) {
+      const a = h1Map.get(pKey(p)), b = h2Map.get(pKey(p)), z = {};
+      const rows = [['MIN', x => mmss(n0(x.min))], ['PTS', x => n0(x.pts)], ['FG', x => ma(x.fgm, x.fga)], ['3P', x => ma(x.tpm, x.tpa)],
+        ['FT', x => ma(x.ftm, x.fta)], ['REB', x => n0(x.oreb) + n0(x.dreb)], ['AST', x => n0(x.ast)], ['TOV', x => n0(x.tov)],
+        ['STK', x => n0(x.stl) + n0(x.blk)], ['PF', x => n0(x.pf)], ['+/-', x => signed(x.pm)],
+        ['PTS/32', x => r1(halfRate(x, y => n0(y.pts)))], ['GmSc/32', x => r1(halfRate(x, gmSc))]];
+      h += `<div class="rpcard"><h3>1st half vs 2nd half</h3><div class="tscroll"><table class="stbl pvh"><thead><tr><th></th><th>1st half</th><th>2nd half</th></tr></thead><tbody>`
+        + rows.map(([l, f]) => `<tr><th scope="row">${l}</th><td>${f(a || z)}</td><td>${f(b || z)}</td></tr>`).join('')
+        + '</tbody></table></div><p class="rpnote">2nd half = final box score minus halftime box score. A half needs 4:00 or more for a per-32 rate.</p></div>';
+    }
+    // Advanced (play-by-play): his on-floor numbers, ratings, BPM and the lineups he played in
+    const x = adv && adv.P.find(q => pbpNorm(q.name) === pbpNorm(p.name));
+    if (!adv) h += noteCard('Advanced', advWait.replace(/^<div[^>]*>|<\/div>$/g, ''));
+    else if (!x || x.sec < 60) h += noteCard('Advanced', 'Not enough minutes in the play-by-play (needs 1:00 or more).');
+    else {
+      const t = [tile('On ORtg', r1(x.on.ortg)), tile('On DRtg', r1(x.on.drtg)), tile('On Net', sgn1(x.on.net), gb(x.on.net)), tile('On/off', sgn1(x.onOff), gb(x.onOff))];
+      if (x.sec >= MIN_RATE) t.push(tile('Ind ORtg', r1(x.ortg)), tile('Ind DRtg', r1(x.drtg)), tile('USG% (exact)', pct0(x.usg)));
+      if (x.sec >= MIN_RATE && x.rel && adv.bpmTeam) t.push(tile('BPM', sgn1(x.rel.bpm), gb(x.rel.bpm)), tile('OBPM', sgn1(x.rel.obpm)), tile('DBPM', sgn1(x.rel.dbpm)), tile('Plays like', posName(x.pos)));
+      h += card('Advanced (play-by-play)', t, 'On = while he was on the floor. BPM is + or − from the team&rsquo;s number this game. Ratings and BPM need 4:00 or more.');
+      const ls = adv.L.filter(l => l.ids.length === 5 && l.oPoss + l.dPoss >= 6 && l.ids.some(i => pbpNorm(pbp.players[i]) === pbpNorm(p.name)))
+        .sort((l1, l2) => l2.oPoss + l2.dPoss - (l1.oPoss + l1.dPoss)).slice(0, 5);
+      if (ls.length) h += `<div class="rpcard"><h4>Lineups (5 on the floor)</h4><div class="tscroll"><table class="stbl"><thead><tr><th>With</th><th>MIN</th><th>Poss</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
+        + ls.map(l => `<tr><td>${l.ids.filter(i => pbpNorm(pbp.players[i]) !== pbpNorm(p.name)).map(i => lastName(pbp.players[i])).join(' · ')}</td><td>${mmss(Math.round(l.sec))}</td>`
+          + `<td>${l.oPoss + l.dPoss}</td><td class="${gb(l.net)}"><b>${sgn1(l.net)}</b></td><td class="${gb(l.pm)}">${signed(l.pm)}</td></tr>`).join('')
+        + '</tbody></table></div><p class="rpnote">His most-used groups of 5 (the other four shown). Small samples swing a lot.</p></div>';
+    }
+    return h;
+  };
+
   const asOf = new Date(g.viewerMeta ? g.viewerMeta.snapTs : Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const pages = REPORT_PAGES.filter(p => p.sections);
   const header = `<div class="rphead"><div><div class="rptitle">${page ? escH(page.name) : 'Coaches Report'}</div>
@@ -5230,16 +5318,26 @@ function reportHTML(g, box, standalone, pageId, half) {
       + '</div></div>';
   }
   // Build the page in its order; stat lines next to each other share one table
-  let body = '', run = [];
+  let body = '', run = [], advWaitShown = !adv && secs.includes('advTeam');   // advTeam already says "appear here once..."
   const flush = () => { if (run.length) { body += `<div class="rpcard">${rowsTable(run, false)}</div>`; run = []; } };
   for (const id of secs) {
     if (id === 'TEAM_ROWS') { run.push(...TEAM_ROWS); continue; }
     if (RROWS[id]) { run.push(id); continue; }
     flush();
     const b = RBLOCKS[id];
-    if (b && b[1] != null) body += `<div class="rpcard" data-sec="${id}"><h3>${b[0]}${rmBtn(id)}</h3>${b[1]}</div>`;   // null: advanced stat before the play-by-play is in; data-sec: stat search
+    if (!b) continue;
+    let html = b[1];
+    // null: advanced stat with nothing to show (no play-by-play yet, or no one played enough). An advanced stat a coach added
+    // to a page still gets its card: the "once the play-by-play is in" note (once per page), and in Edit page mode always,
+    // so the stat just added shows up and can be removed.
+    if (html == null && /^adv/.test(id)) {
+      if (!adv && (ed || !advWaitShown)) { html = advWait; advWaitShown = true; }
+      else if (ed) html = '<div class="rpnote" style="margin:0">Nothing to show for this game.</div>';
+    }
+    if (html != null) body += `<div class="rpcard" data-sec="${id}"><h3>${b[0]}${rmBtn(id)}</h3>${html}</div>`;   // data-sec: stat search
   }
   flush();
+  if (page.byPlayer) body = byPlayerHTML();
   // Edit page mode: what this is, + Add a stat, Reset to default; the Add list; Undo after a removal
   let edit = '';
   if (ed) {
@@ -5272,7 +5370,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     ? ' Tap <b>Edit page</b>, then <b>+ Add a stat</b>.' : ' Only the score and foul trouble show for now.'}</div></div>`;   // a blank page (Coach Ward's to start)
   const twoLine = secs.includes('clock') || (!page.group && !page.extra);
   const goalSheet = RP.goalsEdit === page.id && canEditAnyGoals() ? goalEditorHTML(page, g) : '';
-  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${goalsCard}${edit}${body}${fouls}${goalSheet}
+  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${goalsCard}${edit}${body}${page.byPlayer ? '' : fouls}${goalSheet}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession. Opponent: team totals only.
       Tap a stat with a dotted underline to see what it means, or open <button class="gllink" data-r="page" data-p="glossary">Glossary</button>.</p>
@@ -5284,7 +5382,8 @@ const RP_KEY = 'shotclock.reportPage';
 function showReport(g, box, standalone, half, back) {
   // A newer copy of the open report (short link update) keeps Edit page mode; opening a report starts without it
   const keepEdit = !$('report').hidden && RP.edit;
-  Object.assign(RP, { g, box, half: half || null, standalone, page: keepEdit ? RP.page : null, back: !!back });   // back: coach home's "‹ Games" button
+  Object.assign(RP, { g, box, half: half || null, standalone, page: keepEdit ? RP.page : null, back: !!back,
+    player: RP.g && g && RP.g.gameId === g.gameId ? RP.player : null });   // By Player: keep the chosen player only for the same game   // back: coach home's "‹ Games" button
   if (!keepEdit) Object.assign(RP, { edit: false, adding: false, undo: null, goalsEdit: null, goalEditing: null });
   if (standalone && !keepEdit) {
     try { const id = localStorage.getItem(RP_KEY); if (REPORT_PAGES.some(p => p.id === id && p.sections)) RP.page = id; } catch (e) {}
@@ -5377,6 +5476,7 @@ $('report').addEventListener('click', e => {
     return;
   }
   if (RP.edit) return;   // nothing else while editing
+  if (r === 'player') { RP.player = b.dataset.k || null; drawReport(); return; }   // By Player: pick a player, or back to the list
   const next = b.dataset.r === 'page' ? b.dataset.p : null;
   if (next === 'glossary' && RP.page !== 'glossary') RP.prev = RP.page;
   RP.page = next;
@@ -5530,6 +5630,8 @@ const SS_LIST = (() => {
   return list;
 })();
 const SS = { bar: null, float: false, typing: false, sel: 0, hits: [] };
+// A search that is only a player's name: open that player on the By Player page (ssGo)
+const SS_BYPLAYER = { name: 'Every stat this game', byPlayer: true, terms: [] };
 // The report page to open for a section: the one showing now, else the full game pages, then All Stats, then any
 function ssPageFor(sec) {
   const has = id => { const p = REPORT_PAGES.find(x => x.id === id && x.sections); return p && expandSections(pageSections(p)).includes(sec); };
@@ -5599,11 +5701,13 @@ function ssSearch(raw) {
     return { e, s };
   }).filter(x => x.s > 0);
   hits = hits.filter(x => x.e.def || (x.e.season ? SS.seasonOK : ssPageFor(x.e.sec))).sort((a, b) => b.s - a.s);
+  if (!q && player && !seasonWord) hits.unshift({ e: SS_BYPLAYER, s: 999 });   // just a name: his By Player page first
   const seen = new Set();
   return hits.filter(x => !seen.has(x.e.name) && seen.add(x.e.name)).slice(0, 8).map(x => ({ e: x.e, player }));
 }
 function ssWhere(h) {
   if (h.e.def) return 'Glossary';
+  if (h.e.byPlayer) return 'By Player page';
   if (h.e.season) return 'Season tab' + (h.e.scard && !h.e.name.includes(h.e.scard) ? ' · ' + escH(h.e.scard) : '');
   const pid = ssPageFor(h.e.sec), page = REPORT_PAGES.find(p => p.id === pid);
   const sec = h.e.row || h.e.sec === h.e.name ? '' : SEC_TITLE[h.e.sec] || '';
@@ -5660,6 +5764,14 @@ async function ssGo(h) {
     if (RP.page !== 'glossary') RP.prev = RP.page;
     RP.page = 'glossary';
     drawReport(h.e.gl);
+    return;
+  }
+  if (h.e.byPlayer) {   // his own page; the list of players when he didn't play in this game
+    const p = (RP.box.players || []).find(x => boxPlayed(x) && ssNorm(x.name) === ssNorm(h.player.name));
+    RP.page = 'byplayer';
+    RP.player = p ? `${p.no}|${p.name}` : null;
+    drawReport();
+    if (!p) toast(`${h.player.name} didn’t play in this game.`, 3500);
     return;
   }
   const pid = ssPageFor(h.e.sec);
