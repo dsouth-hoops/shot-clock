@@ -264,6 +264,11 @@
   .ssnone { padding: 10px 12px; color: #a1a1aa; font-size: 15px; }
   .sshit { background: rgba(250,204,21,.2) !important; }
   .sshit2 { background: rgba(250,204,21,.5) !important; outline: 2px solid #facc15; outline-offset: -2px; }
+  /* Search: "Add <stat> to Coach X's page?" (ssGo) */
+  .ssadd { position: fixed; z-index: 15; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    justify-content: center; background: #111; color: #fff; border: 1px solid #facc15; border-radius: 12px; padding: 10px 14px; max-width: min(92vw, 560px); font-size: 15px; }
+  .ssadd button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #555; background: #333; color: #fff; }
+  .ssadd button.pri { background: #facc15; border-color: #facc15; color: #111; font-weight: 700; }
   .rpcard.sshit { background: inherit !important; outline: 3px solid #facc15; outline-offset: 2px; }  .rp { max-width: 1100px; margin: 0 auto; }
   .rphead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .rptitle { font-size: 1.7rem; font-weight: 800; }
@@ -962,7 +967,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.02-12';
+const APP_VERSION = '2026.12.02-13';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4523,11 +4528,11 @@ const GLOSSARY = [
     def: 'Steals + blocks: defensive plays that take the ball away or stop a shot.' },
   { id: 'usg', term: 'Usage % (USG%)', match: ['USG%', 'Usage'],
     def: 'The share of our plays a player finished (a shot, a free throw trip or a turnover) while he was on the floor. With 5 players an even share is 20%; 30%+ means the offense runs through him.' },
-  { id: 'per32', term: 'Per 32 (/32)', match: [/\/32$/, 'per 32', 'Per 32 minutes'],
+  { id: 'per32', term: 'Per 32 (/32)', match: [/\/32$/, 'per 32', 'Per 32 minutes', 'Points per 32 by half'],
     def: 'What a player would have over a full 32-minute game at his rate: stat × 32 ÷ minutes played. Shown only for 4:00 or more, since a few minutes make rates jump around.' },
-  { id: 'per100', term: 'Per 100 possessions (/100)', match: [/\/100$/, 'Per 100 possessions'],
+  { id: 'per100', term: 'Per 100 possessions (/100)', match: [/\/100$/, 'Per 100 possessions', 'Possessions on the floor by player'],
     def: 'What a player would have over 100 of our possessions on the floor. Like per 32, but it evens out fast and slow games. Team rows: per 100 of that team&rsquo;s own possessions (team PTS/100 = PPP × 100).' },
-  { id: 'gmsc', term: 'Game Score (GmSc)', match: ['Game Score', 'GmSc/32'],
+  { id: 'gmsc', term: 'Game Score (GmSc)', match: ['Game Score', 'GmSc/32', 'Game Score per 32 (GmSc/32)', 'Game Score per 32 by half'],
     def: 'One number for a player&rsquo;s whole game (John Hollinger): PTS + 0.4·FGM − 0.7·FGA − 0.4·(FTA − FTM) + 0.7·OREB + 0.3·DREB + STL + 0.7·AST + 0.7·BLK − 0.4·PF − TOV. About 10 is a good game, 15+ great, below 0 rough.' },
   { id: 'eff', term: 'Efficiency (EFF)', match: ['EFF'],
     def: 'Basketball Stats Assistant&rsquo;s one-number rating: PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV.' },
@@ -4555,7 +4560,7 @@ const GLOSSARY = [
     def: 'Points in a row by one team before the other team scores, from the shot clock app&rsquo;s possessions.' },
   { id: 'margin', term: 'Score margin chart', match: ['Score margin'],
     def: 'Our lead or deficit over the whole game, after every score: above the line we led, below it we trailed. Tap it for the score at that moment. From the shot clock app&rsquo;s points, so the end can differ a little from the box score.' },
-  { id: 'hot', term: 'Who’s hot', match: [/^Who.s hot/],
+  { id: 'hot', term: 'Who’s hot', match: [/^Who.s hot/, 'Hot or cold vs his season'],
     def: 'Players whose Game Score per 32 minutes this game is 5 or more above (hot) or below (cold) their own rate in our other games with a final box score. Needs 4:00 this game, and 2 earlier games with 8:00 in all.' },
   { id: 'minPace', term: 'Minutes on pace', match: [/^Minutes on pace/, 'On pace for'],
     def: 'At halftime, a player&rsquo;s minutes so far stretched over a full 32-minute game (minutes ÷ game minutes played × 32). 28:00 or more is a heavy load. After the final box score, the minutes he played.' },
@@ -4580,8 +4585,10 @@ const GLOSSARY = [
     def: 'Net rating with the player on the floor minus net rating with him on the bench. +15 means we were 15 points per 100 possessions better with him in. Needs 8+ possessions each way with him off; one game is a small sample.' },
   { id: 'oliver', term: 'Individual ORtg / DRtg (Dean Oliver)', match: ['Individual ratings (Dean Oliver)', 'Ind ORtg', 'Ind DRtg'],
     def: 'Dean Oliver&rsquo;s player ratings from his book Basketball on Paper. Ind ORtg: points the player produced (his points, plus credit for assists and offensive rebounds) per 100 possessions he used. Ind DRtg: points allowed per 100 possessions, estimated from his stops (steals, blocks, defensive rebounds) and the team&rsquo;s defense. Read Ind ORtg with USG%: a high rating on low usage is easier.' },
-  { id: 'lineups', term: 'Lineups', match: ['Lineups (5 on the floor)'],
+  { id: 'lineups', term: 'Lineups', match: ['Lineups (5 on the floor)', 'Lineup net rating', 'Lineup offensive rating', 'Lineup defensive rating'],
     def: 'Each group of 5 that played together, from the play-by-play. Poss = our possessions + theirs with that 5 on the floor. Lineups with fewer than 6 possessions aren&rsquo;t shown.' },
+  { id: 'benchPts', term: '% of points (starters vs bench)', match: ['% of PTS', 'Bench vs starters (% of points)'],
+    def: 'The share of our points scored by the top 5 in minutes, and by everyone else (the bench). From the box score.' },
   { id: 'bpm', term: 'Box Plus-Minus (BPM)', match: ['Box Plus-Minus (BPM)', 'BPM'],
     def: 'Daniel Myers&rsquo; BPM 2.0 (Basketball-Reference): points per 100 possessions a player added compared with an average player, estimated from his box score stats, his role and how the team did with him on the floor. 0 = average, +5 = very good, −2 = bench level. The players add up to the team&rsquo;s net rating (no adjustment for the opponent&rsquo;s strength), so on the Advanced page the team&rsquo;s number is shown first and each player&rsquo;s as + or − from it. It means much more over a season than in one game.' },
   { id: 'obpm', term: 'Offensive / Defensive BPM (OBPM, DBPM)', match: ['OBPM', 'DBPM'],
@@ -4690,12 +4697,14 @@ function layoutRemove(id) {
   RP.undo = { page: p.id, id, i };
   saveLayout(p.id, cur.filter(x => x !== id));
 }
-function layoutAdd(id, at) {
-  const p = REPORT_PAGES.find(x => x.id === RP.page), cur = expandSections(pageSections(p));
+function layoutAdd(id, at, pageId) {
+  const p = REPORT_PAGES.find(x => x.id === (pageId || RP.page)), cur = expandSections(pageSections(p));
   if (cur.includes(id)) return;
   if (at == null) {   // its usual place: before the first stat on the page that comes after it in the All Stats order
-    const r = ADD_ORDER.indexOf(id);
-    at = cur.findIndex(x => ADD_ORDER.indexOf(x) > r);
+    // (a one-player-stat card goes just after its full table's place)
+    const ord = x => { const i = ADD_ORDER.indexOf(x); return i >= 0 || !COL_BY_ID[x] ? i : ADD_ORDER.indexOf(COL_BY_ID[x].sec) + 0.5; };
+    const r = ord(id);
+    at = cur.findIndex(x => ord(x) > r);
     if (at < 0) at = cur.length;
   }
   cur.splice(Math.min(at, cur.length), 0, id);
@@ -5134,7 +5143,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   // Who's hot: this game's Game Score per 32 vs his season rate (every other game with a final box score).
   // Built only when the page shows it, since it reads every game on the device.
   const HOT_GAP = 5;   // Game Score per 32 this far above (below) his season rate = hot (cold)
-  const hotBlock = !secs.includes('hot') ? '' : (() => {
+  const hotBlock = !(secs.includes('hot') || secs.some(s => /^c_hot_/.test(s))) ? '' : (() => {
     if (!rateList.length) return rateNone;
     const base = playerSeasonBase(g.gameId);
     if (!base.size) return '<div class="rpnote" style="margin:0">Season averages come from our other games with a final box score: none on this device yet.'
@@ -5570,13 +5579,15 @@ function reportHTML(g, box, standalone, pageId, half) {
     if (id === 'TEAM_ROWS') { run.push(...TEAM_ROWS); continue; }
     if (RROWS[id]) { run.push(id); continue; }
     flush();
-    const b = RBLOCKS[id];
+    const cc = COL_BY_ID[id];   // one player stat: its own card, cut from its full table
+    const b = cc ? (RBLOCKS[cc.sec] ? [escH(cc.name), colCardHTML(cc, RBLOCKS[cc.sec][1])] : null) : RBLOCKS[id];
     if (!b) continue;
     let html = b[1];
+    if (cc && html == null && !/^adv/.test(cc.sec)) html = ed ? '<div class="rpnote" style="margin:0">Nothing to show for this game.</div>' : null;
     // null: advanced stat with nothing to show (no play-by-play yet, or no one played enough). An advanced stat a coach added
     // to a page still gets its card: the "once the play-by-play is in" note (once per page), and in Edit page mode always,
     // so the stat just added shows up and can be removed.
-    if (html == null && /^adv/.test(id)) {
+    if (html == null && /^adv/.test(cc ? cc.sec : id)) {
       if (!adv && (ed || !advWaitShown)) { html = advWait; advWaitShown = true; }
       else if (ed) html = '<div class="rpnote" style="margin:0">Nothing to show for this game.</div>';
     }
@@ -5594,14 +5605,14 @@ function reportHTML(g, box, standalone, pageId, half) {
         <div class="rpeditbtns"><button class="pri" data-r="add">+ Add a stat</button><button data-r="goals">Goals${pageGoals(page.id).length ? ` (${pageGoals(page.id).length})` : ''}</button>${l ? '<button data-r="reset">Reset to default</button>' : ''}</div></div>`;
     if (!body) body = '<div class="rpnote">Nothing on this page yet. Tap <b>+ Add a stat</b>.</div>';
     if (RP.adding) {
-      const label = id => (RROWS[id] ? RROWS[id].label : RBLOCKS[id] ? RBLOCKS[id][0] : '');
+      const label = id => (COL_BY_ID[id] ? escH(COL_BY_ID[id].name) : RROWS[id] ? RROWS[id].label : RBLOCKS[id] ? RBLOCKS[id][0] : '');
       const hint = id => {   // the one-line meaning from the Glossary, when the stat has one
-        const e = glossaryFind(label(id).replace(/&rsquo;/g, '’'));
+        const e = glossaryFind(label(id).replace(/&rsquo;/g, '’')) || (COL_BY_ID[id] ? glossaryFind(COL_BY_ID[id].col) : null);
         if (!e) return '';
         const t = e.def.replace(/<[^>]*>/g, '').replace(/&rsquo;/g, '’').replace(/&[a-z]+;/g, ' '), i = t.indexOf('. ');
         return i > 0 ? t.slice(0, i + 1) : t;   // the first sentence
       };
-      const groups = ADD_GROUPS.map(([name, ids]) => {
+      const groups = [...ADD_GROUPS, ['One player stat (every player, highest first)', COL_CARDS.map(c => c.id)]].map(([name, ids]) => {
         const left = ids.filter(id => label(id) && !cur.includes(id));
         return left.length ? `<h4>${name}</h4>` + left.map(id => `<button class="rpai" data-r="addstat" data-s="${id}">${label(id)}${hint(id) ? `<small>${escH(hint(id))}</small>` : ''}</button>`).join('') : '';
       }).join('');
@@ -5610,7 +5621,7 @@ function reportHTML(g, box, standalone, pageId, half) {
           <div class="rpnote" style="margin:6px 0 0">It goes in its usual place on the page.</div>${groups || '<div class="rpnote">Every stat is already on this page.</div>'}</div></div>`;
     }
     const u = RP.undo && RP.undo.page === page.id ? RP.undo : null;
-    if (u) edit += `<div class="rpundo"><span>Removed <b>${RROWS[u.id] ? RROWS[u.id].label : RBLOCKS[u.id] ? RBLOCKS[u.id][0] : u.id}</b></span><button data-r="undo">Undo</button></div>`;
+    if (u) edit += `<div class="rpundo"><span>Removed <b>${COL_BY_ID[u.id] ? escH(COL_BY_ID[u.id].name) : RROWS[u.id] ? RROWS[u.id].label : RBLOCKS[u.id] ? RBLOCKS[u.id][0] : u.id}</b></span><button data-r="undo">Undo</button></div>`;
   }
   if (!body) body = `<div class="rpcard"><div class="rpnote" style="margin:0">No stats on ${escH(page.name)} yet.${canEditPage(page.id)
     ? ' Tap <b>Edit page</b>, then <b>+ Add a stat</b>.' : ' Only the score and foul trouble show for now.'}</div></div>`;   // a blank page (Coach Ward's to start)
@@ -5713,6 +5724,12 @@ $('report').addEventListener('click', e => {
   if (r === 'addclose') { if (b.classList.contains('rpadd') && e.target !== b) return; RP.adding = false; drawReport(null, true); return; }
   if (r === 'add') { RP.adding = true; drawReport(null, true); return; }
   if (r === 'addstat') { RP.adding = false; RP.undo = null; layoutAdd(b.dataset.s); toast('Added.', 1500); return; }
+  if (r === 'ssadd') {   // search's "Add to my page" (ssGo)
+    const p = REPORT_PAGES.find(x => x.id === b.dataset.p);
+    if (p && canEditPage(p.id)) { layoutAdd(b.dataset.s, null, p.id); toast(`Added to ${p.name}’s page.`, 2500); }
+    return;
+  }
+  if (r === 'ssaddno') { const bar = b.closest('.ssadd'); if (bar) bar.remove(); return; }
   if (r === 'rm') { layoutRemove(b.dataset.s); return; }
   if (r === 'undo') { const u = RP.undo; RP.undo = null; if (u && u.page === RP.page) layoutAdd(u.id, u.i); return; }
   if (r === 'reset') {
@@ -5781,6 +5798,28 @@ const SEARCH_STATS = [
   ['Assist-to-turnover (AST/TO)', 'ast/to|assist to turnover|a/to|assist turnover ratio', 'playersPost', 'AST/TO', null, 1],
   ['Player +/-', 'plus minus|+/-|pm', 'plusMinus', '+/-', null, 1],
   ['Minutes', 'minutes|min|mins|playing time', 'playersPost', 'MIN', null, 1],
+  ['Game Score per 32 (GmSc/32)', 'gmsc/32|game score per 32|gmsc per 32', 'gameScore', 'per 32', null, 1],
+  ['Hot or cold vs his season', 'hot or cold|vs his season|above season|below season', 'hot', '±', null, 1],
+  ['Possessions on the floor by player', 'poss by player|possessions played|possessions on the floor', 'per100', 'Poss', null, 1],
+  ['Shot attempts by player (FGA)', 'fga|field goal attempts|shot attempts|shots taken', 'usage', 'FGA', null, 1],
+  ['Free throw attempts by player', 'fta by player|free throw attempts by player|trips to the line', 'usage', 'FTA', null, 1],
+  ['Points per 32 by half', 'pts/32 by half|points per 32 by half', 'halfRates', 'PTS/32', null, 1],
+  ['Game Score per 32 by half', 'gmsc/32 by half|game score by half', 'halfRates', 'GmSc/32', null, 1],
+  // Team tables: one column, or one line of a card
+  ['PPP by quarter', 'ppp by quarter|points per possession by quarter', 'byQuarter', 'PPP'],
+  ['eFG% by quarter', 'efg by quarter|shooting by quarter', 'byQuarter', 'eFG%'],
+  ['Turnovers by quarter', 'to by quarter|turnovers by quarter', 'byQuarter', 'TO'],
+  ['Possessions by quarter', 'poss by quarter|possessions by quarter', 'byQuarter', 'Poss'],
+  ['Seconds per possession by quarter', 'sec/poss by quarter|tempo by quarter|pace by quarter', 'byQuarter', 'Sec/poss'],
+  ['Bench vs starters (% of points)', 'bench points|bench scoring|starters|% of points|% of pts', 'rotation', '% of PTS'],
+  ['Biggest run', 'biggest run|scoring run|runs', 'flow', null, 'Biggest run'],
+  ['Largest lead', 'largest lead|biggest lead', 'flow', null, 'Largest lead'],
+  ['Longest scoring drought', 'drought|scoring drought|longest drought|cold spell', 'flow', null, 'Longest scoring drought'],
+  ['Longest kill', 'longest kill|stops in a row', 'kills', null, 'Longest kill'],
+  ['Lineup net rating', 'lineup net|lineup rating|best lineup', 'advLineups', 'Net'],
+  ['Lineup offensive rating', 'lineup ortg|lineup offense', 'advLineups', 'ORtg'],
+  ['Lineup defensive rating', 'lineup drtg|lineup defense', 'advLineups', 'DRtg'],
+  ['Our players (box score so far)', 'box score so far|live box score|players so far', 'players', null, null, 1],
   ...[['Points', 'pts', 'PTS'], ['Field goals', 'fg', 'FG'], ['3-pointers', 'tp', '3P'], ['Free throws', 'ft', 'FT'], ['Offensive rebounds', 'oreb', 'OREB'],
     ['Defensive rebounds', 'dreb', 'DREB'], ['Assists', 'ast', 'AST'], ['Turnovers', 'tov', 'TOV'], ['Steals', 'stl', 'STL'], ['Blocks', 'blk', 'BLK'],
     ['Fouls', 'pf', 'PF']].map(([n, k, col]) => [n + ' by player', SEARCH_ALIAS[k], 'playersPost', col, null, 1]),
@@ -5855,6 +5894,52 @@ const SEARCH_SEASON = [
   ['Trends', 'trends|chart|graph|game by game', 'Trends'],
   ['Last 3 games vs season', 'last 3|recent|hot|cold|streak|lately', 'Last 3 games vs season', null, null, 1]
 ];
+// Dashboard (this device's Dashboard tab, one game; not coach phones): [name, other names, its h3, column header]
+const SEARCH_DASH = [
+  ['Shot clock usage (5-second slices)', 'shot clock usage|5 second slices|when possessions end', 'Shot clock usage'],
+  ['Steals per 100 opponent possessions', 'steals per 100|steal rate|stl/100', 'Steals (on defense)'],
+  ['Stats by shot clock zone', 'by rollup|shooting by shot clock|stats by shot clock', 'By rollup'],
+  ['FG% by shot clock zone', 'fg% by shot clock|fg by shot clock', 'By rollup', 'FG%'],
+  ['3P% by shot clock zone', '3p% by shot clock|3s by shot clock', 'By rollup', '3P%'],
+  ['eFG% by shot clock zone', 'efg by shot clock', 'By rollup', 'eFG%'],
+  ['TO% by shot clock zone', 'to% by shot clock|turnovers by shot clock', 'By rollup', 'TO%'],
+  ['Assist % by shot clock zone', 'ast% by shot clock|assists by shot clock', 'By rollup', 'Ast%'],
+  ['Stats by 5-second slice', '5 second slice|by slice|slices', 'By 5-second slice']
+];
+/* ---- One player stat as its own card (+ Add a stat > One player stat, and search's "Add to my page"): each column of our
+   players' tables that search knows (SEARCH_STATS with a column and the player flag), every player, highest first. Built
+   from that table's own cells (colCardHTML), so it always matches the table. Ids stay short: the Worker takes
+   [A-Za-z0-9_]{1,24}. Never rename an id: coaches' saved pages use it. ---- */
+const COL_SRC = ['playersPost', 'shooting', 'per32', 'per100', 'usage', 'roles', 'gameScore', 'plusMinus', 'hot', 'advRatings', 'advBpm', 'advOnOff'];
+const colSlug = s => s.replace(/\+\/-/g, 'PM').replace(/±/g, 'vs').replace(/%/g, 'p').replace(/\//g, '_').replace(/[^A-Za-z0-9_]/g, '');
+const COL_CARDS = SEARCH_STATS.filter(e => e[3] && e[5] && COL_SRC.includes(e[2]))
+  .map(e => ({ id: `c_${e[2]}_${colSlug(e[3])}`, name: e[0].replace(/ by player$/, ''), sec: e[2], col: e[3] }));
+const COL_BY_ID = Object.fromEntries(COL_CARDS.map(c => [c.id, c]));
+const colCardFor = (sec, col) => COL_CARDS.find(c => c.sec === sec && c.col === col) || null;
+// The card: Player + that one column, from the source table's HTML; null when the source has no such table this game
+function colCardHTML(c, srcHTML) {
+  if (!srcHTML) return null;
+  const t = document.createElement('template'); t.innerHTML = srcHTML;
+  for (const tbl of t.content.querySelectorAll('table')) {
+    const hr = tbl.querySelectorAll('thead tr');
+    if (hr.length !== 1) continue;
+    const i = [...hr[0].cells].findIndex(th => th.textContent.trim() === c.col);
+    if (i < 1) continue;
+    const num = td => {
+      const s = td.textContent.replace(/−/g, '-'), p = s.match(/\((-?[\d.]+)%\)/), m = s.match(/^\s*(\d+):(\d\d)/), n = parseFloat(s.replace(/[^\d.+-]/g, ''));
+      return p ? +p[1] : m ? +m[1] * 60 + +m[2] : isNaN(n) ? -Infinity : n;
+    };
+    const rows = [...tbl.querySelectorAll('tbody tr')].filter(tr => tr.cells[i] && !/^(team|totals?)\b/i.test(tr.cells[0].textContent.trim()))
+      .map(tr => ({ tr, v: num(tr.cells[i]) }));
+    if (!rows.length) return null;
+    const numeric = rows.some(x => x.v > -Infinity);   // "Plays like" is words: keep the table's order
+    if (numeric) rows.sort((a, b) => b.v - a.v);
+    return `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th>${hr[0].cells[i].outerHTML}</tr></thead><tbody>`
+      + rows.map(({ tr }) => `<tr>${tr.cells[0].outerHTML}${tr.cells[i].outerHTML}</tr>`).join('') + '</tbody></table></div>'
+      + `<p class="rpnote">${numeric ? 'Highest first. ' : ''}The same as in the full table.</p>`;
+  }
+  return null;
+}
 const SEC_TITLE = { shooting: 'Shooting profile', per32: 'Per 32 minutes', usage: 'Usage', roles: 'Role stats', per100: 'Per 100 possessions',
   gameScore: 'Game Score', playersPost: 'Our players', plusMinus: 'Player +/-', advTeam: 'Pace and ratings', advOnOff: 'On the floor',
   advRatings: 'Individual ratings', advBpm: 'Box Plus-Minus', advLineups: 'Lineups' };
@@ -5873,6 +5958,10 @@ const SS_LIST = (() => {
   for (const [name, also, card, col, row, pl] of SEARCH_SEASON) {
     add('Season: ' + name, also + '|season ' + name, null, col, row, pl);
     Object.assign(list[list.length - 1], { season: true, scard: card });
+  }
+  for (const [name, also, card, col] of SEARCH_DASH) {
+    add('Dashboard: ' + name, also, null, col);
+    Object.assign(list[list.length - 1], { dash: true, scard: card });
   }
   // What a stat means: every Glossary entry
   for (const e of GLOSSARY) list.push({ name: 'What it means: ' + e.term.replace(/&rsquo;/g, '’'), gl: e.id, def: true,
@@ -5934,8 +6023,14 @@ function ssSeasonOK() {
   if (VIEW || document.getElementById('coachHome')) return false;
   try { return seasonEntries().length > 0; } catch (e) { return false; }
 }
+// The Dashboard tab: this device's own games (iPad 1 / iPad 2), not coach phones
+function ssDashOK() {
+  if (document.getElementById('coachHome')) return false;
+  try { return gameList().some(x => x.g && x.g.records.some(r => r.endTs != null)); } catch (e) { return false; }
+}
 function ssSearch(raw) {
   SS.seasonOK = ssSeasonOK();
+  SS.dashOK = ssDashOK();
   let { q, player } = ssParse(raw);
   const seasonWord = / ?\bseason\b ?/.test(q);   // "season ppp": the Season tab first
   if (seasonWord) q = q.replace(/\bseason\b/, ' ').replace(/\s+/g, ' ').trim();
@@ -5948,9 +6043,10 @@ function ssSearch(raw) {
     else if (s && e.def) s -= 12;
     else if (s && / by player$/.test(e.name)) s -= 6;   // "Points by player" after the team's Points
     if (s && e.season) s += seasonWord ? 25 : -3;          // one game's report first, unless "season" was typed
+    if (s && e.dash) s -= player ? 40 : 4;                 // the Dashboard after the report (and no players there)
     return { e, s };
   }).filter(x => x.s > 0);
-  hits = hits.filter(x => x.e.def || (x.e.season ? SS.seasonOK : ssPageFor(x.e.sec))).sort((a, b) => b.s - a.s);
+  hits = hits.filter(x => x.e.def || (x.e.season ? SS.seasonOK : x.e.dash ? SS.dashOK : ssPageFor(x.e.sec))).sort((a, b) => b.s - a.s);
   if (!q && player && !seasonWord) hits.unshift({ e: SS_BYPLAYER, s: 999 });   // just a name: his By Player page first
   const seen = new Set();
   return hits.filter(x => !seen.has(x.e.name) && seen.add(x.e.name)).slice(0, 8).map(x => ({ e: x.e, player }));
@@ -5959,6 +6055,7 @@ function ssWhere(h) {
   if (h.e.def) return 'Glossary';
   if (h.e.byPlayer) return 'By Player page';
   if (h.e.season) return 'Season tab' + (h.e.scard && !h.e.name.includes(h.e.scard) ? ' · ' + escH(h.e.scard) : '');
+  if (h.e.dash) return 'Dashboard tab · ' + escH(h.e.scard);
   const pid = ssPageFor(h.e.sec), page = REPORT_PAGES.find(p => p.id === pid);
   const sec = h.e.row || h.e.sec === h.e.name ? '' : SEC_TITLE[h.e.sec] || '';
   return [page ? page.name + ' page' : '', sec && !h.e.name.startsWith(sec) ? sec : ''].filter(Boolean).join(' · ');
@@ -5992,9 +6089,31 @@ async function ssEnsureReport() {
   showReport(c.g, mainBox(c.g), false, halfBoxFor(c.g));
   return true;
 }
+// What "Add to my page" adds for a search hit: the stat line, the one-player-stat card, or the section; null if none
+function ssAddId(e) {
+  if (!e || e.def || e.season || e.dash || e.byPlayer || !e.sec) return null;
+  if (e.col && e.pl) { const c = colCardFor(e.sec, e.col); if (c) return c.id; }
+  if (RROWS[e.sec]) return e.sec;
+  return ADD_GROUPS.some(g => g[1].includes(e.sec)) ? e.sec : null;
+}
+// This coach's own page: the page showing (else the one this phone remembers), if this account may edit it
+function ssMyPage() {
+  let saved = null;
+  try { saved = localStorage.getItem(RP_KEY); } catch (e) {}
+  return [!$('report').hidden && RP.page, saved].find(id => id && canEditPage(id)) || null;
+}
 async function ssGo(h) {
   SS.inp.value = '';
   ssClose(true);
+  const mine = ssMyPage();
+  if (h.e.dash) {   // the Dashboard tab (one game, or the season's when that's picked)
+    if (!$('report').hidden) { $('report').hidden = true; if (RP.back) coachClosed(); }
+    HUB.tab = 'dash';
+    if ($('games').hidden) showGames(true); else renderHub();
+    const root = $('dashView'), t = [...root.querySelectorAll('h3')].find(x => ssNorm(x.textContent) === ssNorm(h.e.scard));
+    ssMark(h.e, null, root, t ? t.nextElementSibling : null);
+    return;
+  }
   if (h.e.season) {   // the Season tab, on the Dashboard screen
     if (!$('report').hidden) { $('report').hidden = true; if (RP.back) coachClosed(); }
     HUB.tab = 'season';
@@ -6029,6 +6148,13 @@ async function ssGo(h) {
   RP.page = pid;
   drawReport();
   ssMark(h.e, h.player, $('report'));
+  // Found on another page: offer to put it on this coach's own page too
+  const add = ssAddId(h.e), mp = mine && mine !== pid ? REPORT_PAGES.find(p => p.id === mine) : null;
+  if (add && mp && !expandSections(pageSections(mp)).includes(add)) {
+    const lbl = COL_BY_ID[add] ? COL_BY_ID[add].name : RROWS[add] ? RROWS[add].label : h.e.name;
+    $('report').insertAdjacentHTML('beforeend', `<div class="ssadd"><span>Add <b>${escH(lbl)}</b> to ${escH(mp.name)}&rsquo;s page?</span>`
+      + `<button class="pri" data-r="ssadd" data-s="${add}" data-p="${mp.id}">Add</button><button data-r="ssaddno">No</button></div>`);
+  }
 }
 // Highlight the stat on the drawn page: its stat line, or its column (and the player's cell), else the whole card.
 // root: the Coaches Report or the Season tab; card: the stat's card (found by section id on the report)
