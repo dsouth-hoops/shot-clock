@@ -424,10 +424,31 @@
   #lineupView .rphead, #lView .rphead { margin-bottom: 12px; }
   #playerView { margin-top: .6em; }
   #playerView .rphead, #yView .rphead { margin-bottom: 12px; }
-  #yView .pvhead, #yView .rppickgrid { scroll-margin-top: 70px; }   /* clear of the floating search bar */
+  #yView .pvhead, #yView .rppickgrid, #lView .lutop, #gView .grtop { scroll-margin-top: 70px; }   /* clear of the floating search bar */
   #yView tr.ptbest td { background: rgba(74, 222, 128, .08); }
   #groupView { margin-top: .6em; }
   #groupView .rphead, #gView .rphead { margin-bottom: 12px; }
+  /* Charts tab: a scatter chart, the card for a tapped dot on top of it */
+  #chartView { margin-top: .6em; }
+  #chartView .rphead, #cView .rphead { margin-bottom: 12px; }
+  .chctl { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+  .chctl .sfsel { max-width: 17em; }
+  .chwrap { position: relative; }
+  .chsvg { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-user-select: none; user-select: none; }
+  .chsvg .chdot { cursor: pointer; }
+  .chpop { position: absolute; top: 8px; width: min(320px, 88%); max-height: calc(100% - 16px); overflow: auto; background: #18181b; border: 1px solid #52525b;
+    border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); z-index: 3; font-size: .9rem; }
+  .chpop.l { left: 8px; } .chpop.r { right: 8px; }
+  @media (max-width: 600px) { .chpop { position: relative; left: auto; right: auto; top: auto; width: auto; max-height: none; margin-top: 8px; box-shadow: none; } }   /* phone: under the chart, not over it */
+  .chpop .chx { position: absolute; top: 6px; right: 6px; border: 0; background: #3f3f46; color: #fafafa; border-radius: 8px; padding: .2em .55em; font-size: .9rem; }
+  .chpt { font-weight: 700; font-size: 1rem; padding-right: 2.2em; margin-bottom: 6px; } .chpt small { font-weight: 400; color: #a1a1aa; }
+  .chxy { font-size: .82rem; color: #d4d4d8; margin-bottom: 8px; }
+  .chkv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .chkv div { background: #27272a; border-radius: 8px; padding: 5px 6px; text-align: center; min-width: 0; }
+  .chkv b { display: block; font-size: .95rem; font-variant-numeric: tabular-nums; } .chkv b small { font-weight: 400; color: #a1a1aa; font-size: .75rem; }
+  .chkv span { font-size: .72rem; color: #a1a1aa; }
+  .chbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chbtns button { padding: .45em .8em; font-size: .85rem; border-radius: 8px; border: 0; background: #1d4ed8; color: #fafafa; font-weight: 600; }
   /* Groupings tab: each stat = its name, then one value per column (fits a phone with 3 columns) */
   .grtbl table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .grtbl tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px 8px; padding: .5em 0; border-bottom: 1px solid #303035; }
@@ -912,6 +933,7 @@
       <button data-g="tab" data-t="players" role="tab">Players</button>
       <button data-g="tab" data-t="lineups" role="tab">Lineups</button>
       <button data-g="tab" data-t="groups" role="tab">Groupings</button>
+      <button data-g="tab" data-t="charts" role="tab">Charts</button>
       <button data-g="tab" data-t="games" role="tab">Games</button>
     </div>
     <button data-g="back" class="gback">Back to Clock</button>
@@ -965,6 +987,9 @@
   </div>
   <div id="groupView">
     <div id="gView" class="rp rp2"></div>
+  </div>
+  <div id="chartView">
+    <div id="cView" class="rp rp2"></div>
   </div>
   <div id="gamesView">
     <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
@@ -1030,7 +1055,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.04-2';
+const APP_VERSION = '2026.12.04-3';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4087,6 +4112,7 @@ function routeHome() {
     if (COACH.yView) { COACH.yView.innerHTML = ''; $('playerView').appendChild(COACH.yView); PT.player = ''; }
     if (COACH.lView) { COACH.lView.innerHTML = ''; $('lineupView').appendChild(COACH.lView); LU.pick = []; LU.preset = ''; }
     if (COACH.gView) { COACH.gView.innerHTML = ''; $('groupView').appendChild(COACH.gView); GR.pick = []; GR.q = 'full'; }
+    if (COACH.cView) { COACH.cView.innerHTML = ''; $('chartView').appendChild(COACH.cView); Object.assign(CH, CH_EMPTY); }
     ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
     COACH.tab = 'games'; COACH.seasonCache = null; COACH.seasonErr = ''; COACH_SEASON = null;
     if (RP.back) $('report').hidden = true;
@@ -4189,8 +4215,8 @@ function drawCoachHome() {
       <small>${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</small>
       <div class="tmbtns">${gt.ok ? `<button class="pri" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">&#128274; ${gt.what}</span>`}</div></div>`;
   }).join('');
-  const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView;
-  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv;
+  const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView;
+  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv;
   const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
@@ -4198,7 +4224,7 @@ function drawCoachHome() {
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="tmbtns"><button data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button data-c="password">Change password</button><button data-c="signout">Sign out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${season ? `${sst}<div id="chSeason"></div>`
     : `${COACH.list ? rows || '<div class="gnote">No games with a box score yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
@@ -4211,6 +4237,7 @@ function drawCoachHome() {
   if (yv) (tab === 'players' ? d.querySelector('#chSeason') : $('playerView')).appendChild(yv);   // the Players tab the same way
   if (lv) (tab === 'lineups' ? d.querySelector('#chSeason') : $('lineupView')).appendChild(lv);   // and the Lineups tab
   if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
+  if (cv) (tab === 'charts' ? d.querySelector('#chSeason') : $('chartView')).appendChild(cv);     // and the Charts tab
   d.scrollTop = top;
   tabsShowOn(d);
 }
@@ -4269,6 +4296,7 @@ async function coachSeasonLoad() {
   if (COACH.tab === 'players') { drawCoachHome(); if (changed || !$('yView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'lineups') { drawCoachHome(); if (changed || !$('lView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'groups') { drawCoachHome(); if (changed || !$('gView').innerHTML) coachSeasonDraw(); }
+  if (COACH.tab === 'charts') { drawCoachHome(); if (changed || !$('cView').innerHTML) coachSeasonDraw(); }
 }
 // The Season and Lineups tabs both use the team's final cloud games
 function coachSeasonDraw() {
@@ -4276,6 +4304,7 @@ function coachSeasonDraw() {
   if (COACH.tab === 'players' && $('yView')) renderPlayersTab();
   if (COACH.tab === 'lineups' && $('lView')) renderLineups();
   if (COACH.tab === 'groups' && $('gView')) renderGroups();
+  if (COACH.tab === 'charts' && $('cView')) renderCharts();
 }
 async function coachRefresh(manual) {
   if (COACH.busy || !document.getElementById('coachHome')) return;
@@ -4361,7 +4390,7 @@ function coachClick(e) {
   if (what === 'open') coachOpen(b.dataset.id, b);
   else if (what === 'refresh') coachRefresh(true);
   else if (what === 'tab') {
-    COACH.tab = ['season', 'players', 'lineups', 'groups'].includes(b.dataset.t) ? b.dataset.t : 'games';
+    COACH.tab = ['season', 'players', 'lineups', 'groups', 'charts'].includes(b.dataset.t) ? b.dataset.t : 'games';
     drawCoachHome();
     if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
   }
@@ -4821,7 +4850,10 @@ const GLOSSARY = [
   { id: 'grGroup', term: 'Groupings (together, without, alone)', match: ['Together vs apart', 'Who is missing', 'Player stats in this group'],
     def: 'From the play-by-play, for 2 to 4 players you pick. Together = every minute all of them were on the floor. With 2 players: each one without the other. With 3 or 4: Without (name) = the rest of the group on, that player off; (name) alone = that player on, the rest of the group off. Counts are per 100 possessions (ours for offense, theirs for defense) or per 32 minutes, so stretches of different lengths compare fairly. The colored number under a column is Together minus that column; green means better together. Small sample = under 20 possessions either way.' },
   { id: 'grPairs', term: 'Best pairs', match: ['Best pairs'],
-    def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. Only pairs with 20+ of our possessions and 20+ of theirs together are ranked (until one has, the pairs with the most minutes are shown instead).' }
+    def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. Only pairs with 20+ of our possessions and 20+ of theirs together are ranked (until one has, the pairs with the most minutes are shown instead).' },
+  // Charts tab
+  { id: 'chTrend', term: 'Trend line and r (Charts)', match: ['Trend line'],
+    def: 'The straight line that best fits the dots (least squares). r says how closely the two stats move together, from −1 to +1: + = when one goes up the other tends to go up, − = the other tends to go down, near 0 = no real link. Under 0.2 (either way) no real link, 0.2–0.4 weak, 0.4–0.7 moderate, 0.7+ strong. It shows the stats go together, not that one causes the other, and with few dots it swings a lot. Average lines: dashed lines at the average across and the average up; they split the chart into four corners (above/below average on each stat).' }
 ];
 const glossaryFind = text => {
   const t = (text || '').trim();
@@ -7897,9 +7929,9 @@ function seasonChartHover(e) {
   const sr = svg.getBoundingClientRect(), cr = ch.getBoundingClientRect(), px = sr.left - cr.left + (Number(hit.dataset.x) / Number(svg.dataset.w)) * sr.width;
   tip.style.left = Math.max(4, Math.min(cr.width - tip.offsetWidth - 4, px - tip.offsetWidth / 2)) + 'px';
 }
-// A filter box changed (Season, Lineups, Groupings or Players tab; ids sf… / lf… / gf… / yf…): true when SFILT changed
+// A filter box changed (Season, Lineups, Groupings, Players or Charts tab; ids sf… / lf… / gf… / yf… / cf…): true when SFILT changed
 function sfApply(id, val) {
-  id = id.replace(/^[lgy]f/, 'sf');
+  id = id.replace(/^[lgyc]f/, 'sf');
   if (id === 'sfOpp') SFILT.opp = val;
   else if (id === 'sfPlayer') SFILT.player = val;
   else if (id === 'sfFrom' || id === 'sfTo') {
@@ -8069,8 +8101,9 @@ function lineupsHTML() {
         + LU_ROWS.map(([l, f]) => `<tr><td class="v">${f(c, u)}</td><td class="l">${l}</td><td class="v">${f(cr, rest)}</td></tr>`).join('')
         + `</tbody></table></div><p class="rpnote">${five ? '' : `${inIt.length} different lineup${inIt.length === 1 ? '' : 's'} with ${LU.pick.length === 1 ? 'him' : 'all of them'} on the floor. `}`
         + 'From the play-by-play: our stats and theirs while this group was on the floor. Rest of the time = every other minute of the same games. Ratings are per 100 possessions.</p>');
+    pickedCard = pickedCard.replace('<div class="rpcard">', '<div class="rpcard lutop">');   // scrolled to when a preset or row opens it
   }
-  return head + fbar + pickedCard + card('Pick a lineup', pickBody) + card('Preset lineups', presetBody)
+  return head + fbar + card('Pick a lineup', pickBody) + pickedCard + card('Preset lineups', presetBody)
     + '<p class="gnote">Lineups come from each game&rsquo;s play-by-play CSV (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
     + 'Short stretches swing wildly: always read the minutes together before the numbers.</p>';
 }
@@ -8101,7 +8134,7 @@ $('lView').addEventListener('click', e => {
       if (pr) { const R = luRank(luUnits(luGames(seasonFilter(seasonEntries()))).units, pr); if (R.length) LU.pick = [...R[0].u.ks]; }
     }
     redrawLineups();
-    if (what === 'row' || (what === 'preset' && LU.preset)) { const c = $('lView').querySelector('.luwarn, .rpcard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    if (what === 'row' || (what === 'preset' && LU.preset)) { const c = $('lView').querySelector('.lutop'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     return;
   }
   const r = e.target.closest('[data-r]');
@@ -8369,7 +8402,7 @@ function groupsHTML() {
     + `</tbody></table></div><p class="rpnote">${ok.length ? `Pairs with ${GR_SMALL}+ possessions each way (ours and theirs), best net rating first.`
       : `No pair has ${GR_SMALL}+ possessions each way yet, so these are the pairs with the most minutes together.`} Tap a pair to open it.</p>`
     : '<p class="rpnote" style="margin:0">No pairs in this part of the game.</p>';
-  return head + fbar + ctrl + res + card('Pick 2 to 4 players', pickBody) + card('Best pairs', pairsBody)
+  return head + fbar + card('Pick 2 to 4 players', pickBody) + ctrl + res + card('Best pairs', pairsBody)
     + '<p class="gnote">Groupings come from each game&rsquo;s play-by-play CSV (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
     + 'Short stretches swing wildly: always read the possessions before the numbers.</p>';
 }
@@ -8593,6 +8626,344 @@ $('yView').addEventListener('click', e => {
 });
 $('yView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawPlayersTab(); });
 
+/* ===================== Charts tab =====================
+   A scatter chart: one stat across (X), one up (Y), over the games the Season filters pick (SFILT without its Player
+   filter, like the Players tab). Player mode: a dot per player (his number), per game / totals / per 32, only players
+   with the minimum minutes (10:00 in all by default); pick a player = a dot per game he played (the opponent); pick a
+   game = a dot per player in that game. Team mode: a dot per game (the opponent): our team stats and the opponent's
+   team totals (never opponent players). Tap a dot: a card on the chart. Extras (each on/off): average lines, trend line
+   with r, win/loss colors. Save image = a PNG of the chart (user OK'd, 2026-12-04; reports stay links-only).
+   On the Dashboard screen and coach phones, like the Players tab. */
+const CH_AX = { px: '', py: '', tx: '', ty: '' };   // the X and Y stat ids, kept apart for Player and Team mode
+const CH_EMPTY = Object.assign({ per: 'pg', player: '', game: '', sel: -1, avg: false, trend: false, wl: false }, CH_AX);
+const CH = Object.assign({ mode: 'player', min: 10, minOne: 0 }, CH_EMPTY);
+const chDv = (a, b) => (b > 0 ? a / b : null);
+const chAx = a => CH[(CH.mode === 'team' ? 't' : 'p') + a];   // a = 'x' or 'y'
+// Player stats. k: 'n' a count (per game / total / per 32), 'm' minutes, 'r' a rate (the same either way). f: pct, dec, n
+const CH_PSTATS = [
+  ['min', 'MIN', 'm', 'n', x => x.min / 60], ['pts', 'PTS', 'n', 'n', x => x.pts], ['reb', 'REB', 'n', 'n', x => x.oreb + x.dreb],
+  ['oreb', 'OREB', 'n', 'n', x => x.oreb], ['dreb', 'DREB', 'n', 'n', x => x.dreb], ['ast', 'AST', 'n', 'n', x => x.ast],
+  ['tov', 'TOV', 'n', 'n', x => x.tov], ['stl', 'STL', 'n', 'n', x => x.stl], ['blk', 'BLK', 'n', 'n', x => x.blk],
+  ['stk', 'STK (STL + BLK)', 'n', 'n', x => x.stl + x.blk], ['pf', 'PF', 'n', 'n', x => x.pf], ['pm', '+/-', 'n', 'n', x => x.pm],
+  ['gs', 'Game Score', 'n', 'n', x => gameScoreOf(x)],
+  ['fgm', 'FGM', 'n', 'n', x => x.fgm], ['fga', 'FGA', 'n', 'n', x => x.fga], ['tpm', '3PM', 'n', 'n', x => x.tpm], ['tpa', '3PA', 'n', 'n', x => x.tpa],
+  ['ftm', 'FTM', 'n', 'n', x => x.ftm], ['fta', 'FTA', 'n', 'n', x => x.fta],
+  ['fgPct', 'FG%', 'r', 'pct', x => chDv(x.fgm, x.fga)], ['twoPct', '2P%', 'r', 'pct', x => chDv(x.fgm - x.tpm, x.fga - x.tpa)],
+  ['tpPct', '3P%', 'r', 'pct', x => chDv(x.tpm, x.tpa)], ['ftPct', 'FT%', 'r', 'pct', x => chDv(x.ftm, x.fta)],
+  ['efg', 'eFG%', 'r', 'pct', x => chDv(x.fgm + 0.5 * x.tpm, x.fga)], ['ts', 'TS%', 'r', 'pct', x => chDv(x.pts, 2 * (x.fga + 0.44 * x.fta))],
+  ['tpar', '3PA rate', 'r', 'pct', x => chDv(x.tpa, x.fga)], ['ftr', 'FT rate', 'r', 'dec', x => chDv(x.fta, x.fga)],
+  ['astTo', 'AST/TO', 'r', 'dec', x => chDv(x.ast, x.tov)], ['ptsShot', 'PTS/shot', 'r', 'dec', x => chDv(2 * x.fgm + x.tpm, x.fga)]
+].map(([id, l, k, f, v]) => ({ id, l, k, f, v, grp: k === 'r' ? 'Rates' : 'Counts' }));
+// Team stats, one game (a seasonEntries entry e). box: needs the final box score. Opponent = team totals only.
+const CH_TSTATS = (() => {
+  const S = [], add = (id, l, grp, f, v, box) => S.push({ id, l, grp, f, v, box: !!box, k: 'r' });
+  [['A', 'us', 'them', 0, ''], ['B', 'them', 'us', 1, 'Opp ']].forEach(([T, me, op, i, pre]) => {
+    const g = pre ? 'Opponent' : 'Us', id = s => (pre ? 'opp' : '') + s, b = (e, k) => n0(e.box[me][k]), o = (e, k) => n0(e.box[op][k]);
+    const poss = e => e.st[T].total.chains;
+    add(id('pts'), pre + 'PTS', g, 'n', e => e.pts[i]);
+    add(id('poss'), pre + 'Possessions', g, 'n', poss);
+    add(id('ppp'), pre + 'PPP (points per possession)', g, 'dec', e => chDv(e.pts[i], poss(e)));
+    add(id('secs'), pre + 'Seconds per possession', g, 'n', e => metrics(e.st[T].total).avgSecs);
+    [['fgm', 'FGM'], ['fga', 'FGA'], ['tpm', '3PM'], ['tpa', '3PA'], ['ftm', 'FTM'], ['fta', 'FTA']].forEach(([k, l]) => add(id(k), pre + l, g, 'n', e => b(e, k), 1));
+    add(id('fgPct'), pre + 'FG%', g, 'pct', e => chDv(b(e, 'fgm'), b(e, 'fga')), 1);
+    add(id('tpPct'), pre + '3P%', g, 'pct', e => chDv(b(e, 'tpm'), b(e, 'tpa')), 1);
+    add(id('ftPct'), pre + 'FT%', g, 'pct', e => chDv(b(e, 'ftm'), b(e, 'fta')), 1);
+    add(id('efg'), pre + 'eFG%', g, 'pct', e => chDv(b(e, 'fgm') + 0.5 * b(e, 'tpm'), b(e, 'fga')), 1);
+    add(id('ts'), pre + 'TS%', g, 'pct', e => chDv(b(e, 'pts'), 2 * (b(e, 'fga') + 0.44 * b(e, 'fta'))), 1);
+    add(id('tpar'), pre + '3PA rate', g, 'pct', e => chDv(b(e, 'tpa'), b(e, 'fga')), 1);
+    add(id('ftr'), pre + 'FT rate', g, 'dec', e => chDv(b(e, 'fta'), b(e, 'fga')), 1);
+    [['oreb', 'OREB'], ['dreb', 'DREB']].forEach(([k, l]) => add(id(k), pre + l, g, 'n', e => b(e, k), 1));
+    add(id('reb'), pre + 'REB', g, 'n', e => b(e, 'oreb') + b(e, 'dreb'), 1);
+    add(id('orbPct'), pre + 'OREB%', g, 'pct', e => chDv(b(e, 'oreb'), b(e, 'oreb') + o(e, 'dreb')), 1);
+    add(id('ast'), pre + 'AST', g, 'n', e => b(e, 'ast'), 1);
+    add(id('astPct'), pre + 'Assisted FG% (AST/FGM)', g, 'pct', e => chDv(b(e, 'ast'), b(e, 'fgm')), 1);
+    add(id('tov'), pre + 'TOV', g, 'n', e => b(e, 'tov'), 1);
+    add(id('tovRate'), pre + 'TO% (per possession)', g, 'pct', e => chDv(b(e, 'tov'), poss(e)), 1);
+    [['stl', 'STL'], ['blk', 'BLK'], ['pf', 'PF']].forEach(([k, l]) => add(id(k), pre + l, g, 'n', e => b(e, k), 1));
+  });
+  add('pace', 'Pace (possessions per 32 min)', 'Game', 'n', e => { const s = gameSecsOf(e.g); return s ? (((e.st.A.total.chains + e.st.B.total.chains) / 2) * 1920) / s : null; });
+  add('margin', 'Point margin', 'Game', 'n', e => e.pts[0] - e.pts[1]);
+  add('net', 'Net rating', 'Game', 'n', e => { const a = chDv(100 * e.pts[0], e.st.A.total.chains), c = chDv(100 * e.pts[1], e.st.B.total.chains); return a == null || c == null ? null : a - c; });
+  return S;
+})();
+const chFmt = (f, v) => (v == null || !isFinite(v) ? '—' : f === 'pct' ? `${+(v * 100).toFixed(1)}%` : f === 'dec' ? v.toFixed(2) : String(+v.toFixed(1)));
+// One stat's value: counts per game, in all, or per 32 minutes (x = summed box line, gp = games); rates the same either way
+function chVal(d, x, gp, per) {
+  const v = d.v(x);
+  if (v == null || !isFinite(v)) return null;
+  if (d.k === 'r' || per === 'tot') return v;
+  if (per === 'p32' && d.k === 'n') return x.min > 0 ? (v * 1920) / x.min : null;
+  return v / gp;
+}
+const chAxisName = (d, per) => (d.k === 'r' || !d.k ? chShort(d) : `${chShort(d)} ${per === 'tot' ? '(total)' : per === 'p32' && d.k === 'n' ? 'per 32 min' : 'per game'}`);
+// Least squares line (y = a + b·x) and Pearson's r over the dots; null with under 3 dots or no spread across
+function chFit(P) {
+  const n = P.length;
+  if (n < 3) return null;
+  const mx = P.reduce((s, p) => s + p.x, 0) / n, my = P.reduce((s, p) => s + p.y, 0) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  P.forEach(p => { sxx += (p.x - mx) ** 2; syy += (p.y - my) ** 2; sxy += (p.x - mx) * (p.y - my); });
+  if (!(sxx > 1e-12)) return null;
+  const b = sxy / sxx;
+  return { a: my - b * mx, b, r: syy > 1e-12 ? sxy / Math.sqrt(sxx * syy) : 0, n };
+}
+const chStrength = r => { const a = Math.abs(r); return a < 0.2 ? 'no real link' : a < 0.4 ? 'weak' : a < 0.7 ? 'moderate' : 'strong'; };
+function chTicks(lo, hi) {
+  const raw = (hi - lo) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw * 0.999);
+  const t = [];
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + st * 1e-9; v += st) t.push(+v.toFixed(10));
+  return t;
+}
+const chDom = vs => {
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (hi - lo < 1e-9) { const d = Math.abs(lo) * 0.1 || 1; lo -= d; hi += d; }
+  const pad = (hi - lo) * 0.08, l2 = lo - pad;
+  return [lo >= 0 && l2 < 0 ? 0 : l2, hi + pad];
+};
+// Chart size in real pixels: the card's width (taller than wide on a phone), so the text stays readable
+const chSize = () => {
+  const cw = ($('cView') && $('cView').clientWidth) || 0, W = cw ? Math.round(Math.min(760, Math.max(330, cw - 34))) : 720;
+  return [W, W < 560 ? Math.round(W * 0.9) : Math.round(W * 0.5)];   // width, height of the plot area (the title goes on top)
+};
+const chShort = d => d.l.replace(/ \(.*\)$/, '');   // "Pace (possessions per 32 min)" -> "Pace" for the title and the axes
+const CH_COL = { dot: '#2563eb', W: '#15803d', L: '#b91c1c', T: '#71717a', trend: '#f59e0b', sel: '#facc15' };
+// The chart (SVG). P: dots { x, y, lab, num (a jersey number in the dot), res }. Title, legend and axes are inside, so the
+// saved image has them too.
+function chSVG(P, dX, dY, per, title, sub, W, ph) {
+  const fit = CH.trend ? chFit(P) : null, wl = CH.wl && P.some(p => p.res);
+  const leg = [];   // [svg, width]
+  if (wl) leg.push([`<circle cx="0" cy="-4" r="6" fill="${CH_COL.W}"/><text x="10" y="0">Win</text>`, 60], [`<circle cx="0" cy="-4" r="6" fill="${CH_COL.L}"/><text x="10" y="0">Loss</text>`, 64]);
+  if (CH.trend) { const t = fit ? `Trend line · r = ${fit.r.toFixed(2)} (${chStrength(fit.r)})` : 'Trend line: needs 3+ dots';
+    leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${CH_COL.trend}" stroke-width="2"/><text x="16" y="0">${t}</text>`, 30 + t.length * 7]); }
+  if (CH.avg) leg.push(['<line x1="-6" y1="-4" x2="10" y2="-4" stroke="#a1a1aa" stroke-width="1.5" stroke-dasharray="5 4"/><text x="16" y="0">Average</text>', 90]);
+  // Title and the line under it, wrapped to the chart's width (words for the title, at the · for the line under it)
+  const wrap = (t, max, sep) => t.split(sep).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + sep + w).length <= max) ls[ls.length - 1] = l + sep + w; else ls.push(w); return ls; }, []);
+  const tl = wrap(title, Math.floor((W - 32) / 10.5), ' '), sl = wrap(sub, Math.floor((W - 32) / 6.6), ' · ');
+  let hy = 26, head = '';
+  tl.forEach(t => { head += `<text x="16" y="${hy}" font-size="19" font-weight="700" fill="#fafafa">${escH(t)}</text>`; hy += 23; });
+  hy -= 1;
+  sl.forEach(t => { head += `<text x="16" y="${hy}" font-size="13" fill="#a1a1aa">${escH(t)}</text>`; hy += 18; });
+  let lx = 22, ly = hy + 8, legS = '';
+  leg.forEach(([h, w]) => { if (lx > 22 && lx + w > W - 8) { lx = 22; ly += 20; } legS += `<g transform="translate(${lx},${ly})" font-size="13" fill="#d4d4d8">${h}</g>`; lx += w + 14; });
+  const top = leg.length ? ly + 14 : hy + 2, H = top + ph + 54, L = 64, R = W - 16, B = H - 54;
+  const [x0, x1] = chDom(P.map(p => p.x)), [y0, y1] = chDom(P.map(p => p.y));
+  const sx = v => L + ((v - x0) / (x1 - x0)) * (R - L), sy = v => B - ((v - y0) / (y1 - y0)) * (B - top);
+  const tk = (f, v) => (f === 'pct' ? `${+(v * 100).toFixed(1)}%` : f === 'dec' ? v.toFixed(2) : String(+v.toFixed(2)));
+  let s = `<svg class="chsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-title="${escAttr(title)}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, system-ui, 'Segoe UI', Roboto, sans-serif">`
+    + `<rect width="${W}" height="${H}" fill="#27272a"/>`
+    + head + legS;
+  s += `<defs><clipPath id="chClip"><rect x="${L}" y="${top}" width="${R - L}" height="${B - top}"/></clipPath></defs>`;
+  chTicks(x0, x1).forEach(v => { const x = sx(v); s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${B}" stroke="#3f3f46"/><text x="${x}" y="${B + 18}" font-size="12" fill="#a1a1aa" text-anchor="middle">${tk(dX.f, v)}</text>`; });
+  chTicks(y0, y1).forEach(v => { const y = sy(v); s += `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="#3f3f46"/><text x="${L - 8}" y="${y + 4}" font-size="12" fill="#a1a1aa" text-anchor="end">${tk(dY.f, v)}</text>`; });
+  s += `<rect x="${L}" y="${top}" width="${R - L}" height="${B - top}" fill="none" stroke="#52525b"/>`
+    + `<text x="${(L + R) / 2}" y="${H - 16}" font-size="14" font-weight="600" fill="#e4e4e7" text-anchor="middle">${escH(chAxisName(dX, per))} →</text>`
+    + `<text transform="translate(18,${(top + B) / 2}) rotate(-90)" font-size="14" font-weight="600" fill="#e4e4e7" text-anchor="middle">${escH(chAxisName(dY, per))} →</text>`;
+  if (CH.avg) {
+    const mx = P.reduce((a, p) => a + p.x, 0) / P.length, my = P.reduce((a, p) => a + p.y, 0) / P.length;
+    s += `<g stroke="#a1a1aa" stroke-width="1.5" stroke-dasharray="5 4"><line x1="${sx(mx)}" y1="${top}" x2="${sx(mx)}" y2="${B}"/><line x1="${L}" y1="${sy(my)}" x2="${R}" y2="${sy(my)}"/></g>`
+      + `<text x="${sx(mx) + (sx(mx) > R - 70 ? -4 : 4)}" y="${B - 6}" font-size="11" fill="#a1a1aa" text-anchor="${sx(mx) > R - 70 ? 'end' : 'start'}">avg ${chFmt(dX.f, mx)}</text>`
+      + `<text x="${L + 4}" y="${sy(my) - 5}" font-size="11" fill="#a1a1aa">avg ${chFmt(dY.f, my)}</text>`;
+  }
+  if (fit) s += `<line clip-path="url(#chClip)" x1="${sx(x0)}" y1="${sy(fit.a + fit.b * x0)}" x2="${sx(x1)}" y2="${sy(fit.a + fit.b * x1)}" stroke="${CH_COL.trend}" stroke-width="2"/>`;
+  const order = P.map((p, i) => i).filter(i => i !== CH.sel).concat(CH.sel >= 0 && CH.sel < P.length ? [CH.sel] : []);
+  order.forEach(i => {
+    const p = P[i], x = sx(p.x), y = sy(p.y), fill = wl && p.res ? CH_COL[p.res] : CH_COL.dot, on = i === CH.sel;
+    const ring = on ? `stroke="${CH_COL.sel}" stroke-width="3"` : 'stroke="#27272a" stroke-width="2"';
+    s += `<g class="chdot" data-ch="dot" data-i="${i}">`;
+    if (p.num != null) s += `<circle cx="${x}" cy="${y}" r="14" fill="${fill}" ${ring}/><text x="${x}" y="${y + 4.5}" font-size="${String(p.num).length > 2 ? 10 : 13}" font-weight="700" fill="#fff" text-anchor="middle">${escH(String(p.num))}</text>`;
+    else {
+      const nm = p.lab.length > 16 ? p.lab.slice(0, 15) + '…' : p.lab, left = x > R - 120;
+      s += `<circle cx="${x}" cy="${y}" r="7" fill="${fill}" ${ring}/><text x="${x + (left ? -11 : 11)}" y="${y + 4}" font-size="12" fill="#e4e4e7" text-anchor="${left ? 'end' : 'start'}">${escH(nm)}</text>`;
+    }
+    s += `<circle cx="${x}" cy="${y}" r="20" fill="transparent"/></g>`;   // a bigger tap target than the dot
+  });
+  return s + '</svg>';
+}
+// Small labelled numbers for the card on the chart
+const chKV = items => `<div class="chkv">${items.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+const chLine = x => { const sh = (m, a) => `${m}-${a}${a ? ` <small>${pct0(m / a)}</small>` : ''}`;
+  return [['PTS', n0(x.pts)], ['REB', n0(x.oreb) + n0(x.dreb)], ['AST', n0(x.ast)], ['STK', n0(x.stl) + n0(x.blk)], ['TOV', n0(x.tov)], ['+/-', x.pm == null ? '—' : (n0(x.pm) > 0 ? '+' : '') + n0(x.pm)],
+    ['FG', sh(n0(x.fgm), n0(x.fga))], ['3P', sh(n0(x.tpm), n0(x.tpa))], ['FT', sh(n0(x.ftm), n0(x.fta))]]; };
+const chGameHead = e => `vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)} · <b class="${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res} ${e.pts[0]}–${e.pts[1]}</b>`;
+const chOpenBtn = (e, cloud) => (cloud ? `<button data-c="open" data-id="${escAttr(e.key)}">Open game</button>` : `<button data-g="dash" data-k="${e.key}">Open game</button>`);
+function chartsHTML() {
+  const ALL = seasonEntries(), cloud = !!COACH_SEASON;
+  if (!ALL.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Charts show once a game is finished.')
+    : 'No finished games on this device yet. Charts use the finished games (player stats need each game&rsquo;s final box score).') + '</div></div>';
+  const E = seasonFilter(ALL, true), BX = E.filter(e => e.box), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="cf');
+  const head = `<div class="rphead"><div><div class="rptitle">Charts</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · ${E.length} game${E.length === 1 ? '' : 's'}`
+    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}</div></div></div>`;
+  const note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
+  if (!E.length) return head + fbar + note('No games match these filters. Change one, or tap Clear filters.');
+  const team = CH.mode === 'team';
+  const PL = seasonPlayers(BX).sort((a, b) => (a.no == null || !(Number(a.no) >= 0) ? 999 : Number(a.no)) - (b.no == null || !(Number(b.no) >= 0) ? 999 : Number(b.no)) || a.name.localeCompare(b.name));
+  if (CH.player && !PL.some(P => sfPlayerKey(P) === CH.player)) CH.player = '';   // not in these games any more
+  if (CH.game && !BX.some(e => e.key === CH.game)) CH.game = '';
+  const one = !team && (CH.player || CH.game), per = one && CH.per === 'tot' ? 'pg' : CH.per;
+  const defs = team ? CH_TSTATS : CH_PSTATS, dX = defs.find(d => d.id === chAx('x')), dY = defs.find(d => d.id === chAx('y'));
+  // ---- Controls ----
+  const chip = (k, v, label, on) => `<button class="sfchip${on ? ' on' : ''}" data-ch="${k}" data-v="${v}">${label}</button>`;
+  const opts = (sel, ph) => `<option value="">${ph}</option>` + [...new Set(defs.map(d => d.grp))].map(gr => `<optgroup label="${gr}">`
+    + defs.filter(d => d.grp === gr).map(d => `<option value="${d.id}"${d.id === sel ? ' selected' : ''}>${escH(d.l)}</option>`).join('') + '</optgroup>').join('');
+  const minV = one ? CH.minOne : CH.min;
+  let c = `<div class="rpcard chctl"><div class="sfgrp"><span>Dots</span>${chip('mode', 'player', 'Players', !team)}${chip('mode', 'team', 'Team (each game)', team)}</div>`;
+  if (!team) c += `<div class="sfgrp"><span>Player</span><select id="chPlayer" class="sfsel${CH.player ? ' on' : ''}"${PL.length ? '' : ' disabled'}><option value="">${PL.length ? 'Every player' : 'Needs final box scores'}</option>`
+    + PL.map(P => `<option value="${escAttr(sfPlayerKey(P))}"${sfPlayerKey(P) === CH.player ? ' selected' : ''}>${sPName(P)} (${P.gp})</option>`).join('') + '</select></div>'
+    + `<div class="sfgrp"><span>Game</span><select id="chGame" class="sfsel${CH.game ? ' on' : ''}"${BX.length ? '' : ' disabled'}><option value="">${BX.length ? 'All these games' : 'Needs final box scores'}</option>`
+    + BX.slice().reverse().map(e => `<option value="${escAttr(e.key)}"${e.key === CH.game ? ' selected' : ''}>vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)}</option>`).join('') + '</select></div>';
+  c += `<div class="sfgrp"><span>X (across)</span><select id="chX" class="sfsel${dX ? ' on' : ''}">${opts(chAx('x'), 'Pick a stat')}</select></div>`
+    + `<div class="sfgrp"><span>Y (up)</span><select id="chY" class="sfsel${dY ? ' on' : ''}">${opts(chAx('y'), 'Pick a stat')}</select></div>`;
+  if (!team) c += `<div class="sfgrp"><span>Numbers</span>${chip('per', 'pg', 'Per game', per === 'pg')}${one ? '' : chip('per', 'tot', 'Totals', per === 'tot')}${chip('per', 'p32', 'Per 32 min', per === 'p32')}</div>`
+    + `<div class="sfgrp"><label class="sfn${minV ? ' on' : ''}">Min. minutes <input type="number" id="chMin" min="0" max="128" inputmode="numeric" value="${minV}"></label><span>${one ? 'in that game' : 'in all these games'}</span></div>`;
+  c += `<div class="sfgrp"><span>Show</span>${chip('avg', '', 'Average lines', CH.avg)}${chip('trend', '', 'Trend line', CH.trend)}`
+    + `<button class="sfchip" data-r="gl" data-gl="chTrend" aria-label="What the trend line and r mean">?</button>`
+    + `${team || CH.player ? chip('wl', '', 'Win/loss colors', CH.wl) : ''}</div>`
+    + `<div class="sfgrp">${chip('save', '', '⤓ Save image', false)}<button class="sfchip sfclear" data-ch="clear">Clear chart</button></div></div>`;
+  if (!dX || !dY) return head + fbar + c + note(`Pick a stat for the X axis (across) and the Y axis (up). ${team
+    ? 'Each dot is one game, with the opponent&rsquo;s name: for example 3PA across and Pace up.'
+    : 'Each dot is one player, with his number. Pick a player to see a dot for each of his games, or a game to see each player in it.'}`);
+  // ---- The dots ----
+  let P = [], left = 0, title = `${chShort(dY)} vs ${chShort(dX)}`, sub = '';
+  const filt = sfActive() && Object.keys(SF_EMPTY).some(k => k !== 'player' && SFILT[k] !== SF_EMPTY[k]) ? ' (filtered)' : '';
+  if (team) {
+    E.forEach(e => {
+      const x = (dX.box || dY.box) && !e.box ? null : [dX.v(e), dY.v(e)];
+      if (!x || x[0] == null || x[1] == null || !isFinite(x[0]) || !isFinite(x[1])) { left++; return; }
+      P.push({ x: x[0], y: x[1], lab: tn(e.g).B, res: e.res, e });
+    });
+    sub = `${DEFAULT_TEAMS.A} · each dot = one game · ${E.length} game${E.length === 1 ? '' : 's'}${filt}`;
+  } else if (CH.player) {
+    const Pl = PL.find(x => sfPlayerKey(x) === CH.player);
+    Pl.games.forEach(p => {
+      const e = BX[p.gi], x = Object.assign({}, sumSide([p])), xv = chVal(dX, x, 1, per), yv = chVal(dY, x, 1, per);
+      if (n0(p.min) < minV * 60 || xv == null || yv == null) { left++; return; }
+      P.push({ x: xv, y: yv, lab: tn(e.g).B, res: e.res, e, p, Pl });
+    });
+    sub = `${Pl.no != null ? '#' + Pl.no + ' ' : ''}${Pl.name} · each dot = one game he played · ${Pl.gp} game${Pl.gp === 1 ? '' : 's'}${filt}`;
+  } else if (CH.game) {
+    const e = BX.find(y => y.key === CH.game);
+    e.box.players.filter(boxPlayed).forEach(p => {
+      const x = sumSide([p]), xv = chVal(dX, x, 1, per), yv = chVal(dY, x, 1, per);
+      if (n0(p.min) < minV * 60 || xv == null || yv == null) { left++; return; }
+      P.push({ x: xv, y: yv, num: p.no != null && p.no !== '' ? p.no : p.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2), lab: p.name, e, p, Pl: PL.find(y => sfPlayerKey(y) === sfPlayerKey(p)) });
+    });
+    sub = `vs ${tn(e.g).B} · ${fmtDate(e.g.created)} · ${e.res} ${e.pts[0]}–${e.pts[1]} · each dot = one player`;
+  } else {
+    if (!BX.length) return head + fbar + c + note(`None of these games has its final box score in yet. Player stats come from the final box score${cloud ? '' : ' (Dashboard &gt; Import Final CSV)'}.`);
+    PL.forEach(Pl => {
+      const x = Pl.tot, xv = chVal(dX, x, Pl.gp, per), yv = chVal(dY, x, Pl.gp, per);
+      if (x.min < minV * 60 || xv == null || yv == null) { left++; return; }
+      P.push({ x: xv, y: yv, num: Pl.no != null && Pl.no !== '' ? Pl.no : Pl.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2), lab: Pl.name, Pl });
+    });
+    sub = `${DEFAULT_TEAMS.A} · each dot = one player · ${BX.length} game${BX.length === 1 ? '' : 's'} with a box score${filt}`;
+  }
+  if (CH.sel >= P.length) CH.sel = -1;
+  const why = team ? `game${left === 1 ? '' : 's'} left out (${dX.box || dY.box ? 'no final box score, or ' : ''}no number for a stat)`
+    : CH.player ? `game${left === 1 ? '' : 's'} left out (under the minimum minutes, or no number for a stat, like 3P% with no 3-point tries)`
+    : `player${left === 1 ? '' : 's'} left out (under the minimum minutes, or no number for a stat, like 3P% with no 3-point tries)`;
+  if (!P.length) return head + fbar + c + note(`No dots to show: every ${team || CH.player ? 'game' : 'player'} was left out (under the minimum minutes, or no number for one of the stats). Try another stat or lower the minimum minutes.`);
+  // ---- The card for the tapped dot ----
+  let pop = '';
+  const q = P[CH.sel];
+  if (q) {
+    const vals = `<div class="chxy">${escH(chAxisName(dX, per))}: <b>${chFmt(dX.f, q.x)}</b><br>${escH(chAxisName(dY, per))}: <b>${chFmt(dY.f, q.y)}</b></div>`;
+    const pBtn = Pl => Pl ? `<button data-ch="ppage" data-v="${escAttr(sfPlayerKey(Pl))}">Player page</button>` : '';
+    let body;
+    if (team) {
+      const e = q.e, s = k => { const d = CH_TSTATS.find(y => y.id === k), v = e.box || !d.box ? d.v(e) : null; return chFmt(d.f, v); };
+      body = `<div class="chpt">${chGameHead(e)}</div>${vals}` + chKV([['Pace', s('pace')], ['PPP', s('ppp')], ['Opp PPP', s('oppppp')], ['eFG%', s('efg')], ['Opp eFG%', s('oppefg')],
+        ['3PA', s('tpa')], ['TO%', s('tovRate')], ['OREB%', s('orbPct')], ['FT rate', s('ftr')]])
+        + `<div class="chbtns">${chOpenBtn(e, cloud)}${e.box ? `<button data-ch="gamepl" data-v="${escAttr(e.key)}">Players in this game</button>` : ''}</div>`;
+    } else if (CH.player || CH.game) {
+      const p = q.p, e = q.e;
+      body = `<div class="chpt">${CH.game ? `${escH(p.no != null ? '#' + p.no + ' ' : '')}${escH(p.name)}<br>` : `${sPName(q.Pl)}<br>`}<small>${chGameHead(e)}</small></div>${vals}`
+        + chKV([['MIN', sMM(n0(p.min))], ...chLine(p), ['Game Score', gameScoreOf(p).toFixed(1)]])
+        + `<div class="chbtns">${pBtn(q.Pl)}${chOpenBtn(e, cloud)}</div>`;
+    } else {
+      const Pl = q.Pl, x = Pl.tot, gp = Pl.gp, pg = v => (v / gp).toFixed(1), sh = (m, a) => `${pg(m)}-${pg(a)} <small>${a ? pct0(m / a) : '—'}</small>`;
+      body = `<div class="chpt">${sPName(Pl)}<br><small>${gp} game${gp === 1 ? '' : 's'} · ${sMM(x.min / gp)} per game · per game below</small></div>${vals}`
+        + chKV([['PTS', pg(x.pts)], ['REB', pg(x.oreb + x.dreb)], ['AST', pg(x.ast)], ['STK', pg(x.stl + x.blk)], ['TOV', pg(x.tov)], ['+/-', (x.pm / gp > 0 ? '+' : '') + pg(x.pm)],
+          ['FG', sh(x.fgm, x.fga)], ['3P', sh(x.tpm, x.tpa)], ['FT', sh(x.ftm, x.fta)], ['TS%', pct0(chDv(x.pts, 2 * (x.fga + 0.44 * x.fta)))], ['Game Score', pg(gameScoreOf(x))]])
+        + `<div class="chbtns">${pBtn(Pl)}<button data-ch="pick" data-v="${escAttr(sfPlayerKey(Pl))}">Chart his games</button></div>`;
+    }
+    const [x0, x1] = chDom(P.map(p => p.x)), xs = (q.x - x0) / (x1 - x0);   // the card goes on the other side from the dot
+    pop = `<div class="chpop ${xs > 0.5 ? 'l' : 'r'}" role="dialog"><button class="chx" data-ch="unsel" aria-label="Close">✕</button>${body}</div>`;
+  }
+  const chart = `<div class="rpcard"><div class="chwrap">${chSVG(P, dX, dY, per, title, sub, ...chSize())}${pop}</div>`
+    + `<p class="rpnote">${left ? `${left} ${why}. ` : ''}Tap a dot for its numbers. ${team ? 'Opponent stats are their team totals.' : CH.player ? 'Each dot is one game (the opponent).' : 'The number in a dot is the player&rsquo;s jersey number.'}`
+    + `${!team && !one && per !== 'tot' && dX.k !== 'r' ? ' Per game = over the games he played.' : ''}</p></div>`;
+  return head + fbar + c + chart + '<p class="gnote">The filters are the Season tab&rsquo;s (its Player filter isn&rsquo;t used here: pick a player above).</p>';
+}
+function renderCharts() { const el = $('cView'); el.innerHTML = chartsHTML(); tagGlossary(el); }
+function redrawCharts() { const el = $('cView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderCharts(); sc.scrollTop = y; }
+// The player's page on the Players tab (coach phone or the Dashboard screen)
+function chGoPlayer(key) {
+  PT.player = key;
+  if ($('cView').closest('#coachHome')) { COACH.tab = 'players'; drawCoachHome(); coachSeasonDraw(); }
+  else { HUB.tab = 'players'; renderHub(); }
+  const t = $('yView').querySelector('.pvhead');
+  if (t) t.scrollIntoView({ block: 'start' });
+}
+// Save image: the chart's SVG drawn onto a canvas at 2x, then a PNG (share sheet on iPad, a download elsewhere)
+async function chSaveImage() {
+  const svg = $('cView').querySelector('svg.chsvg');
+  if (!svg) { toast('Pick a stat for each axis first.', 2500); return; }
+  try {
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const k = 2, W = Number(svg.getAttribute('width')), H = Number(svg.getAttribute('height')), cv = document.createElement('canvas');
+    cv.width = W * k; cv.height = H * k;
+    const cx = cv.getContext('2d');
+    cx.scale(k, k); cx.drawImage(img, 0, 0, W, H);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('no image');
+    const name = svg.dataset.title || 'Chart';
+    await deliver(blob, `${name.replace(/[^\w%+ -]+/g, ' ').replace(/\s+/g, ' ').trim()}.png`);
+  } catch (e) { toast('The image couldn’t be made on this device.', 3500); }
+}
+$('cView').addEventListener('click', e => {
+  if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
+  const f = e.target.closest('[data-sf]');
+  if (f) {
+    if (f.dataset.sf === 'clear') Object.assign(SFILT, SF_EMPTY, { player: SFILT.player });   // the Season tab's Player filter isn't shown here: leave it
+    else SFILT[f.dataset.sf] = f.dataset.sf === 'last' ? Number(f.dataset.v) : f.dataset.v;
+    CH.sel = -1;
+    return redrawCharts();
+  }
+  const b = e.target.closest('[data-ch]');
+  if (b) {
+    const k = b.dataset.ch, v = b.dataset.v;
+    if (k === 'dot') { const i = Number(b.dataset.i); CH.sel = CH.sel === i ? -1 : i; }
+    else if (k === 'unsel') CH.sel = -1;
+    else if (k === 'mode') { CH.mode = v === 'team' ? 'team' : 'player'; CH.sel = -1; }
+    else if (k === 'per') CH.per = v;
+    else if (k === 'avg' || k === 'trend' || k === 'wl') CH[k] = !CH[k];
+    else if (k === 'clear') Object.assign(CH, { per: 'pg', player: '', game: '', sel: -1, avg: false, trend: false, wl: false }, CH.mode === 'team' ? { tx: '', ty: '' } : { px: '', py: '' });
+    else if (k === 'save') return chSaveImage();
+    else if (k === 'ppage') return chGoPlayer(v);
+    else if (k === 'pick') Object.assign(CH, { player: v, game: '', sel: -1 });
+    else if (k === 'gamepl') Object.assign(CH, { mode: 'player', game: v, player: '', sel: -1 });
+    return redrawCharts();
+  }
+  const r = e.target.closest('[data-r]');
+  if (!r) return;
+  if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('cView'), '');
+  if (r.dataset.r === 'glclose') { const p = $('cView').querySelector('.glpop'); if (p) p.remove(); }
+});
+$('cView').addEventListener('change', e => {
+  const id = e.target.id, v = e.target.value, m = CH.mode === 'team' ? 't' : 'p';
+  if (id === 'chX' || id === 'chY') CH[m + id.slice(2).toLowerCase()] = v;   // the other axis and the picks stay
+  else if (id === 'chPlayer') Object.assign(CH, { player: v, game: '' });
+  else if (id === 'chGame') Object.assign(CH, { game: v, player: '' });
+  else if (id === 'chMin') { const n = Math.max(0, Number(v) || 0); if (CH.player || CH.game) CH.minOne = n; else CH.min = n; }
+  else if (!sfApply(id, v)) return;
+  CH.sel = -1;
+  redrawCharts();
+});
+
 /* ---- Possessions tab ---- */
 function renderPossessions() {
   const g = gameByKey(HUB.key);
@@ -8628,8 +8999,9 @@ function renderHub() {
   document.querySelector('.tabs button[data-t="players"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="lineups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="groups"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="charts"]').hidden = !!VIEW;
   document.querySelector('.gback').hidden = !!VIEW;
-  const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'lineups' || t === 'groups';   // tabs about every game, not the picked one
+  const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === HUB.tab));
   tabsShowOn($('games'));
@@ -8639,6 +9011,7 @@ function renderHub() {
   $('playerView').hidden = HUB.tab !== 'players';
   $('lineupView').hidden = HUB.tab !== 'lineups';
   $('groupView').hidden = HUB.tab !== 'groups';
+  $('chartView').hidden = HUB.tab !== 'charts';
   $('gamesView').hidden = HUB.tab !== 'games';
   $('gameBar').hidden = many(HUB.tab);
   if (!many(HUB.tab)) renderGameBar();
@@ -8648,6 +9021,7 @@ function renderHub() {
   else if (HUB.tab === 'players') renderPlayersTab();
   else if (HUB.tab === 'lineups') renderLineups();
   else if (HUB.tab === 'groups') renderGroups();
+  else if (HUB.tab === 'charts') renderCharts();
   else renderGames();
 }
 function showGames(on) {
