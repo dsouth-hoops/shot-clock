@@ -419,6 +419,38 @@
   .gtags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
   .gtags > span { font-size: .8rem; color: #a1a1aa; margin-right: 2px; }
   .sfclear { background: transparent; border-color: #71717a; }
+  /* Lineups tab */
+  #lineupView { margin-top: .6em; }
+  #lineupView .rphead, #lView .rphead { margin-bottom: 12px; }
+  #groupView { margin-top: .6em; }
+  #groupView .rphead, #gView .rphead { margin-bottom: 12px; }
+  /* Groupings tab: each stat = its name, then one value per column (fits a phone with 3 columns) */
+  .grtbl table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .grtbl tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px 8px; padding: .5em 0; border-bottom: 1px solid #303035; }
+  .grtbl tr:last-child { border-bottom: none; }
+  .grtbl th, .grtbl td { padding: 0 .2em; min-width: 0; text-align: center; }
+  .grtbl th { font-size: .85rem; font-weight: 600; color: #e4e4e7; line-height: 1.25; }
+  .grtbl th:first-child { display: none; }
+  .grtbl td.l { grid-column: 1 / -1; text-align: left; color: #d4d4d8; font-size: .9rem; font-weight: 600; }
+  .grtbl td.v { font-weight: 700; font-size: 1.02rem; white-space: nowrap; }
+  .grtbl td.v small { display: block; font-size: .72rem; font-weight: 500; color: #a1a1aa; }
+  .grd { display: block; font-style: normal; font-size: .78rem; font-weight: 600; color: #a1a1aa; }
+  .stbl .grd { display: inline; font-size: inherit; }
+  .grd.good { color: #4ade80; } .grd.bad { color: #f87171; }
+  .grsm { display: inline-block; padding: 0 6px; border-radius: 999px; background: #422006; color: #fde68a; font-size: .7rem; font-weight: 600; white-space: nowrap; }
+  #gView h4 { margin: 14px 0 4px; }
+  .stbl td.luname small { color: #a1a1aa; }
+  .lugrid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lugrid .sfchip small { color: #a1a1aa; font-weight: 400; margin-left: 4px; }
+  .lugrid .sfchip.on small { color: #dbeafe; }
+  .luwarn { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: .9rem; }
+  .luwarn.lo { background: #450a0a; border: 1px solid #b91c1c; color: #fecaca; }
+  .luwarn.mid { background: #422006; border: 1px solid #b45309; color: #fde68a; }
+  .luwarn.ok { background: #052e16; border: 1px solid #15803d; color: #bbf7d0; }
+  #lView .rpcard { scroll-margin-top: 70px; }   /* clear of the floating search bar */
+  .lurow { cursor: pointer; }
+  .stbl td.luname { white-space: normal; text-align: left; min-width: 8em; }
+  .lurow.on td { background: #1e3a8a; }
   .sopen { padding: .3em .8em; font-size: .85rem; border-radius: 8px; background: #3f3f46; border: 0; color: #fafafa; }
   .sdet summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
   .sdet[open] summary { margin-bottom: 8px; }
@@ -553,6 +585,9 @@
   .homescr .tmwin { max-height: none; overflow: visible; }
   .homescr .tmbtns button { font-size: 1.05rem; padding: .65em 1.2em; }
   .homescr .copyright { color: #71717a; font-size: 13px; text-align: center; }
+  .homebox.chseason { max-width: 1100px; }
+  #coachHome .tabs { align-self: flex-start; margin-top: 4px; }
+  #chSeason .rphead { margin-bottom: 12px; }
   .chhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
   .chgame { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 14px; padding: 12px 14px; }
   .chgame.live { border-color: #16a34a; }
@@ -560,8 +595,11 @@
   .chsc { font-weight: 800; white-space: nowrap; } .chgame small { color: #a1a1aa; }
   .chlive { color: #4ade80; font-weight: 700; } .chlock { color: #d4d4d8; font-size: 15px; padding: .4em 0; }
   .gnew button { font-size: 1.15rem; font-weight: 700; padding: .8em 1.6em; border-radius: 12px; background: #15803d; border-color: #15803d; }
-  .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; }
-  .tabs button { font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
+  /* One row that scrolls sideways when the tabs don't fit (like the report's page tabs) */
+  .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; max-width: 100%; min-width: 0;
+          overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: 0 0 auto; white-space: nowrap; font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
   .tabs button.on { background: #3f3f46; color: #fff; }
   .dbar { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; margin-bottom: .8em; }
   #dGame { font: inherit; font-size: 1.05rem; color: #fff; background: #27272a; border: 1px solid #52525b; border-radius: 12px; padding: .65em .8em; max-width: 100%; }
@@ -730,7 +768,6 @@
   @media (max-width: 600px) {
     #games { padding: max(10px, env(safe-area-inset-top)) 12px 24px; font-size: 16px; }
     .ghead { flex-wrap: wrap; gap: 10px; }
-    .tabs { flex-wrap: wrap; }
     .tabs button { font-size: 16px; padding: 10px 14px; }
     .gback { font-size: 16px; padding: 10px 16px; }
     .dbar { gap: 8px; }
@@ -868,6 +905,8 @@
       <button data-g="tab" data-t="dash" role="tab">Dashboard</button>
       <button data-g="tab" data-t="poss" role="tab">Possessions</button>
       <button data-g="tab" data-t="season" role="tab">Season</button>
+      <button data-g="tab" data-t="lineups" role="tab">Lineups</button>
+      <button data-g="tab" data-t="groups" role="tab">Groupings</button>
       <button data-g="tab" data-t="games" role="tab">Games</button>
     </div>
     <button data-g="back" class="gback">Back to Clock</button>
@@ -912,6 +951,12 @@
   </div>
   <div id="seasonView">
     <div id="sView" class="rp rp2"></div>
+  </div>
+  <div id="lineupView">
+    <div id="lView" class="rp rp2"></div>
+  </div>
+  <div id="groupView">
+    <div id="gView" class="rp rp2"></div>
   </div>
   <div id="gamesView">
     <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
@@ -977,7 +1022,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.03-2';
+const APP_VERSION = '2026.12.04-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3016,7 +3061,8 @@ function pbpStats(p, over) {
   const T = pbpBox(), O = pbpBox();
   // teamOn: our team's stats while the player was on the floor (for BPM's "% of team" stats)
   const P = p.players.map(name => Object.assign(pbpBox(), { name, sec: 0, oPoss: 0, dPoss: 0, pf_: 0, pa_: 0, plays: 0, teamPlays: 0, teamOn: pbpBox() }));
-  const L = p.lus.map((ids, i) => ({ i, ids, sec: 0, oPoss: 0, dPoss: 0, pf_: 0, pa_: 0 }));
+  // us / them: each team's box while that lineup was on the floor (the Lineups tab)
+  const L = p.lus.map((ids, i) => ({ i, ids, sec: 0, oPoss: 0, dPoss: 0, pf_: 0, pa_: 0, us: pbpBox(), them: pbpBox() }));
   const poss = [], quarters = new Set();
   let cur = null, lastQ = 0, lastSec = 0, lastLu = null, leadSec = 0;   // leadSec: our lead × seconds (for the average lead)
   const close = () => { if (cur) poss.push(cur); cur = null; };
@@ -3028,6 +3074,7 @@ function pbpStats(p, over) {
     }
     credit(lastLu, lastSec - sec); lastSec = sec; lastLu = lu;
     pbpAdd(t === 0 ? T : O, code);
+    pbpAdd(t === 0 ? L[lu].us : L[lu].them, code);
     if (t === 0 && pi >= 0) pbpAdd(P[pi], code);
     const pts = PBP_PTS[code] || 0, on = p.lus[lu];
     if (t === 0) on.forEach(i => pbpAdd(P[i].teamOn, code));
@@ -3152,7 +3199,7 @@ function oliverRatings(p, T, O, teamMin, defPoss) {
     + (O.fta ? sd(p.pf, T.pf) * 0.4 * O.fta * (1 - oFt) ** 2 : 0);
   const stopPct = sd(stops * teamMin, defPoss * MP), teamDrtg = 100 * sd(O.pts, defPoss);
   const dPtsPerSc = sd(O.pts, O.fgm + (O.fta ? (1 - (1 - oFt) ** 2) * 0.4 * O.fta : 0));
-  return { totPoss, ortg: totPoss >= 3 ? (100 * PProd) / totPoss : null,   // under 3 possessions used, one play swings it 100+
+  return { totPoss, pprod: PProd, ortg: totPoss >= 3 ? (100 * PProd) / totPoss : null,   // under 3 possessions used, one play swings it 100+
            drtg: defPoss ? teamDrtg + 0.2 * (100 * dPtsPerSc * (1 - stopPct) - teamDrtg) : null };
 }
 
@@ -3993,7 +4040,7 @@ async function teamGamesScreen() {
    newer numbers arrive, on the same page. Same report rule as the iPad (reportGate). The phone keeps the last list
    and the last two reports opened, for no signal; games are never added to its Games list. */
 const GUEST_KEY = 'shotclock.guest', COACH_KEY = 'shotclock.coach';   // coach: { list, games: { id: { rev, brev, g, boxes, at } } }
-const COACH = { timer: 0, busy: false, err: '', list: null, open: null, meAt: 0 };
+const COACH = { timer: 0, busy: false, err: '', list: null, open: null, meAt: 0, tab: 'games' };   // tab: games, season, lineups or groups
 // Stage 3 4b: the owner can set the report page a coach's phone opens on (Accounts; the account's `page`).
 // When the owner's choice changes, the phone switches to it once; after that the coach's own taps are
 // remembered as before (shotclock.reportPage). '' = the coach picks.
@@ -4028,9 +4075,13 @@ function routeHome() {
   const a = teamAuth(), pg = document.getElementById('startScreen'), ch = document.getElementById('coachHome');
   if (a && a.user.role === 'coach') { if (pg) pg.remove(); coachHome(); return; }
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
+    if (COACH.sView) { COACH.sView.innerHTML = ''; $('seasonView').appendChild(COACH.sView); }   // the Season view goes back to the hub
+    if (COACH.lView) { COACH.lView.innerHTML = ''; $('lineupView').appendChild(COACH.lView); LU.pick = []; LU.preset = ''; }
+    if (COACH.gView) { COACH.gView.innerHTML = ''; $('groupView').appendChild(COACH.gView); GR.pick = []; GR.q = 'full'; }
     ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
+    COACH.tab = 'games'; COACH.seasonCache = null; COACH.seasonErr = ''; COACH_SEASON = null;
     if (RP.back) $('report').hidden = true;
-    try { localStorage.removeItem(COACH_KEY); localStorage.removeItem(RP_SET_KEY); localStorage.removeItem(PBASE_KEY); } catch (e) {}
+    try { localStorage.removeItem(COACH_KEY); localStorage.removeItem(RP_SET_KEY); localStorage.removeItem(PBASE_KEY); localStorage.removeItem(COACH_SEASON_KEY); } catch (e) {}
     COACH.meAt = 0;
   }
   if (!a && !isGuest()) startScreen();
@@ -4129,18 +4180,90 @@ function drawCoachHome() {
       <small>${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</small>
       <div class="tmbtns">${gt.ok ? `<button class="pri" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">&#128274; ${gt.what}</span>`}</div></div>`;
   }).join('');
-  const top = d.scrollTop;
-  d.innerHTML = `<div class="homebox wide">
+  const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView;
+  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv;
+  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" class="${tab === t ? 'on' : ''}">${l}</button>`;
+  const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
+    : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
+  d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="tmbtns"><button data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button data-c="password">Change password</button><button data-c="signout">Sign out</button></div></div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
-    ${COACH.list ? rows || '<div class="gnote">No games with a box score yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
+    ${season ? `${sst}<div id="chSeason"></div>`
+    : `${COACH.list ? rows || '<div class="gnote">No games with a box score yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
     <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
-      During a game this list and an open report update by themselves.</div>
+      During a game this list and an open report update by themselves.</div>`}
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>`;
+  // the Season tab's own view (with its listeners) moves in here, and back to the hub when not shown
+  if (sv) (tab === 'season' ? d.querySelector('#chSeason') : $('seasonView')).appendChild(sv);
+  if (lv) (tab === 'lineups' ? d.querySelector('#chSeason') : $('lineupView')).appendChild(lv);   // the Lineups tab the same way
+  if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
   d.scrollTop = top;
+  tabsShowOn(d);
+}
+// A tab bar that scrolls sideways: bring the picked tab into view (sideways only, the page doesn't move)
+function tabsShowOn(root) {
+  const bar = root && root.querySelector('.tabs'), on = bar && bar.querySelector('button.on');
+  if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2);
+}
+/* Coach's Season tab: the same Season page, built from every final team game in the cloud (the whole game and its
+   box scores). A game downloads again only when it changed. Kept in memory and, when it fits, on this phone
+   (COACH_SEASON_KEY) for no-signal days. COACH_SEASON (set while a coach is signed in) replaces this device's games. */
+const COACH_SEASON_KEY = 'shotclock.coachSeason';
+let COACH_SEASON = null;   // [{ id, g }] or null = this device's games
+function coachSeasonGames(c) {
+  const out = [];
+  for (const [id, hit] of Object.entries(c)) {
+    try {
+      const g = hit.g && typeof hit.g === 'object' ? JSON.parse(JSON.stringify(hit.g)) : null;
+      if (!g || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) continue;
+      migrate(g); cleanImported(g);
+      if (hit.boxes) g.boxes = cleanBoxes(hit.boxes);
+      out.push({ id, g });
+    } catch (e) { /* a game that can't be read is left out */ }
+  }
+  return out;
+}
+async function coachSeasonLoad() {
+  if (COACH.seasonBusy || !COACH.list) return;
+  const c = COACH.seasonCache || (COACH.seasonCache = lsJSON(COACH_SEASON_KEY, {}));
+  if (!COACH_SEASON) COACH_SEASON = coachSeasonGames(c);   // last copy first, while the new games download
+  const list = COACH.list.filter(x => (x.summary || {}).phase === 'final');
+  let changed = false;
+  for (const id of Object.keys(c)) if (!list.some(x => x.id === id)) { delete c[id]; changed = true; }   // deleted games
+  const todo = list.filter(x => !c[x.id] || c[x.id].rev !== x.rev || c[x.id].brev !== (x.brev || 0));
+  COACH.seasonErr = '';
+  if (todo.length) {
+    COACH.seasonBusy = true;
+    try {
+      for (let i = 0; i < todo.length; i++) {
+        const x = todo[i], brev = x.brev || 0;
+        COACH.seasonProg = `${i + 1} of ${todo.length}`;
+        if (COACH.tab !== 'games') drawCoachHome();
+        const [p, b] = await Promise.all([teamGetPart(gamePath(x.id)), brev ? teamGetPart(gamePath(x.id) + '/boxes') : Promise.resolve({ v: null, rev: 0 })]);
+        c[x.id] = { rev: p.rev, brev: b.rev, g: p.v, boxes: b.v };
+        changed = true;
+      }
+    } catch (e) { COACH.seasonErr = navigator.onLine ? e.message : 'No signal: showing the games this phone saved last.'; }
+    COACH.seasonBusy = false;
+  }
+  if (!document.getElementById('coachHome')) return;   // signed out meanwhile
+  if (changed) {
+    if (!lsPut(COACH_SEASON_KEY, c)) try { localStorage.removeItem(COACH_SEASON_KEY); } catch (e) {}   // too big: memory only
+    COACH_SEASON = coachSeasonGames(c);
+  }
+  if (COACH.tab === 'season') { drawCoachHome(); if (changed || !$('sView').innerHTML) coachSeasonDraw(); }
+  if (COACH.tab === 'lineups') { drawCoachHome(); if (changed || !$('lView').innerHTML) coachSeasonDraw(); }
+  if (COACH.tab === 'groups') { drawCoachHome(); if (changed || !$('gView').innerHTML) coachSeasonDraw(); }
+}
+// The Season and Lineups tabs both use the team's final cloud games
+function coachSeasonDraw() {
+  if (COACH.tab === 'season' && $('sView')) renderSeason();
+  if (COACH.tab === 'lineups' && $('lView')) renderLineups();
+  if (COACH.tab === 'groups' && $('gView')) renderGroups();
 }
 async function coachRefresh(manual) {
   if (COACH.busy || !document.getElementById('coachHome')) return;
@@ -4153,6 +4276,7 @@ async function coachRefresh(manual) {
     try { await coachCheckMe(); } catch (e) { /* the page preset waits for next time */ }
     const c = lsJSON(COACH_KEY, {}); c.list = list; lsPut(COACH_KEY, c);
     if (COACH.open) await coachUpdateOpen();
+    if (COACH.tab !== 'games') coachSeasonLoad();   // new or changed final games (not awaited: its own progress line)
   } catch (e) { COACH.err = navigator.onLine ? e.message : 'No signal: showing what this phone saw last.'; }
   COACH.busy = false;
   if (!document.getElementById('coachHome')) return;   // signed out meanwhile
@@ -4224,6 +4348,11 @@ function coachClick(e) {
   const what = b.dataset.c;
   if (what === 'open') coachOpen(b.dataset.id, b);
   else if (what === 'refresh') coachRefresh(true);
+  else if (what === 'tab') {
+    COACH.tab = ['season', 'lineups', 'groups'].includes(b.dataset.t) ? b.dataset.t : 'games';
+    drawCoachHome();
+    if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
+  }
   else if (what === 'password') teamPasswordScreen();
   else if (what === 'signout') teamSignOut();
 }
@@ -4608,7 +4737,7 @@ const GLOSSARY = [
     def: 'Basketball Stats Assistant&rsquo;s one-number rating: PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV.' },
   { id: 'astTo', term: 'Assist-to-turnover (AST/TO)', match: ['AST/TO'],
     def: 'Assists ÷ turnovers. 2.0 or better is good for a ball handler.' },
-  { id: 'pm', term: 'Plus-minus (+/-)', match: ['+/-', '+/-/32', 'Player +/-'],
+  { id: 'pm', term: 'Plus-minus (+/-)', match: ['+/-', '+/-/32', 'Player +/-', 'Plus-minus'],
     def: 'The score margin while a player was on the floor: our points minus theirs. It depends a lot on who he played with.' },
   { id: 'zones', term: 'Shot clock zones (Early / Mid / Late / Last 5)', match: [/^(Early|Mid|Late|Last 5) \(/, 'No shot clock', 'Shot clock summary'],
     def: 'Seconds left on the shot clock when the possession ended: Early 35–26, Mid 25–15, Late 14–6, Last 5 = 5–0. No shot clock = the game clock was under the shot clock, so it was off.' },
@@ -4644,10 +4773,12 @@ const GLOSSARY = [
     def: 'Our first 5 on the floor, from the play-by-play (the first rotation). Everyone else is the bench. Until the play-by-play is imported (and on report links, which don&rsquo;t carry it), the box score doesn&rsquo;t say who started, so the 5 players with the most minutes stand in: that row is labelled Top 5 in minutes.' },
   // Advanced page (play-by-play CSV)
   { id: 'pace', term: 'Pace', match: ['Pace (possessions per 32 min)', 'Pace'],
-    def: 'How many possessions each team had, scaled to a 32-minute game: (our possessions + theirs) ÷ 2 × 32 ÷ minutes played. Higher = faster game. From the play-by-play.' },
+    def: 'How many possessions each team had, scaled to a 32-minute game: (our possessions + theirs) ÷ 2 × 32 ÷ minutes played. Higher = faster game. Possessions from the shot clock app (the play-by-play when they aren&rsquo;t there).' },
+  { id: 'leadChg', term: 'Lead changes', match: ['Lead changes per game'],
+    def: 'How many times the lead went from one team to the other, and how many times the score was tied (after 0–0), from the shot clock app&rsquo;s running score. Many of both = a close, back-and-forth game.' },
   { id: 'ortg', term: 'Offensive rating (ORtg)', match: ['Offensive rating (pts per 100 poss)', 'ORtg', 'On ORtg'],
     def: 'Points scored per 100 possessions: PPP × 100. Team and On ORtg count the points scored while that team or player was on the floor. Around 100 is average for high school.' },
-  { id: 'drtg', term: 'Defensive rating (DRtg)', match: ['DRtg', 'On DRtg'],
+  { id: 'drtg', term: 'Defensive rating (DRtg)', match: ['DRtg', 'On DRtg', 'Defensive rating (pts allowed per 100 poss)'],
     def: 'Points allowed per 100 of the other team&rsquo;s possessions. Lower is better. Our team defensive rating is the opponent&rsquo;s offensive rating. On DRtg counts the points allowed while that player or lineup was on the floor.' },
   { id: 'net', term: 'Net rating (Net)', match: ['Net rating', 'Net', 'On Net'],
     def: 'Offensive rating minus defensive rating: how many points per 100 possessions a team, player or lineup outscored the other team by. +10 is very good.' },
@@ -4666,7 +4797,19 @@ const GLOSSARY = [
   { id: 'plays', term: 'Plays like (position estimate)', match: ['Plays like'],
     def: 'The position his stats look like (PG, G, G/F, F, F/C, C), from his share of our rebounds, assists, steals, blocks and fouls while he was on the floor. BPM uses it to weight his stats.' },
   { id: 'usgPbp', term: 'USG% (play-by-play)', match: ['USG% (exact)'],
-    def: 'Of our plays finished while he was on the floor (a shot, 0.44 per free throw attempt, a turnover), the share he finished. Counted exactly from the play-by-play, not estimated from minutes.' }
+    def: 'Of our plays finished while he was on the floor (a shot, 0.44 per free throw attempt, a turnover), the share he finished. Counted exactly from the play-by-play, not estimated from minutes.' },
+  { id: 'luMin', term: 'Minutes together', match: ['Minutes together', 'Games together'],
+    def: 'How long these players were on the floor at the same time, from the play-by-play, over the games the filters pick. Read it first: under 5:00 is too small to trust, under 10:00 is still a small sample. A lineup that went 3 for 3 from deep in 2 minutes is luck until it keeps happening.' },
+  { id: 'luPreset', term: 'Preset lineups', match: ['Preset lineups', 'Pick a lineup'],
+    def: 'The best 5-man lineup for one stat (3-point %, net rating, defense…) among the lineups that played at least the chosen time together (2:00 by default) and, for a % stat, took enough shots (for example 4+ three-point attempts for 3-point %). Ties go to the lineup with more minutes. Pick a lineup: choose 5 players for one exact lineup, or 2–4 to see every minute they shared the floor.' },
+  { id: 'luReb', term: 'Rebound % (REB%)', match: ['Rebound % (REB%)'],
+    def: 'Of all the rebounds (both ends) while this group was on the floor, the share we got. 50% is even; higher is better.' },
+  { id: 'luOpp', term: 'Their shooting and turnovers (lineups)', match: ['Their eFG%', 'Their 3-pointers', 'Turnovers forced (% of their possessions)'],
+    def: 'The other team&rsquo;s numbers while this group was on the floor: their eFG% and 3-pointers (lower is better for us), and their turnovers as a share of their possessions (higher is better for us). Team totals only.' },
+  { id: 'grGroup', term: 'Groupings (together, without, alone)', match: ['Together vs apart', 'Who is missing', 'Player stats in this group'],
+    def: 'From the play-by-play, for 2 to 4 players you pick. Together = every minute all of them were on the floor. With 2 players: each one without the other. With 3 or 4: Without (name) = the rest of the group on, that player off; (name) alone = that player on, the rest of the group off. Counts are per 100 possessions (ours for offense, theirs for defense) or per 32 minutes, so stretches of different lengths compare fairly. The colored number under a column is Together minus that column; green means better together. Small sample = under 20 possessions either way.' },
+  { id: 'grPairs', term: 'Best pairs', match: ['Best pairs'],
+    def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. Only pairs with 20+ of our possessions and 20+ of theirs together are ranked (until one has, the pairs with the most minutes are shown instead).' }
 ];
 const glossaryFind = text => {
   const t = (text || '').trim();
@@ -4681,7 +4824,7 @@ function tagGlossary(root) {
     s.className = 'gl'; s.dataset.r = 'gl'; s.dataset.gl = e.id; s.textContent = node.textContent;
     node.replaceWith(s);
   };
-  root.querySelectorAll('.rcmp td.l, .stbl th, .rpcard > h3, .rpcard > h4, .pvt > span').forEach(el => {
+  root.querySelectorAll('.rcmp td.l, .grtbl td.l, .stbl th, .rpcard > h3, .rpcard > h4, .pvt > span').forEach(el => {
     const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
     if (node) wrap(el, node);
   });
@@ -5948,9 +6091,16 @@ const SEARCH_SEASON = [
     ['Assists per game', SEARCH_ALIAS.ast], ['Assisted field goals (AST/FGM)', SEARCH_ALIAS.astPct], ['Stocks (steals + blocks)', SEARCH_ALIAS.stocks],
     ['Fouls per game', SEARCH_ALIAS.pf], ['Possessions ending late (14–0 left)', SEARCH_ALIAS.late], ['Turnover rate when late (14–0)', SEARCH_ALIAS.lateTo],
     ['Kills per game', 'kills|stops'], ['Biggest run', 'runs|scoring run|biggest run'], ['After-timeout PPP', SEARCH_ALIAS.atoPpp],
-    ['After-timeout turnover rate', SEARCH_ALIAS.atoTo]].map(([row, also]) => [row, also, 'Team season vs opponents', null, row]),
+    ['After-timeout turnover rate', SEARCH_ALIAS.atoTo], ['2-pointers per game', SEARCH_ALIAS.fg2], ['Rebounds per game', SEARCH_ALIAS.reb + '|rpg'],
+    ['Assist-to-turnover (AST/TO)', 'ast/to|assist to turnover|assist turnover ratio'], ['Steals per game', SEARCH_ALIAS.stl], ['Blocks per game', SEARCH_ALIAS.blk],
+    ['Second-chance points (estimate)', SEARCH_ALIAS.scp], ['Avg seconds per possession', SEARCH_ALIAS.avgSecs],
+    ['Lead changes per game', 'lead changes|ties|times tied|back and forth']].map(([row, also]) => [row, also, 'Team season vs opponents', null, row]),
+  ...[['Offensive rating (pts per 100 poss)', 'ortg|offensive rating|points per 100'], ['Defensive rating (pts allowed per 100 poss)', 'drtg|defensive rating|points allowed per 100'],
+    ['Net rating', 'net|net rating'], ['Pace (possessions per 32 min)', 'pace|tempo|speed']].map(([row, also]) => [row, also, 'Pace and ratings', null, row]),
   ['Season goals', 'goals|targets', 'Season goals'],
   ['Shot clock summary', 'shot clock|early|mid|late|last 5|clock zones', 'Shot clock summary'],
+  ['Steals by the opponent’s shot clock (season)', 'steals by shot clock|steals by clock', 'Shot clock summary'],
+  ['Quarter by quarter (season)', 'quarters|by quarter|q1|q2|q3|q4|overtime', 'Quarter by quarter'],
   ['Game log', 'game log|games|results|schedule|scores', 'Game log'],
   ['Game log: PPP by game', 'ppp by game|points per possession', 'Game log', 'PPP'],
   ['Game log: eFG% by game', 'efg by game|efg', 'Game log', 'eFG%'],
@@ -5963,11 +6113,41 @@ const SEARCH_SEASON = [
     ['Game Score per game', 'gmsc|game score', 'Game Score']].map(([n, also, col]) => [n + ' by player', also, 'Players: per game', col, null, 1]),
   ...[['Field goals', SEARCH_ALIAS.fg, 'FG'], ['3-pointers', SEARCH_ALIAS.tp, '3P'], ['Free throws', SEARCH_ALIAS.ft, 'FT'], ['eFG%', SEARCH_ALIAS.efg, 'eFG%'],
     ['True shooting % (TS%)', 'ts|ts%|true shooting', 'TS%'], ['Points per 32', 'pts/32|points per 32|per 32', 'PTS/32'],
-    ['Game Score per 32', 'gmsc/32|game score per 32', 'GmSc/32'], ['Usage % (USG%)', 'usg|usg%|usage', 'USG%']]
+    ['Game Score per 32', 'gmsc/32|game score per 32', 'GmSc/32'], ['Usage % (USG%)', 'usg|usg%|usage', 'USG%'],
+    ['Points per shot (PTS/shot)', 'pps|points per shot|pts/shot', 'PTS/shot'], ['3-point attempt rate', SEARCH_ALIAS.tpar, '3PA rate'], ['Free throw rate', SEARCH_ALIAS.ftr, 'FT rate']]
     .map(([n, also, col]) => [n + ' by player', also, 'Players: shooting and rates', col, null, 1]),
+  ...[['Rebounds per 32', 'reb/32|rebounds per 32', 'REB/32'], ['Assists per 32', 'ast/32|assists per 32', 'AST/32'], ['Stocks per 32', 'stk/32|stocks per 32', 'STK/32'],
+    ['Fouls per 32', 'pf/32|fouls per 32', 'PF/32'], ['+/- per 32', '+/-/32|plus minus per 32', '+/-/32'], ['Possessions on the floor', 'poss|possessions on floor', 'Poss'],
+    ['Points per 100', 'pts/100|points per 100|per 100', 'PTS/100'], ['Rebounds per 100', 'reb/100|rebounds per 100', 'REB/100'], ['Assists per 100', 'ast/100|assists per 100', 'AST/100'],
+    ['Turnovers per 100', 'tov/100|turnovers per 100', 'TOV/100'], ['Stocks per 100', 'stk/100|stocks per 100', 'STK/100']]
+    .map(([n, also, col]) => [n + ' by player (season)', also, 'Players: per 32 and per 100', col, null, 1]),
+  ...[['Offensive rebound %', 'oreb%|offensive rebound %', 'OREB%'], ['Defensive rebound %', 'dreb%|defensive rebound %', 'DREB%'], ['Assist %', 'ast%|assist %', 'AST%'],
+    ['Turnover %', 'tov%|turnover %', 'TOV%'], ['Steal %', 'stl%|steal %', 'STL%'], ['Block %', 'blk%|block %', 'BLK%'], ['Assist-to-turnover', 'ast/to|assist to turnover', 'AST/TO']]
+    .map(([n, also, col]) => [n + ' by player (season)', also, 'Players: role stats', col, null, 1]),
+  ...[['Plus-minus on the floor', 'plus minus|+/-|on floor', '+/-'], ['On ORtg', 'on ortg|on court offense', 'On ORtg'], ['On DRtg', 'on drtg|on court defense', 'On DRtg'],
+    ['On Net', 'on net|net on floor', 'On Net'], ['On/off', 'on/off|on off|on-off', 'On/off'], ['Individual ORtg (Dean Oliver)', 'ind ortg|individual offensive rating|oliver', 'Ind ORtg'],
+    ['Individual DRtg (Dean Oliver)', 'ind drtg|individual defensive rating', 'Ind DRtg'], ['USG% (play-by-play)', 'usage exact|usg exact', 'USG% (exact)'],
+    ['Box Plus-Minus (BPM)', 'bpm|box plus minus', 'BPM'], ['Offensive BPM (OBPM)', 'obpm|offensive bpm', 'OBPM'], ['Defensive BPM (DBPM)', 'dbpm|defensive bpm', 'DBPM'],
+    ['Plays like (position)', 'position|plays like', 'Plays like']]
+    .map(([n, also, col]) => [n + ' by player (season)', also, 'Advanced: players', col, null, 1]),
   ['Totals by player', 'totals|season totals|total points', 'Season totals', null, null, 1],
   ['Trends', 'trends|chart|graph|game by game', 'Trends'],
   ['Last 3 games vs season', 'last 3|recent|hot|cold|streak|lately', 'Last 3 games vs season', null, null, 1]
+];
+// Lineups tab (on the Dashboard screen, with the Season tab's rule): [name, other names, preset id or '' for the picker]
+const SEARCH_LINEUPS = [
+  ['Pick a lineup', 'lineup|lineups|5 man|five man|pick lineup|two man|duo|together', ''],
+  ['Best 3-point lineup', 'best 3pt lineup|best 3 point lineup|3pt lineup|3p lineup|shooting lineup', 'tp'],
+  ['Best net rating lineup', 'best lineup|best net lineup|lineup net', 'net'],
+  ['Best shooting lineup (eFG%)', 'best efg lineup|best shooting lineup', 'efg'],
+  ['Best offensive lineup', 'best offense lineup|best ortg lineup|offensive lineup', 'ortg'],
+  ['Best defensive lineup', 'best defense lineup|best drtg lineup|defensive lineup', 'drtg'],
+  ['Best shot defense lineup', 'their efg lineup|shot defense lineup', 'oEfg'],
+  ['Fewest turnovers lineup', 'turnover lineup|ball security lineup|tov lineup', 'tov'],
+  ['Lineup that forces turnovers', 'forced turnovers lineup|pressure lineup', 'oTov'],
+  ['Best rebounding lineup', 'rebounding lineup|reb lineup|board lineup', 'reb'],
+  ['Best plus-minus lineup', 'plus minus lineup|+/- lineup', 'pm'],
+  ['Most-used lineup', 'most minutes lineup|most used lineup|main lineup|starting lineup', 'min']
 ];
 // Dashboard (this device's Dashboard tab, one game; not coach phones): [name, other names, its h3, column header]
 const SEARCH_DASH = [
@@ -6033,6 +6213,10 @@ const SS_LIST = (() => {
   for (const [name, also, card, col, row, pl] of SEARCH_SEASON) {
     add('Season: ' + name, also + '|season ' + name, null, col, row, pl);
     Object.assign(list[list.length - 1], { season: true, scard: card });
+  }
+  for (const [name, also, preset] of SEARCH_LINEUPS) {
+    add('Lineups: ' + name, also, null);
+    Object.assign(list[list.length - 1], { lu: true, preset });
   }
   for (const [name, also, card, col] of SEARCH_DASH) {
     add('Dashboard: ' + name, also, null, col);
@@ -6121,7 +6305,7 @@ function ssSearch(raw) {
     if (s && e.dash) s -= player ? 40 : 4;                 // the Dashboard after the report (and no players there)
     return { e, s };
   }).filter(x => x.s > 0);
-  hits = hits.filter(x => x.e.def || (x.e.season ? SS.seasonOK : x.e.dash ? SS.dashOK : ssPageFor(x.e.sec))).sort((a, b) => b.s - a.s);
+  hits = hits.filter(x => x.e.def || (x.e.season || x.e.lu ? SS.seasonOK : x.e.dash ? SS.dashOK : ssPageFor(x.e.sec))).sort((a, b) => b.s - a.s);
   if (!q && player && !seasonWord) hits.unshift({ e: SS_BYPLAYER, s: 999 });   // just a name: his By Player page first
   const seen = new Set();
   return hits.filter(x => !seen.has(x.e.name) && seen.add(x.e.name)).slice(0, 8).map(x => ({ e: x.e, player }));
@@ -6131,6 +6315,7 @@ function ssWhere(h) {
   if (h.e.byPlayer) return 'By Player page';
   if (h.e.season) return 'Season tab' + (h.e.scard && !h.e.name.includes(h.e.scard) ? ' · ' + escH(h.e.scard) : '');
   if (h.e.dash) return 'Dashboard tab · ' + escH(h.e.scard);
+  if (h.e.lu) return 'Lineups tab';
   const pid = ssPageFor(h.e.sec), page = REPORT_PAGES.find(p => p.id === pid);
   const sec = h.e.row || h.e.sec === h.e.name ? '' : SEC_TITLE[h.e.sec] || '';
   return [page ? page.name + ' page' : '', sec && !h.e.name.startsWith(sec) ? sec : ''].filter(Boolean).join(' · ');
@@ -6166,7 +6351,7 @@ async function ssEnsureReport() {
 }
 // What "Add to my page" adds for a search hit: the stat line, the one-player-stat card, or the section; null if none
 function ssAddId(e) {
-  if (!e || e.def || e.season || e.dash || e.byPlayer || !e.sec) return null;
+  if (!e || e.def || e.season || e.lu || e.dash || e.byPlayer || !e.sec) return null;
   if (e.col && e.pl) { const c = colCardFor(e.sec, e.col); if (c) return c.id; }
   if (RROWS[e.sec]) return e.sec;
   return ADD_GROUPS.some(g => g[1].includes(e.sec)) ? e.sec : null;
@@ -6187,6 +6372,17 @@ async function ssGo(h) {
     if ($('games').hidden) showGames(true); else renderHub();
     const root = $('dashView'), t = [...root.querySelectorAll('h3')].find(x => ssNorm(x.textContent) === ssNorm(h.e.scard));
     ssMark(h.e, null, root, t ? t.nextElementSibling : null);
+    return;
+  }
+  if (h.e.lu) {   // the Lineups tab, with that preset's best lineup open
+    if (!$('report').hidden) { $('report').hidden = true; if (RP.back) coachClosed(); }
+    HUB.tab = 'lineups';
+    LU.preset = '';
+    if (h.e.preset) { const pr = LU_PRESETS.find(x => x.id === h.e.preset), R = luRank(luUnits(luGames(seasonFilter(seasonEntries()))).units, pr);
+      LU.preset = pr.id; if (R.length) LU.pick = [...R[0].u.ks]; }
+    if ($('games').hidden) showGames(true); else renderHub();
+    const c = $('lView').querySelector('.rpcard');
+    if (c) { c.classList.add('sshit'); c.scrollIntoView({ block: 'start' }); setTimeout(() => c.classList.remove('sshit'), 6000); }
     return;
   }
   if (h.e.season) {   // the Season tab, on the Dashboard screen
@@ -6272,7 +6468,7 @@ function ssMark(e, player, root, card) {
 function ssHost() {
   if (!$('report').hidden) return $('report');
   if (document.getElementById('coachHome') || document.getElementById('startScreen')) return null;
-  return !$('games').hidden && HUB.tab === 'season' ? $('games') : null;
+  return !$('games').hidden && (HUB.tab === 'season' || HUB.tab === 'lineups') ? $('games') : null;
 }
 function ssPlace() {
   const host = ssHost(), bar = SS.bar;
@@ -6997,7 +7193,8 @@ const gameScoreOf = x => n0(x.pts) + 0.4 * n0(x.fgm) - 0.7 * n0(x.fga) - 0.4 * (
 const sumSide = xs => Object.fromEntries(BOX_F.map(k => [k, xs.reduce((s, x) => s + n0(x[k]), 0)]));
 const isFinalGame = g => g.phase === 'final' || stateLabel(g) === 'Final';
 function seasonEntries() {
-  return gameList().filter(x => x.g.records.some(r => r.endTs != null) && isFinalGame(x.g)).map(x => {
+  const src = COACH_SEASON ? COACH_SEASON.map(x => ({ g: x.g, key: x.id })) : gameList();   // coach's phone: the team's cloud games
+  return src.filter(x => x.g.records.some(r => r.endTs != null) && isFinalGame(x.g)).map(x => {
     const g = x.g, st = computeStats(g, 'full'), box = gameBoxes(g).final || null;
     const pts = box ? [n0(box.us.pts), n0(box.them.pts)] : [st.A.total.pts, st.B.total.pts];
     return { key: x.key, g, st, box, fl: gameFlow(g), pts, res: pts[0] > pts[1] ? 'W' : pts[0] < pts[1] ? 'L' : 'T' };
@@ -7128,10 +7325,56 @@ function seasonChart(id, title, pts, fmt, betterHigh) {
   return `<div class="schart" id="${id}"><div class="schtitle">${title}<small>${betterHigh ? 'higher is better' : 'lower is better'}</small></div>${svg}<div class="schtip" hidden></div></div>`;
 }
 
+/* Season advanced stats (play-by-play): each game's pbpStats with its final box score and the shot clock app's
+   possessions (as on the Advanced page), then each player's numbers added up over the games, matched by name.
+   Ratings and on/off come from the summed points and possessions; Ind DRtg is weighted by defensive possessions,
+   BPM by minutes. Groups of 5: the Lineups tab. */
+const SADV_CACHE = new Map();
+function seasonAdvanced(E) {
+  const G = E.filter(e => { const p = (e.g.boxes || {}).pbp; return p && Array.isArray(p.ev) && p.ev.length; });
+  const map = new Map();
+  let tB = 0, tO = 0, nT = 0;
+  for (const e of G) {
+    const p = e.g.boxes.pbp, bx = e.box;
+    const k = `${e.key}|${p.imported}|${p.ev.length}|${bx ? `${n0(bx.us.pts)}-${n0(bx.them.pts)}-${n0(bx.us.fga)}` : ''}|${e.st.A.total.chains}-${e.st.B.total.chains}`;
+    let s = SADV_CACHE.get(k);
+    if (!s) {
+      const A = reportSide(bx ? bx.us : {}, bx ? bx.them : {}, e.st.A, e.st.A), B = reportSide(bx ? bx.them : {}, bx ? bx.us : {}, e.st.B, e.st.B);
+      s = pbpStats(p, { us: bx ? bx.us : null, them: bx ? bx.them : null, poss: [A.poss, B.poss], secs: [A.avgSecs, B.avgSecs] });
+      if (SADV_CACHE.size > 80) SADV_CACHE.clear();
+      SADV_CACHE.set(k, s);
+    }
+    if (s.bpmTeam) { tB += s.bpmTeam.teamAdj; tO += s.bpmTeam.teamAdjO; nT++; }
+    for (const x of s.P) {
+      if (!(x.sec > 0)) continue;
+      const key = pbpNorm(x.name);
+      const r = map.get(key) || { name: x.name, gp: 0, sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0, offPf: 0, offPa: 0, offO: 0, offD: 0,
+        plays: 0, teamPlays: 0, pprod: 0, totPoss: 0, dW: 0, dN: 0, bMin: 0, bpm: 0, obpm: 0, pos: 0 };
+      r.gp++; r.sec += x.sec; r.oPoss += x.oPoss; r.dPoss += x.dPoss; r.pf += x.pf_; r.pa += x.pa_;
+      r.offPf += s.raw.T.pts - x.pf_; r.offPa += s.raw.O.pts - x.pa_; r.offO += s.raw.A.poss - x.oPoss; r.offD += s.raw.B.poss - x.dPoss;
+      r.plays += x.plays; r.teamPlays += x.teamPlays; r.pprod += n0(x.pprod); r.totPoss += n0(x.totPoss);
+      if (x.drtg != null) { r.dW += x.drtg * x.dPoss; r.dN += x.dPoss; }
+      if (x.bpm != null) { const m = x.sec / 60; r.bMin += m; r.bpm += x.bpm * m; r.obpm += x.obpm * m; r.pos += x.pos * m; }
+      map.set(key, r);
+    }
+  }
+  const d = (a, b) => (b > 0 ? a / b : null);
+  const rows = [...map.values()].map(r => {
+    const ortg = d(100 * r.pf, r.oPoss), drtg = d(100 * r.pa, r.dPoss), net = ortg == null || drtg == null ? null : ortg - drtg;
+    const offNet = r.offO >= 8 && r.offD >= 8 ? (100 * r.offPf) / r.offO - (100 * r.offPa) / r.offD : null;
+    return Object.assign(r, { pm: r.pf - r.pa, ortg, drtg, net, onOff: net == null || offNet == null ? null : net - offNet,
+      usg: d(r.plays, r.teamPlays), indO: r.totPoss >= 3 ? d(100 * r.pprod, r.totPoss) : null, indD: d(r.dW, r.dN),
+      bpmS: d(r.bpm, r.bMin), obpmS: d(r.obpm, r.bMin), dbpmS: d(r.bpm - r.obpm, r.bMin), posS: d(r.pos, r.bMin) });
+  });
+  return { n: G.length, rows, team: nT ? { bpm: tB / nT, obpm: tO / nT } : null };
+}
+
 function seasonHTML() {
-  const ALL = seasonEntries(), names = { A: DEFAULT_TEAMS.A, B: 'Opponents' };
-  if (!ALL.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">No finished games on this device yet. '
-    + 'After a game, import it here (Games &gt; Import Game File) and its box score (Dashboard &gt; Import Final CSV).</div></div>';
+  const ALL = seasonEntries(), names = { A: DEFAULT_TEAMS.A, B: 'Opponents' }, cloud = !!COACH_SEASON;
+  if (!ALL.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. A game shows here once it&rsquo;s finished.')
+    : 'No finished games on this device yet. After a game, import it here (Games &gt; Import Game File) and its box score (Dashboard &gt; Import Final CSV).')
+    + '</div></div>';
   const E = seasonFilter(ALL), fbar = seasonFilterBar(ALL);
   if (!E.length) return `<div class="rphead"><div><div class="rptitle">Season</div><div class="rpsub">${escH(names.A)} · 0 of ${ALL.length} final games</div></div></div>`
     + fbar + '<div class="rpcard"><div class="rpnote" style="margin:0">No games match these filters. Change one, or tap Clear filters.</div></div>';
@@ -7159,6 +7402,7 @@ function seasonHTML() {
     const sh = (x, m, a) => `${pg(x[m], nb)}/${pg(x[a], nb)} <small>(${pct(x[m], x[a])})</small>`;
     team += line('eFG%', pct0(A.efg), pct0(B.efg))
       + line('Field goals per game', sh(uS, 'fgm', 'fga'), sh(tS, 'fgm', 'fga'))
+      + line('2-pointers per game', sh(A.x, 'fg2m', 'fg2a'), sh(B.x, 'fg2m', 'fg2a'))
       + line('3-pointers per game', sh(uS, 'tpm', 'tpa'), sh(tS, 'tpm', 'tpa'))
       + line('Free throws per game', sh(uS, 'ftm', 'fta'), sh(tS, 'ftm', 'fta'))
       + line('Free throw rate (FTA/FGA)', dec2(A.ftr), dec2(B.ftr))
@@ -7166,11 +7410,20 @@ function seasonHTML() {
       + line('Turnovers (% of possessions)', `${pg(uS.tov, nb)} <small>(${pct0(A.tovRate)})</small>`, `${pg(tS.tov, nb)} <small>(${pct0(B.tovRate)})</small>`, 'per game')
       + line('Offensive rebound %', pct0(A.orbPct), pct0(B.orbPct))
       + line('Defensive rebound %', pct0(A.drbPct), pct0(B.drbPct))
+      + line('Rebounds per game', `${pg(uS.oreb + uS.dreb, nb)} <small>(${pg(uS.oreb, nb)} off)</small>`, `${pg(tS.oreb + tS.dreb, nb)} <small>(${pg(tS.oreb, nb)} off)</small>`)
       + line('Assists per game', pg(uS.ast, nb), pg(tS.ast, nb))
       + line('Assisted field goals (AST/FGM)', pct0(A.astPct), pct0(B.astPct))
+      + line('Assist-to-turnover (AST/TO)', dec2(uS.tov ? uS.ast / uS.tov : null), dec2(tS.tov ? tS.ast / tS.tov : null))
+      + line('Steals per game', pg(uS.stl, nb), pg(tS.stl, nb))
+      + line('Blocks per game', pg(uS.blk, nb), pg(tS.blk, nb))
       + line('Stocks (steals + blocks)', pg(uS.stl + uS.blk, nb), pg(tS.stl + tS.blk, nb), 'per game')
       + line('Fouls per game', pg(uS.pf, nb), pg(tS.pf, nb));
   }
+  const scpA = E.reduce((s, e) => s + secondChance(e.g, 'A', 'full'), 0), scpB = E.reduce((s, e) => s + secondChance(e.g, 'B', 'full'), 0);
+  const secTxt = t => { const v = metrics(stAll[t].total).avgSecs; return v == null ? '—' : v.toFixed(1) + 's'; };
+  team += line('Second-chance points (estimate)', pg(scpA, n), pg(scpB, n), 'per game')
+    + line('Avg seconds per possession', secTxt('A'), secTxt('B'))
+    + line('Lead changes per game', pg(E.reduce((s, e) => s + e.fl.changes, 0), n), '', `tied ${pg(E.reduce((s, e) => s + e.fl.ties, 0), n)} times per game`);
   const sA = reportSide({}, {}, stAll.A, stAll.A), sB = reportSide({}, {}, stAll.B, stAll.B);
   const killsA = E.reduce((s, e) => s + e.fl.kills.A.length, 0), killsB = E.reduce((s, e) => s + e.fl.kills.B.length, 0);
   const runMax = t => Math.max(0, ...E.flatMap(e => e.fl.runs.filter(r => r.team === t).map(r => r.pts)));
@@ -7221,7 +7474,36 @@ function seasonHTML() {
   const zone =(T, key) => { const b = T.rollups.find(x => x.key === key).b, all = T.rollups.reduce((s, x) => s + x.b.poss, 0); return b.poss ? `${pct0(b.poss / all)} <small>${dec2(metrics(b).ppp)} PPP</small>` : '—'; };
   const clock = head + ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].filter(k => k !== NSC_KEY || stAll.A.rollups.find(x => x.key === k).b.poss || stAll.B.rollups.find(x => x.key === k).b.poss)
     .map(k => line(ROLL_LBL[k] || k, zone(stAll.A, k), zone(stAll.B, k))).join('') + '</tbody></table></div>'
-    + '<p class="rpnote">Share of possessions that ended in each part of the shot clock, and the points per possession there.</p>';
+    + '<p class="rpnote">Share of possessions that ended in each part of the shot clock, and the points per possession there.</p>'
+    + (() => {   // steals by the opponent's shot clock (shot clock app: live-ball turnovers)
+      const sr = (t, k) => stAll[t].stlRoll.find(x => x.key === k).n;
+      return `<h4>Steals by the opponent&rsquo;s shot clock</h4>` + head + ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].filter(k => k !== NSC_KEY || sr('A', k) || sr('B', k))
+        .map(k => line(ROLL_LBL[k] || k, pg(sr('A', k), n), pg(sr('B', k), n))).join('')
+        + line('<b>Total</b>', pg(stAll.A.stl, n), pg(stAll.B.stl, n), 'per game') + '</tbody></table></div>'
+        + '<p class="rpnote">Steals per game, by the other team&rsquo;s shot clock when the ball was stolen (the shot clock app&rsquo;s live-ball turnovers).</p>';
+    })();
+  // ---- Pace and ratings: every final game (box score points when imported), shot clock possessions ----
+  const r1s = v => (v == null ? '—' : v.toFixed(1)), sg1 = v => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1));
+  const gSecs = E.reduce((s, e) => s + (4 * PERIOD_MS + Math.max(0, Math.max(...e.g.records.map(r => r.period || 1)) - 4) * OT_MS) / 1000, 0);
+  const ortgA = chA ? (100 * ptsUs) / chA : null, ortgB = chB ? (100 * ptsThem) / chB : null;
+  const netA = ortgA == null || ortgB == null ? null : ortgA - ortgB, pace = gSecs ? (((chA + chB) / 2) * 1920) / gSecs : null;
+  const ratings = head + line('Offensive rating (pts per 100 poss)', `<b>${r1s(ortgA)}</b>`, `<b>${r1s(ortgB)}</b>`)
+    + line('Defensive rating (pts allowed per 100 poss)', r1s(ortgB), r1s(ortgA))
+    + line('Net rating', `<b class="${netA > 0 ? 'good' : netA < 0 ? 'bad' : ''}">${sg1(netA)}</b>`, sg1(netA == null ? null : -netA))
+    + line('Pace (possessions per 32 min)', r1s(pace), r1s(pace)) + '</tbody></table></div>'
+    + `<p class="rpnote">All ${n} final game${n === 1 ? '' : 's'}: points (box score when imported) per 100 possessions from the shot clock app. Our defensive rating = their offensive rating.</p>`;
+  // ---- Quarter by quarter (shot clock app): per game; OT per overtime game ----
+  const otGames = E.filter(e => e.g.records.some(r => (r.period || 1) > 4)).length;
+  const qRows = [1, 2, 3, 4].map(p => ['q' + p, periodLabel(p), n]).concat(otGames ? [['ot', 'OT', otGames]] : []);
+  const quarters = `<div class="tscroll"><table class="stbl"><thead><tr><th></th><th>PTS</th><th>Their PTS</th><th>PPP</th><th>Their PPP</th><th>TO%</th><th>Their TO%</th></tr></thead><tbody>`
+    + qRows.map(([f, label, k]) => {
+      const q = computeStats(E.map(e => e.g), f), a = metrics(q.A.total, true), b = metrics(q.B.total, true);
+      const c = a.ppp != null && b.ppp != null && Math.abs(a.ppp - b.ppp) >= 0.05 ? (a.ppp > b.ppp ? 'good' : 'bad') : '';
+      return `<tr><td>${label}${f === 'ot' ? ` <small>(${k} game${k === 1 ? '' : 's'})</small>` : ''}</td><td><b>${pg(q.A.total.pts, k)}</b></td><td>${pg(q.B.total.pts, k)}</td>`
+        + `<td class="${c}">${dec2(a.ppp)}</td><td>${dec2(b.ppp)}</td><td>${pct0(a.poss ? q.A.total.to / a.poss : null)}</td><td>${pct0(b.poss ? q.B.total.to / b.poss : null)}</td></tr>`;
+    }).join('') + '</tbody></table></div>'
+    + '<p class="rpnote">Points per game in each quarter (OT: per overtime game), from the shot clock app, so they can differ a little from the box score. '
+    + 'PPP green/red = better/worse than the opponent in that quarter.</p>';
 
   // ---- Game log (newest first); tap Open for that game's Dashboard ----
   const cmp = (a, b, f, hi) => { if (a == null || b == null) return '—'; const c = Math.abs(a - b) < 1e-9 ? '' : (hi ? a > b : a < b) ? 'good' : 'bad'; return `<b class="${c}">${f(a)}</b> · ${f(b)}`; };
@@ -7237,12 +7519,12 @@ function seasonHTML() {
         + `<td>${cmp(ca ? e.pts[0] / ca : null, cb ? e.pts[1] / cb : null, dec2, true)}</td><td>${cmp(efgA, efgB, pct0, true)}</td>`
         + `<td>${cmp(toA, toB, pct0, false)}</td><td>${sa ? cmp(sa.orbPct, sb.orbPct, pct0, true) : '<small>no box</small>'}</td>`
         + `<td>${cmp(e.fl.kills.A.length, e.fl.kills.B.length, String, true)}</td>`
-        + `<td><button class="sopen" data-g="dash" data-k="${e.key}">Open</button></td></tr>`;
+        + `<td>${cloud ? `<button class="sopen" data-c="open" data-id="${escAttr(e.key)}">Open</button>` : `<button class="sopen" data-g="dash" data-k="${e.key}">Open</button>`}</td></tr>`;
     }).join('') + '</tbody></table></div>'
-    + '<p class="rpnote">Each cell: <b>us</b> · them; green/red = better/worse than the opponent. Open = that game&rsquo;s Dashboard (its Coaches Report is there).</p>';
+    + `<p class="rpnote">Each cell: <b>us</b> · them; green/red = better/worse than the opponent. ${cloud ? 'Open = that game&rsquo;s Coaches Report.' : 'Open = that game&rsquo;s Dashboard (its Coaches Report is there).'}</p>`;
 
   // ---- Players (our team, games with a final box score) ----
-  let players = '<div class="rpnote" style="margin:0">Import a Final CSV for each game (Dashboard &gt; Import Final CSV) to see season player stats.</div>', rates = '', totals = '', last3 = '';
+  let players = '<div class="rpnote" style="margin:0">Import a Final CSV for each game (Dashboard &gt; Import Final CSV) to see season player stats.</div>', rates = '', totals = '', last3 = '', per = '', roles = '';
   const PL = nb ? seasonPlayers(BX) : [];
   if (PL.length) {
     const teamSec = BX.reduce((s, e) => s + e.box.players.reduce((t, p) => t + n0(p.min), 0), 0);
@@ -7262,15 +7544,52 @@ function seasonHTML() {
     const RL = PL.filter(P => P.tot.min >= SEASON_MIN);
     const ts = x => (x.fga + x.fta ? x.pts / (2 * (x.fga + 0.44 * x.fta)) : null);
     const ma = (x, m, a) => `${x[m]}-${x[a]} <small>${pct(x[m], x[a])}</small>`;
-    rates = RL.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>FG</th><th>3P</th><th>FT</th><th>eFG%</th><th>TS%</th><th>PTS/32</th><th>GmSc/32</th><th>USG%</th></tr></thead><tbody>`
+    rates = RL.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>FG</th><th>3P</th><th>FT</th><th>eFG%</th><th>TS%</th><th>PTS/shot</th><th>3PA rate</th><th>FT rate</th><th>PTS/32</th><th>GmSc/32</th><th>USG%</th></tr></thead><tbody>`
       + [...RL].sort((a, b) => b.tot.pts / b.tot.min - a.tot.pts / a.tot.min).map(P => {
         const x = P.tot, efg = x.fga ? (x.fgm + 0.5 * x.tpm) / x.fga : null;
         const usg = teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null;
         const gs = P.games.reduce((s, p) => s + gameScoreOf(p), 0);
         return `<tr><td>${sPName(P)}</td><td>${ma(x, 'fgm', 'fga')}</td><td>${ma(x, 'tpm', 'tpa')}</td><td>${ma(x, 'ftm', 'fta')}</td>`
-          + `<td><b>${pct0(efg)}</b></td><td>${pct0(ts(x))}</td><td>${(x.pts * 1920 / x.min).toFixed(1)}</td><td>${(gs * 1920 / x.min).toFixed(1)}</td><td>${pct0(usg)}</td></tr>`;
-      }).join('') + '</tbody></table></div><p class="rpnote">Season shooting (makes-attempts), with rates over every minute played. Players with 10:00 or more in all.</p>'
+          + `<td><b>${pct0(efg)}</b></td><td>${pct0(ts(x))}</td><td>${dec2(x.fga ? (2 * x.fgm + x.tpm) / x.fga : null)}</td><td>${pct0(x.fga ? x.tpa / x.fga : null)}</td>`
+          + `<td>${dec2(x.fga ? x.fta / x.fga : null)}</td><td>${(x.pts * 1920 / x.min).toFixed(1)}</td><td>${(gs * 1920 / x.min).toFixed(1)}</td><td>${pct0(usg)}</td></tr>`;
+      }).join('') + '</tbody></table></div><p class="rpnote">Season shooting (makes-attempts), with rates over every minute played. '
+        + '<b>PTS/shot</b>: points from field goals per shot. <b>3PA rate</b>: share of shots that are 3s. <b>FT rate</b>: free throw attempts per shot. Players with 10:00 or more in all.</p>'
       : '<div class="rpnote" style="margin:0">No player has 10:00 or more yet.</div>';
+    // Per 100 and role stats: each game's share of what was there while he was on the floor (estimated from his
+    // minutes, as on the Box Score page), added up over the season. Possessions from the shot clock app.
+    PL.forEach(P => {
+      const v = P.av = { poss: 0, orb: 0, drb: 0, astD: 0, stl: 0, blk: 0 };
+      P.games.forEach(p => {
+        const e = BX[p.gi], b = e.box, ts5 = b.players.reduce((t, q) => t + n0(q.min), 0) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
+        v.poss += fl * e.st.A.total.chains; v.orb += fl * (n0(b.us.oreb) + n0(b.them.dreb)); v.drb += fl * (n0(b.us.dreb) + n0(b.them.oreb));
+        v.astD += fl * n0(b.us.fgm) - n0(p.fgm); v.stl += fl * e.st.B.total.chains; v.blk += fl * (n0(b.them.fga) - n0(b.them.tpa));
+      });
+    });
+    const r1 = v => (v == null ? '—' : v.toFixed(1)), dv = (a, b) => (b > 0 ? a / b : null);
+    const p32 = (P, v) => (v * 1920) / P.tot.min, p100 = (P, v) => dv(100 * v, P.av.poss);
+    if (RL.length) {
+      per = `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th><th>PTS/32</th><th>REB/32</th><th>AST/32</th><th>STK/32</th><th>PF/32</th><th>+/-/32</th>`
+        + '<th>Poss</th><th>PTS/100</th><th>REB/100</th><th>AST/100</th><th>TOV/100</th><th>STK/100</th></tr></thead><tbody>'
+        + [...RL].sort((a, b) => b.tot.pts / b.tot.min - a.tot.pts / a.tot.min).map(P => {
+          const x = P.tot, pm = p32(P, pmSum(P));
+          return `<tr><td>${sPName(P)}</td><td>${sMM(x.min)}</td><td><b>${r1(p32(P, x.pts))}</b></td><td>${r1(p32(P, x.oreb + x.dreb))}</td><td>${r1(p32(P, x.ast))}</td>`
+            + `<td>${r1(p32(P, x.stl + x.blk))}</td><td>${r1(p32(P, x.pf))}</td><td class="${pm > 0 ? 'good' : pm < 0 ? 'bad' : ''}">${(pm > 0 ? '+' : '') + r1(pm)}</td>`
+            + `<td>${Math.round(P.av.poss)}</td><td><b>${r1(p100(P, x.pts))}</b></td><td>${r1(p100(P, x.oreb + x.dreb))}</td><td>${r1(p100(P, x.ast))}</td>`
+            + `<td>${r1(p100(P, x.tov))}</td><td>${r1(p100(P, x.stl + x.blk))}</td></tr>`;
+        }).join('') + '</tbody></table></div><p class="rpnote">Per 32 = over a full 32-minute game at his season rate. Per 100 = over 100 of our possessions '
+        + 'on the floor, which evens out fast and slow games. <b>Poss</b> = our possessions while he was on the floor, estimated from his minutes '
+        + '(shot clock app). STK = steals + blocks. Players with 10:00 or more in all.</p>';
+      const pc1 = v => (v == null ? '—' : (v * 100).toFixed(1) + '%');
+      roles = `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th><th>OREB%</th><th>DREB%</th><th>AST%</th><th>TOV%</th><th>STL%</th><th>BLK%</th><th>AST/TO</th></tr></thead><tbody>`
+        + [...RL].sort((a, b) => b.tot.min - a.tot.min).map(P => {
+          const x = P.tot, v = P.av;
+          return `<tr><td>${sPName(P)}</td><td>${sMM(x.min)}</td><td>${pct0(dv(x.oreb, v.orb))}</td><td>${pct0(dv(x.dreb, v.drb))}</td><td>${pct0(dv(x.ast, v.astD))}</td>`
+            + `<td>${pct0(dv(x.tov, plays(x)))}</td><td>${pc1(dv(x.stl, v.stl))}</td><td>${pc1(dv(x.blk, v.blk))}</td><td>${x.tov ? (x.ast / x.tov).toFixed(1) : x.ast ? '—' : ''}</td></tr>`;
+        }).join('') + '</tbody></table></div><p class="rpnote">Each is the share of what was there to get while he was on the floor (estimated from his minutes), '
+        + 'over the whole season. <b>OREB% / DREB%</b>: of the missed shots at that end, how many he rebounded. <b>AST%</b>: of teammates&rsquo; baskets, how many he assisted. '
+        + '<b>TOV%</b>: of the plays he finished, how many were turnovers. <b>STL%</b>: of their possessions, how many he stole. <b>BLK%</b>: of their 2-point tries, how many he blocked. '
+        + 'Players with 10:00 or more in all.</p>';
+    }
     totals = `<details class="sdet"><summary>Season totals</summary><div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>GP</th><th>MIN</th><th>PTS</th><th>FG</th><th>3P</th><th>FT</th><th>OREB</th><th>DREB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th></tr></thead><tbody>`
       + [...PL].sort((a, b) => b.tot.pts - a.tot.pts).map(P => { const x = P.tot; return `<tr><td>${sPName(P)}</td><td>${P.gp}</td><td>${sMM(x.min)}</td><td><b>${x.pts}</b></td>`
         + `<td>${x.fgm}-${x.fga}</td><td>${x.tpm}-${x.tpa}</td><td>${x.ftm}-${x.fta}</td><td>${x.oreb}</td><td>${x.dreb}</td><td>${x.ast}</td><td>${x.stl}</td><td>${x.blk}</td><td>${x.tov}</td><td>${x.pf}</td></tr>`; }).join('')
@@ -7289,6 +7608,29 @@ function seasonHTML() {
       : '<div class="rpnote" style="margin:0">Last 3 vs season shows up once a player has 4 games with a box score.</div>';
   }
 
+  // ---- Advanced (play-by-play): on/off, ratings and BPM over the games with a play-by-play ----
+  const ADV = seasonAdvanced(E);
+  const advRows = ADV.rows.filter(r => r.sec >= SEASON_MIN).sort((a, b) => b.sec - a.sec);
+  const gbc = v => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
+  const posName = v => (v == null ? '—' : ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)] || '—');
+  const advanced = !ADV.n
+    ? '<div class="rpnote" style="margin:0">Import a play-by-play CSV for a game (Dashboard &gt; Import Play-by-play CSV) to see on/off, individual ratings and BPM for the season.</div>'
+    : !advRows.length ? '<div class="rpnote" style="margin:0">No player has 10:00 or more in the games with a play-by-play yet.</div>'
+    : `<h4>On the floor: plus-minus and on/off</h4><div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>GP</th><th>MIN</th><th>+/-</th><th>On ORtg</th><th>On DRtg</th><th>On Net</th><th>On/off</th></tr></thead><tbody>`
+      + advRows.map(r => `<tr><td>${escH(r.name)}</td><td>${r.gp}</td><td>${sMM(r.sec)}</td><td class="${gbc(r.pm)}"><b>${r.pm > 0 ? '+' : ''}${r.pm}</b></td>`
+        + `<td>${r1s(r.ortg)}</td><td>${r1s(r.drtg)}</td><td class="${gbc(r.net)}">${sg1(r.net)}</td><td class="${gbc(r.onOff)}">${sg1(r.onOff)}</td></tr>`).join('')
+      + '</tbody></table></div>'
+      + `<h4>Individual ratings and Box Plus-Minus (BPM)</h4><div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>Ind ORtg</th><th>Ind DRtg</th><th>USG% (exact)</th><th>BPM</th><th>OBPM</th><th>DBPM</th><th>Plays like</th></tr></thead><tbody>`
+      + (ADV.team ? `<tr><td><b>Team (average game)</b></td><td></td><td></td><td></td><td><b>${sg1(ADV.team.bpm)}</b></td><td>${sg1(ADV.team.obpm)}</td><td>${sg1(ADV.team.bpm - ADV.team.obpm)}</td><td></td></tr>` : '')
+      + [...advRows].sort((a, b) => n0(b.bpmS) - n0(a.bpmS)).map(r => `<tr><td>${escH(r.name)}</td><td><b>${r1s(r.indO)}</b></td><td>${r1s(r.indD)}</td><td>${pct0(r.usg)}</td>`
+        + `<td class="${gbc(r.bpmS)}"><b>${sg1(r.bpmS)}</b></td><td>${sg1(r.obpmS)}</td><td>${sg1(r.dbpmS)}</td><td>${posName(r.posS)}</td></tr>`).join('')
+      + '</tbody></table></div>'
+      + `<p class="rpnote">From the ${ADV.n} game${ADV.n === 1 ? '' : 's'} with a play-by-play${ADV.n < n ? ` (of ${n})` : ''}, players matched by name. `
+      + '<b>On ORtg / DRtg / Net</b>: points scored and allowed per 100 possessions while he was on the floor; <b>On/off</b> = On Net minus Net with him on the bench '
+      + '(— under 8 possessions each way off). <b>Ind ORtg / DRtg</b>: Dean Oliver&rsquo;s ratings over all his possessions. '
+      + '<b>BPM</b>: each game&rsquo;s BPM 2.0 averaged by minutes, compared with an average high school player (0); the team row is how far above average the team played. '
+      + 'Players with 10:00 or more. Groups of 5: the Lineups tab.</p>';
+
   // ---- Trends: game-by-game lines ----
   const short = s => (s.length > 10 ? s.slice(0, 9) + '…' : s);
   const tp = E.map(e => {
@@ -7297,14 +7639,17 @@ function seasonHTML() {
     return { label: short(tn(e.g).B), date: fmtDate(e.g.created),
              ppp: [ca ? e.pts[0] / ca : null, cb ? e.pts[1] / cb : null],
              efg: [sa ? sa.efg : metrics(e.st.A.total).efg, sb ? sb.efg : metrics(e.st.B.total).efg],
-             to: [ca ? (bx ? n0(bx.us.tov) : e.st.A.total.to) / ca : null, cb ? (bx ? n0(bx.them.tov) : e.st.B.total.to) / cb : null] };
+             to: [ca ? (bx ? n0(bx.us.tov) : e.st.A.total.to) / ca : null, cb ? (bx ? n0(bx.them.tov) : e.st.B.total.to) / cb : null],
+             orb: [sa ? sa.orbPct : null, sb ? sb.orbPct : null], ftr: [sa ? sa.ftr : null, sb ? sb.ftr : null] };
   });
   const series = k => tp.map(p => ({ label: p.label, date: p.date, a: p[k][0], b: p[k][1] }));
   const charts = n >= 2
     ? `<div class="slegend"><span><i style="background:${SC_COLORS.A}"></i>${escH(names.A)}</span><span><i style="background:${SC_COLORS.B}"></i>${escH(names.B)}</span></div>`
       + '<div class="schgrid">' + seasonChart('sc-ppp', 'Points per possession', series('ppp'), dec2, true)
       + seasonChart('sc-efg', 'eFG%', series('efg'), pct0, true)
-      + seasonChart('sc-to', 'Turnovers (% of possessions)', series('to'), pct0, false) + '</div>'
+      + seasonChart('sc-to', 'Turnovers (% of possessions)', series('to'), pct0, false)
+      + seasonChart('sc-orb', 'Offensive rebound %', series('orb'), pct0, true)
+      + seasonChart('sc-ftr', 'Free throw rate (FTA/FGA)', series('ftr'), dec2, true) + '</div>'
       + '<p class="rpnote">One point per game, oldest on the left. Tap or hover a game to see both numbers. The Game log above has every value.</p>'
     : '<div class="rpnote" style="margin:0">Trend charts show up after 2 games.</div>';
 
@@ -7312,12 +7657,16 @@ function seasonHTML() {
     + [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term)).map(e => `<div id="sgl-${e.id}"><dt>${e.term}</dt><dd>${e.def}</dd></div>`).join('') + '</dl></details>';
 
   return `<div class="rphead"><div><div class="rptitle">Season</div><div class="rpsub">${escH(names.A)} · ${sfActive() ? `${n} of ${ALL.length}` : n} final game${(sfActive() ? ALL.length : n) === 1 ? '' : 's'}`
-    + ` · ${nb} with a box score · this iPad only</div></div><button class="xl sxl" data-g="sxlsx">Export Season Excel${sfActive() ? '<small>these games only</small>' : ''}</button></div>`
-    + fbar + card('Team season vs opponents', team) + (goalsCard ? card('Season goals', goalsCard) : '') + card('Shot clock summary', clock) + card('Game log', glog)
-    + card('Players: per game', players) + (rates ? card('Players: shooting and rates', rates) + totals : '')
+    + ` · ${nb} with a box score · ${cloud ? 'team cloud' : 'this iPad only'}</div></div>`
+    + (cloud ? '' : `<button class="xl sxl" data-g="sxlsx">Export Season Excel${sfActive() ? '<small>these games only</small>' : ''}</button>`) + '</div>'
+    + fbar + card('Team season vs opponents', team) + card('Pace and ratings', ratings) + (goalsCard ? card('Season goals', goalsCard) : '')
+    + card('Shot clock summary', clock) + card('Quarter by quarter', quarters) + card('Game log', glog)
+    + card('Players: per game', players) + (rates ? card('Players: shooting and rates', rates) : '')
+    + (per ? card('Players: per 32 and per 100', per) : '') + (roles ? card('Players: role stats', roles) : '') + totals
+    + card('Advanced: players', advanced)
     + card('Trends', charts) + (last3 ? card('Last 3 games vs season', last3) : '')
     + `<div class="rpcard">${gloss}</div>`
-    + '<p class="rpnote">Season numbers combine every final game saved on this iPad (imported game files and games tracked here). '
+    + (cloud ? '<p class="rpnote">Season numbers combine every final game in the team cloud. ' : '<p class="rpnote">Season numbers combine every final game saved on this iPad (imported game files and games tracked here). ')
     + 'Tap a stat with a dotted underline to see what it means.</p>';
 }
 /* Season Excel sheets: the same games and rules as the Season tab (final games; player numbers only from games with a
@@ -7382,7 +7731,7 @@ function renderSeason() {
   if (teamAuth()) loadLayouts().then(ch => { if (ch && $('sView') === el && el.isConnected) { el.innerHTML = seasonHTML(); tagGlossary(el); } });
 }
 // Season tab: glossary taps, and the trend charts' hover/tap readout
-function redrawSeason() { const el = $('sView'), y = $('games').scrollTop; el.innerHTML = seasonHTML(); tagGlossary(el); $('games').scrollTop = y; }
+function redrawSeason() { const el = $('sView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; el.innerHTML = seasonHTML(); tagGlossary(el); sc.scrollTop = y; }
 $('sView').addEventListener('click', e => {
   if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
   const f = e.target.closest('[data-sf]');
@@ -7413,22 +7762,515 @@ function seasonChartHover(e) {
   const sr = svg.getBoundingClientRect(), cr = ch.getBoundingClientRect(), px = sr.left - cr.left + (Number(hit.dataset.x) / Number(svg.dataset.w)) * sr.width;
   tip.style.left = Math.max(4, Math.min(cr.width - tip.offsetWidth - 4, px - tip.offsetWidth / 2)) + 'px';
 }
-$('sView').addEventListener('change', e => {
-  if (e.target.id === 'sfOpp') { SFILT.opp = e.target.value; return redrawSeason(); }
-  if (e.target.id === 'sfPlayer') { SFILT.player = e.target.value; return redrawSeason(); }
-  if (e.target.id === 'sfFrom' || e.target.id === 'sfTo') {
-    const v = /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : '';
-    SFILT[e.target.id === 'sfFrom' ? 'from' : 'to'] = v;
+// A filter box changed (Season, Lineups or Groupings tab; ids sf… / lf… / gf…): true when SFILT changed
+function sfApply(id, val) {
+  id = id.replace(/^[lg]f/, 'sf');
+  if (id === 'sfOpp') SFILT.opp = val;
+  else if (id === 'sfPlayer') SFILT.player = val;
+  else if (id === 'sfFrom' || id === 'sfTo') {
+    SFILT[id === 'sfFrom' ? 'from' : 'to'] = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
     if (SFILT.from && SFILT.to && SFILT.from > SFILT.to) [SFILT.from, SFILT.to] = [SFILT.to, SFILT.from];   // typed backwards
-    return redrawSeason();
   }
-  if (e.target.id === 'sfLast') { const v = Math.floor(Number(e.target.value)); SFILT.last = v > 0 ? v : 0; return redrawSeason(); }
-});
+  else if (id === 'sfLast') { const v = Math.floor(Number(val)); SFILT.last = v > 0 ? v : 0; }
+  else return false;
+  return true;
+}
+$('sView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawSeason(); });
 $('sView').addEventListener('pointermove', seasonChartHover);
 $('sView').addEventListener('pointerdown', seasonChartHover);
 $('report').addEventListener('pointermove', seasonChartHover);   // the score margin chart in the Coaches Report
 $('report').addEventListener('pointerdown', seasonChartHover);
 $('sView').addEventListener('pointerleave', () => seasonChartHover({ target: document.body }));
+
+/* ===================== Lineups tab =====================
+   Our lineups over the games the Season filters pick (SFILT, shared with the Season tab), from each game's imported
+   play-by-play CSV (g.boxes.pbp; games without one are left out and counted in the header). Players are matched across
+   games by name. Pick 1–5 players: with 5, that exact lineup; with fewer, every lineup they shared the floor in. A preset
+   picks the best 5-man lineup for one stat among lineups with LU.minSec+ together (and enough shots for a % stat).
+   On the Dashboard screen and on coach phones (built from the team's final cloud games, like the Season tab). */
+const LU = { pick: [], preset: '', minSec: 120 };
+const LU_MINS = [120, 300, 600];                         // qualifying time together for the presets: 2, 5, 10 minutes
+const LU_SMALL = 300, LU_OK = 600;                       // under 5:00 = very small sample, under 10:00 = small
+const LU_CACHE = new Map();                              // pbpStats per play-by-play (filters redraw often)
+function luStats(p) {
+  const k = `${p.imported}|${p.fileName}|${p.ev.length}`;
+  let s = LU_CACHE.get(k);
+  if (!s) { if (LU_CACHE.size > 80) LU_CACHE.clear(); s = pbpStats(p); LU_CACHE.set(k, s); }
+  return s;
+}
+const luBlank = ks => ({ key: ks.join('|'), ks, sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0, us: pbpBox(), them: pbpBox(), games: new Set() });
+function luAdd(u, x, sign) {   // sign -1: take x away (the rest of the time)
+  const s = sign || 1;
+  for (const k of ['sec', 'oPoss', 'dPoss', 'pf', 'pa']) u[k] += s * x[k];
+  for (const k of Object.keys(u.us)) { u.us[k] += s * x.us[k]; u.them[k] += s * x.them[k]; }
+  if (s > 0) x.games.forEach(g => u.games.add(g));
+  return u;
+}
+// Every 5-man lineup over the games G ([{ p, s, gi }]), and every player who played in one (key = pbpNorm(name))
+function luUnits(G) {
+  const units = new Map(), players = new Map();
+  for (const { p, s, gi } of G) for (const l of s.L) {
+    if (l.ids.length !== 5 || !(l.sec > 0 || l.oPoss + l.dPoss > 0)) continue;
+    const ns = l.ids.map(i => p.players[i]), ks = ns.map(pbpNorm);
+    ns.forEach((n, j) => { const r = players.get(ks[j]) || { key: ks[j], name: n, sec: 0, games: new Set() }; r.sec += l.sec; r.games.add(gi); players.set(ks[j], r); });
+    const sk = [...ks].sort(), key = sk.join('|');
+    if (!units.has(key)) units.set(key, luBlank(sk));
+    luAdd(units.get(key), { sec: l.sec, oPoss: l.oPoss, dPoss: l.dPoss, pf: l.pf_, pa: l.pa_, us: l.us, them: l.them, games: [gi] });
+  }
+  return { units: [...units.values()], players };
+}
+// Rates from a lineup's (or any group of lineups') totals; null when there's nothing to divide by
+function luCalc(u) {
+  const a = u.us, b = u.them, d = (x, y) => (y > 0 ? x / y : null);
+  const ortg = d(100 * u.pf, u.oPoss), drtg = d(100 * u.pa, u.dPoss);
+  return { min: u.sec / 60, games: u.games.size, poss: u.oPoss + u.dPoss, pm: u.pf - u.pa,
+    ortg, drtg, net: ortg == null || drtg == null ? null : ortg - drtg, pace: u.sec > 0 ? ((u.oPoss + u.dPoss) / 2) * 1920 / u.sec : null,
+    fg: d(a.fgm, a.fga), tp: d(a.tpm, a.tpa), ft: d(a.ftm, a.fta), efg: d(a.fgm + 0.5 * a.tpm, a.fga), ts: d(a.pts, 2 * (a.fga + 0.44 * a.fta)),
+    tpar: d(a.tpa, a.fga), ftr: d(a.fta, a.fga), tov: d(a.tov, u.oPoss), astPct: d(a.ast, a.fgm),
+    orb: d(a.oreb, a.oreb + b.dreb), drb: d(a.dreb, a.dreb + b.oreb), reb: d(a.oreb + a.dreb, a.oreb + a.dreb + b.oreb + b.dreb),
+    oEfg: d(b.fgm + 0.5 * b.tpm, b.fga), oTp: d(b.tpm, b.tpa), oTov: d(b.tov, u.dPoss) };
+}
+const luSg = v => (v == null ? '—' : (v > 0 ? '+' : '') + (Number.isInteger(v) ? v : v.toFixed(1)));
+const luR1 = v => (v == null ? '—' : v.toFixed(1));
+const luMA = (m, a) => `${m}/${a} <small>(${a ? pct0(m / a) : '—'})</small>`;
+/* Presets: the best 5-man lineup for one stat. need = enough of a sample for that stat (on top of LU.minSec together). */
+const LU_PRESETS = [
+  { id: 'net', name: 'Best net rating', k: 'net', hi: true, f: luSg },
+  { id: 'tp', name: 'Best 3-point %', k: 'tp', hi: true, f: pct0, need: u => u.us.tpa >= 4, needTxt: '4+ three-point attempts' },
+  { id: 'efg', name: 'Best shooting (eFG%)', k: 'efg', hi: true, f: pct0, need: u => u.us.fga >= 6, needTxt: '6+ shots' },
+  { id: 'ortg', name: 'Best offense (ORtg)', k: 'ortg', hi: true, f: luR1, need: u => u.oPoss >= 3, needTxt: '3+ of our possessions' },
+  { id: 'drtg', name: 'Best defense (DRtg)', k: 'drtg', hi: false, f: luR1, need: u => u.dPoss >= 3, needTxt: '3+ of their possessions' },
+  { id: 'oEfg', name: 'Best shot defense (their eFG%)', k: 'oEfg', hi: false, f: pct0, need: u => u.them.fga >= 6, needTxt: '6+ shots against' },
+  { id: 'tov', name: 'Fewest turnovers (TOV%)', k: 'tov', hi: false, f: pct0, need: u => u.oPoss >= 5, needTxt: '5+ of our possessions' },
+  { id: 'oTov', name: 'Forces the most turnovers', k: 'oTov', hi: true, f: pct0, need: u => u.dPoss >= 5, needTxt: '5+ of their possessions' },
+  { id: 'reb', name: 'Best rebounding (REB%)', k: 'reb', hi: true, f: pct0, need: u => u.us.oreb + u.us.dreb + u.them.oreb + u.them.dreb >= 5, needTxt: '5+ rebounds to get' },
+  { id: 'pm', name: 'Best plus-minus', k: 'pm', hi: true, f: luSg },
+  { id: 'min', name: 'Most minutes together', k: 'min', hi: true, f: v => sMM(v * 60) }
+];
+// The qualifying lineups for a preset, best first (ties: more minutes first)
+function luRank(units, pr) {
+  return units.filter(u => u.sec >= LU.minSec && (!pr.need || pr.need(u))).map(u => ({ u, c: luCalc(u) })).filter(x => x.c[pr.k] != null)
+    .sort((x, y) => (pr.hi ? y.c[pr.k] - x.c[pr.k] : x.c[pr.k] - y.c[pr.k]) || y.u.sec - x.u.sec);
+}
+// Every stat for a lineup, next to the rest of the time: [label, (calc, totals) => html]
+const LU_ROWS = [
+  ['Minutes together', (c, u) => sMM(u.sec)],
+  ['Games together', c => String(c.games)],
+  ['Possessions', (c, u) => `${u.oPoss} + ${u.dPoss} <small>(ours + theirs)</small>`],
+  ['Plus-minus', c => luSg(c.pm)],
+  ['Net rating', c => luSg(c.net)],
+  ['Offensive rating (pts per 100 poss)', c => luR1(c.ortg)],
+  ['Defensive rating (pts allowed per 100 poss)', c => luR1(c.drtg)],
+  ['Pace (possessions per 32 min)', c => luR1(c.pace)],
+  ['Field goals', (c, u) => luMA(u.us.fgm, u.us.fga)],
+  ['3-pointers', (c, u) => luMA(u.us.tpm, u.us.tpa)],
+  ['Free throws', (c, u) => luMA(u.us.ftm, u.us.fta)],
+  ['eFG%', c => pct0(c.efg)],
+  ['TS%', c => pct0(c.ts)],
+  ['3-point attempt rate (3PA/FGA)', c => pct0(c.tpar)],
+  ['Free throw rate (FTA/FGA)', c => dec2(c.ftr)],
+  ['Turnovers (% of possessions)', (c, u) => `${u.us.tov} <small>(${pct0(c.tov)})</small>`],
+  ['Assisted field goals (AST/FGM)', (c, u) => `${u.us.ast} <small>(${pct0(c.astPct)})</small>`],
+  ['Offensive rebound %', c => pct0(c.orb)],
+  ['Defensive rebound %', c => pct0(c.drb)],
+  ['Rebound % (REB%)', c => pct0(c.reb)],
+  ['Stocks (steals + blocks)', (c, u) => String(u.us.stl + u.us.blk)],
+  ['Their eFG%', c => pct0(c.oEfg)],
+  ['Their 3-pointers', (c, u) => luMA(u.them.tpm, u.them.tpa)],
+  ['Turnovers forced (% of their possessions)', (c, u) => `${u.them.tov} <small>(${pct0(c.oTov)})</small>`]
+];
+function luGames(E) { return E.map((e, gi) => ({ e, gi, p: (e.g.boxes || {}).pbp })).filter(x => x.p && Array.isArray(x.p.ev) && x.p.ev.length).map(x => Object.assign(x, { s: luStats(x.p) })); }
+// Short names for a lineup: last names, with a first initial when two players share one
+function luNamer(players) {
+  const last = n => { const w = n.split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x)); return w[w.length - 1] || n; };
+  const all = [...players.values()];
+  return k => { const r = players.get(k); if (!r) return k; const l = last(r.name); return all.some(o => o.key !== k && last(o.name) === l) ? `${r.name[0]}. ${l}` : l; };
+}
+function lineupsHTML() {
+  const ALL = seasonEntries(), cloud = !!COACH_SEASON;
+  if (!ALL.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Lineups show once a game is finished and its play-by-play is in.')
+    : 'No finished games on this device yet. Lineups come from each game&rsquo;s play-by-play (Dashboard &gt; Import Play-by-play CSV).') + '</div></div>';
+  const E = seasonFilter(ALL), G = luGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="lf');
+  const head = `<div class="rphead"><div><div class="rptitle">Lineups</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · from ${G.length} of ${E.length} game${E.length === 1 ? '' : 's'}`
+    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}${G.length < E.length ? ' · only games with a play-by-play' : ''}</div></div></div>`;
+  if (!E.length) return head + fbar + '<div class="rpcard"><div class="rpnote" style="margin:0">No games match these filters. Change one, or tap Clear filters.</div></div>';
+  if (!G.length) return head + fbar + `<div class="rpcard"><div class="rpnote" style="margin:0">None of these games has its play-by-play in yet. Lineups (who was on the floor) come only from the play-by-play CSV${cloud ? '' : ': Dashboard &gt; Import Play-by-play CSV'}.</div></div>`;
+  const { units, players } = luUnits(G), nm = luNamer(players), card = (h, body) => `<div class="rpcard"><h3>${h}</h3>${body}</div>`;
+  LU.pick = LU.pick.filter(k => players.has(k));
+  const chip = (attr, on, label) => `<button class="sfchip${on ? ' on' : ''}" ${attr}>${label}</button>`;
+  // ---- Presets ----
+  const pr = LU_PRESETS.find(x => x.id === LU.preset);
+  let presetBody = `<div class="gtags"><span>Best lineup by</span>${LU_PRESETS.map(x => chip(`data-lu="preset" data-v="${x.id}"`, pr === x, x.name)).join('')}</div>`
+    + `<div class="gtags"><span>At least</span>${LU_MINS.map(s => chip(`data-lu="min" data-v="${s}"`, LU.minSec === s, `${s / 60}:00 together`)).join('')}</div>`;
+  if (pr) {
+    const R = luRank(units, pr), key = [...LU.pick].sort().join('|');
+    presetBody += R.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>#</th><th>Lineup</th><th>${escH(pr.name.replace(/^(Best|Most|Fewest) /, '').replace(/^Forces the most /, ''))}</th><th>MIN</th><th>Poss</th><th>Net</th></tr></thead><tbody>`
+      + R.slice(0, 8).map((x, i) => `<tr class="lurow${x.u.key === key ? ' on' : ''}" data-lu="row" data-v="${escAttr(x.u.key)}"><td>${i + 1}</td><td class="luname">${x.u.ks.map(k => escH(nm(k))).join(' · ')}</td>`
+        + `<td><b>${pr.f(x.c[pr.k])}</b></td><td>${sMM(x.u.sec)}</td><td>${x.c.poss}</td><td>${luSg(x.c.net)}</td></tr>`).join('')
+      + `</tbody></table></div><p class="rpnote">${R.length} lineup${R.length === 1 ? '' : 's'} with ${sMM(LU.minSec)}+ together${pr.needTxt ? ' and ' + pr.needTxt : ''}. Tap a row to see all its stats.</p>`
+      : `<p class="rpnote">No lineup has ${sMM(LU.minSec)}+ together${pr.needTxt ? ' and ' + pr.needTxt : ''} in these games. Try a shorter time or fewer filters.</p>`;
+  }
+  // ---- Pick your own ----
+  const pl = [...players.values()].sort((a, b) => b.sec - a.sec);
+  const pickBody = `<div class="lugrid">${pl.map(r => chip(`data-lu="pick" data-v="${escAttr(r.key)}"`, LU.pick.includes(r.key), `${escH(r.name)}<small>${sMM(r.sec)}</small>`)).join('')}</div>`
+    + `<p class="rpnote">${LU.pick.length}/5 picked${LU.pick.length ? ' · <button class="sfchip sfclear" data-lu="clear">Clear</button>' : ''}. `
+    + 'Pick 5 for one exact lineup, or 2&ndash;4 to see every minute they played together. Time on the floor in these games next to each name.</p>';
+  // ---- The picked lineup ----
+  let pickedCard = '';
+  if (LU.pick.length) {
+    const inIt = units.filter(u => LU.pick.every(k => u.ks.includes(k)));
+    const u = inIt.reduce((t, x) => luAdd(t, x), luBlank([...LU.pick].sort()));
+    const team = units.reduce((t, x) => luAdd(t, x), luBlank([])), rest = luAdd(luAdd(luBlank([]), team), u, -1);
+    rest.games = team.games;
+    const c = luCalc(u), cr = luCalc(rest), five = LU.pick.length === 5;
+    const title = five ? 'This lineup' : `${LU.pick.map(k => escH(nm(k))).join(' + ')} together`;
+    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> together: too small to trust. Treat these numbers as a hint, not an answer.</div>`
+      : u.sec < LU_OK ? `<div class="luwarn mid"><b>${sMM(u.sec)}</b> together: a small sample. The numbers can still swing a lot.</div>`
+      : `<div class="luwarn ok"><b>${sMM(u.sec)}</b> together in ${c.games} game${c.games === 1 ? '' : 's'}: enough to start trusting, but keep watching.</div>`;
+    pickedCard = card(five ? `${LU.pick.map(k => escH(nm(k))).join(' · ')}` : title, !u.sec && !c.poss
+      ? `<p class="rpnote" style="margin:0">${five ? 'These 5 never played together' : 'These players never shared the floor'} in these games.</p>`
+      : warn + `<div class="rcmp"><table><thead><tr><th>${five ? 'This lineup' : 'Together'}</th><th></th><th>Rest of the time</th></tr></thead><tbody>`
+        + LU_ROWS.map(([l, f]) => `<tr><td class="v">${f(c, u)}</td><td class="l">${l}</td><td class="v">${f(cr, rest)}</td></tr>`).join('')
+        + `</tbody></table></div><p class="rpnote">${five ? '' : `${inIt.length} different lineup${inIt.length === 1 ? '' : 's'} with ${LU.pick.length === 1 ? 'him' : 'all of them'} on the floor. `}`
+        + 'From the play-by-play: our stats and theirs while this group was on the floor. Rest of the time = every other minute of the same games. Ratings are per 100 possessions.</p>');
+  }
+  return head + fbar + pickedCard + card('Pick a lineup', pickBody) + card('Preset lineups', presetBody)
+    + '<p class="gnote">Lineups come from each game&rsquo;s play-by-play CSV (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
+    + 'Short stretches swing wildly: always read the minutes together before the numbers.</p>';
+}
+function renderLineups() { const el = $('lView'); el.innerHTML = lineupsHTML(); tagGlossary(el); }
+function redrawLineups() { const el = $('lView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderLineups(); sc.scrollTop = y; }
+$('lView').addEventListener('click', e => {
+  if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
+  const f = e.target.closest('[data-sf]');
+  if (f) {
+    if (f.dataset.sf === 'clear') Object.assign(SFILT, SF_EMPTY);
+    else SFILT[f.dataset.sf] = f.dataset.sf === 'last' ? Number(f.dataset.v) : f.dataset.v;
+    return redrawLineups();
+  }
+  const b = e.target.closest('[data-lu]');
+  if (b) {
+    const v = b.dataset.v, what = b.dataset.lu;
+    if (what === 'pick') {
+      if (LU.pick.includes(v)) LU.pick = LU.pick.filter(k => k !== v);
+      else if (LU.pick.length >= 5) { toast('A lineup is 5 players. Tap one to take it out first.', 3000); return; }
+      else LU.pick.push(v);
+    }
+    else if (what === 'clear') LU.pick = [];
+    else if (what === 'row') LU.pick = v.split('|');
+    else if (what === 'min') LU.minSec = Number(v) || 120;
+    else if (what === 'preset') {   // the best lineup for that stat opens right away
+      LU.preset = LU.preset === v ? '' : v;
+      const pr = LU_PRESETS.find(x => x.id === LU.preset);
+      if (pr) { const R = luRank(luUnits(luGames(seasonFilter(seasonEntries()))).units, pr); if (R.length) LU.pick = [...R[0].u.ks]; }
+    }
+    redrawLineups();
+    if (what === 'row' || (what === 'preset' && LU.preset)) { const c = $('lView').querySelector('.luwarn, .rpcard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    return;
+  }
+  const r = e.target.closest('[data-r]');
+  if (!r) return;
+  if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('lView'), '');
+  if (r.dataset.r === 'glclose') { const p = $('lView').querySelector('.glpop'); if (p) p.remove(); }
+});
+$('lView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawLineups(); });
+
+/* ===================== Groupings tab =====================
+   2–4 of our players over the games the Season filters pick (SFILT), from each game's play-by-play (like the Lineups tab;
+   5-man stretches only, so "together" matches the Lineups tab). Together = every second all of them were on the floor.
+   2 picked: each one without the other. 3–4 picked ("who's missing"): the group with one of them off, and each one with
+   the rest of the group off ("alone"). Counts read per 100 possessions or per 32 minutes (GR.rate) so stretches of
+   different lengths compare fairly; the small number under a column is Together minus that column (green = better
+   together). GR.q cuts every game the same way (the Dashboard's FILTERS ids). Best pairs: pairs with GR_SMALL+
+   possessions each way, by net rating. Not in the stat search (user's rule, 2026-12-04): its stats are searchable already. */
+const GR = { pick: [], rate: 'p100', q: 'full', cmp: [], cmpFor: '' };
+const GR_Q = ['full', 'h1', 'h2', 'q1', 'q2', 'q3', 'q4', 'ot', 'last4'];
+const GR_QLBL = { full: 'Full game', h1: '1st half', h2: '2nd half', q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4', ot: 'OT', last4: 'Last 4:00' };
+const GR_SMALL = 20;     // under 20 possessions either way (ours or theirs) = small sample
+const GR_LATE = 240;     // Last 4:00 = 4:00 or less left in Q4 or overtime
+const GR_CACHE = new Map();
+const grQTest = (q, c) => (q === 'h1' ? c.q <= 2 : q === 'h2' ? c.q === 3 || c.q === 4 : /^q[1-4]$/.test(q) ? c.q === Number(q[1])
+  : q === 'ot' ? c.q >= 5 : q === 'last4' ? c.late : true);
+const GR_OFF = ['m2', 'x2', 'm3', 'x3', 'm1', 'x1', 'or', 'as', 'to'], GR_DEF = ['dr', 'st', 'bk'];
+/* One play-by-play split into cells: one per (quarter, last 4:00 or not, lineup), each with its time, possessions (counted as
+   pbpStats counts them), both teams' boxes and our players' own boxes (pl, by pbpNorm name). { cells, names } */
+function grCells(p) {
+  const key = `${p.imported}|${p.fileName}|${p.ev.length}`;
+  let out = GR_CACHE.get(key);
+  if (out) return out;
+  const cells = new Map(), norm = p.players.map(pbpNorm), names = {};
+  p.players.forEach((n, i) => { names[norm[i]] = n; });
+  const cell = (q, late, lu) => {
+    const k = `${q}|${late ? 1 : 0}|${lu}`;
+    let c = cells.get(k);
+    if (!c) { c = { q, late, ks: p.lus[lu].map(i => norm[i]), sec: 0, oPoss: 0, dPoss: 0, us: pbpBox(), them: pbpBox(), pl: {} }; cells.set(k, c); }
+    return c;
+  };
+  const credit = (q, lu, from, to) => {   // seconds left in the quarter: from > to
+    if (lu == null || from <= to) return;
+    if (q >= 4 && from > GR_LATE && to < GR_LATE) { cell(q, false, lu).sec += from - GR_LATE; cell(q, true, lu).sec += GR_LATE - to; }
+    else cell(q, q >= 4 && from <= GR_LATE, lu).sec += from - to;
+  };
+  let lastQ = 0, lastSec = 0, lastLu = null, curT = null;
+  for (const [q, sec, t, pi, code, lu] of p.ev) {
+    if (q !== lastQ) { if (lastQ) credit(lastQ, lastLu, lastSec, 0); curT = null; lastQ = q; lastSec = pbpQLen(q); lastLu = lu; }
+    credit(q, lastLu, lastSec, sec); lastSec = sec; lastLu = lu;
+    const c = cell(q, q >= 4 && sec <= GR_LATE, lu);
+    pbpAdd(t === 0 ? c.us : c.them, code);
+    if (t === 0 && pi >= 0) pbpAdd(c.pl[norm[pi]] || (c.pl[norm[pi]] = pbpBox()), code);
+    const offense = GR_OFF.includes(code) ? t : GR_DEF.includes(code) ? 1 - t : null;
+    if (offense != null && offense !== curT) { curT = offense; c[offense === 0 ? 'oPoss' : 'dPoss']++; }
+  }
+  credit(lastQ, lastLu, lastSec, 0);
+  out = { cells: [...cells.values()], names };
+  if (GR_CACHE.size > 80) GR_CACHE.clear();
+  GR_CACHE.set(key, out);
+  return out;
+}
+const grBlank = () => ({ sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0, us: pbpBox(), them: pbpBox(), pl: {}, games: new Set() });
+function grAdd(u, c, gi, noPl) {
+  u.sec += c.sec; u.oPoss += c.oPoss; u.dPoss += c.dPoss; u.pf += c.us.pts; u.pa += c.them.pts;
+  for (const k in u.us) { u.us[k] += c.us[k]; u.them[k] += c.them[k]; }
+  if (!noPl) for (const [n, b] of Object.entries(c.pl)) { const t = u.pl[n] || (u.pl[n] = pbpBox()); for (const k in t) t[k] += b[k]; }
+  if (c.sec > 0 || c.oPoss + c.dPoss > 0) u.games.add(gi);
+  return u;
+}
+function grGames(E) { return E.map((e, gi) => ({ e, gi, p: (e.g.boxes || {}).pbp })).filter(x => x.p && Array.isArray(x.p.ev) && x.p.ev.length); }
+// The 5-man cells of the games G in part q of the game, and every player in them (key = pbpNorm(name))
+function grAll(G, q) {
+  const A = [], players = new Map();
+  for (const { p, gi } of G) {
+    const { cells, names } = grCells(p);
+    for (const c of cells) {
+      if (c.ks.length !== 5 || !grQTest(q, c)) continue;
+      A.push({ c, gi });
+      c.ks.forEach(k => { const r = players.get(k) || { key: k, name: names[k] || k, sec: 0 }; r.sec += c.sec; players.set(k, r); });
+    }
+  }
+  return { A, players };
+}
+// Totals while every player in on was on the floor and none in off was
+const grSum = (A, on, off) => A.reduce((u, { c, gi }) => (on.every(k => c.ks.includes(k)) && !off.some(k => c.ks.includes(k)) ? grAdd(u, c, gi) : u), grBlank());
+// Every pair of players over the cells A
+function grPairs(A) {
+  const m = new Map();
+  for (const { c, gi } of A) {
+    const ks = [...c.ks].sort();
+    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+      const k = ks[i] + '|' + ks[j];
+      if (!m.has(k)) m.set(k, Object.assign(grBlank(), { ks: [ks[i], ks[j]] }));
+      grAdd(m.get(k), c, gi, true);
+    }
+  }
+  return [...m.values()];
+}
+const grSmall = u => Math.min(u.oPoss, u.dPoss) < GR_SMALL;
+// A count per 100 possessions (ours for side o, theirs for d, the average for a) or per 32 minutes
+function grRate(n, u, side) {
+  if (GR.rate === 'p32') return u.sec > 0 ? (n * 1920) / u.sec : null;
+  const den = side === 'o' ? u.oPoss : side === 'd' ? u.dPoss : (u.oPoss + u.dPoss) / 2;
+  return den > 0 ? (100 * n) / den : null;
+}
+const grRat = (x, y) => (y > 0 ? x / y : null);
+const grPlays = b => b.fga + 0.44 * b.fta + b.tov;
+/* Rows: l label; k kind (i = info, no difference; n = count, shown per 100 poss / per 32 with the total under it; r = rating;
+   p = %; d = ratio); f(u, c) the number (c = luCalc(u)); s = side for counts; lo = lower is better; neu = no colour */
+const GR_ROWS = [
+  { l: 'Minutes', k: 'i', f: u => sMM(u.sec) },
+  { l: 'Games', k: 'i', f: u => String(u.games.size) },
+  { l: 'Possessions (ours + theirs)', k: 'i', f: u => `${u.oPoss} + ${u.dPoss}` },
+  { l: 'Plus-minus', k: 'n', f: u => u.pf - u.pa, s: 'a', sg: true },
+  { l: 'Net rating', k: 'r', f: (u, c) => c.net, sg: true },
+  { l: 'Offensive rating (pts per 100 poss)', k: 'r', f: (u, c) => c.ortg },
+  { l: 'Defensive rating (pts allowed per 100 poss)', k: 'r', f: (u, c) => c.drtg, lo: true },
+  { l: 'Pace (possessions per 32 min)', k: 'r', f: (u, c) => c.pace, neu: true },
+  { l: 'Points', k: 'n', f: u => u.us.pts, s: 'o' },
+  { l: 'Points allowed', k: 'n', f: u => u.them.pts, s: 'd', lo: true },
+  { l: 'FG%', k: 'p', f: (u, c) => c.fg },
+  { l: '3P%', k: 'p', f: (u, c) => c.tp },
+  { l: 'FT%', k: 'p', f: (u, c) => c.ft },
+  { l: 'eFG%', k: 'p', f: (u, c) => c.efg },
+  { l: 'TS%', k: 'p', f: (u, c) => c.ts },
+  { l: 'Field goal attempts', k: 'n', f: u => u.us.fga, s: 'o', neu: true },
+  { l: '3-point attempts', k: 'n', f: u => u.us.tpa, s: 'o', neu: true },
+  { l: 'Free throw attempts', k: 'n', f: u => u.us.fta, s: 'o' },
+  { l: '3-point attempt rate (3PA/FGA)', k: 'p', f: (u, c) => c.tpar, neu: true },
+  { l: 'Free throw rate (FTA/FGA)', k: 'd', f: (u, c) => c.ftr },
+  { l: 'Offensive rebounds', k: 'n', f: u => u.us.oreb, s: 'o' },
+  { l: 'Defensive rebounds', k: 'n', f: u => u.us.dreb, s: 'd' },
+  { l: 'Offensive rebound %', k: 'p', f: (u, c) => c.orb },
+  { l: 'Defensive rebound %', k: 'p', f: (u, c) => c.drb },
+  { l: 'Rebound % (REB%)', k: 'p', f: (u, c) => c.reb },
+  { l: 'Assists', k: 'n', f: u => u.us.ast, s: 'o' },
+  { l: 'Assisted field goals (AST/FGM)', k: 'p', f: (u, c) => c.astPct },
+  { l: 'Turnovers', k: 'n', f: u => u.us.tov, s: 'o', lo: true },
+  { l: 'Turnovers (% of possessions)', k: 'p', f: (u, c) => c.tov, lo: true },
+  { l: 'Steals', k: 'n', f: u => u.us.stl, s: 'd' },
+  { l: 'Blocks', k: 'n', f: u => u.us.blk, s: 'd' },
+  { l: 'Fouls', k: 'n', f: u => u.us.pf, s: 'a', lo: true },
+  { l: 'Their eFG%', k: 'p', f: (u, c) => c.oEfg, lo: true },
+  { l: 'Their 3P%', k: 'p', f: (u, c) => c.oTp, lo: true },
+  { l: 'Their free throw attempts', k: 'n', f: u => u.them.fta, s: 'd', lo: true },
+  { l: 'Their offensive rebounds', k: 'n', f: u => u.them.oreb, s: 'd', lo: true },
+  { l: 'Turnovers forced (% of their possessions)', k: 'p', f: (u, c) => c.oTov }
+];
+// A player's own stats in a stretch: f(b, u), b = his box in it, u = the stretch (for rates)
+const GR_PROWS = [
+  { l: 'Minutes', k: 'i', f: (b, u) => sMM(u.sec) },
+  { l: 'Points', k: 'n', f: b => b.pts, s: 'o' },
+  { l: 'Field goal attempts', k: 'n', f: b => b.fga, s: 'o', neu: true },
+  { l: 'FG%', k: 'p', f: b => grRat(b.fgm, b.fga) },
+  { l: '3-point attempts', k: 'n', f: b => b.tpa, s: 'o', neu: true },
+  { l: '3P%', k: 'p', f: b => grRat(b.tpm, b.tpa) },
+  { l: 'Free throw attempts', k: 'n', f: b => b.fta, s: 'o' },
+  { l: 'FT%', k: 'p', f: b => grRat(b.ftm, b.fta) },
+  { l: 'eFG%', k: 'p', f: b => grRat(b.fgm + 0.5 * b.tpm, b.fga) },
+  { l: 'TS%', k: 'p', f: b => grRat(b.pts, 2 * (b.fga + 0.44 * b.fta)) },
+  { l: 'Offensive rebounds', k: 'n', f: b => b.oreb, s: 'o' },
+  { l: 'Defensive rebounds', k: 'n', f: b => b.dreb, s: 'd' },
+  { l: 'Assists', k: 'n', f: b => b.ast, s: 'o' },
+  { l: 'Steals', k: 'n', f: b => b.stl, s: 'd' },
+  { l: 'Blocks', k: 'n', f: b => b.blk, s: 'd' },
+  { l: 'Turnovers', k: 'n', f: b => b.tov, s: 'o', lo: true },
+  { l: 'Fouls', k: 'n', f: b => b.pf, s: 'a', lo: true },
+  { l: 'USG% (exact)', k: 'p', f: (b, u) => grRat(grPlays(b), grPlays(u.us)), neu: true }
+];
+// One value: [the number compared, its html]. Team rows get f(u, calc); player rows (pl) f(his box, u)
+function grVal(r, u, x, pl) {
+  const v = pl ? r.f(x, u) : r.f(u, x);
+  if (r.k === 'i') return [null, v];
+  if (r.k === 'n') { const pr = grRate(v, u, r.s); return [pr, pr == null ? '—' : `${r.sg ? luSg(Math.round(pr * 10) / 10) : pr.toFixed(1)}<small>${r.sg ? luSg(v) : v} total</small>`]; }
+  if (v == null) return [null, '—'];
+  return [v, r.k === 'p' ? pct0(v) : r.k === 'd' ? dec2(v) : r.sg ? luSg(Math.round(v * 10) / 10) : luR1(v)];
+}
+// Together minus the other column, coloured by which is better for us
+function grDiff(r, a, b) {
+  if (a == null || b == null) return '';
+  const d = a - b, t = r.k === 'p' ? Math.round(d * 100) : r.k === 'd' ? Math.round(d * 100) / 100 : Math.round(d * 10) / 10;
+  const txt = r.k === 'p' ? `${t > 0 ? '+' : ''}${t}%` : r.k === 'd' ? `${t > 0 ? '+' : ''}${t.toFixed(2)}` : luSg(t);
+  const cls = !t || r.neu ? '' : (t > 0) !== !!r.lo ? ' good' : ' bad';
+  return `<em class="grd${cls}">${t ? txt : '±0'}</em>`;
+}
+// A table of rows R for columns cols ([{ h, u, x }]; x = what R's f gets: the unit, or a player's box); differences vs cols[0]
+function grTable(R, cols) {
+  const cs = cols.map(col => Object.assign({}, col, { x: col.x || luCalc(col.u), pl: !!col.x }));
+  return `<div class="grtbl" style="--n:${cs.length}"><table><thead><tr><th></th>${cs.map(c => `<th>${c.h}${grSmall(c.u) ? '<br><span class="grsm">small sample</span>' : ''}</th>`).join('')}</tr></thead><tbody>`
+    + R.map(r => { const v = cs.map(c => grVal(r, c.u, c.x, c.pl));
+      return `<tr><td class="l">${r.l}</td>${v.map((x, i) => `<td class="v">${x[1]}${i && r.k !== 'i' ? grDiff(r, v[0][0], x[0]) : ''}</td>`).join('')}</tr>`; }).join('')
+    + '</tbody></table></div>';
+}
+function groupsHTML() {
+  const ALL = seasonEntries(), cloud = !!COACH_SEASON;
+  if (!ALL.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Groupings show once a game is finished and its play-by-play is in.')
+    : 'No finished games on this device yet. Groupings come from each game&rsquo;s play-by-play (Dashboard &gt; Import Play-by-play CSV).') + '</div></div>';
+  const E = seasonFilter(ALL), G = grGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="gf');
+  const head = `<div class="rphead"><div><div class="rptitle">Groupings</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · from ${G.length} of ${E.length} game${E.length === 1 ? '' : 's'}`
+    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}${G.length < E.length ? ' · only games with a play-by-play' : ''}${GR.q !== 'full' ? ' · ' + GR_QLBL[GR.q] : ''}</div></div></div>`;
+  if (!E.length) return head + fbar + '<div class="rpcard"><div class="rpnote" style="margin:0">No games match these filters. Change one, or tap Clear filters.</div></div>';
+  if (!G.length) return head + fbar + `<div class="rpcard"><div class="rpnote" style="margin:0">None of these games has its play-by-play in yet. Groupings (who was on the floor) come only from the play-by-play CSV${cloud ? '' : ': Dashboard &gt; Import Play-by-play CSV'}.</div></div>`;
+  const full = grAll(G, 'full'), { A, players } = GR.q === 'full' ? full : grAll(G, GR.q);
+  const nm = luNamer(full.players), card = (h, body, cls) => `<div class="rpcard${cls ? ' ' + cls : ''}"><h3>${h}</h3>${body}</div>`;
+  const chip = (attr, on, label) => `<button class="sfchip${on ? ' on' : ''}" ${attr}>${label}</button>`;
+  GR.pick = GR.pick.filter(k => full.players.has(k));
+  const K = GR.pick, N = k => escH(nm(k));
+  // ---- Part of the game, and how counts are shown ----
+  const ctrl = card('Show', `<div class="gtags"><span>Part of the game</span>${GR_Q.map(q => chip(`data-gr="q" data-v="${q}"`, GR.q === q, GR_QLBL[q])).join('')}</div>`
+    + `<div class="gtags"><span>Counts</span>${chip('data-gr="rate" data-v="p100"', GR.rate === 'p100', 'Per 100 possessions')}${chip('data-gr="rate" data-v="p32"', GR.rate === 'p32', 'Per 32 minutes')}</div>`);
+  // ---- The picked group ----
+  let res = '';
+  if (K.length === 1) res = card(`${N(K[0])} + &hellip;`, '<p class="rpnote" style="margin:0">Pick at least one more player (2 to 4).</p>');
+  else if (K.length >= 2) {
+    const T = grSum(A, K, []), others = k => K.filter(x => x !== k);
+    const rows = K.length === 2
+      ? K.map(k => ({ id: 'a:' + k, u: grSum(A, [k], others(k)), h: `${N(k)} without ${N(others(k)[0])}`, k }))
+      : [...K.map(k => ({ id: 'm:' + k, u: grSum(A, others(k), [k]), h: `Without ${N(k)}`, sub: others(k).map(N).join(' + ') })),
+         ...K.map(k => ({ id: 'a:' + k, u: grSum(A, [k], others(k)), h: `${N(k)} alone`, sub: 'rest of the group off', k }))];
+    const sig = K.join('|');
+    if (GR.cmpFor !== sig) { GR.cmpFor = sig; GR.cmp = rows.slice(0, 2).map(r => r.id); }
+    GR.cmp = GR.cmp.filter(id => rows.some(r => r.id === id));
+    const title = K.map(N).join(' + ');
+    if (!T.sec && !T.oPoss && !T.dPoss) res = card(title, `<p class="rpnote" style="margin:0">These players never shared the floor${GR.q === 'full' ? '' : ' in this part of the game'} in these games.</p>`);
+    else {
+      const tc = luCalc(T);
+      const warn = grSmall(T) ? `<div class="luwarn mid">Together only <b>${T.oPoss} + ${T.dPoss}</b> possessions (${sMM(T.sec)}): a small sample. Treat the numbers as a hint.</div>`
+        : `<div class="luwarn ok"><b>${sMM(T.sec)}</b> together, ${T.oPoss} + ${T.dPoss} possessions in ${T.games.size} game${T.games.size === 1 ? '' : 's'}.</div>`;
+      // Who is missing (3–4 players): every stretch in one line, tap to compare stat by stat
+      let who = '';
+      if (K.length > 2) who = card('Who is missing', `<div class="tscroll"><table class="stbl"><thead><tr><th>On the floor</th><th>MIN</th><th>Poss</th><th>Net</th><th>Diff</th><th>+/-</th></tr></thead><tbody>`
+        + `<tr><td class="luname"><b>All ${K.length} together</b></td><td>${sMM(T.sec)}</td><td>${T.oPoss + T.dPoss}</td><td>${luSg(tc.net == null ? null : Math.round(tc.net * 10) / 10)}</td><td></td><td>${luSg(T.pf - T.pa)}</td></tr>`
+        + rows.map(r => { const c = luCalc(r.u), d = tc.net == null || c.net == null ? null : Math.round((tc.net - c.net) * 10) / 10;
+          return `<tr class="lurow${GR.cmp.includes(r.id) ? ' on' : ''}" data-gr="cmp" data-v="${escAttr(r.id)}"><td class="luname">${r.h}<small> ${r.sub}</small>${grSmall(r.u) ? ' <span class="grsm">small</span>' : ''}</td>`
+            + `<td>${sMM(r.u.sec)}</td><td>${r.u.oPoss + r.u.dPoss}</td><td>${luSg(c.net == null ? null : Math.round(c.net * 10) / 10)}</td>`
+            + `<td>${d == null ? '—' : `<span class="grd${d > 0 ? ' good' : d < 0 ? ' bad' : ''}">${luSg(d)}</span>`}</td><td>${luSg(r.u.pf - r.u.pa)}</td></tr>`; }).join('')
+        + `</tbody></table></div><p class="rpnote">Without = the rest of the group on, that player off. Alone = that player on, the rest of the group off. `
+        + 'Diff = the whole group&rsquo;s net rating minus that line&rsquo;s (green: the whole group was better). Tap a line to compare it stat by stat (2 at a time).</p>');
+      const cols = [{ h: 'Together', u: T }, ...rows.filter(r => GR.cmp.includes(r.id)).map(r => ({ h: r.h, u: r.u }))];
+      const per = GR.rate === 'p32' ? 'per 32 minutes' : 'per 100 possessions';
+      const main = card('Together vs apart', warn + grTable(GR_ROWS, cols)
+        + `<p class="rpnote">Counts are ${per} (the total under each); ratings are per 100 possessions. The colored number under a column is Together minus that column: green = better together.`
+        + `${K.length > 2 && cols.length < 3 ? ' Tap lines in Who is missing to add columns.' : ''}</p>`);
+      // Each player's own stats: with the group vs with the rest of the group off
+      const pl = K.map(k => { const al = rows.find(r => r.id === 'a:' + k).u, o = others(k);
+        return `<h4>${N(k)}</h4>` + grTable(GR_PROWS, [{ h: K.length === 2 ? `With ${N(o[0])}` : 'With the group', u: T, x: T.pl[k] || pbpBox() },
+          { h: K.length === 2 ? `Without ${N(o[0])}` : 'Rest of the group off', u: al, x: al.pl[k] || pbpBox() }]); }).join('');
+      res = card(title, `<p class="rpnote" style="margin:0">${K.length} players picked${GR.q === 'full' ? '' : ' · ' + GR_QLBL[GR.q]}. `
+          + `<button class="sfchip sfclear" data-gr="clear">Clear</button></p>`, 'grtop')
+        + who + main + card('Player stats in this group', pl + `<p class="rpnote">Each player&rsquo;s own stats from the play-by-play, ${per}${GR.rate === 'p32' ? '' : ' (of our possessions for offense, theirs for defense)'}. USG% = his share of our plays finished while he was on.</p>`);
+    }
+  }
+  // ---- Pick ----
+  const pl = [...full.players.values()].sort((a, b) => b.sec - a.sec);
+  const pickBody = `<div class="lugrid">${pl.map(r => chip(`data-gr="pick" data-v="${escAttr(r.key)}"`, K.includes(r.key), `${escH(r.name)}<small>${sMM((players.get(r.key) || { sec: 0 }).sec)}</small>`)).join('')}</div>`
+    + `<p class="rpnote">${K.length}/4 picked${K.length ? ' · <button class="sfchip sfclear" data-gr="clear">Clear</button>' : ''}. Pick 2 to 4 players. Minutes on the floor${GR.q === 'full' ? '' : ' (' + GR_QLBL[GR.q] + ')'} in these games next to each name.</p>`;
+  // ---- Best pairs ----
+  const P = grPairs(A).map(u => ({ u, c: luCalc(u) })), sel = [...K].sort().join('|');
+  const ok = P.filter(x => !grSmall(x.u) && x.c.net != null).sort((x, y) => y.c.net - x.c.net || y.u.sec - x.u.sec);
+  const list = ok.length ? ok.slice(0, 10) : P.sort((x, y) => y.u.sec - x.u.sec).slice(0, 5);
+  const pairsBody = list.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>#</th><th>Pair</th><th>Net</th><th>MIN</th><th>Poss</th><th>+/-</th></tr></thead><tbody>`
+    + list.map((x, i) => `<tr class="lurow${x.u.ks.join('|') === sel ? ' on' : ''}" data-gr="pair" data-v="${escAttr(x.u.ks.join('|'))}"><td>${i + 1}</td><td class="luname">${x.u.ks.map(N).join(' + ')}${grSmall(x.u) ? ' <span class="grsm">small</span>' : ''}</td>`
+      + `<td><b>${luSg(x.c.net == null ? null : Math.round(x.c.net * 10) / 10)}</b></td><td>${sMM(x.u.sec)}</td><td>${x.u.oPoss + x.u.dPoss}</td><td>${luSg(x.u.pf - x.u.pa)}</td></tr>`).join('')
+    + `</tbody></table></div><p class="rpnote">${ok.length ? `Pairs with ${GR_SMALL}+ possessions each way (ours and theirs), best net rating first.`
+      : `No pair has ${GR_SMALL}+ possessions each way yet, so these are the pairs with the most minutes together.`} Tap a pair to open it.</p>`
+    : '<p class="rpnote" style="margin:0">No pairs in this part of the game.</p>';
+  return head + fbar + ctrl + res + card('Pick 2 to 4 players', pickBody) + card('Best pairs', pairsBody)
+    + '<p class="gnote">Groupings come from each game&rsquo;s play-by-play CSV (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
+    + 'Short stretches swing wildly: always read the possessions before the numbers.</p>';
+}
+function renderGroups() { const el = $('gView'); el.innerHTML = groupsHTML(); tagGlossary(el); }
+function redrawGroups() { const el = $('gView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderGroups(); sc.scrollTop = y; }
+$('gView').addEventListener('click', e => {
+  if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
+  const f = e.target.closest('[data-sf]');
+  if (f) {
+    if (f.dataset.sf === 'clear') Object.assign(SFILT, SF_EMPTY);
+    else SFILT[f.dataset.sf] = f.dataset.sf === 'last' ? Number(f.dataset.v) : f.dataset.v;
+    return redrawGroups();
+  }
+  const b = e.target.closest('[data-gr]');
+  if (b) {
+    const v = b.dataset.v, what = b.dataset.gr;
+    if (what === 'pick') {
+      if (GR.pick.includes(v)) GR.pick = GR.pick.filter(k => k !== v);
+      else if (GR.pick.length >= 4) { toast('A grouping is 2 to 4 players. Tap one to take it out first.', 3000); return; }
+      else GR.pick.push(v);
+    }
+    else if (what === 'clear') GR.pick = [];
+    else if (what === 'pair') GR.pick = v.split('|');
+    else if (what === 'q') GR.q = GR_Q.includes(v) ? v : 'full';
+    else if (what === 'rate') GR.rate = v === 'p32' ? 'p32' : 'p100';
+    else if (what === 'cmp') GR.cmp = GR.cmp.includes(v) ? GR.cmp.filter(x => x !== v) : [...GR.cmp, v].slice(-2);
+    redrawGroups();
+    if (what === 'pair') { const c = $('gView').querySelector('.grtop'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    return;
+  }
+  const r = e.target.closest('[data-r]');
+  if (!r) return;
+  if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('gView'), '');
+  if (r.dataset.r === 'glclose') { const p = $('gView').querySelector('.glpop'); if (p) p.remove(); }
+});
+$('gView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawGroups(); });
 
 /* ---- Possessions tab ---- */
 function renderPossessions() {
@@ -7462,18 +8304,26 @@ function renderHub() {
   renderViewerBar();
   document.querySelector('.tabs button[data-t="games"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="season"]').hidden = !!VIEW; // the QR viewer has one game, no season
+  document.querySelector('.tabs button[data-t="lineups"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="groups"]').hidden = !!VIEW;
   document.querySelector('.gback').hidden = !!VIEW;
-  if (VIEW && (HUB.tab === 'games' || HUB.tab === 'season')) HUB.tab = 'dash';
+  const many = t => t === 'games' || t === 'season' || t === 'lineups' || t === 'groups';   // tabs about every game, not the picked one
+  if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === HUB.tab));
+  tabsShowOn($('games'));
   $('dashView').hidden = HUB.tab !== 'dash';
   $('possView').hidden = HUB.tab !== 'poss';
   $('seasonView').hidden = HUB.tab !== 'season';
+  $('lineupView').hidden = HUB.tab !== 'lineups';
+  $('groupView').hidden = HUB.tab !== 'groups';
   $('gamesView').hidden = HUB.tab !== 'games';
-  $('gameBar').hidden = HUB.tab === 'games' || HUB.tab === 'season';
-  if (HUB.tab !== 'games' && HUB.tab !== 'season') renderGameBar();
+  $('gameBar').hidden = many(HUB.tab);
+  if (!many(HUB.tab)) renderGameBar();
   if (HUB.tab === 'dash') renderDashboard();
   else if (HUB.tab === 'poss') renderPossessions();
   else if (HUB.tab === 'season') renderSeason();
+  else if (HUB.tab === 'lineups') renderLineups();
+  else if (HUB.tab === 'groups') renderGroups();
   else renderGames();
 }
 function showGames(on) {
