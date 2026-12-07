@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,8 +14,23 @@
 <title>Shot Clock</title>
 <style>
   :root {
+    /* ===================== Design tokens (redesign Phase 0, 2026-12-06; REDESIGN-PROPOSAL.md section 2) =====================
+       Use these names, not hex values. Current system = the unslop values; the old-* palette is what the screens used before
+       unslop, kept with the same values until each screen is redone (then delete the ones nothing uses). */
+    /* Phase 2 (2026-12-06): proposal values. --text-3 is never used on --raised (4.4:1) */
+    --bg: #141416; --surface: #1c1c1f; --raised: #28282c; --raised-press: #323237; --hairline: rgba(255,255,255,.10);
+    --text: #f2f2f4; --text-2: #a3a3aa; --text-3: #8c8c94;
     --south: #5b21b6; /* Denver South royal purple (also SOUTH_INK in the report image) */
-    --opp: #b91c1c;
+    --south-press: #4c1d95; --south-text: #b9a4f5; /* purple as text or focus ring on dark */
+    --opp: #b91c1c; --opp-text: #f08a8a;
+    --success: #4cc38a; --warning: #f2c46d; --danger: #f08a8a; --info: #7cc4f5;
+    --live: var(--success);
+    /* legacy palette, folded into the tokens above (Phase 2): blue/navy/violet become purple (one color = us + main action +
+       selection), teal becomes a neutral gray, the two gray ladders become one. The fills still unmapped are clock-screen
+       colors with white text on them (Phase 5). */
+    --old-bg: var(--bg); --old-surface: var(--surface); --old-card: var(--surface); --old-raised: var(--raised); --old-line: var(--raised-press); --old-row: var(--raised); --old-white: var(--text); --old-text-hi: var(--text); --old-text-soft: var(--text); --old-text-2: var(--text-2); --old-faint: var(--text-3); --old-zero: var(--text-3); --old-blue: var(--south); --old-blue-line: var(--south-text); --old-navy: var(--south); --old-violet: var(--south); --old-teal: var(--raised-press); --old-good: var(--success); --old-bad: var(--danger); --old-bad-soft: var(--danger); --old-yellow: var(--warning);
+    --old-green: #15803d; --old-live: #16a34a; --old-bad-pale: #fecaca; --old-bad-dark: #7f1d1d; --old-red: #dc2626; --old-amber-line: #fcd34d; --old-amber: #b45309; --old-orange: #f97316;
+    /* clock screen */
     --neutral: #27272a;
     --btn: rgba(0,0,0,.28);
     --btn-press: rgba(0,0,0,.5);
@@ -49,7 +64,7 @@
   #bUndo { grid-column: 3; grid-row: 1; }
   #bR35 { grid-column: 3; grid-row: 2; }
   .corner small { display: block; font-size: .5em; font-weight: 500; opacity: .8; margin-top: .3em; }
-  #bPause.on { background: #facc15; color: #111; border-color: #facc15; }
+  #bPause.on { background: var(--old-yellow); color: #111; border-color: var(--old-yellow); }
 
   #center { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1vh; min-height: 0; min-width: 0; position: relative; padding-top: 5vh; }
   #who { font-size: min(6vh, 4.2vw); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
@@ -68,16 +83,16 @@
   /* start screen: where the game is played + playoffs (before the first possession) */
   #gmeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 1.4vh; }
   #gmeta[hidden], #bOther[hidden] { display: none; }
-  #gmeta button { padding: .55em 1.1em; font-size: min(2.4vh, 1.8vw); border-radius: 999px; background: #27272a; border: 1px solid #52525b; color: #e4e4e7; }
-  #gmeta button.on { background: #1e3a8a; border-color: #60a5fa; color: #fff; font-weight: 700; }
-  #gmeta .gmsep { width: 1px; align-self: stretch; background: #52525b; margin: 0 6px; }
-  #gmeta .gmlbl { font-size: min(2.2vh, 1.7vw); color: #a1a1aa; }
+  #gmeta button { padding: .55em 1.1em; font-size: min(2.4vh, 1.8vw); border-radius: 999px; background: var(--old-surface); border: 1px solid var(--old-line); color: var(--old-text-hi); }
+  #gmeta button.on { background: var(--old-navy); border-color: var(--old-blue-line); color: #fff; font-weight: 700; }
+  #gmeta .gmsep { width: 1px; align-self: stretch; background: var(--old-line); margin: 0 6px; }
+  #gmeta .gmlbl { font-size: min(2.2vh, 1.7vw); color: var(--old-text-2); }
   #choices button { flex: 1; max-width: 46%; font-size: min(4.2vh, 3vw); font-weight: 700; padding: 1.4vh 1vw; }
   #choices button small { display: block; font-size: .55em; font-weight: 500; opacity: .85; margin-top: .4em; }
   #choices .big { font-size: min(7vh, 4.8vw); padding: 5vh 1vw; }
   .bg-A { background: var(--south) !important; }
   .bg-B { background: var(--opp) !important; }
-  #fprompt { background: rgba(0,0,0,.45); border: 2px solid #4ade80; }
+  #fprompt { background: rgba(0,0,0,.45); border: 2px solid var(--old-good); }
   #prompt, #tprompt, #dprompt, #fprompt { font-size: min(2.5vh, 1.75vw); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5em;
     background: rgba(0,0,0,.3); padding: .3em .7em; border-radius: 14px; max-width: 100%; text-align: center; }
   #prompts { max-width: 100%; }
@@ -88,22 +103,22 @@
 
   #keypad { position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #keypad[hidden] { display: none; }
-  .kp { background: #27272a; border: 1px solid #52525b; border-radius: 22px; padding: 2.4vh 2vw; width: min(460px, 44vw); }
+  .kp { background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 22px; padding: 2.4vh 2vw; width: min(460px, 44vw); }
   .kptitle { font-size: min(2.8vh, 2vw); font-weight: 700; opacity: .85; text-align: center; }
   .kpdisp { font-size: min(10vh, 7vw); font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: .4vh 0; min-height: 1.1em; }
-  .kpdisp.bad { color: #f87171; }
+  .kpdisp.bad { color: var(--old-bad); }
   .kpdisp.empty { opacity: .35; }
   .kphint { font-size: min(1.9vh, 1.4vw); opacity: .7; text-align: center; margin-bottom: 1.4vh; }
   .kpgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vh; }
-  .kpgrid button, .kpact button { font-size: min(4.4vh, 3vw); font-weight: 700; padding: 1.6vh 0; background: #3f3f46; border-color: #52525b; }
+  .kpgrid button, .kpact button { font-size: min(4.4vh, 3vw); font-weight: 700; padding: 1.6vh 0; background: var(--old-raised); border-color: var(--old-line); }
   .kpact { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 1vh; margin-top: 1.4vh; }
   .kpact button { font-size: min(3vh, 2.1vw); }
-  .kpact .ok { background: #2563eb; border-color: #2563eb; }
+  .kpact .ok { background: var(--old-blue); border-color: var(--old-blue); }
   #tprompt { background: rgba(249,115,22,.45); }
   #bOther { font-size: min(3.8vh, 2.8vw); font-weight: 700; padding: 1.4vh 3vw; }
-  #paused-banner { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-weight: 800; font-size: min(3.6vh, 2.6vw); color: #111; background: #facc15; border-radius: 12px; padding: .2em; }
+  #paused-banner { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-weight: 800; font-size: min(3.6vh, 2.6vw); color: #111; background: var(--old-yellow); border-radius: 12px; padding: .2em; }
   #paused-banner[hidden] { display: none; }
-  #paused-banner.timeout { background: #f97316; color: #fff; }
+  #paused-banner.timeout { background: var(--old-orange); color: #fff; }
   #paused-banner.dead { background: #64748b; color: #fff; }
   #paused-banner.held { background: #0284c7; color: #fff; }
   #shot.held { color: #7dd3fc; }
@@ -111,29 +126,29 @@
   #bTools { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
   #bTools small { font-size: .62em; font-weight: 800; letter-spacing: .04em; }
   #bTools small:empty { display: none; }
-  #bTools.off { background: #b45309; border-color: #fcd34d; } /* Auto shot clock is OFF */
+  #bTools.off { background: var(--old-amber); border-color: var(--old-amber-line); } /* Auto shot clock is OFF */
   #toolsPanel:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; z-index: 7; min-width: 260px;
-    background: #27272a; border: 1px solid #52525b; border-radius: 16px; padding: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
-  #toolsPanel button { font-size: 18px; font-weight: 700; padding: 12px 16px; text-align: left; background: #3f3f46; border-color: #52525b; }
+    background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 16px; padding: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+  #toolsPanel button { font-size: 18px; font-weight: 700; padding: 12px 16px; text-align: left; background: var(--old-raised); border-color: var(--old-line); }
   #toolsPanel button small { display: block; font-size: 13px; font-weight: 500; opacity: .75; margin-top: 2px; }
-  #toolsPanel button.off, #menuPanel button.off { background: #b45309; border-color: #fcd34d; }
-  #toolsPanel button.on, #menuPanel button.on { background: #0e7490; border-color: #67e8f9; } /* Simple Mode ON (same teal as the SIMPLE tag) */
+  #toolsPanel button.off, #menuPanel button.off { background: var(--old-amber); border-color: var(--old-amber-line); }
+  #toolsPanel button.on, #menuPanel button.on { background: var(--old-teal); border-color: #67e8f9; } /* Simple Mode ON (same teal as the SIMPLE tag) */
   #scModal { position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #scModal[hidden] { display: none; }
   #scModal .ed { width: min(620px, 94vw); }
   .scin { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; margin-bottom: 1em; }
-  .scin label span { display: block; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: #a1a1aa; margin-bottom: .35em; }
-  .scin input { width: 100%; font: inherit; font-size: 2.2rem; font-weight: 800; text-align: center; color: #fff; background: #18181b;
-    border: 1px solid #52525b; border-radius: 12px; padding: .2em; user-select: text; -webkit-user-select: text; }
+  .scin label span { display: block; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--old-text-2); margin-bottom: .35em; }
+  .scin input { width: 100%; font: inherit; font-size: 2.2rem; font-weight: 800; text-align: center; color: #fff; background: var(--old-bg);
+    border: 1px solid var(--old-line); border-radius: 12px; padding: .2em; user-select: text; -webkit-user-select: text; }
   .scrow { padding: .55em .8em; border-radius: 10px; margin-bottom: .5em; background: #14532d; border: 1px solid #22c55e; line-height: 1.4; }
-  .scrow.bad { background: #7f1d1d; border-color: #f87171; }
-  .scnote { color: #a1a1aa; font-size: .9rem; margin: .2em 0 .7em; line-height: 1.45; }
+  .scrow.bad { background: var(--old-bad-dark); border-color: var(--old-bad); }
+  .scnote { color: var(--old-text-2); font-size: .9rem; margin: .2em 0 .7em; line-height: 1.45; }
   .sclist { display: flex; flex-direction: column; gap: 6px; margin-top: .4em; }
-  .sclist button { text-align: left; font-size: .98rem; padding: .55em .8em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; }
+  .sclist button { text-align: left; font-size: .98rem; padding: .55em .8em; border-radius: 10px; background: var(--old-raised); border: 1px solid var(--old-line); }
   .sclist button i { display: inline-block; width: 5px; height: 1em; border-radius: 2px; vertical-align: -2px; margin-right: .5em; }
   #recon button { font-size: 1em; padding: .3em 1em; margin-left: .6em; }
-  #recon { font-size: min(2.6vh, 1.9vw); background: rgba(0,0,0,.35); border: 2px solid #4ade80; border-radius: 14px; padding: .5em 1em; text-align: center; line-height: 1.45; max-width: 100%; }
-  #recon.bad { border-color: #f87171; background: rgba(127,29,29,.55); }
+  #recon { font-size: min(2.6vh, 1.9vw); background: rgba(0,0,0,.35); border: 2px solid var(--old-good); border-radius: 14px; padding: .5em 1em; text-align: center; line-height: 1.45; max-width: 100%; }
+  #recon.bad { border-color: var(--old-bad); background: rgba(127,29,29,.55); }
   #recon[hidden] { display: none; }
   #prompts { display: flex; flex-direction: column; gap: .8vh; align-items: center; }
 
@@ -142,11 +157,11 @@
   #period { font-size: min(5.6vh, 3.8vw); font-weight: 800; padding-right: 1vw; border-right: 2px solid var(--line); }
   #gcVal { font-size: min(7.2vh, 5vw); font-weight: 800; min-width: 2.9em; text-align: right; letter-spacing: -.01em; }
   #gcBox small { font-size: min(1.7vh, 1.2vw); font-weight: 500; opacity: .75; text-align: left; line-height: 1.15; }
-  #gcBox.ask { border-color: #facc15; animation: ask 1.2s ease-in-out infinite; }
+  #gcBox.ask { border-color: var(--old-yellow); animation: ask 1.2s ease-in-out infinite; }
   @keyframes ask { 50% { border-color: rgba(250,204,21,.25); } }
   #gcBox.zero #gcVal { color: #fde047; }
-  #bEndQ.on { background: #dc2626; border-color: #fecaca; }
-  #dprompt { background: #b91c1c; border: 2px solid #fecaca; }
+  #bEndQ.on { background: var(--old-red); border-color: var(--old-bad-pale); }
+  #dprompt { background: var(--opp); border: 2px solid var(--old-bad-pale); }
   #top .spacer { flex: 1; }
   #app { grid-template-columns: minmax(0, 1fr); }
   #top { gap: .65vw; }
@@ -155,9 +170,9 @@
     min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
   #top #gcBox, #top #bGames, #top #bQR, #top #bTimeout { flex-shrink: 0; }
   #toolsPanel { display: none; } /* one-word labels can't wrap, so the others give way */
-  #bTimeout.on { background: #f97316; border-color: #f97316; }
+  #bTimeout.on { background: var(--old-orange); border-color: var(--old-orange); }
   #bDead.on { background: #64748b; border-color: #e2e8f0; }
-  #bEndGame { border-color: #fca5a5; }
+  #bEndGame { border-color: var(--old-bad-soft); }
   #recent { display: flex; gap: .8vw; align-items: stretch; min-width: 0; overflow: hidden; }
   #recent .rlbl { font-size: min(1.8vh, 1.3vw); opacity: .7; align-self: center; white-space: nowrap; line-height: 1.15; }
   #recent .chip { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .5em; font-size: min(2.3vh, 1.6vw); font-weight: 600; background: rgba(0,0,0,.4);
@@ -167,56 +182,56 @@
   #recent .chip.edited { border-style: dashed; }
   #editor { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #editor[hidden] { display: none; }
-  .ed { background: #27272a; border: 1px solid #52525b; border-radius: 20px; padding: 1.4em 1.6em; width: min(620px, 90vw); max-height: 92vh; overflow-y: auto; }
+  .ed { background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 20px; padding: 1.4em 1.6em; width: min(620px, 90vw); max-height: 92vh; overflow-y: auto; }
   .edtitle { font-size: 1.4rem; font-weight: 800; }
-  .edmeta { color: #a1a1aa; margin: .3em 0 1em; line-height: 1.45; }
+  .edmeta { color: var(--old-text-2); margin: .3em 0 1em; line-height: 1.45; }
   .edrow { margin-bottom: 1em; }
-  .edrow > div:first-child { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: #a1a1aa; margin-bottom: .35em; }
+  .edrow > div:first-child { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--old-text-2); margin-bottom: .35em; }
   .edrow .seg button { font-size: 1.05rem; padding: .65em 1.1em; }
-  .edrow input { width: 100%; font: inherit; font-size: 1.05rem; color: #fff; background: #18181b; border: 1px solid #52525b; border-radius: 10px; padding: .6em .7em; user-select: text; -webkit-user-select: text; }
-  .edfixed { color: #d4d4d8; }
+  .edrow input { width: 100%; font: inherit; font-size: 1.05rem; color: #fff; background: var(--old-bg); border: 1px solid var(--old-line); border-radius: 10px; padding: .6em .7em; user-select: text; -webkit-user-select: text; }
+  .edfixed { color: var(--old-text-soft); }
   .edact { display: flex; justify-content: flex-end; gap: .7em; margin-top: 1.2em; }
-  .edact button { font-size: 1.1rem; font-weight: 700; padding: .7em 1.5em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
-  .edact .ok { background: #2563eb; border-color: #2563eb; }
-  .usum { color: #d4d4d8; font-size: .95rem; margin-bottom: .5em; }
+  .edact button { font-size: 1.1rem; font-weight: 700; padding: .7em 1.5em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .edact .ok { background: var(--old-blue); border-color: var(--old-blue); }
+  .usum { color: var(--old-text-soft); font-size: .95rem; margin-bottom: .5em; }
   .uchart { display: grid; gap: 5px; }
   .ubar { display: grid; grid-template-columns: 3.6em 1fr 5.2em; align-items: center; gap: .6em; font-size: .85rem; font-variant-numeric: tabular-nums; }
-  .ulbl { color: #a1a1aa; }
-  .utrack { height: 14px; background: #18181b; border-radius: 4px; overflow: hidden; }
+  .ulbl { color: var(--old-text-2); }
+  .utrack { height: 14px; background: var(--old-bg); border-radius: 4px; overflow: hidden; }
   .ufill { display: block; height: 100%; border-radius: 4px; min-width: 0; }
-  .uval { text-align: right; color: #e4e4e7; }
-  .uval em { font-style: normal; color: #a1a1aa; margin-left: .3em; }
-  .dnote { color: #a1a1aa; font-size: .85rem; margin: -.4em 0 .6em; }
-  .dsub { color: #a1a1aa; font-size: .9rem; font-weight: 500; }
+  .uval { text-align: right; color: var(--old-text-hi); }
+  .uval em { font-style: normal; color: var(--old-text-2); margin-left: .3em; }
+  .dnote { color: var(--old-text-2); font-size: .85rem; margin: -.4em 0 .6em; }
+  .dsub { color: var(--old-text-2); font-size: .9rem; font-weight: 500; }
   .dopp { margin-top: 1.4em; }
-  .vwhy { color: #a1a1aa; font-size: .9rem; }
+  .vwhy { color: var(--old-text-2); font-size: .9rem; }
   #gameBar[hidden], #possView[hidden], #dashView[hidden], #gamesView[hidden] { display: none; }
-  .badge.ok { background: #15803d; }
+  .badge.ok { background: var(--old-green); }
   .badge.warn { background: #a16207; }
-  .ptbl td button { font-size: .9rem; padding: .35em .9em; border-radius: 8px; background: #3f3f46; border: 1px solid #52525b; }
+  .ptbl td button { font-size: .9rem; padding: .35em .9em; border-radius: 8px; background: var(--old-raised); border: 1px solid var(--old-line); }
   .ptbl th:nth-child(3), .ptbl th:nth-child(7), .ptbl th:nth-child(11) { text-align: left; }
-  .ptbl td.note { white-space: normal; max-width: 16em; text-align: left; color: #a1a1aa; }
+  .ptbl td.note { white-space: normal; max-width: 16em; text-align: left; color: var(--old-text-2); }
   #results { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .9vw; }
   #results button { font-size: min(3.4vh, 2.2vw); font-weight: 800; }
-  #results .made { border-color: #4ade80; }
-  #results .miss { border-color: #fca5a5; }
+  #results .made { border-color: var(--old-good); }
+  #results .miss { border-color: var(--old-bad-soft); }
   #results button small { display: block; font-size: .6em; font-weight: 500; opacity: .85; }
   /* Simple Mode: 5 results + one Foul (Free Throws) button; the full app's two foul buttons are hidden */
   #results .simpleOnly { display: none; }
   body.simple #results .fullOnly { display: none; }
   body.simple #results .simpleOnly { display: block; }
   body.simple #results { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  #status .smode { font-weight: 800; letter-spacing: .05em; padding: .05em .6em; border-radius: 99px; background: #0e7490; color: #fff; margin-right: .4em; }
-  .badge.simple { background: #0e7490; }
+  #status .smode { font-weight: 800; letter-spacing: .05em; padding: .05em .6em; border-radius: 99px; background: var(--old-teal); color: #fff; margin-right: .4em; }
+  .badge.simple { background: var(--old-teal); }
   #ngModal, #ciModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #ngModal[hidden], #ciModal[hidden] { display: none; }
   #ngModal .ed, #ciModal .ed { width: min(560px, 92vw); max-height: 94vh; overflow-y: auto; }
   .cifile { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; }
-  .cifile button { font-size: 1rem; font-weight: 700; padding: .6em 1.1em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; }
-  .cifile small { color: #a1a1aa; line-height: 1.4; } .cifile small.ok { color: #86efac; } .cifile small.bad { color: #fca5a5; }
+  .cifile button { font-size: 1rem; font-weight: 700; padding: .6em 1.1em; border-radius: 10px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .cifile small { color: var(--old-text-2); line-height: 1.4; } .cifile small.ok { color: #86efac; } .cifile small.bad { color: var(--old-bad-soft); }
   .ngmode { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; }
-  .ngmode button { text-align: left; padding: .8em 1em; border-radius: 14px; background: #18181b; border: 2px solid #52525b; font-size: 1.1rem; font-weight: 800; }
-  .ngmode button small { display: block; font-size: .8rem; font-weight: 500; color: #a1a1aa; margin-top: .35em; line-height: 1.35; }
+  .ngmode button { text-align: left; padding: .8em 1em; border-radius: 14px; background: var(--old-bg); border: 2px solid var(--old-line); font-size: 1.1rem; font-weight: 800; }
+  .ngmode button small { display: block; font-size: .8rem; font-weight: 500; color: var(--old-text-2); margin-top: .35em; line-height: 1.35; }
   .ngmode button.on { border-color: #38bdf8; background: #0c4a6e; }
   .ngmode button.on small { color: #e0f2fe; }
 
@@ -227,156 +242,156 @@
   .crstep { color: #cbd5e1; }
   .crstep > b { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: 99px;
     background: #334155; margin-right: .35em; font-size: .9em; }
-  .crstep > b.ok { background: #15803d; }
-  .crbar button { font-size: 1rem; font-weight: 700; padding: .6em 1.1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
-  .crbar .go { background: #7c3aed; border-color: #7c3aed; margin-left: auto; }
-  .crwarn { flex-basis: 100%; color: #facc15; font-size: .92rem; }
+  .crstep > b.ok { background: var(--old-green); }
+  .crbar button { font-size: 1rem; font-weight: 700; padding: .6em 1.1em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .crbar .go { background: var(--old-violet); border-color: var(--old-violet); margin-left: auto; }
+  .crwarn { flex-basis: 100%; color: var(--old-yellow); font-size: .92rem; }
   .vhide { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
   #crModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #crModal[hidden] { display: none; }
   #crModal .ed { width: min(620px, 92vw); }
   .crchoice { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
-  .crchoice button { text-align: left; padding: 1.1em 1.1em; border-radius: 16px; font-size: 1.25rem; font-weight: 800; background: #2563eb; border: 2px solid #2563eb; }
-  .crchoice button + button { background: #15803d; border-color: #15803d; }
-  .crchoice button.crsend { grid-column: 1 / -1; background: #7c3aed; border-color: #7c3aed; }
+  .crchoice button { text-align: left; padding: 1.1em 1.1em; border-radius: 16px; font-size: 1.25rem; font-weight: 600; background: var(--old-blue); border: 2px solid var(--old-blue); }
+  .crchoice button + button { background: var(--old-green); border-color: var(--old-green); }
+  .crchoice button.crsend { grid-column: 1 / -1; background: var(--old-violet); border-color: var(--old-violet); }
   .crchoice button small { display: block; font-size: .85rem; font-weight: 500; margin-top: .45em; line-height: 1.4; opacity: .9; }
   @media (max-width: 600px) { .crchoice { grid-template-columns: 1fr; } }
   .crcloud { margin: 0 0 .9em; padding: .7em .9em; border-radius: 12px; background: rgba(255,255,255,.07); font-size: .95rem; line-height: 1.4; }
   .crcloud.ok { background: rgba(22,163,74,.18); }
   .crcloud.bad { background: rgba(234,179,8,.18); }
-  .crcloud button { margin-left: .4em; padding: .3em .8em; font-size: .9rem; border-radius: 8px; background: #2563eb; border: 0; color: #fff; }
+  .crcloud button { margin-left: .4em; padding: .3em .8em; font-size: .9rem; border-radius: 8px; background: var(--old-blue); border: 0; color: #fff; }
   .crchoice button:disabled { opacity: .45; }
-  #report { position: fixed; inset: 0; z-index: 13; background: #18181b; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  #report { position: fixed; inset: 0; z-index: 13; background: var(--old-bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
     user-select: text; -webkit-user-select: text; font-size: 16px;
     padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
   #report[hidden] { display: none; }
   /* Stat search bar: sticky at the top of the report, the Dashboard tabs and coach home (never on the clock screen) */
-  .ssbar { position: sticky; top: 0; z-index: 4; max-width: 1100px; margin: 0 auto 12px; padding: 6px 0; background: #18181b; color: #fff; font-size: 16px; }
-  .ssin { display: flex; align-items: center; gap: 8px; background: #27272a; border: 1px solid #52525b; border-radius: 12px; padding: 0 4px 0 12px; }
-  .ssin:focus-within { border-color: #60a5fa; }
+  .ssbar { position: sticky; top: 0; z-index: 4; max-width: 1100px; margin: 0 auto 12px; padding: 6px 0; background: var(--old-bg); color: #fff; font-size: 16px; }
+  .ssin { display: flex; align-items: center; gap: 8px; background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 12px; padding: 0 4px 0 12px; }
+  .ssin:focus-within { border-color: var(--old-blue-line); }
   .ssin input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: #fff; background: transparent; border: 0; outline: 0; padding: 10px 0;
     user-select: text; -webkit-user-select: text; -webkit-appearance: none; appearance: none; }
   .ssin input::-webkit-search-cancel-button { display: none; }
-  .ssico { flex: none; color: #85858b; }
+  .ssico { flex: none; color: var(--text-3); }
   .ssx { font-size: 15px; padding: .45em .75em; border-radius: 10px; background: transparent; border-color: transparent; }
-  .ssres { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; background: #27272a; border: 1px solid #52525b; border-radius: 12px;
+  .ssres { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 12px;
     box-shadow: 0 12px 40px rgba(0,0,0,.55); max-height: 60vh; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
   .ssres[hidden] { display: none; }
-  .ssres button { text-align: left; font-size: 16px; font-weight: 700; padding: 10px 12px; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; }
+  .ssres button { text-align: left; font-size: 16px; font-weight: 700; padding: 10px 12px; border-radius: 10px; background: var(--old-raised); border: 1px solid var(--old-line); }
   .ssres button small { display: block; font-weight: 500; font-size: 13px; opacity: .75; margin-top: 2px; }
-  .ssres button.on { background: #2563eb; border-color: #2563eb; }
-  .ssnone { padding: 10px 12px; color: #a1a1aa; font-size: 15px; }
+  .ssres button.on { background: var(--old-blue); border-color: var(--old-blue); }
+  .ssnone { padding: 10px 12px; color: var(--old-text-2); font-size: 15px; }
   .sshit { background: rgba(250,204,21,.2) !important; }
-  .sshit2 { background: rgba(250,204,21,.5) !important; outline: 2px solid #facc15; outline-offset: -2px; }
+  .sshit2 { background: rgba(250,204,21,.5) !important; outline: 2px solid var(--old-yellow); outline-offset: -2px; }
   /* Search: "Add <stat> to Coach X's page?" (ssGo) */
   .ssadd { position: fixed; z-index: 15; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    justify-content: center; background: #111; color: #fff; border: 1px solid #facc15; border-radius: 12px; padding: 10px 14px; max-width: min(92vw, 560px); font-size: 15px; }
+    justify-content: center; background: #111; color: #fff; border: 1px solid var(--old-yellow); border-radius: 12px; padding: 10px 14px; max-width: min(92vw, 560px); font-size: 15px; }
   .ssadd button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #555; background: #333; color: #fff; }
-  .ssadd button.pri { background: #facc15; border-color: #facc15; color: #111; font-weight: 700; }
-  .rpcard.sshit { background: inherit !important; outline: 3px solid #facc15; outline-offset: 2px; }  .rp { max-width: 1100px; margin: 0 auto; }
+  .ssadd button.pri { background: var(--old-yellow); border-color: var(--old-yellow); color: #111; font-weight: 700; }
+  .rpcard.sshit { background: inherit !important; outline: 3px solid var(--old-yellow); outline-offset: 2px; }  .rp { max-width: 1100px; margin: 0 auto; }
   .rphead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  .rptitle { font-size: 1.7rem; font-weight: 800; }
-  .rpsub { color: #a1a1aa; margin-top: .2em; line-height: 1.4; }
-  .rpclose { font-size: 1.05rem; font-weight: 700; padding: .6em 1.3em; border-radius: 12px; background: #2563eb; border: 1px solid #2563eb; flex: 0 0 auto; }
-  .rpscore { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; background: #27272a; border: 1px solid #3f3f46;
+  .rptitle { font-size: 1.7rem; font-weight: 600; }
+  .rpsub { color: var(--old-text-2); margin-top: .2em; line-height: 1.4; }
+  .rpclose { font-size: 1.05rem; font-weight: 700; padding: .6em 1.3em; border-radius: 12px; background: var(--old-blue); border: 1px solid var(--old-blue); flex: 0 0 auto; }
+  .rpscore { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; background: var(--old-surface); border: 1px solid var(--old-raised);
     border-radius: 16px; padding: 12px 18px; margin-bottom: 14px; }
-  .rpteam { display: flex; align-items: center; gap: .5em; font-weight: 800; font-size: 1.15rem; min-width: 0; }
+  .rpteam { display: flex; align-items: center; gap: .5em; font-weight: 600; font-size: 1.15rem; min-width: 0; }
   .rpteam i { width: 6px; height: 1.3em; border-radius: 3px; flex: 0 0 auto; }
   .rpteam.b { justify-content: flex-end; text-align: right; }
-  .rppts { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rppts { font-size: 2.6rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   /* quarter-by-quarter score under the big score (every page) */
-  .rpq { grid-column: 1 / -1; border-top: 1px solid #3f3f46; padding-top: 8px; min-width: 0; }
+  .rpq { grid-column: 1 / -1; border-top: 1px solid var(--old-raised); padding-top: 8px; min-width: 0; }
   .rpq .stbl th, .rpq .stbl td { text-align: center; }
   .rpq .stbl th:first-child, .rpq .stbl td:first-child { text-align: left; }
-  .rpq .stbl td.up { color: #63636b; }
+  .rpq .stbl td.up { color: var(--old-zero); }
   .rpq .rpnote { margin: 4px 0 0; }
   .rpgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-  .rpcard { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; min-width: 0; }
-  .rpcard > h3, .rpcard h3 { margin: 0 0 .6em; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; }
+  .rpcard { background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; min-width: 0; }
+  .rpcard > h3, .rpcard h3 { margin: 0 0 .6em; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--old-text-2); }
   .rpcard .dname { font-size: 1.15rem; margin-bottom: .4em; }
   .rptk { margin: 0; padding: 0; list-style: none; display: grid; gap: .5em; font-size: 1.08rem; line-height: 1.45; }
   .rptk li { display: flex; gap: .6em; align-items: baseline; }
   .rptk .tkm { flex: 0 0 auto; font-size: .85em; }
-  .rp .good { color: #4ade80; }
-  .rp .bad { color: #f87171; }
-  .rp .warn { color: #facc15; }
+  .rp .good { color: var(--old-good); }
+  .rp .bad { color: var(--old-bad); }
+  .rp .warn { color: var(--old-yellow); }
   .rp td.good, .rp td.bad, .rp td.warn { font-weight: 700; }
   .rp .stbl.ff td:first-child { white-space: normal; }
   /* us-vs-them stat lines: our number left, label in the middle, theirs right */
   .rcmp table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .rcmp th { padding: 0 .4em .55em; font-size: 1rem; text-align: left; }
   .rcmp th:last-child .rpteam { justify-content: flex-end; }
-  .rcmp td { padding: .55em .5em; border-bottom: 1px solid #303035; }
+  .rcmp td { padding: .55em .5em; border-bottom: 1px solid var(--old-row); }
   .rcmp tr:last-child td { border-bottom: none; }
   .rcmp td.v { width: 34%; text-align: center; font-weight: 700; font-size: 1.08rem; white-space: nowrap; border-radius: 8px; }
-  .rcmp td.v small { display: block; font-size: .75rem; font-weight: 500; color: #a1a1aa; margin-top: .15em; }
-  .rcmp td.l { text-align: center; color: #d4d4d8; font-size: .92rem; line-height: 1.3; }
-  .rcmp td.l small { display: block; color: #71717a; font-size: .72rem; margin-top: .1em; }
+  .rcmp td.v small { display: block; font-size: .75rem; font-weight: 500; color: var(--old-text-2); margin-top: .15em; }
+  .rcmp td.l { text-align: center; color: var(--old-text-soft); font-size: .92rem; line-height: 1.3; }
+  .rcmp td.l small { display: block; color: var(--old-faint); font-size: .72rem; margin-top: .1em; }
   .rpbtns { display: flex; gap: 8px; flex: 0 0 auto; }
-  .rpswitch { font-size: 1.05rem; font-weight: 700; padding: .6em 1.1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
-  .rptabs { display: flex; gap: .35em; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; background: #27272a;
+  .rpswitch { font-size: 1.05rem; font-weight: 700; padding: .6em 1.1em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .rptabs { display: flex; gap: .35em; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; background: var(--old-surface);
     padding: .3em; border-radius: 14px; margin-bottom: 14px; }
   .rptabs::-webkit-scrollbar { display: none; }
-  .rptabs button { flex: 0 0 auto; font-size: 1rem; font-weight: 700; padding: .6em 1em; border: none; border-radius: 10px; background: transparent; color: #a1a1aa; white-space: nowrap; }
+  .rptabs button { flex: 0 0 auto; font-size: 1rem; font-weight: 700; padding: .6em 1em; border: none; border-radius: 10px; background: transparent; color: var(--old-text-2); white-space: nowrap; }
   .rptabs button.x { color: #c4b5fd; }
-  .rptabs button.on { background: #e4e4e7; color: #18181b; }
-  .rppick { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 16px; }
-  .rppickh { font-size: 1.3rem; font-weight: 800; margin-bottom: .8em; }
+  .rptabs button.on { background: var(--old-text-hi); color: var(--old-bg); }
+  .rppick { background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: 16px; padding: 16px; }
+  .rppickh { font-size: 1.3rem; font-weight: 600; margin-bottom: .8em; }
   .rppickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-  .rppickgrid button { font-size: 1.2rem; font-weight: 800; padding: 1em .8em; border-radius: 14px; background: #2563eb; border: 1px solid #2563eb; }
-  .rppickgrid button.x { background: #3f3f46; border-color: #52525b; }
+  .rppickgrid button { font-size: 1.2rem; font-weight: 600; padding: 1em .8em; border-radius: 14px; background: var(--old-blue); border: 1px solid var(--old-blue); }
+  .rppickgrid button.x { background: var(--old-raised); border-color: var(--old-line); }
   /* By Player page: a button per player, then that player's stats as tiles */
-  .pvpick button { background: #5b21b6; border-color: #7c3aed; font-size: 1.05rem; padding: .8em .6em; }
+  .pvpick button { background: var(--south); border-color: var(--old-violet); font-size: 1.05rem; padding: .8em .6em; }
   .pvpick button small { display: block; font-size: .8rem; font-weight: 600; opacity: .8; margin-top: 3px; }
   .pvhead { margin: 0 0 14px; }
   .pvhead .glback { margin-bottom: 8px; }
-  .pvname { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+  .pvname { font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
   .pvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
-  .pvt { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 12px; padding: 8px 6px; text-align: center; min-width: 0; }
+  .pvt { background: var(--old-card); border: 1px solid var(--old-raised); border-radius: 12px; padding: 8px 6px; text-align: center; min-width: 0; }
   .pvt b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-  .pvt b small { display: block; font-size: .75rem; font-weight: 600; color: #a1a1aa; }
-  .pvt > span { display: block; font-size: .78rem; color: #a1a1aa; margin-top: 2px; }
-  .pvt.good b { color: #4ade80; } .pvt.bad b { color: #f87171; } .pvt.warn b { color: #facc15; }
-  .pvh th[scope="row"] { color: #d4d4d8; }
+  .pvt b small { display: block; font-size: .75rem; font-weight: 600; color: var(--old-text-2); }
+  .pvt > span { display: block; font-size: .78rem; color: var(--old-text-2); margin-top: 2px; }
+  .pvt.good b { color: var(--old-good); } .pvt.bad b { color: var(--old-bad); } .pvt.warn b { color: var(--old-yellow); }
+  .pvh th[scope="row"] { color: var(--old-text-soft); }
   .rpfl { list-style: none; margin: 0; padding: 0; display: grid; gap: .45em; }
   .rpfl li { display: flex; justify-content: space-between; gap: 1em; font-size: 1.05rem; }
   .rpfoul { border-color: #713f12; }
-  .rpfl li small { display: block; color: #a1a1aa; font-size: .8rem; font-weight: 400; }
+  .rpfl li small { display: block; color: var(--old-text-2); font-size: .8rem; font-weight: 400; }
   .rpfl li b { white-space: nowrap; }
   /* minutes bars (Minutes and rotation) */
   .rpbars { display: grid; gap: 6px; }
   .rpbar { display: grid; grid-template-columns: minmax(0, 11em) 1fr 3.2em; align-items: center; gap: 8px; font-size: .9rem; }
   .rpbar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rpbar .tr { display: flex; height: 14px; background: #3f3f46; border-radius: 4px; overflow: hidden; }
+  .rpbar .tr { display: flex; height: 14px; background: var(--old-raised); border-radius: 4px; overflow: hidden; }
   .rpbar .tr i, .rpkey { display: block; height: 100%; }
   .rpbar .tr i.h2, .rpkey.h2 { opacity: .5; }
   .rpbar .mn { text-align: right; font-variant-numeric: tabular-nums; }
   .rpkey { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: middle; }
   .rp .stbl th[colspan] { text-align: center; }
   /* glossary: tappable stats, the popup card and the Glossary page */
-  .rp .gl { text-decoration: underline dotted; text-decoration-color: #71717a; text-underline-offset: 3px; cursor: help; }
+  .rp .gl { text-decoration: underline dotted; text-decoration-color: var(--old-faint); text-underline-offset: 3px; cursor: help; }
   .glpop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); padding: 16px; }
-  .glcard { background: #27272a; border: 1px solid #52525b; border-radius: 16px; padding: 16px 18px; max-width: 520px; width: 100%; margin-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .glcard .glterm { font-weight: 800; font-size: 1.1rem; margin-bottom: 6px; }
-  .glcard p { margin: 0 0 12px; line-height: 1.45; color: #d4d4d8; }
+  .glcard { background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 16px; padding: 16px 18px; max-width: 520px; width: 100%; margin-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .glcard .glterm { font-weight: 600; font-size: 1.1rem; margin-bottom: 6px; }
+  .glcard p { margin: 0 0 12px; line-height: 1.45; color: var(--old-text-soft); }
   .glbtns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-  .glbtns button, .glback { background: #3f3f46; color: #fafafa; border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  .glbtns button, .glback { background: var(--old-raised); color: var(--old-white); border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
   .glback { margin-bottom: 12px; }
   .gllink { background: none; border: 0; padding: 0; font: inherit; color: #93c5fd; text-decoration: underline; cursor: pointer; }
   /* Edit page (report layouts the staff can change) */
-  .rpx { margin-left: 8px; font-size: .85rem; font-weight: 700; padding: .25em .6em; border-radius: 8px; border: 0; background: #b91c1c; color: #fff; vertical-align: middle; white-space: nowrap; }
+  .rpx { margin-left: 8px; font-size: .85rem; font-weight: 700; padding: .25em .6em; border-radius: 8px; border: 0; background: var(--opp); color: #fff; vertical-align: middle; white-space: nowrap; }
   .rpedit { background: #172554; border: 1px solid #3b82f6; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; }
   .rpedit small { display: block; opacity: .75; margin-top: 2px; }
   .rpeditbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .rpeditbtns button { font-size: 1rem; font-weight: 700; padding: .55em 1em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; }
-  .rpeditbtns button.pri { background: #2563eb; border-color: #2563eb; }
+  .rpeditbtns button { font-size: 1rem; font-weight: 700; padding: .55em 1em; border-radius: 10px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .rpeditbtns button.pri { background: var(--old-blue); border-color: var(--old-blue); }
   .rpadd { position: fixed; inset: 0; z-index: 16; background: rgba(0,0,0,.65); overflow-y: auto; padding: 16px; }
-  .rpaddcard { max-width: 560px; margin: 0 auto; background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 14px 16px; }
-  .rpaddcard h4 { margin: 14px 0 4px; color: #a1a1aa; font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; }
-  .rpai { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; color: inherit; font-size: 1rem; font-weight: 700; }
+  .rpaddcard { max-width: 560px; margin: 0 auto; background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: 16px; padding: 14px 16px; }
+  .rpaddcard h4 { margin: 14px 0 4px; color: var(--old-text-2); font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; }
+  .rpai { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0; border-radius: 10px; background: var(--old-raised); border: 1px solid var(--old-line); color: inherit; font-size: 1rem; font-weight: 700; }
   .rpai small { display: block; font-weight: 400; opacity: .75; margin-top: 2px; }
-  .rpundo { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15; background: #111; border: 1px solid #52525b; border-radius: 12px; padding: 8px 10px 8px 14px; display: flex; gap: 12px; align-items: center; max-width: 92vw; }
-  .rpundo button { font-weight: 700; padding: .45em .9em; border-radius: 8px; background: #2563eb; border: 0; }
+  .rpundo { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15; background: #111; border: 1px solid var(--old-line); border-radius: 12px; padding: 8px 10px 8px 14px; display: flex; gap: 12px; align-items: center; max-width: 92vw; }
+  .rpundo button { font-weight: 700; padding: .45em .9em; border-radius: 8px; background: var(--old-blue); border: 0; }
   /* Goals (card at the top of a coach's page, Goals page, editor, Season tab) */
   .rpgoals { border-color: #ca8a04; }
   .rpgoals h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -387,47 +402,47 @@
   .goaltbl td, .goaltbl th { padding-left: 5px; padding-right: 5px; }
   .goaltbl td:nth-child(2) { white-space: normal; }
   .goallist { list-style: none; margin: 10px 0 0; padding: 0; }
-  .goallist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: #3f3f46; }
+  .goallist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: var(--old-raised); }
   .goallist li small { display: block; opacity: .75; }
   .goallist li.none { background: none; opacity: .75; }
   .goalform { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .goalform label { display: grid; gap: 4px; font-weight: 700; min-width: 0; }
   .goalform select { width: 100%; max-width: 100%; min-width: 0; }
   .goalform label small { font-weight: 400; opacity: .75; }
-  .goalform select, .goalform input[type=number] { font: inherit; font-size: 16px; padding: .5em .6em; border-radius: 10px; border: 1px solid #52525b; background: #18181b; color: inherit; }
+  .goalform select, .goalform input[type=number] { font: inherit; font-size: 16px; padding: .5em .6em; border-radius: 10px; border: 1px solid var(--old-line); background: var(--old-bg); color: inherit; }
   .goalform .goalscope { display: flex; align-items: center; gap: 8px; font-weight: 400; }
   .goalform .goalscope input { width: 20px; height: 20px; }
-  .goalform button.pri { font-size: 1rem; font-weight: 700; padding: .6em 1em; border-radius: 10px; background: #2563eb; border: 0; color: #fff; }
+  .goalform button.pri { font-size: 1rem; font-weight: 700; padding: .6em 1em; border-radius: 10px; background: var(--old-blue); border: 0; color: #fff; }
   .gdots { letter-spacing: 2px; white-space: nowrap; }
   .sgoal td small { display: block; opacity: .8; font-weight: 400; }
   .gldl { margin: 0; display: grid; gap: 4px; }
-  .gldl > div { padding: 10px 8px; border-bottom: 1px solid #3f3f46; border-radius: 8px; }
+  .gldl > div { padding: 10px 8px; border-bottom: 1px solid var(--old-raised); border-radius: 8px; }
   .gldl dt { font-weight: 700; margin-bottom: 3px; }
-  .gldl dd { margin: 0; color: #d4d4d8; line-height: 1.45; }
-  .gldl > div.glhit { background: #3f3f46; }
+  .gldl dd { margin: 0; color: var(--old-text-soft); line-height: 1.45; }
+  .gldl > div.glhit { background: var(--old-raised); }
   /* Season tab */
   #seasonView { margin-top: .6em; }
   #seasonView .rphead { margin-bottom: 12px; }
-  .sxl { flex: none; padding: .45em 1em; font-size: .9rem; border-radius: 8px; background: #15803d; border: 0; color: #fafafa; font-weight: 600; }
+  .sxl { flex: none; padding: .45em 1em; font-size: .9rem; border-radius: 8px; background: var(--old-green); border: 0; color: var(--old-white); font-weight: 600; }
   .sxl small { display: block; font-weight: 400; font-size: .75rem; opacity: .85; }
-  .sfbar { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 12px; padding: 10px 12px; background: #27272a; border-radius: 12px; }
+  .sfbar { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 12px; padding: 10px 12px; background: var(--old-surface); border-radius: 12px; }
   .sfgrp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .sfgrp > span { font-size: .8rem; color: #a1a1aa; margin-right: 2px; }
-  .sfchip, .sfn { padding: .35em .8em; font-size: .85rem; border-radius: 999px; background: #3f3f46; border: 1px solid transparent; color: #e4e4e7; }
-  .sfchip.on, .sfn.on { background: #1e3a8a; border-color: #60a5fa; color: #fff; font-weight: 600; }
+  .sfgrp > span { font-size: .8rem; color: var(--old-text-2); margin-right: 2px; }
+  .sfchip, .sfn { padding: .35em .8em; font-size: .85rem; border-radius: 999px; background: var(--old-raised); border: 1px solid transparent; color: var(--old-text-hi); }
+  .sfchip.on, .sfn.on { background: var(--old-navy); border-color: var(--old-blue-line); color: #fff; font-weight: 600; }
   .sfn { display: inline-flex; align-items: center; gap: 4px; }
-  .sfn input { width: 3.2em; padding: .1em .3em; font-size: .85rem; border-radius: 6px; border: 1px solid #52525b; background: #18181b; color: #fafafa; }
-  .sfsel { padding: .35em .6em; font-size: .85rem; border-radius: 8px; background: #3f3f46; color: #fafafa; border: 1px solid #52525b; max-width: 14em; }
-  .sfsel.on { background: #1e3a8a; border-color: #60a5fa; }
+  .sfn input { width: 3.2em; padding: .1em .3em; font-size: .85rem; border-radius: 6px; border: 1px solid var(--old-line); background: var(--old-bg); color: var(--old-white); }
+  .sfsel { padding: .35em .6em; font-size: .85rem; border-radius: 8px; background: var(--old-raised); color: var(--old-white); border: 1px solid var(--old-line); max-width: 14em; }
+  .sfsel.on { background: var(--old-navy); border-color: var(--old-blue-line); }
   .sfn input[type="date"] { width: auto; color-scheme: dark; }
   .gtags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
-  .gtags > span { font-size: .8rem; color: #a1a1aa; margin-right: 2px; }
-  .sfclear { background: transparent; border-color: #71717a; }
+  .gtags > span { font-size: .8rem; color: var(--old-text-2); margin-right: 2px; }
+  .sfclear { background: transparent; border-color: var(--old-faint); }
   /* Lineups tab */
   #lineupView { margin-top: .6em; }
   #lineupView .rphead, #lView .rphead { margin-bottom: 12px; }
-  #playerView { margin-top: .6em; }
-  #playerView .rphead, #yView .rphead { margin-bottom: 12px; }
+  #playerView, #compareView { margin-top: .6em; }
+  #playerView .rphead, #yView .rphead, #compareView .rphead, #mView .rphead { margin-bottom: 12px; }
   #yView .pvhead, #yView .rppickgrid, #lView .lutop, #gView .grtop { scroll-margin-top: 70px; }   /* clear of the floating search bar */
   #yView tr.ptbest td { background: rgba(74, 222, 128, .08); }
   #groupView { margin-top: .6em; }
@@ -440,93 +455,93 @@
   .chwrap { position: relative; }
   .chsvg { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-user-select: none; user-select: none; }
   .chsvg .chdot { cursor: pointer; }
-  .chpop { position: absolute; top: 8px; width: min(320px, 88%); max-height: calc(100% - 16px); overflow: auto; background: #18181b; border: 1px solid #52525b;
+  .chpop { position: absolute; top: 8px; width: min(320px, 88%); max-height: calc(100% - 16px); overflow: auto; background: var(--old-bg); border: 1px solid var(--old-line);
     border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); z-index: 3; font-size: .9rem; }
   .chpop.l { left: 8px; } .chpop.r { right: 8px; }
   @media (max-width: 600px) { .chpop { position: relative; left: auto; right: auto; top: auto; width: auto; max-height: none; margin-top: 8px; box-shadow: none; } }   /* phone: under the chart, not over it */
-  .chpop .chx { position: absolute; top: 6px; right: 6px; border: 0; background: #3f3f46; color: #fafafa; border-radius: 8px; padding: .2em .55em; font-size: .9rem; }
-  .chpt { font-weight: 700; font-size: 1rem; padding-right: 2.2em; margin-bottom: 6px; } .chpt small { font-weight: 400; color: #a1a1aa; }
-  .chxy { font-size: .82rem; color: #d4d4d8; margin-bottom: 8px; }
+  .chpop .chx { position: absolute; top: 6px; right: 6px; border: 0; background: var(--old-raised); color: var(--old-white); border-radius: 8px; padding: .2em .55em; font-size: .9rem; }
+  .chpt { font-weight: 700; font-size: 1rem; padding-right: 2.2em; margin-bottom: 6px; } .chpt small { font-weight: 400; color: var(--old-text-2); }
+  .chxy { font-size: .82rem; color: var(--old-text-soft); margin-bottom: 8px; }
   .chkv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .chkv div { background: #27272a; border-radius: 8px; padding: 5px 6px; text-align: center; min-width: 0; }
-  .chkv b { display: block; font-size: .95rem; font-variant-numeric: tabular-nums; } .chkv b small { font-weight: 400; color: #a1a1aa; font-size: .75rem; }
-  .chkv span { font-size: .72rem; color: #a1a1aa; }
+  .chkv div { background: var(--old-surface); border-radius: 8px; padding: 5px 6px; text-align: center; min-width: 0; }
+  .chkv b { display: block; font-size: .95rem; font-variant-numeric: tabular-nums; } .chkv b small { font-weight: 400; color: var(--old-text-2); font-size: .75rem; }
+  .chkv span { font-size: .72rem; color: var(--old-text-2); }
   .chbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .chbtns button { padding: .45em .8em; font-size: .85rem; border-radius: 8px; border: 0; background: #1d4ed8; color: #fafafa; font-weight: 600; }
+  .chbtns button { padding: .45em .8em; font-size: .85rem; border-radius: 8px; border: 0; background: #1d4ed8; color: var(--old-white); font-weight: 600; }
   /* Groupings tab: each stat = its name, then one value per column (fits a phone with 3 columns) */
   .grtbl table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .grtbl tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px 8px; padding: .5em 0; border-bottom: 1px solid #303035; }
+  .grtbl tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px 8px; padding: .5em 0; border-bottom: 1px solid var(--old-row); }
   .grtbl tr:last-child { border-bottom: none; }
   .grtbl th, .grtbl td { padding: 0 .2em; min-width: 0; text-align: center; }
-  .grtbl th { font-size: .85rem; font-weight: 600; color: #e4e4e7; line-height: 1.25; }
+  .grtbl th { font-size: .85rem; font-weight: 600; color: var(--old-text-hi); line-height: 1.25; }
   .grtbl th:first-child { display: none; }
-  .grtbl td.l { grid-column: 1 / -1; text-align: left; color: #d4d4d8; font-size: .9rem; font-weight: 600; }
+  .grtbl td.l { grid-column: 1 / -1; text-align: left; color: var(--old-text-soft); font-size: .9rem; font-weight: 600; }
   .grtbl td.v { font-weight: 700; font-size: 1.02rem; white-space: nowrap; }
-  .grtbl td.v small { display: block; font-size: .72rem; font-weight: 500; color: #a1a1aa; }
-  .grd { display: block; font-style: normal; font-size: .78rem; font-weight: 600; color: #a1a1aa; }
+  .grtbl td.v small { display: block; font-size: .72rem; font-weight: 500; color: var(--old-text-2); }
+  .grd { display: block; font-style: normal; font-size: .78rem; font-weight: 600; color: var(--old-text-2); }
   .stbl .grd { display: inline; font-size: inherit; }
-  .grd.good { color: #4ade80; } .grd.bad { color: #f87171; }
+  .grd.good { color: var(--old-good); } .grd.bad { color: var(--old-bad); }
   .grsm { display: inline-block; padding: 0 6px; border-radius: 999px; background: #422006; color: #fde68a; font-size: .7rem; font-weight: 600; white-space: nowrap; }
   #gView h4 { margin: 14px 0 4px; }
-  .stbl td.luname small { color: #a1a1aa; }
+  .stbl td.luname small { color: var(--old-text-2); }
   .lugrid { display: flex; flex-wrap: wrap; gap: 6px; }
-  .lugrid .sfchip small { color: #a1a1aa; font-weight: 400; margin-left: 4px; }
+  .lugrid .sfchip small { color: var(--old-text-2); font-weight: 400; margin-left: 4px; }
   .lugrid .sfchip.on small { color: #dbeafe; }
   .luwarn { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: .9rem; }
-  .luwarn.lo { background: #450a0a; border: 1px solid #b91c1c; color: #fecaca; }
-  .luwarn.mid { background: #422006; border: 1px solid #b45309; color: #fde68a; }
-  .luwarn.ok { background: #052e16; border: 1px solid #15803d; color: #bbf7d0; }
+  .luwarn.lo { background: #450a0a; border: 1px solid var(--opp); color: var(--old-bad-pale); }
+  .luwarn.mid { background: #422006; border: 1px solid var(--old-amber); color: #fde68a; }
+  .luwarn.ok { background: #052e16; border: 1px solid var(--old-green); color: #bbf7d0; }
   #lView .rpcard { scroll-margin-top: 70px; }   /* clear of the floating search bar */
   .lurow { cursor: pointer; }
   .stbl td.luname { white-space: normal; text-align: left; min-width: 8em; }
-  .lurow.on td { background: #1e3a8a; }
-  .sopen { padding: .3em .8em; font-size: .85rem; border-radius: 8px; background: #3f3f46; border: 0; color: #fafafa; }
+  .lurow.on td { background: var(--old-navy); }
+  .sopen { padding: .3em .8em; font-size: .85rem; border-radius: 8px; background: var(--old-raised); border: 0; color: var(--old-white); }
   .sdet summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
   .sdet[open] summary { margin-bottom: 8px; }
-  .rpcard > .sdet:only-child summary { color: #e4e4e7; }
-  .slegend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .9rem; color: #d4d4d8; margin-bottom: 6px; }
+  .rpcard > .sdet:only-child summary { color: var(--old-text-hi); }
+  .slegend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .9rem; color: var(--old-text-soft); margin-bottom: 6px; }
   .slegend i, .schtip i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
   .schgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 18px; }
   .schart { position: relative; margin: 6px 0 10px; min-width: 0; }
   .schtitle { font-weight: 700; font-size: .95rem; margin-bottom: 2px; }
-  .schtitle small { color: #a1a1aa; font-weight: 400; margin-left: 8px; }
+  .schtitle small { color: var(--old-text-2); font-weight: 400; margin-left: 8px; }
   .schsvg { width: 100%; height: auto; display: block; touch-action: pan-y; }
-  .schax { fill: #a1a1aa; font-size: 13px; }
-  .schlbl { fill: #e4e4e7; font-size: 14px; font-weight: 700; }
-  .schtip { position: absolute; top: 22px; background: #18181b; border: 1px solid #52525b; border-radius: 8px; padding: 6px 9px; font-size: .82rem;
-    line-height: 1.45; color: #e4e4e7; pointer-events: none; white-space: nowrap; z-index: 2; }
+  .schax { fill: var(--old-text-2); font-size: 13px; }
+  .schlbl { fill: var(--old-text-hi); font-size: 14px; font-weight: 700; }
+  .schtip { position: absolute; top: 22px; background: var(--old-bg); border: 1px solid var(--old-line); border-radius: 8px; padding: 6px 9px; font-size: .82rem;
+    line-height: 1.45; color: var(--old-text-hi); pointer-events: none; white-space: nowrap; z-index: 2; }
   @media (max-width: 600px) { .rpbar { grid-template-columns: minmax(0, 8em) 1fr 3em; gap: 6px; font-size: .85rem; } }
-  .rppickh2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; margin: 1.2em 0 .6em; }
-  .rppickgrid button.p { background: #5b21b6; border-color: #7c3aed; }
+  .rppickh2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--old-text-2); margin: 1.2em 0 .6em; }
+  .rppickgrid button.p { background: var(--south); border-color: var(--old-violet); }
   .rptabs button.p:not(.on) { color: #e9d5ff; }
-  .rpcard h4 { margin: 1em 0 .4em; font-size: 1rem; font-weight: 800; }
+  .rpcard h4 { margin: 1em 0 .4em; font-size: 1rem; font-weight: 600; }
   .rpcard h4:first-of-type { margin-top: .2em; }
   .rpsum { font-weight: 700; margin: 0 0 .6em; }
   .dchkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .dchk { width: 100%; }
-  .dchk td.l { color: #71717a; font-size: .85rem; }
+  .dchk td.l { color: var(--old-faint); font-size: .85rem; }
   @media (max-width: 700px) { .dchkgrid { grid-template-columns: 1fr; } }
   /* iPad 2 Dashboard: Finish the game list + Rematch card (report colors outside .rp) */
-  #dFinish .good { color: #4ade80; }
-  #dFinish .bad { color: #f87171; }
+  #dFinish .good { color: var(--old-good); }
+  #dFinish .bad { color: var(--old-bad); }
   #dFinish td.good, #dFinish td.bad { font-weight: 700; }
   #dFinish .rpcard { margin-top: 14px; }
   .fnlist { list-style: none; margin: 0; padding: 0; }
-  .fnlist li { display: flex; align-items: center; gap: 10px; padding: .5em 0; border-bottom: 1px solid #303035; }
+  .fnlist li { display: flex; align-items: center; gap: 10px; padding: .5em 0; border-bottom: 1px solid var(--old-row); }
   .fnlist li:last-child { border-bottom: none; }
-  .fnlist li > b { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 99px; background: #3f3f46; color: #fff; }
-  .fnlist li.ok > b { background: #15803d; }
-  .fnlist li.warn > b { background: #b45309; }
-  .fnlist li.opt > b { background: transparent; border: 1px dashed #71717a; color: #a1a1aa; }
+  .fnlist li > b { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 99px; background: var(--old-raised); color: #fff; }
+  .fnlist li.ok > b { background: var(--old-green); }
+  .fnlist li.warn > b { background: var(--old-amber); }
+  .fnlist li.opt > b { background: transparent; border: 1px dashed var(--old-faint); color: var(--old-text-2); }
   .fnlist li > span { flex: 1; min-width: 0; font-weight: 600; }
-  .fnlist li.ok > span { color: #a1a1aa; }
-  .fnlist li small { display: block; font-weight: 400; color: #a1a1aa; font-size: .85rem; margin-top: .1em; }
-  .fnlist li.warn small { color: #facc15; }
-  .fnlist li > button { flex: none; font-size: .95rem; font-weight: 700; padding: .5em 1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
+  .fnlist li.ok > span { color: var(--old-text-2); }
+  .fnlist li small { display: block; font-weight: 400; color: var(--old-text-2); font-size: .85rem; margin-top: .1em; }
+  .fnlist li.warn small { color: var(--old-yellow); }
+  .fnlist li > button { flex: none; font-size: .95rem; font-weight: 700; padding: .5em 1em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
   .fnlist li > button:disabled { opacity: .45; }
   .fnchk { margin-top: .8em; }
-  .fnchk summary { cursor: pointer; color: #a1a1aa; font-weight: 600; }
-  hr.rmsep { border: none; border-top: 1px solid #3f3f46; margin: 1.1em 0 .6em; }
+  .fnchk summary { cursor: pointer; color: var(--old-text-2); font-weight: 600; }
+  hr.rmsep { border: none; border-top: 1px solid var(--old-raised); margin: 1.1em 0 .6em; }
   @media (max-width: 600px) {
     .rppickgrid { grid-template-columns: 1fr 1fr; }
     .rppickgrid button { font-size: 1.05rem; padding: .9em .5em; }
@@ -536,17 +551,17 @@
        Same 2-line layout for every us-vs-them table on every coach page and on pages with the shot clock summary (.rp2) */
     .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody,
     .rp2 .rcmp table, .rp2 .rcmp thead, .rp2 .rcmp tbody { display: block; }
-    .rcmp.heat tr, .rp2 .rcmp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid #303035; }
+    .rcmp.heat tr, .rp2 .rcmp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid var(--old-row); }
     .rcmp.heat thead tr, .rp2 .rcmp thead tr { padding-top: 0; }
     .rcmp.heat tr:last-child, .rp2 .rcmp tr:last-child { border-bottom: none; }
     .rcmp.heat th:nth-child(2), .rp2 .rcmp th:nth-child(2) { display: none; }
     .rcmp.heat th, .rp2 .rcmp th { padding: 0 .2em; min-width: 0; }
     .rcmp.heat td, .rp2 .rcmp td { border-bottom: none; min-width: 0; }
-    .rcmp.heat td.l, .rp2 .rcmp td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: #e4e4e7; }
+    .rcmp.heat td.l, .rp2 .rcmp td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: var(--old-text-hi); }
     .rcmp.heat td.l small, .rp2 .rcmp td.l small { display: inline; margin-left: .45em; font-weight: 500; }
     .rcmp.heat td.v, .rp2 .rcmp td.v { width: auto; padding: .5em .4em; white-space: normal; overflow-wrap: anywhere; }
   }
-  .rpnote { color: #a1a1aa; font-size: .85rem; line-height: 1.5; margin: .6em 0 0; }
+  .rpnote { color: var(--old-text-2); font-size: .85rem; line-height: 1.5; margin: .6em 0 0; }
   @media (max-width: 760px) {
     .rpgrid { grid-template-columns: 1fr; }
     .rptitle { font-size: 1.35rem; }
@@ -556,44 +571,44 @@
     .rpcard { padding: 12px; }
   }
 
-  #games { position: fixed; inset: 0; z-index: 5; background: #18181b; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  #games { position: fixed; inset: 0; z-index: 5; background: var(--old-bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(2vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 4vh max(3vw, env(safe-area-inset-left)); user-select: text; -webkit-user-select: text; }
   #games[hidden] { display: none; }
   .ghead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2vh; }
   .ghead h1 { margin: 0; font-size: 2.2rem; }
-  .gback { font-size: 1.2rem; font-weight: 700; padding: .7em 1.4em; background: #2563eb; border-color: #2563eb; }
-  .gcard { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 1.1em 1.3em; margin-bottom: 1.2em; }
-  .gtitle { font-size: 1.45rem; font-weight: 800; display: flex; align-items: center; gap: .6em; flex-wrap: wrap; }
+  .gback { font-size: 1.2rem; font-weight: 700; padding: .7em 1.4em; background: var(--old-blue); border-color: var(--old-blue); }
+  .gcard { background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: 16px; padding: 1.1em 1.3em; margin-bottom: 1.2em; }
+  .gtitle { font-size: 1.45rem; font-weight: 600; display: flex; align-items: center; gap: .6em; flex-wrap: wrap; }
   .badge { font-size: .8rem; font-weight: 700; padding: .25em .7em; border-radius: 99px; text-transform: uppercase; letter-spacing: .05em; }
-  .badge.live { background: #16a34a; }
-  .badge.final { background: #52525b; }
-  .gmeta { color: #a1a1aa; margin: .5em 0 .9em; font-size: 1.02rem; line-height: 1.5; }
+  .badge.live { background: var(--old-live); }
+  .badge.final { background: var(--old-line); }
+  .gmeta { color: var(--old-text-2); margin: .5em 0 .9em; font-size: 1.02rem; line-height: 1.5; }
   .gbtns { display: flex; flex-wrap: wrap; gap: .6em; }
-  .gbtns button { font-size: 1.05rem; font-weight: 600; padding: .75em 1.2em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
-  .gbtns .xl { background: #15803d; border-color: #15803d; }
-  .gbtns .del { margin-left: auto; background: transparent; color: #fca5a5; border-color: #7f1d1d; }
-  .gnote { color: #a1a1aa; font-size: .95rem; line-height: 1.5; }
+  .gbtns button { font-size: 1.05rem; font-weight: 600; padding: .75em 1.2em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .gbtns .xl { background: var(--old-green); border-color: var(--old-green); }
+  .gbtns .del { margin-left: auto; background: transparent; color: var(--old-bad-soft); border-color: var(--old-bad-dark); }
+  .gnote { color: var(--old-text-2); font-size: .95rem; line-height: 1.5; }
   .gnew { margin-bottom: 1.2em; display: flex; flex-wrap: wrap; gap: .7em; align-items: stretch; }
-  .gnew button[data-g="gameimport"], .gnew button[data-g="csvgame"] { background: #3f3f46; border-color: #52525b; text-align: left; }
-  .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: #d4d4d8; margin-top: .2em; }
-  .badge.imp { background: #5b21b6; }
-  .badge.cl { background: #0e7490; } .badge.cloff { background: #3f3f46; color: #d4d4d8; } .badge.clwarn { background: #b45309; }
+  .gnew button[data-g="gameimport"], .gnew button[data-g="csvgame"] { background: var(--old-raised); border-color: var(--old-line); text-align: left; }
+  .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: var(--old-text-soft); margin-top: .2em; }
+  .badge.imp { background: var(--south); }
+  .badge.cl { background: var(--old-teal); } .badge.cloff { background: var(--old-raised); color: var(--old-text-soft); } .badge.clwarn { background: var(--old-amber); }
   /* Team cloud (sign-in + backup): the Games tab card and its full-screen windows */
-  .tmcard { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 14px; padding: .8em 1em; margin-bottom: 1.2em; color: #d4d4d8; line-height: 1.5; }
+  .tmcard { background: var(--old-card); border: 1px solid var(--old-raised); border-radius: 14px; padding: .8em 1em; margin-bottom: 1.2em; color: var(--old-text-soft); line-height: 1.5; }
   .tmcard b { color: #fff; }
   .tmbtns { display: flex; flex-wrap: wrap; gap: .5em; margin-top: .5em; }
-  .tmbtns button, .tmwin .tmbtns button { font-size: .95rem; font-weight: 600; padding: .5em 1em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; color: #fff; }
+  .tmbtns button, .tmwin .tmbtns button { font-size: .95rem; font-weight: 600; padding: .5em 1em; border-radius: 10px; background: var(--old-raised); border: 1px solid var(--old-line); color: #fff; }
   .tmbtns button.pri { background: var(--south); border-color: var(--south); }
-  .tmbtns button.danger { background: transparent; color: #fca5a5; border-color: #7f1d1d; }
-  .tmwarn { color: #fcd34d; } .tmerr { color: #fca5a5; }
-  .tmwin { background: #18181b; color: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: 620px; width: 100%;
+  .tmbtns button.danger { background: transparent; color: var(--old-bad-soft); border-color: var(--old-bad-dark); }
+  .tmwarn { color: var(--old-amber-line); } .tmerr { color: var(--old-bad-soft); }
+  .tmwin { background: var(--old-bg); color: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: 620px; width: 100%;
     font-size: 17px; line-height: 1.4; max-height: 92vh; max-height: 92dvh; overflow-y: auto; user-select: text; -webkit-user-select: text; }
   .tmwin h2 { font-size: 21px; margin: 0 0 8px; }
-  .tmwin label { display: block; margin-top: 10px; font-size: 15px; color: #d4d4d8; }
+  .tmwin label { display: block; margin-top: 10px; font-size: 15px; color: var(--old-text-soft); }
   .tmwin input, .tmwin select { width: 100%; margin-top: 4px; padding: 10px; font-size: 17px; background: #000; color: #fff; border: 1px solid var(--line); border-radius: 8px;
     user-select: text; -webkit-user-select: text; box-sizing: border-box; }
   /* Team accounts: which report pages an account may edit */
-  .tmedit { margin-top: 10px; font-size: 15px; color: #d4d4d8; }
+  .tmedit { margin-top: 10px; font-size: 15px; color: var(--old-text-soft); }
   .tmedit .tmchks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
   .tmwin .tmedit label.tmchk { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
   .tmwin .tmedit input[type="checkbox"] { width: 20px; height: 20px; margin: 0; padding: 0; }
@@ -601,79 +616,79 @@
   .pwwrap { position: relative; display: block; }
   .pwwrap input { padding-right: 76px !important; }
   .pweye { position: absolute; right: 6px; bottom: 6px; width: auto; margin: 0; padding: 6px 10px; font-size: 14px; font-weight: 600;
-    background: #3f3f46; color: #fff; border: 0; border-radius: 6px; }
-  .tmrow { border-top: 1px solid #3f3f46; padding: 10px 0; }
-  .tmrow small { color: #a1a1aa; }
+    background: var(--old-raised); color: #fff; border: 0; border-radius: 6px; }
+  .tmrow { border-top: 1px solid var(--old-raised); padding: 10px 0; }
+  .tmrow small { color: var(--old-text-2); }
   .tmlink { background: none; border: 0; color: #c4b5fd; text-decoration: underline; padding: 0; font-size: 15px; margin-top: 12px; }
   /* Page 1 (sign in or guest) and the coach home (stage 3): full screen over the app */
-  .homescr { position: fixed; inset: 0; z-index: 12; background: #18181b; color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  .homescr { position: fixed; inset: 0; z-index: 12; background: var(--old-bg); color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; font-size: 17px; line-height: 1.4; }
   .homebox { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
   .homebox.wide { max-width: 760px; }
-  .homett { font-size: 26px; font-weight: 800; } .homesub { color: #a1a1aa; font-size: 16px; }
+  .homett { font-size: 26px; font-weight: 600; } .homesub { color: var(--old-text-2); font-size: 16px; }
   .homescr .tmwin { max-height: none; overflow: visible; }
   .homescr .tmbtns button { font-size: 1.05rem; padding: .65em 1.2em; }
-  .homescr .copyright { color: #71717a; font-size: 13px; text-align: center; }
+  .homescr .copyright { color: var(--old-faint); font-size: 13px; text-align: center; }
   .homebox.chseason { max-width: 1100px; }
   #coachHome .tabs { align-self: flex-start; margin-top: 4px; }
   #chSeason .rphead { margin-bottom: 12px; }
   .chhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
-  .chgame { background: #1f1f23; border: 1px solid #3f3f46; border-radius: 14px; padding: 12px 14px; }
-  .chgame.live { border-color: #16a34a; }
+  .chgame { background: var(--old-card); border: 1px solid var(--old-raised); border-radius: 14px; padding: 12px 14px; }
+  .chgame.live { border-color: var(--old-live); }
   .chtop { display: flex; justify-content: space-between; gap: 10px; font-size: 19px; }
-  .chsc { font-weight: 800; white-space: nowrap; } .chgame small { color: #a1a1aa; }
-  .chlive { color: #4ade80; font-weight: 700; } .chlock { color: #d4d4d8; font-size: 15px; padding: .4em 0; }
-  .gnew button { font-size: 1.15rem; font-weight: 700; padding: .8em 1.6em; border-radius: 12px; background: #15803d; border-color: #15803d; }
+  .chsc { font-weight: 600; white-space: nowrap; } .chgame small { color: var(--old-text-2); }
+  .chlive { color: var(--old-good); font-weight: 700; } .chlock { color: var(--old-text-soft); font-size: 15px; padding: .4em 0; }
+  .gnew button { font-size: 1.15rem; font-weight: 700; padding: .8em 1.6em; border-radius: 12px; background: var(--old-green); border-color: var(--old-green); }
   /* One row that scrolls sideways when the tabs don't fit (like the report's page tabs) */
-  .tabs { display: flex; gap: .4em; background: #27272a; padding: .3em; border-radius: 14px; max-width: 100%; min-width: 0;
+  .tabs { display: flex; gap: .4em; background: var(--old-surface); padding: .3em; border-radius: 14px; max-width: 100%; min-width: 0;
           overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
-  .tabs button { flex: 0 0 auto; white-space: nowrap; font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: #a1a1aa; }
-  .tabs button.on { background: #3f3f46; color: #fff; }
+  .tabs button { flex: 0 0 auto; white-space: nowrap; font-size: 1.15rem; font-weight: 700; padding: .6em 1.4em; border: none; background: transparent; color: var(--old-text-2); }
+  .tabs button.on { background: var(--old-raised); color: #fff; }
   .dbar { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; margin-bottom: .8em; }
-  #dGame { font: inherit; font-size: 1.05rem; color: #fff; background: #27272a; border: 1px solid #52525b; border-radius: 12px; padding: .65em .8em; max-width: 100%; }
-  .seg { display: flex; border: 1px solid #52525b; border-radius: 12px; overflow: hidden; }
-  .seg button { font-size: 1rem; font-weight: 600; border: none; border-radius: 0; padding: .7em 1.1em; background: transparent; color: #d4d4d8; }
-  .seg button + button { border-left: 1px solid #52525b; }
-  .seg button.on { background: #e4e4e7; color: #18181b; }
+  #dGame { font: inherit; font-size: 1.05rem; color: #fff; background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 12px; padding: .65em .8em; max-width: 100%; }
+  .seg { display: flex; border: 1px solid var(--old-line); border-radius: 12px; overflow: hidden; }
+  .seg button { font-size: 1rem; font-weight: 600; border: none; border-radius: 0; padding: .7em 1.1em; background: transparent; color: var(--old-text-soft); }
+  .seg button + button { border-left: 1px solid var(--old-line); }
+  .seg button.on { background: var(--old-text-hi); color: var(--old-bg); }
   .dexp { display: flex; gap: .6em; flex-wrap: wrap; margin-bottom: 1.2em; }
-  .dexp button { font-size: 1rem; font-weight: 600; padding: .65em 1.1em; border-radius: 12px; background: #3f3f46; border: 1px solid #52525b; }
-  .dexp .xl { background: #15803d; border-color: #15803d; }
-  .dexp .del { margin-left: auto; background: transparent; color: #fca5a5; border-color: #7f1d1d; }
+  .dexp button { font-size: 1rem; font-weight: 600; padding: .65em 1.1em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
+  .dexp .xl { background: var(--old-green); border-color: var(--old-green); }
+  .dexp .del { margin-left: auto; background: transparent; color: var(--old-bad-soft); border-color: var(--old-bad-dark); }
   .dteams { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4em; }
   @media (max-width: 900px) { .dteams { grid-template-columns: 1fr; } }
-  .dteam { background: #27272a; border: 1px solid #3f3f46; border-radius: 16px; padding: 1em 1.1em; min-width: 0; }
-  .dname { display: flex; align-items: center; gap: .55em; font-size: 1.35rem; font-weight: 800; margin-bottom: .7em; }
+  .dteam { background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: 16px; padding: 1em 1.1em; min-width: 0; }
+  .dname { display: flex; align-items: center; gap: .55em; font-size: 1.35rem; font-weight: 600; margin-bottom: .7em; }
   .dname i { width: 6px; height: 1.2em; border-radius: 3px; display: inline-block; }
   .kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4em; margin-bottom: 1em; }
-  .kpi { background: #18181b; border-radius: 10px; padding: .5em .2em; text-align: center; min-width: 0; }
+  .kpi { background: var(--old-bg); border-radius: 10px; padding: .5em .2em; text-align: center; min-width: 0; }
   .kpi b { display: block; font-size: clamp(.85rem, 1.45vw, 1.3rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .kpi span { font-size: .75rem; color: #a1a1aa; text-transform: uppercase; letter-spacing: .04em; }
-  .dteam h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: #a1a1aa; margin: 1em 0 .4em; }
+  .kpi span { font-size: .75rem; color: var(--old-text-2); text-transform: uppercase; letter-spacing: .04em; }
+  .dteam h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--old-text-2); margin: 1em 0 .4em; }
   .stbl { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
-  .stbl th { color: #a1a1aa; font-weight: 600; text-align: right; padding: .35em .3em; border-bottom: 1px solid #3f3f46; white-space: nowrap; }
-  .stbl td { text-align: right; padding: .38em .3em; border-bottom: 1px solid #303035; white-space: nowrap; }
+  .stbl th { color: var(--old-text-2); font-weight: 600; text-align: right; padding: .35em .3em; border-bottom: 1px solid var(--old-raised); white-space: nowrap; }
+  .stbl td { text-align: right; padding: .38em .3em; border-bottom: 1px solid var(--old-row); white-space: nowrap; }
   .stbl th:first-child, .stbl td:first-child { text-align: left; }
-  .stbl tr.zero td { color: #63636b; }
-  .stbl tr.tot td { font-weight: 700; border-top: 1px solid #52525b; }
-  .dempty { color: #a1a1aa; padding: 2em 0; }
-  .gempty { color: #a1a1aa; padding: 2em 0; }
+  .stbl tr.zero td { color: var(--old-zero); }
+  .stbl tr.tot td { font-weight: 700; border-top: 1px solid var(--old-line); }
+  .dempty { color: var(--old-text-2); padding: 2em 0; }
+  .gempty { color: var(--old-text-2); padding: 2em 0; }
   #qrModal { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; }
   #qrModal[hidden] { display: none; }
-  .qrbox { background: #fff; color: #18181b; border-radius: 20px; padding: 2vh 2vw; display: flex; gap: 2.5vw; align-items: center; max-width: 100%; max-height: 100%; }
+  .qrbox { background: #fff; color: var(--old-bg); border-radius: 20px; padding: 2vh 2vw; display: flex; gap: 2.5vw; align-items: center; max-width: 100%; max-height: 100%; }
   #qrCanvas { width: min(82vh, 60vw); height: min(82vh, 60vw); image-rendering: pixelated; flex: 0 0 auto; }
   .qrside { max-width: 320px; font-size: 16px; line-height: 1.45; }
-  .qrtitle { font-size: 24px; font-weight: 800; margin-bottom: .4em; }
+  .qrtitle { font-size: 24px; font-weight: 600; margin-bottom: .4em; }
   .qrside ol { padding-left: 1.2em; margin: .4em 0 1em; }
   .qrinfo { font-weight: 700; margin-bottom: .8em; }
-  .qrpriv { color: #52525b; font-size: 14px; margin-bottom: 1em; }
-  .qrdone { font-size: 18px; font-weight: 700; padding: .6em 1.8em; border-radius: 12px; background: #2563eb; border-color: #2563eb; color: #fff; }
+  .qrpriv { color: var(--old-line); font-size: 14px; margin-bottom: 1em; }
+  .qrdone { font-size: 18px; font-weight: 700; padding: .6em 1.8em; border-radius: 12px; background: var(--old-blue); border-color: var(--old-blue); color: #fff; }
   @media (orientation: portrait) { .qrbox { flex-direction: column; } #qrCanvas { width: min(88vw, 62vh); height: min(88vw, 62vh); } .qrside { max-width: none; } }
-  #viewerBar { background: #1e3a8a; border: 1px solid #3b82f6; border-radius: 14px; padding: .7em 1em; margin-bottom: 1em; line-height: 1.45; }
+  #viewerBar { background: var(--old-navy); border: 1px solid #3b82f6; border-radius: 14px; padding: .7em 1em; margin-bottom: 1em; line-height: 1.45; }
   #viewerBar[hidden] { display: none; }
   #viewerBar b { font-size: 1.1em; }
   #update { position: fixed; z-index: 15; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%);
-    display: flex; align-items: center; gap: .7em; background: #15803d; color: #fff; padding: .45em .6em .45em 1em; border-radius: 14px;
+    display: flex; align-items: center; gap: .7em; background: var(--old-green); color: #fff; padding: .45em .6em .45em 1em; border-radius: 14px;
     font-size: 16px; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.45); white-space: nowrap; }
   #update[hidden] { display: none; }
   #games:not([hidden]) ~ #update { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
@@ -699,11 +714,11 @@
     #top #bGames, #top #bEndQ, #top #bEndGame, #top #bQR, #top #bTools { display: none; }
     .scin input { font-size: 1.8rem; }
     #top #bMenu { display: block; }
-    #top #bMenu.on { background: #dc2626; border-color: #fecaca; }
+    #top #bMenu.on { background: var(--old-red); border-color: var(--old-bad-pale); }
     #menuPanel:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; z-index: 7; min-width: 210px;
-      background: #27272a; border: 1px solid #52525b; border-radius: 16px; padding: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
-    #menuPanel button { font-size: 17px; font-weight: 700; padding: 12px 16px; text-align: left; background: #3f3f46; border-color: #52525b; }
-    #menuPanel button.on { background: #dc2626; border-color: #fecaca; }
+      background: var(--old-surface); border: 1px solid var(--old-line); border-radius: 16px; padding: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+    #menuPanel button { font-size: 17px; font-weight: 700; padding: 12px 16px; text-align: left; background: var(--old-raised); border-color: var(--old-line); }
+    #menuPanel button.on { background: var(--old-red); border-color: var(--old-bad-pale); }
     button, input, select { min-height: 44px; }
     button { min-width: 44px; }
     #prompt, #tprompt, #dprompt, #fprompt { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; font-size: 16px; }
@@ -818,48 +833,48 @@
      Change password and Sign out as quiet links. Scoped to the coach home's own parts, so the tabs'
      pages (Season, Players...) inside #chSeason are untouched. Based on unslop by Damir Sokolovsky
      (@heydamir), CC BY 4.0. */
-  #coachHome { background: #141415; color: #ededed; font-size: 16px; line-height: 1.4; }
+  #coachHome { background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.4; }
   #coachHome > .homebox { gap: 16px; }
   #coachHome .homett { font-size: 28px; font-weight: 500; line-height: 1.15; }
-  #coachHome .homesub { font-size: 14px; color: #a1a1a6; margin-top: 4px; }
+  #coachHome .homesub { font-size: 14px; color: var(--text-2); margin-top: 4px; }
   #coachHome .chhead { align-items: center; gap: 12px; }
   #coachHome .chacts { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   #coachHome .chacts button { transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
-  #coachHome .chref { height: 40px; min-height: 40px; padding: 0 16px; margin-right: 8px; font-size: 15px; font-weight: 500; color: #ededed;
-    background: #232325; border: 1px solid rgba(237,237,237,.08); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
-  #coachHome .chref:active { background: #2b2b2e; }
-  #coachHome .chlink { min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 400; color: #a1a1a6; background: none; border: 0; border-radius: 8px; }
-  #coachHome .chlink:hover, #coachHome .chlink:active { color: #ededed; background: none; }
+  #coachHome .chref { height: 40px; min-height: 40px; padding: 0 16px; margin-right: 8px; font-size: 15px; font-weight: 500; color: var(--text);
+    background: var(--raised); border: 1px solid rgba(237,237,237,.08); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  #coachHome .chref:active { background: var(--raised-press); }
+  #coachHome .chlink { min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 400; color: var(--text-2); background: none; border: 0; border-radius: 8px; }
+  #coachHome .chlink:hover, #coachHome .chlink:active { color: var(--text); background: none; }
   #coachHome .chsep { color: #4a4a4f; font-size: 14px; }
-  #coachHome > .homebox > .tabs { background: #19191b; border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-top: 0; }
-  #coachHome > .homebox > .tabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: #a1a1a6;
+  #coachHome > .homebox > .tabs { background: var(--surface); border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-top: 0; }
+  #coachHome > .homebox > .tabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: var(--text-2);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
-  #coachHome > .homebox > .tabs button.on { background: #232325; color: #ededed; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  #coachHome > .homebox > .tabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
   #coachHome .chlist { display: flex; flex-direction: column; gap: 8px; }
   #coachHome .chgame { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 4px; align-items: center;
-    background: #19191b; border: 1px solid rgba(237,237,237,.08); border-radius: 16px; padding: 16px; }
+    background: var(--surface); border: 1px solid rgba(237,237,237,.08); border-radius: 16px; padding: 16px; }
   #coachHome .chgame.live { background: #1d1d20; border-color: rgba(237,237,237,.14); }
   #coachHome .chopp { font-size: 17px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #coachHome .chmeta { grid-column: 1; font-size: 13px; line-height: 20px; color: #a1a1a6; }
+  #coachHome .chmeta { grid-column: 1; font-size: 13px; line-height: 20px; color: var(--text-2); }
   #coachHome .chsc { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: 8px;
     font-size: 30px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #coachHome .chres { font-size: 18px; font-weight: 500; color: #85858b; }
-  #coachHome .chres.w { color: #b9a4f5; }   /* South purple, lightened to read on the dark card */
-  #coachHome .chlive { display: inline-flex; align-items: center; gap: 6px; color: #4cc38a; font-weight: 500; }
-  #coachHome .chlive::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: #4cc38a; }
+  #coachHome .chres { font-size: 18px; font-weight: 500; color: var(--text-3); }
+  #coachHome .chres.w { color: var(--south-text); }   /* South purple, lightened to read on the dark card */
+  #coachHome .chlive { display: inline-flex; align-items: center; gap: 6px; color: var(--live); font-weight: 500; }
+  #coachHome .chlive::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: var(--live); }
   #coachHome .chact { grid-column: 1 / -1; margin-top: 12px; }
-  #coachHome .chact button { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 500; border-radius: 10px; color: #ededed;
-    background: #232325; border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  #coachHome .chact button { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 500; border-radius: 10px; color: var(--text);
+    background: var(--raised); border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
-  #coachHome .chact button:active { transform: scale(.98); background: #2b2b2e; }
+  #coachHome .chact button:active { transform: scale(.98); background: var(--raised-press); }
   #coachHome .chact button.pri { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-  #coachHome .chact button.pri:active { background: #4c1d95; }
-  #coachHome .chlock { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; font-size: 14px; color: #85858b; }
+  #coachHome .chact button.pri:active { background: var(--south-press); }
+  #coachHome .chlock { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; font-size: 14px; color: var(--text-3); }
   #coachHome .chlock svg { flex: none; }
-  #coachHome > .homebox > .gnote { font-size: 13px; line-height: 20px; color: #85858b; }
+  #coachHome > .homebox > .gnote { font-size: 13px; line-height: 20px; color: var(--text-3); }
   #coachHome > .homebox > .tmerr { font-size: 14px; }
   #coachHome .copyright { font-size: 12px; color: #6e6e73; margin-top: 8px; }
-  #coachHome button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  #coachHome button:focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
   @media (max-width: 600px) {
     #coachHome .chhead { flex-direction: column; align-items: flex-start; gap: 8px; }
     #coachHome .homett { font-size: 26px; }
@@ -871,39 +886,39 @@
      a quiet Show button, the error line only takes space when there is one, and the guest choice
      as a plain section under the sign-in card so signing in leads. Scoped to #startScreen, so the
      other team windows (.tmwin) are untouched. Based on unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
-  #startScreen { background: #141415; color: #ededed; font-size: 16px; line-height: 1.4; }
+  #startScreen { background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.4; }
   #startScreen > .homebox { gap: 16px; }
   #startScreen .homett { font-size: 28px; font-weight: 500; line-height: 1.15; }
-  #startScreen .homesub { font-size: 14px; color: #a1a1a6; margin-top: 4px; }
-  #startScreen .tmwin { background: #19191b; color: #ededed; border: 1px solid rgba(237,237,237,.08); border-radius: 16px; padding: 20px; font-size: 16px; }
+  #startScreen .homesub { font-size: 14px; color: var(--text-2); margin-top: 4px; }
+  #startScreen .tmwin { background: var(--surface); color: var(--text); border: 1px solid rgba(237,237,237,.08); border-radius: 16px; padding: 20px; font-size: 16px; }
   #startScreen h2 { font-size: 20px; font-weight: 500; line-height: 1.25; margin: 0 0 4px; }
-  #startScreen .tmwin label { margin-top: 12px; font-size: 14px; color: #a1a1a6; }
-  #startScreen .tmwin input { height: 44px; margin-top: 4px; padding: 0 12px; font-size: 17px; color: #ededed;
-    background: #232325; border: 1px solid rgba(237,237,237,.08); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  #startScreen .tmwin label { margin-top: 12px; font-size: 14px; color: var(--text-2); }
+  #startScreen .tmwin input { height: 44px; margin-top: 4px; padding: 0 12px; font-size: 17px; color: var(--text);
+    background: var(--raised); border: 1px solid rgba(237,237,237,.08); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
     transition: background-color .15s cubic-bezier(.22,1,.36,1); }
-  #startScreen .tmwin input:focus { outline: 2px solid #b9a4f5; outline-offset: 2px; background: #2b2b2e; }
-  #startScreen .pweye { top: 4px; bottom: 0; right: 4px; padding: 0 12px; font-size: 14px; font-weight: 500; color: #a1a1a6; background: none; border-radius: 8px;
+  #startScreen .tmwin input:focus { outline: 2px solid var(--south-text); outline-offset: 2px; background: var(--raised-press); }
+  #startScreen .pweye { top: 4px; bottom: 0; right: 4px; padding: 0 12px; font-size: 14px; font-weight: 500; color: var(--text-2); background: none; border-radius: 8px;
     transition: color .15s cubic-bezier(.22,1,.36,1); }
-  #startScreen .pweye:hover, #startScreen .pweye:active { color: #ededed; }
+  #startScreen .pweye:hover, #startScreen .pweye:active { color: var(--text); }
   #startScreen .tmerr { font-size: 14px; margin-top: 12px; }
   #startScreen .tmerr:empty { display: none; }
   #startScreen .tmbtns { margin-top: 20px; gap: 8px; }
-  #startScreen .tmbtns button { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 500; border-radius: 10px; color: #ededed;
-    background: #232325; border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  #startScreen .tmbtns button { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 500; border-radius: 10px; color: var(--text);
+    background: var(--raised); border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
-  #startScreen .tmbtns button:active { transform: scale(.98); background: #2b2b2e; }
+  #startScreen .tmbtns button:active { transform: scale(.98); background: var(--raised-press); }
   #startScreen .tmbtns button.pri { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-  #startScreen .tmbtns button.pri:active { background: #4c1d95; }
+  #startScreen .tmbtns button.pri:active { background: var(--south-press); }
   #startScreen .tmbtns button:disabled { opacity: .6; }
   #startScreen .ssguest { padding-top: 8px; }
   #startScreen .ssguest h2 { font-size: 17px; }
-  #startScreen .ssguest small { display: block; font-size: 14px; line-height: 20px; color: #a1a1a6; max-width: 46ch; }
+  #startScreen .ssguest small { display: block; font-size: 14px; line-height: 20px; color: var(--text-2); max-width: 46ch; }
   #startScreen .ssguest .tmbtns { margin-top: 12px; }
-  #startScreen .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: 14px; color: #a1a1a6; text-decoration: none; border-radius: 8px;
+  #startScreen .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: 14px; color: var(--text-2); text-decoration: none; border-radius: 8px;
     transition: color .15s cubic-bezier(.22,1,.36,1); }
-  #startScreen .tmlink:hover, #startScreen .tmlink:active { color: #ededed; }
+  #startScreen .tmlink:hover, #startScreen .tmlink:active { color: var(--text); }
   #startScreen .copyright { font-size: 12px; color: #6e6e73; }
-  #startScreen button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  #startScreen button:focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
   @media (max-width: 600px) {
     #startScreen .homett { font-size: 26px; }
   }
@@ -915,26 +930,26 @@
      text so they still read apart from the coaches' pages. Team color bars stay: they say which team is which.
      Scoped to #report, so the Season tab and Dashboard cards are untouched. Based on unslop by Damir
      Sokolovsky (@heydamir), CC BY 4.0. */
-  #report { background: #141415; color: #ededed; }
-  #report .ssbar { background: #141415; }
-  #report .ssin { background: #19191b; border-color: rgba(237,237,237,.08); }
-  #report .ssin:focus-within { border-color: #b9a4f5; }
+  #report { background: var(--bg); color: var(--text); }
+  #report .ssbar { background: var(--bg); }
+  #report .ssin { background: var(--surface); border-color: rgba(237,237,237,.08); }
+  #report .ssin:focus-within { border-color: var(--south-text); }
   #report .rphead { align-items: center; margin-bottom: 16px; }
   #report .rptitle { font-size: 28px; font-weight: 500; line-height: 1.15; }
-  #report .rpsub { font-size: 14px; color: #a1a1a6; margin-top: 4px; }
+  #report .rpsub { font-size: 14px; color: var(--text-2); margin-top: 4px; }
   #report .rpbtns { gap: 8px; }
-  #report .rpclose, #report .rpswitch { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: #ededed; border-radius: 10px;
-    background: #232325; border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  #report .rpclose, #report .rpswitch { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--text); border-radius: 10px;
+    background: var(--raised); border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
-  #report .rpclose:active, #report .rpswitch:active { background: #2b2b2e; transform: scale(.98); }
+  #report .rpclose:active, #report .rpswitch:active { background: var(--raised-press); transform: scale(.98); }
   #report .rpclose[data-r="done"] { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
   #report .rpgoals .goaled { height: 32px; padding: 0 12px; font-size: 13px; }
-  #report .rptabs { background: #19191b; border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-bottom: 16px; }
-  #report .rptabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: #a1a1a6;
+  #report .rptabs { background: var(--surface); border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-bottom: 16px; }
+  #report .rptabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: var(--text-2);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
-  #report .rptabs button.x:not(.on), #report .rptabs button.p:not(.on) { color: #b9a4f5; }   /* full-game and staff pages */
-  #report .rptabs button.on { background: #232325; color: #ededed; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-  #report .rpscore, #report .rpcard, #report .rppick { background: #19191b; border: 1px solid rgba(237,237,237,.08); border-radius: 16px; }
+  #report .rptabs button.x:not(.on), #report .rptabs button.p:not(.on) { color: var(--south-text); }   /* full-game and staff pages */
+  #report .rptabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  #report .rpscore, #report .rpcard, #report .rppick { background: var(--surface); border: 1px solid rgba(237,237,237,.08); border-radius: 16px; }
   #report .rpscore { padding: 16px 20px; margin-bottom: 12px; }
   #report .rpcard { padding: 16px; margin-bottom: 12px; }
   #report .rpgoals { border-color: rgba(237,237,237,.08); }
@@ -943,26 +958,26 @@
   #report .rppts { font-size: 40px; font-weight: 500; line-height: 1; letter-spacing: -.01em; }
   #report .rpq { border-top-color: rgba(237,237,237,.08); }
   #report .rpq .rpteam { font-size: 15px; }
-  #report .rpcard > h3, #report .rpcard h3 { margin: 0 0 12px; font-size: 17px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #ededed; }
+  #report .rpcard > h3, #report .rpcard h3 { margin: 0 0 12px; font-size: 17px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text); }
   #report .rpcard h4 { font-size: 15px; font-weight: 500; }
   #report .rcmp th { font-size: 15px; }
   #report .rcmp td { border-bottom-color: rgba(237,237,237,.06); }
   #report .rcmp td.v { font-size: 18px; font-weight: 500; }
-  #report .rcmp td.v small { font-size: 12px; font-weight: 400; color: #85858b; }
-  #report .rcmp td.l { color: #a1a1a6; font-size: 14px; }
-  #report .rcmp td.l small { color: #85858b; font-size: 12px; }
-  #report .stbl th { font-weight: 500; color: #85858b; border-bottom-color: rgba(237,237,237,.08); }
+  #report .rcmp td.v small { font-size: 12px; font-weight: 400; color: var(--text-3); }
+  #report .rcmp td.l { color: var(--text-2); font-size: 14px; }
+  #report .rcmp td.l small { color: var(--text-3); font-size: 12px; }
+  #report .stbl th { font-weight: 500; color: var(--text-3); border-bottom-color: rgba(237,237,237,.08); }
   #report .stbl td { border-bottom-color: rgba(237,237,237,.06); }
   #report .stbl b, #report .rp td.good, #report .rp td.bad, #report .rp td.warn, #report .rpsum { font-weight: 600; }
-  #report .rpnote { color: #85858b; font-size: 13px; }
+  #report .rpnote { color: var(--text-3); font-size: 13px; }
   #report .rp .gl { text-decoration-color: #5c5c62; }
   #report .rppickh { font-size: 20px; font-weight: 500; }
-  #report .rppickh2 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #a1a1a6; }
-  #report .rppickgrid button { font-size: 16px; font-weight: 500; color: #ededed; border-radius: 12px; background: #232325; border: 1px solid rgba(237,237,237,.08);
+  #report .rppickh2 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-2); }
+  #report .rppickgrid button { font-size: 16px; font-weight: 500; color: var(--text); border-radius: 12px; background: var(--raised); border: 1px solid rgba(237,237,237,.08);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.06); transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
-  #report .rppickgrid button.p { color: #b9a4f5; }
-  #report .rppickgrid button:active { background: #2b2b2e; transform: scale(.98); }
-  #report button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  #report .rppickgrid button.p { color: var(--south-text); }
+  #report .rppickgrid button:active { background: var(--raised-press); transform: scale(.98); }
+  #report button:focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
   @media (max-width: 600px) {
     #report .rptitle { font-size: 26px; }
     #report .rpscore { padding: 16px; column-gap: 8px; }
@@ -977,94 +992,136 @@
      export buttons go grey, + New Game is the one purple button. Status colors (good/bad, Live, Verified, sample-size
      warnings) stay, just quieter. The shot clock screen is not touched. Based on unslop by Damir Sokolovsky
      (@heydamir), CC BY 4.0. */
-  #games { background: #141415; color: #ededed; }
+  #games { background: var(--bg); color: var(--text); }
   :is(#games, #chSeason) { --hl: rgba(237,237,237,.08); --tint: rgba(185,164,245,.14); --tintb: rgba(185,164,245,.45); }
   /* raised buttons (one shared look) */
   #games .gback, #games .gbtns button, #games .gnew button, #games .dexp button, #games .crbar button, #games .fnlist li > button,
   :is(#games, #chSeason) :is(.sxl, .sopen, .chbtns button, .rpswitch, .rpclose, .pvpick button, .glback) {
-    min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: #ededed; border-radius: 10px;
-    background: #232325; border: 1px solid var(--hl); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--text); border-radius: 10px;
+    background: var(--raised); border: 1px solid var(--hl); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
   #games :is(.gback, .gbtns button, .gnew button, .dexp button, .crbar button, .fnlist li > button):active,
-  :is(#games, #chSeason) :is(.sxl, .sopen, .chbtns button, .rpswitch, .rpclose, .pvpick button, .glback):active { background: #2b2b2e; transform: scale(.98); }
+  :is(#games, #chSeason) :is(.sxl, .sopen, .chbtns button, .rpswitch, .rpclose, .pvpick button, .glback):active { background: var(--raised-press); transform: scale(.98); }
   #games .gback { min-height: 44px; font-size: 16px; padding: 0 20px; }
   #games .gnew button { min-height: 56px; padding: 8px 20px; font-size: 16px; text-align: left; }
   #games .gnew button[data-g="newgame"] { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-  #games .gnew button[data-g="newgame"]:active { background: #4c1d95; }
-  #games .gnew button small, :is(#games, #chSeason) .sxl small { font-size: 12px; font-weight: 400; color: #a1a1a6; }
+  #games .gnew button[data-g="newgame"]:active { background: var(--south-press); }
+  #games .gnew button small, :is(#games, #chSeason) .sxl small { font-size: 12px; font-weight: 400; color: var(--text-2); }
   #games :is(.gbtns, .dexp) .del { color: #f0a3a3; background: transparent; border-color: rgba(240,163,163,.3); box-shadow: none; }
   #games .crbar .go { color: #fff; background: var(--south); border-color: var(--south); }
   /* tabs, like the coach home's */
-  #games .tabs { background: #19191b; border: 1px solid var(--hl); padding: 4px; gap: 4px; border-radius: 12px; }
-  #games .tabs button { font-size: 16px; font-weight: 500; padding: 10px 18px; border-radius: 8px; color: #a1a1a6;
+  #games .tabs { background: var(--surface); border: 1px solid var(--hl); padding: 4px; gap: 4px; border-radius: 12px; }
+  #games .tabs button { font-size: 16px; font-weight: 500; padding: 10px 18px; border-radius: 8px; color: var(--text-2);
     transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
-  #games .tabs button.on { background: #232325; color: #ededed; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-  #games .seg { border-color: var(--hl); border-radius: 10px; background: #19191b; }
-  #games .seg button { font-size: 15px; font-weight: 500; color: #a1a1a6; }
+  #games .tabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  #games .seg { border-color: var(--hl); border-radius: 10px; background: var(--surface); }
+  #games .seg button { font-size: 15px; font-weight: 500; color: var(--text-2); }
   #games .seg button + button { border-left-color: var(--hl); }
-  #games .seg button.on { background: #2b2b2e; color: #ededed; }
-  #games #dGame { background: #232325; border-color: var(--hl); border-radius: 10px; color: #ededed; }
+  #games .seg button.on { background: var(--raised-press); color: var(--text); }
+  #games #dGame { background: var(--raised); border-color: var(--hl); border-radius: 10px; color: var(--text); }
   /* cards */
   #games :is(.gcard, .dteam, .tmcard, .crbar), :is(#games, #chSeason) :is(.rpcard, .rpscore, .rppick, .sfbar) {
-    background: #19191b; border: 1px solid var(--hl); border-radius: 16px; }
+    background: var(--surface); border: 1px solid var(--hl); border-radius: 16px; }
   #games .gcard { padding: 20px; margin-bottom: 12px; }
   #games .gtitle { font-size: 20px; font-weight: 500; }
-  #games .gmeta { color: #a1a1a6; font-size: 15px; }
-  :is(#games, #chSeason) .gnote { color: #85858b; font-size: 14px; }
-  #games .badge { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; padding: 2px 8px; color: #ededed; background: #232325; }
-  #games .badge:is(.live, .ok) { color: #4cc38a; background: rgba(76,195,138,.14); }
-  #games .badge.imp { color: #b9a4f5; background: var(--tint); }
+  #games .gmeta { color: var(--text-2); font-size: 15px; }
+  :is(#games, #chSeason) .gnote { color: var(--text-3); font-size: 14px; }
+  #games .badge { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; padding: 2px 8px; color: var(--text); background: var(--raised); }
+  #games .badge:is(.live, .ok) { color: var(--live); background: rgba(76,195,138,.14); }
+  #games .badge.imp { color: var(--south-text); background: var(--tint); }
   #games .badge.cl { color: #7cc4d6; background: rgba(124,196,214,.12); }
   #games .badge.clwarn { color: #f2c46d; background: rgba(242,196,109,.14); }
-  #games .crstep { color: #a1a1a6; }
-  #games .crstep > b { background: #232325; }
-  #games .crstep > b.ok { background: rgba(76,195,138,.2); color: #4cc38a; }
+  #games .crstep { color: var(--text-2); }
+  #games .crstep > b { background: var(--raised); }
+  #games .crstep > b.ok { background: rgba(76,195,138,.2); color: var(--live); }
   #games .dname { font-size: 20px; font-weight: 500; }
   #games .dname i { width: 4px; }
-  #games .kpi { background: #141415; border: 1px solid rgba(237,237,237,.06); }
+  #games .kpi { background: var(--bg); border: 1px solid rgba(237,237,237,.06); }
   #games .kpi b { font-weight: 500; }
-  #games .kpi span { text-transform: none; letter-spacing: 0; font-size: 12px; color: #85858b; }
-  #games .dteam h3 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #ededed; }
+  #games .kpi span { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--text-3); }
+  #games .dteam h3 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text); }
   #games #viewerBar { background: var(--tint); border-color: var(--tintb); }
   /* report-style parts inside the tabs */
   :is(#games, #chSeason) .rptitle { font-size: 26px; font-weight: 500; line-height: 1.15; }
-  :is(#games, #chSeason) .rpsub { font-size: 14px; color: #a1a1a6; }
-  :is(#games, #chSeason) .rpcard > h3, :is(#games, #chSeason) .rpcard h3 { font-size: 17px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #ededed; }
+  :is(#games, #chSeason) .rpsub { font-size: 14px; color: var(--text-2); }
+  :is(#games, #chSeason) .rpcard > h3, :is(#games, #chSeason) .rpcard h3 { font-size: 17px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text); }
   :is(#games, #chSeason) .rpcard h4, :is(#games, #chSeason) .pvname, :is(#games, #chSeason) .rppickh { font-weight: 500; }
-  :is(#games, #chSeason) .rppickh2 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #a1a1a6; }
+  :is(#games, #chSeason) .rppickh2 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-2); }
   :is(#games, #chSeason) .rpteam { font-weight: 500; }
   :is(#games, #chSeason) .rppts { font-weight: 500; }
   :is(#games, #chSeason) .rcmp td { border-bottom-color: rgba(237,237,237,.06); }
   :is(#games, #chSeason) .rcmp td.v, :is(#games, #chSeason) .grtbl td.v { font-weight: 500; }
-  :is(#games, #chSeason) .rcmp td.l { color: #a1a1a6; }
-  :is(#games, #chSeason) .rpnote { color: #85858b; }
+  :is(#games, #chSeason) .rcmp td.l { color: var(--text-2); }
+  :is(#games, #chSeason) .rpnote { color: var(--text-3); }
   :is(#games, #chSeason) .rp .gl { text-decoration-color: #5c5c62; }
-  :is(#games, #chSeason) .stbl th { font-weight: 500; color: #85858b; border-bottom-color: var(--hl); }
+  :is(#games, #chSeason) .stbl th { font-weight: 500; color: var(--text-3); border-bottom-color: var(--hl); }
   :is(#games, #chSeason) .stbl td { border-bottom-color: rgba(237,237,237,.06); }
   :is(#games, #chSeason) :is(.stbl tr.tot td, .stbl b, td.good, td.bad, td.warn) { font-weight: 600; }
-  :is(#games, #chSeason) .pvt { background: #141415; border-color: rgba(237,237,237,.06); }
-  :is(#games, #chSeason) .rppickgrid button { font-size: 16px; font-weight: 500; color: #ededed; background: #232325; border: 1px solid var(--hl); border-radius: 12px; }
-  :is(#games, #chSeason) .rppickgrid button.p { color: #b9a4f5; }
+  :is(#games, #chSeason) .pvt { background: var(--bg); border-color: rgba(237,237,237,.06); }
+  :is(#games, #chSeason) .rppickgrid button { font-size: 16px; font-weight: 500; color: var(--text); background: var(--raised); border: 1px solid var(--hl); border-radius: 12px; }
+  :is(#games, #chSeason) .rppickgrid button.p { color: var(--south-text); }
   /* Season filters and the Lineups chips: picked = soft purple, not blue */
   :is(#games, #chSeason) .sfbar { padding: 12px 16px; }
-  :is(#games, #chSeason) .sfgrp > span, :is(#games, #chSeason) .gtags > span { font-size: 13px; color: #85858b; }
-  :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel) { font-size: 14px; font-weight: 400; color: #a1a1a6; background: transparent; border: 1px solid var(--hl); }
-  :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel).on { font-weight: 500; color: #ededed; background: var(--tint); border-color: var(--tintb); }
-  :is(#games, #chSeason) .sfsel { background: #232325; }
-  :is(#games, #chSeason) .sfn input { background: #232325; border-color: var(--hl); color: #ededed; }
+  :is(#games, #chSeason) .sfgrp > span, :is(#games, #chSeason) .gtags > span { font-size: 13px; color: var(--text-3); }
+  :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel) { font-size: 14px; font-weight: 400; color: var(--text-2); background: transparent; border: 1px solid var(--hl); }
+  :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel).on { font-weight: 500; color: var(--text); background: var(--tint); border-color: var(--tintb); }
+  :is(#games, #chSeason) .sfsel { background: var(--raised); }
+  :is(#games, #chSeason) .sfn input { background: var(--raised); border-color: var(--hl); color: var(--text); }
   :is(#games, #chSeason) .lugrid .sfchip.on small { color: #c9bcf5; }
   :is(#games, #chSeason) .lurow.on td { background: var(--tint); }
   :is(#games, #chSeason) .luwarn.lo { background: rgba(240,120,120,.08); border-color: rgba(240,120,120,.35); color: #f3b4b4; }
   :is(#games, #chSeason) .luwarn.mid { background: rgba(242,196,109,.08); border-color: rgba(242,196,109,.35); color: #f2d49a; }
   :is(#games, #chSeason) .luwarn.ok { background: rgba(76,195,138,.08); border-color: rgba(76,195,138,.35); color: #a6e3c4; }
-  :is(#games, #chSeason) .chpop { background: #19191b; border-color: rgba(237,237,237,.12); }
+  :is(#games, #chSeason) .chpop { background: var(--surface); border-color: rgba(237,237,237,.12); }
   :is(#games, #chSeason) .chpt { font-weight: 500; }
-  :is(#games, #chSeason) .chkv div { background: #141415; }
+  :is(#games, #chSeason) .chkv div { background: var(--bg); }
   :is(#games, #chSeason) .chkv b { font-weight: 500; }
-  :is(#games, #chSeason) .chpop .chx { background: #232325; }
+  :is(#games, #chSeason) .chpop .chx { background: var(--raised); }
   :is(#games, #chSeason) .schtitle, :is(#games, #chSeason) .sdet summary { font-weight: 500; }
   :is(#games, #chSeason) .schlbl { font-weight: 500; }
-  :is(#games, #chSeason) button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  :is(#games, #chSeason) button:focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
+  /* ===================== Accessibility (redesign Phase 1, 2026-12-06; REDESIGN-PROPOSAL.md section 6) ===================== */
+  /* Pinch zoom is allowed again (viewport tag), except on the clock screen: a stray two-finger touch must not zoom the live clock */
+  #app, #keypad { touch-action: pan-y; }
+  /* iPhone/iPad Safari zooms into any field under 16px when it's focused, so fields stay at 16px on touch screens */
+  @media (pointer: coarse) { .sfn input, .sfsel, #rcText { font-size: 16px !important; } }
+  /* Contrast: timeout orange gets dark text like the yellow Paused banner (white on #f97316 was 2.8:1, #111 is 6.8:1) */
+  #bTimeout.on, #paused-banner.timeout { color: #111; }
+  #recent .rlbl { opacity: .85; }   /* was .7: 3.8:1 on the opponent red, now 4.9:1 */
+  .badge.live { background: var(--old-green); }   /* white on #16a34a was 3.3:1, now 5.0:1 */
+  /* Small buttons keep their look but get a bigger touch area (about 40-44 pt) */
+  @media (pointer: coarse) {
+    :is(.sopen, .glbtns button, .glback, .goaled, .rpx, .ssx, .tmlink, .crcloud button, .ssadd button, .chbtns button, .ptbl td button, .rpundo button, .sxl, #update button) { position: relative; }
+    :is(.sopen, .glbtns button, .glback, .goaled, .rpx, .ssx, .tmlink, .crcloud button, .ssadd button, .chbtns button, .ptbl td button, .rpundo button, .sxl, #update button, .pweye, .chpop .chx)::after {
+      content: ''; position: absolute; inset: -8px -4px; }
+  }
+  /* One focus ring for keyboards on every screen (white over the clock's team colors) */
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
+  #app :focus-visible { outline-color: #fff; }
+  /* Reduce Motion (iOS Settings > Accessibility > Motion): no blinking at 0:00, no sliding, no press animation */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    button:active { transform: none !important; }
+  }
+  /* ===================== Shared components (redesign Phase 2, 2026-12-06; REDESIGN-PROPOSAL.md section 2) ===================== */
+  /* Dynamic Type: on iPhone/iPad the page's base size follows Settings > Display > Text Size, so rem sizes grow with it.
+     iOS only (Mac Safari's body size is 13px). The clock face is sized in vh/vw, so it doesn't move. */
+  @supports (font: -apple-system-body) and (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
+  /* Gray button: Excel is an export, not the main action, so it stops being green */
+  .sxl, .gbtns .xl, .dexp .xl { background: var(--raised); border-color: var(--raised-press); color: var(--text); }
+  /* Filled button: the main action is purple (was green) */
+  .gnew button:not([data-g="gameimport"]):not([data-g="csvgame"]), .crchoice button + button { background: var(--south); border-color: var(--south); }
+  #update { background: var(--south); }
+  /* Destructive: outlined, danger text */
+  .gbtns .del, .dexp .del, .tmbtns button.danger { border-color: var(--danger); }
+  /* Badge: Caption 12/500, title case, round; a text label always (Final, Live, CSV only) */
+  .badge { font-size: .75rem; font-weight: 500; text-transform: none; letter-spacing: 0; }
+  /* Segmented control: raised track, selected = surface thumb + 600 */
+  .seg { background: var(--raised); border: 0; border-radius: 10px; padding: 2px; gap: 2px; }
+  .seg button { border-radius: 8px; color: var(--text); font-weight: 500; }
+  .seg button + button { border-left: 0; }
+  .seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--hairline); }
+  .qrpriv { color: var(--text-3); }   /* was --old-line, which is now a border gray */
 </style>
 </head>
 <body>
@@ -1206,6 +1263,7 @@
       <button data-g="tab" data-t="poss" role="tab">Possessions</button>
       <button data-g="tab" data-t="season" role="tab">Season</button>
       <button data-g="tab" data-t="players" role="tab">Players</button>
+      <button data-g="tab" data-t="compare" role="tab">Compare</button>
       <button data-g="tab" data-t="lineups" role="tab">Lineups</button>
       <button data-g="tab" data-t="groups" role="tab">Groupings</button>
       <button data-g="tab" data-t="charts" role="tab">Charts</button>
@@ -1256,6 +1314,9 @@
   </div>
   <div id="playerView">
     <div id="yView" class="rp rp2"></div>
+  </div>
+  <div id="compareView">
+    <div id="mView" class="rp rp2"></div>
   </div>
   <div id="lineupView">
     <div id="lView" class="rp rp2"></div>
@@ -1321,17 +1382,17 @@
   </div>
 </div>
 <div id="report" hidden></div>
-<div id="update" hidden>
+<div id="update" role="status" hidden>
   <span>New version available (<span id="updVer"></span>)</span>
   <button id="updBtn">Update now</button><button id="updLater" aria-label="Later">Later</button>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="rotate">Turn the iPad to landscape</div>
 
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.06-2';
+const APP_VERSION = '2026.12.06-3';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2325,6 +2386,22 @@ function closeTools() {
   $('toolsPanel').hidden = true;
   $('bTools').setAttribute('aria-expanded', 'false');
 }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  closeMenu(); closeTools();
+  // Esc also closes the top pop-up (keyboard on an iPad or a computer), the same as tapping its Cancel / Close / Done button
+  const shown = el => !!el && !el.hidden && el.getClientRects().length > 0;
+  const ms = document.getElementById('msgScreen');
+  if (shown(ms)) { const b = ms.querySelector('[data-tm="cancel"], [data-tm="close"]'); if (b) b.click(); return; }
+  const gp = [...document.querySelectorAll('.glpop')].find(shown);
+  if (gp) { gp.remove(); return; }
+  for (const [id, sel] of [['qrModal', '[data-q="done"]'], ['rcModal', '[data-c="cancel"]'], ['crModal', '[data-c="cancel"]'], ['ciModal', '[data-n="cancel"]'],
+                           ['ngModal', '[data-n="cancel"]'], ['editor', '[data-e="cancel"]'], ['scModal', '[data-s="close"]'], ['keypad', '[data-k="cancel"]']]) {
+    const m = $(id);
+    if (shown(m)) { const b = m.querySelector(sel); if (b) b.click(); return; }
+  }
+});
+const SMOOTH = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');   // scrollIntoView behavior that respects Reduce Motion
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closeTools(); } });
 window.addEventListener('resize', () => { closeMenu(); closeTools(); });
 
@@ -4239,7 +4316,9 @@ async function teamAccountsScreen(note) {
     `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select>`;
   // Report pages each account may edit (Edit page in the Coaches Report). None by default; the owner edits every page.
   const editChecks = (u, list) => `<div class="tmedit">Can edit these report pages${u ? '' : ' (none is fine)'}:<div class="tmchks">${editablePages().map(p =>
-    `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div></div>`;
+    `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div>`
+    // Stat opinion (Compare tab) rides in the same list: the Worker keeps any page-like id, so no Worker change
+    + `<div class="tmchks"><label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="opinion" ${(list || []).includes('opinion') ? 'checked' : ''}>Can see Stat opinion (Compare tab)</label></div></div>`;
   const rows = users.map(u => `<div class="tmrow"><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}
       ${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}<br>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
       ${u.username === me ? `<div><small>${ROLE_HELP[u.role]}</small></div>` : `${roleSel(u.username, u.role)}
@@ -4299,7 +4378,8 @@ async function teamAccountsScreen(note) {
     try {
       await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { edit } });
       const names = edit.map(id => (REPORT_PAGES.find(p => p.id === id) || {}).name).filter(Boolean);
-      toast(names.length ? `${who} can edit: ${names.join(', ')}.` : `${who} can’t edit any report page.`, 4000);
+      toast((names.length ? `${who} can edit: ${names.join(', ')}.` : `${who} can’t edit any report page.`)
+        + (edit.includes('opinion') ? ' Sees Stat opinion.' : ''), 4000);
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
   const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
@@ -4407,6 +4487,7 @@ function routeHome() {
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
     if (COACH.sView) { COACH.sView.innerHTML = ''; $('seasonView').appendChild(COACH.sView); }   // the Season view goes back to the hub
     if (COACH.yView) { COACH.yView.innerHTML = ''; $('playerView').appendChild(COACH.yView); PT.player = ''; }
+    if (COACH.mView) { COACH.mView.innerHTML = ''; $('compareView').appendChild(COACH.mView); CMP.pick = []; }
     if (COACH.lView) { COACH.lView.innerHTML = ''; $('lineupView').appendChild(COACH.lView); LU.pick = []; LU.preset = ''; }
     if (COACH.gView) { COACH.gView.innerHTML = ''; $('groupView').appendChild(COACH.gView); GR.pick = []; GR.q = 'full'; }
     if (COACH.cView) { COACH.cView.innerHTML = ''; $('chartView').appendChild(COACH.cView); Object.assign(CH, CH_EMPTY); }
@@ -4515,16 +4596,16 @@ function drawCoachHome() {
       <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</div>
       <div class="chact tmbtns">${gt.ok ? `<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   }).join('');
-  const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView;
-  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv;
-  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" class="${tab === t ? 'on' : ''}">${l}</button>`;
+  const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView;
+  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv;
+  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${season ? `${sst}<div id="chSeason"></div>`
     : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
@@ -4535,6 +4616,7 @@ function drawCoachHome() {
   // the Season tab's own view (with its listeners) moves in here, and back to the hub when not shown
   if (sv) (tab === 'season' ? d.querySelector('#chSeason') : $('seasonView')).appendChild(sv);
   if (yv) (tab === 'players' ? d.querySelector('#chSeason') : $('playerView')).appendChild(yv);   // the Players tab the same way
+  if (mv) (tab === 'compare' ? d.querySelector('#chSeason') : $('compareView')).appendChild(mv);  // and the Compare tab
   if (lv) (tab === 'lineups' ? d.querySelector('#chSeason') : $('lineupView')).appendChild(lv);   // and the Lineups tab
   if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
   if (cv) (tab === 'charts' ? d.querySelector('#chSeason') : $('chartView')).appendChild(cv);     // and the Charts tab
@@ -4594,6 +4676,7 @@ async function coachSeasonLoad() {
   }
   if (COACH.tab === 'season') { drawCoachHome(); if (changed || !$('sView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'players') { drawCoachHome(); if (changed || !$('yView').innerHTML) coachSeasonDraw(); }
+  if (COACH.tab === 'compare') { drawCoachHome(); if (changed || !$('mView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'lineups') { drawCoachHome(); if (changed || !$('lView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'groups') { drawCoachHome(); if (changed || !$('gView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'charts') { drawCoachHome(); if (changed || !$('cView').innerHTML) coachSeasonDraw(); }
@@ -4602,6 +4685,7 @@ async function coachSeasonLoad() {
 function coachSeasonDraw() {
   if (COACH.tab === 'season' && $('sView')) renderSeason();
   if (COACH.tab === 'players' && $('yView')) renderPlayersTab();
+  if (COACH.tab === 'compare' && $('mView')) renderCompare();
   if (COACH.tab === 'lineups' && $('lView')) renderLineups();
   if (COACH.tab === 'groups' && $('gView')) renderGroups();
   if (COACH.tab === 'charts' && $('cView')) renderCharts();
@@ -4690,7 +4774,7 @@ function coachClick(e) {
   if (what === 'open') coachOpen(b.dataset.id, b);
   else if (what === 'refresh') coachRefresh(true);
   else if (what === 'tab') {
-    COACH.tab = ['season', 'players', 'lineups', 'groups', 'charts'].includes(b.dataset.t) ? b.dataset.t : 'games';
+    COACH.tab = ['season', 'players', 'compare', 'lineups', 'groups', 'charts'].includes(b.dataset.t) ? b.dataset.t : 'games';
     drawCoachHome();
     if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
   }
@@ -5153,7 +5237,10 @@ const GLOSSARY = [
     def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. Only pairs with 20+ of our possessions and 20+ of theirs together are ranked (until one has, the pairs with the most minutes are shown instead).' },
   // Charts tab
   { id: 'chTrend', term: 'Trend line and r (Charts)', match: ['Trend line'],
-    def: 'The straight line that best fits the dots (least squares). r says how closely the two stats move together, from −1 to +1: + = when one goes up the other tends to go up, − = the other tends to go down, near 0 = no real link. Under 0.2 (either way) no real link, 0.2–0.4 weak, 0.4–0.7 moderate, 0.7+ strong. It shows the stats go together, not that one causes the other, and with few dots it swings a lot. Average lines: dashed lines at the average across and the average up; they split the chart into four corners (above/below average on each stat).' }
+    def: 'The straight line that best fits the dots (least squares). r says how closely the two stats move together, from −1 to +1: + = when one goes up the other tends to go up, − = the other tends to go down, near 0 = no real link. Under 0.2 (either way) no real link, 0.2–0.4 weak, 0.4–0.7 moderate, 0.7+ strong. It shows the stats go together, not that one causes the other, and with few dots it swings a lot. Average lines: dashed lines at the average across and the average up; they split the chart into four corners (above/below average on each stat).' },
+  // Compare tab
+  { id: 'cmpOpinion', term: 'Stat opinion (Compare)', match: ['Stat opinion'],
+    def: 'A plain-language read of the two picked players, written by fixed rules from the numbers above (no AI, the same numbers always give the same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when he is clearly ahead (10% or more, or 3 points for TS% and TOV%). It then says whether the minutes and those leads point the same way. Facts only, not a lineup decision: defense away from the box score, matchups, effort and practice aren’t in it. Needs 10:00 or more each. Only accounts the owner allows see it.' }
 ];
 const glossaryFind = text => {
   const t = (text || '').trim();
@@ -6116,7 +6203,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       <div class="rpbtns">${ed ? '<button class="rpclose" data-r="done">Done</button>'
         : (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit page</button>' : '')
           + (page ? '<button class="rpswitch" data-r="pick">Switch</button>' : '') + (standalone ? '' : '<button class="rpclose" data-r="close">Close</button>')}</div></div>`
-    + (page && !ed ? `<div class="rptabs">${pages.map(p => `<button data-r="page" data-p="${p.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}${p.group === 'post' ? ' p' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
+    + (page && !ed ? `<div class="rptabs" role="tablist">${pages.map(p => `<button data-r="page" data-p="${p.id}" role="tab" aria-selected="${p.id === page.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}${p.group === 'post' ? ' p' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
     + `<div class="rpscore">
       <div class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</div>
       <div class="rppts">${n0(box.us.pts)} – ${n0(box.them.pts)}</div>
@@ -7477,7 +7564,7 @@ function renderGameBar() {
 }
 
 function renderDashboard() {
-  document.querySelectorAll('#dashView .seg button[data-h]').forEach(b => b.classList.toggle('on', b.dataset.h === HUB.half));
+  document.querySelectorAll('#dashView .seg button[data-h]').forEach(b => { b.classList.toggle('on', b.dataset.h === HUB.half); b.setAttribute('aria-pressed', String(b.dataset.h === HUB.half)); });
   document.querySelectorAll('#dashView .seg button[data-v]').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === HUB.trueP));
   const season = HUB.key === SEASON;
   const games = season ? seasonGames() : [gameByKey(HUB.key)];
@@ -8237,7 +8324,7 @@ function seasonChartHover(e) {
 }
 // A filter box changed (Season, Lineups, Groupings, Players or Charts tab; ids sf… / lf… / gf… / yf… / cf…): true when SFILT changed
 function sfApply(id, val) {
-  id = id.replace(/^[lgyc]f/, 'sf');
+  id = id.replace(/^[lgycm]f/, 'sf');
   if (id === 'sfOpp') SFILT.opp = val;
   else if (id === 'sfPlayer') SFILT.player = val;
   else if (id === 'sfFrom' || id === 'sfTo') {
@@ -8440,7 +8527,7 @@ $('lView').addEventListener('click', e => {
       if (pr) { const R = luRank(luUnits(luGames(seasonFilter(seasonEntries()))).units, pr); if (R.length) LU.pick = [...R[0].u.ks]; }
     }
     redrawLineups();
-    if (what === 'row' || (what === 'preset' && LU.preset)) { const c = $('lView').querySelector('.lutop'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    if (what === 'row' || (what === 'preset' && LU.preset)) { const c = $('lView').querySelector('.lutop'); if (c) c.scrollIntoView({ block: 'start', behavior: SMOOTH() }); }
     return;
   }
   const r = e.target.closest('[data-r]');
@@ -8736,7 +8823,7 @@ $('gView').addEventListener('click', e => {
     else if (what === 'rate') GR.rate = v === 'p32' ? 'p32' : 'p100';
     else if (what === 'cmp') GR.cmp = GR.cmp.includes(v) ? GR.cmp.filter(x => x !== v) : [...GR.cmp, v].slice(-2);
     redrawGroups();
-    if (what === 'pair') { const c = $('gView').querySelector('.grtop'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    if (what === 'pair') { const c = $('gView').querySelector('.grtop'); if (c) c.scrollIntoView({ block: 'start', behavior: SMOOTH() }); }
     return;
   }
   const r = e.target.closest('[data-r]');
@@ -8931,6 +9018,162 @@ $('yView').addEventListener('click', e => {
   if (r.dataset.r === 'glclose') { const p = $('yView').querySelector('.glpop'); if (p) p.remove(); }
 });
 $('yView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawPlayersTab(); });
+
+/* ===================== Compare tab =====================
+   2 or more of our players side by side over the games the Season filters pick (SFILT without its Player filter, like
+   the Players tab): the Players tab's stats with its formulas and minimums, a column per player, the best in each row
+   in green. On the Dashboard screen and on coach phones. */
+const CMP = { pick: [] };   // sfPlayerKey of each picked player, in pick order
+// [card title, [[label, key, 1 = higher is better / -1 = lower / 0 = neither, format]]]; format: i, mm, sg, %, %1, 2, else 1 decimal
+const CMP_ROWS = [
+  ['Box score (per game)', [['Games', 'gp', 0, 'i'], ['Starts', 'starts', 0, 'i'], ['MIN', 'min', 0, 'mm'], ['PTS', 'pts', 1], ['REB', 'reb', 1], ['OREB', 'oreb', 1],
+    ['DREB', 'dreb', 1], ['AST', 'ast', 1], ['TOV', 'tov', -1], ['STL', 'stl', 1], ['BLK', 'blk', 1], ['PF', 'pf', -1], ['+/-', 'pm', 1, 'sg'], ['EFF', 'eff', 1], ['AST/TO', 'astTo', 1]]],
+  ['Shooting (per game)', [['FGM', 'fgm', 1], ['FGA', 'fga', 0], ['FG%', 'fgp', 1, '%'], ['2P%', 'p2p', 1, '%'], ['3PM', 'tpm', 1], ['3PA', 'tpa', 0], ['3P%', 'tpp', 1, '%'],
+    ['FTM', 'ftm', 1], ['FTA', 'fta', 1], ['FT%', 'ftp', 1, '%'], ['eFG%', 'efg', 1, '%'], ['TS%', 'ts', 1, '%'], ['PTS/shot', 'pps', 1, '2'], ['3PA rate', 'tpr', 0, '%'], ['FT rate', 'ftr', 1, '2']]],
+  ['Game Score', [['Game Score', 'gs', 1], ['per 32', 'gs32', 1], ['Best game', 'gsBest', 1]]],
+  ['Per 32 minutes', [['PTS/32', 'p32pts', 1], ['REB/32', 'p32reb', 1], ['AST/32', 'p32ast', 1], ['STK/32', 'p32stk', 1], ['PF/32', 'p32pf', -1], ['+/-/32', 'p32pm', 1, 'sg']]],
+  ['Per 100 possessions', [['Poss', 'poss', 0, 'i'], ['PTS/100', 'h_pts', 1], ['REB/100', 'h_reb', 1], ['AST/100', 'h_ast', 1], ['TOV/100', 'h_tov', -1], ['STK/100', 'h_stk', 1]]],
+  ['Usage and roles', [['USG%', 'usg', 0, '%'], ['OREB%', 'orbp', 1, '%'], ['DREB%', 'drbp', 1, '%'], ['AST%', 'astp', 1, '%'], ['TOV%', 'tovp', -1, '%'], ['STL%', 'stlp', 1, '%1'], ['BLK%', 'blkp', 1, '%1']]],
+  ['Advanced (play-by-play)', [['Games', 'aGp', 0, 'i'], ['+/-', 'aPm', 1, 'sg'], ['On ORtg', 'ortg', 1], ['On DRtg', 'drtg', -1], ['On Net', 'net', 1, 'sg'], ['On/off', 'onOff', 1, 'sg'],
+    ['Ind ORtg', 'indO', 1], ['Ind DRtg', 'indD', -1], ['USG% (exact)', 'usgX', 0, '%'], ['BPM', 'bpm', 1, 'sg'], ['OBPM', 'obpm', 1, 'sg'], ['DBPM', 'dbpm', 1, 'sg']]],
+];
+// One player's numbers for CMP_ROWS (null = not enough to tell). Same formulas as playersTabHTML.
+function cmpStats(P, BX, ADV) {
+  const x = P.tot, gp = P.gp, G = P.games, ok = x.min >= SEASON_MIN, dv = (a, b) => (b > 0 ? a / b : null), pg = v => v / gp;
+  const plays = y => n0(y.fga) + 0.44 * n0(y.fta) + n0(y.tov);
+  const pmG = G.filter(p => p.pm != null), pm = pmG.reduce((s, p) => s + n0(p.pm), 0), effG = G.filter(p => p.eff != null);
+  const gsOf = G.map(gameScoreOf), gsTot = gsOf.reduce((s, v) => s + v, 0);
+  let starts = 0, known = 0;
+  G.forEach(p => { const st = pbpStarters(gameBoxes(BX[p.gi].g).pbp).map(pbpNorm); if (st.length === 5) { known++; if (st.includes(pbpNorm(p.name))) starts++; } });
+  const s = { gp, starts: known ? starts : null, min: x.min / gp, pts: pg(x.pts), reb: pg(x.oreb + x.dreb), oreb: pg(x.oreb), dreb: pg(x.dreb), ast: pg(x.ast), tov: pg(x.tov),
+    stl: pg(x.stl), blk: pg(x.blk), pf: pg(x.pf), pm: pmG.length ? pm / pmG.length : null, eff: effG.length ? effG.reduce((t, p) => t + n0(p.eff), 0) / effG.length : null, astTo: dv(x.ast, x.tov),
+    fgm: pg(x.fgm), fga: pg(x.fga), fgp: dv(x.fgm, x.fga), p2p: dv(x.fgm - x.tpm, x.fga - x.tpa), tpm: pg(x.tpm), tpa: pg(x.tpa), tpp: dv(x.tpm, x.tpa),
+    ftm: pg(x.ftm), fta: pg(x.fta), ftp: dv(x.ftm, x.fta), efg: dv(x.fgm + 0.5 * x.tpm, x.fga), ts: dv(x.pts, 2 * (x.fga + 0.44 * x.fta)), pps: dv(2 * x.fgm + x.tpm, x.fga),
+    tpr: dv(x.tpa, x.fga), ftr: dv(x.fta, x.fga), gs: gsTot / gp, gs32: ok ? (gsTot * 1920) / x.min : null, gsBest: Math.max(...gsOf) };
+  if (ok) {   // rates: 10:00+ in all, as on the Season and Players tabs
+    const p32 = v => (v * 1920) / x.min;
+    Object.assign(s, { p32pts: p32(x.pts), p32reb: p32(x.oreb + x.dreb), p32ast: p32(x.ast), p32stk: p32(x.stl + x.blk), p32pf: p32(x.pf), p32pm: pmG.length ? p32(pm) : null });
+    const av = { poss: 0, orb: 0, drb: 0, astD: 0, stl: 0, blk: 0 };
+    G.forEach(p => {
+      const e = BX[p.gi], b = e.box, ts5 = b.players.reduce((t, q) => t + n0(q.min), 0) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
+      av.poss += fl * e.st.A.total.chains; av.orb += fl * (n0(b.us.oreb) + n0(b.them.dreb)); av.drb += fl * (n0(b.us.dreb) + n0(b.them.oreb));
+      av.astD += fl * n0(b.us.fgm) - n0(p.fgm); av.stl += fl * e.st.B.total.chains; av.blk += fl * (n0(b.them.fga) - n0(b.them.tpa));
+    });
+    if (av.poss > 0) { const h = v => dv(100 * v, av.poss); Object.assign(s, { poss: av.poss, h_pts: h(x.pts), h_reb: h(x.oreb + x.dreb), h_ast: h(x.ast), h_tov: h(x.tov), h_stk: h(x.stl + x.blk) }); }
+    const teamSec = BX.reduce((t, e) => t + e.box.players.reduce((u, q) => u + n0(q.min), 0), 0), uS = sumSide(BX.map(e => e.box.us));
+    Object.assign(s, { usg: teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null, orbp: dv(x.oreb, av.orb), drbp: dv(x.dreb, av.drb),
+      astp: dv(x.ast, av.astD), tovp: dv(x.tov, plays(x)), stlp: dv(x.stl, av.stl), blkp: dv(x.blk, av.blk) });
+  }
+  const ar = ADV.rows.find(r => pbpNorm(r.name) === pbpNorm(P.name));
+  if (ar && ar.sec >= 60) {
+    Object.assign(s, { aGp: ar.gp, aPm: ar.pm, ortg: ar.ortg, drtg: ar.drtg, net: ar.net, onOff: ar.onOff });
+    if (ar.sec >= SEASON_MIN) Object.assign(s, { indO: ar.indO, indD: ar.indD, usgX: ar.usg });
+    if (ar.sec >= SEASON_MIN && ar.bpmS != null) Object.assign(s, { bpm: ar.bpmS, obpm: ar.obpmS, dbpm: ar.dbpmS, pos: ar.posS });
+  }
+  return s;
+}
+// Stat opinion: the owner, or an account the owner ticked "Can see Stat opinion" for (kept in its edit list as 'opinion')
+function canSeeOpinion() {
+  const a = teamAuth();
+  if (!a) return false;
+  if (a.user.role === 'owner' || LAYOUTS.edit === '*') return true;
+  return (Array.isArray(LAYOUTS.edit) ? LAYOUTS.edit : a.user.edit || []).includes('opinion');
+}
+// Facts about 2 players by fixed rules: who plays and starts more, who is clearly ahead per minute, and whether the two agree. No advice.
+const CMP_OP = [['Game Score per 32', 'gs32', 1], ['PTS/32', 'p32pts', 1], ['REB/32', 'p32reb', 1], ['AST/32', 'p32ast', 1], ['STK/32', 'p32stk', 1],
+  ['+/-/32', 'p32pm', 1], ['TS%', 'ts', 1, 1], ['TOV%', 'tovp', -1, 1]];   // [label, key, better, is a %]
+function cmpOpinion(P, S) {
+  const nm = P.map(p => sPName(p)), [a, b] = S, li = t => `<li>${t}</li>`;
+  if (a.gs32 == null || b.gs32 == null) return `<p class="rpnote" style="margin:0">Needs 10:00 or more in these games for both players (per-minute stats). Pick more games or other players.</p>`;
+  const out = [], dm = a.min - b.min, more = dm >= 0 ? 0 : 1;
+  out.push(Math.abs(dm) < 120 ? `They play about the same: ${sMM(a.min)} and ${sMM(b.min)} per game.`
+    : `${nm[more]} plays ${sMM(Math.abs(dm))} more per game (${sMM(S[more].min)} vs ${sMM(S[1 - more].min)}).`);
+  if (a.starts != null && b.starts != null && a.starts !== b.starts) {
+    const st = a.starts > b.starts ? 0 : 1;
+    out.push(`${nm[st]} started ${S[st].starts} game${S[st].starts === 1 ? '' : 's'}, ${nm[1 - st]} ${S[1 - st].starts} (from the play-by-play).`);
+  }
+  // A lead counts only when clearly ahead: 10%+ of the bigger number, or 3 points for a %
+  const lead = [[], []];
+  CMP_OP.forEach(([l, k, dir, pc]) => {
+    const x = a[k], y = b[k];
+    if (x == null || y == null || !isFinite(x) || !isFinite(y)) return;
+    const gap = pc ? Math.abs(x - y) >= 0.03 : Math.abs(x - y) >= 0.1 * Math.max(Math.abs(x), Math.abs(y)) && Math.abs(x - y) >= 0.5;
+    if (gap) lead[(x - y) * dir > 0 ? 0 : 1].push(l);
+  });
+  const n = lead[0].length + lead[1].length;
+  [0, 1].forEach(i => { if (lead[i].length) out.push(`${nm[i]} is clearly ahead per minute in ${lead[i].length}: ${lead[i].join(', ')}.`); });
+  if (!n) out.push('Per minute they are close: neither is clearly ahead in any of the 8 stats checked.');
+  // Do the minutes and the per-minute leads point the same way?
+  const top = lead[0].length > lead[1].length ? 0 : lead[1].length > lead[0].length ? 1 : -1;
+  if (Math.abs(dm) >= 120 && top >= 0) out.push(top === more
+    ? `<b>The minutes match the numbers:</b> ${nm[more]} plays more and leads in more per-minute stats (${lead[top].length} to ${lead[1 - top].length}).`
+    : `<b>The minutes and the numbers point different ways:</b> ${nm[top]} plays less but leads in more per-minute stats (${lead[top].length} to ${lead[1 - top].length}).`);
+  else if (Math.abs(dm) < 120 && top >= 0) out.push(`With about the same minutes, ${nm[top]} leads in more per-minute stats (${lead[top].length} to ${lead[1 - top].length}).`);
+  if (a.net != null && b.net != null) out.push(`With him on the floor (play-by-play games): the team was ${luSg(Math.round(a.net * 10) / 10)} per 100 possessions with ${nm[0]}, ${luSg(Math.round(b.net * 10) / 10)} with ${nm[1]}. That depends on the other four players too.`);
+  const pos = v => (v == null ? null : ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)]);
+  if (pos(a.pos) && pos(b.pos) && Math.abs(a.pos - b.pos) >= 1.5) out.push(`Different roles (plays like ${pos(a.pos)} vs ${pos(b.pos)}): rebounds, assists and blocks aren&rsquo;t like for like.`);
+  out.push(`Sample: ${a.gp} and ${b.gp} game${b.gp === 1 ? '' : 's'}. A few games can swing per-minute numbers a lot.`);
+  return `<ul>${out.map(li).join('')}</ul><p class="rpnote">Facts from the numbers above, by fixed rules, not a lineup decision: defense away from the box score, matchups, effort and practice aren&rsquo;t in it.</p>`;
+}
+function compareHTML() {
+  const ALL = seasonEntries(), cloud = !!COACH_SEASON, note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
+  if (!ALL.length) return note(cloud ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet.')
+    : 'No finished games on this device yet. Player stats come from each game&rsquo;s final box score (Dashboard &gt; Import Final CSV).');
+  const E = seasonFilter(ALL, true), BX = E.filter(e => e.box), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="mf');
+  const head = `<div class="rphead"><div><div class="rptitle">Compare players</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · ${BX.length} of ${E.length} game${E.length === 1 ? '' : 's'} with a box score`
+    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}</div></div></div>`;
+  if (!E.length) return head + fbar + note('No games match these filters. Change one, or tap Clear filters.');
+  const num = p => (p.no == null || !(Number(p.no) >= 0) ? 999 : Number(p.no));
+  const PL = seasonPlayers(BX).sort((a, b) => num(a) - num(b) || a.name.localeCompare(b.name));
+  if (!PL.length) return head + fbar + note('None of these games has its final box score in yet.');
+  const P = CMP.pick.map(k => PL.find(x => sfPlayerKey(x) === k)).filter(Boolean), gone = CMP.pick.length - P.length;
+  const pick = `<div class="rpcard"><h3>Pick 2 or more players</h3><div class="lugrid">`
+    + PL.map(x => `<button class="sfchip${CMP.pick.includes(sfPlayerKey(x)) ? ' on' : ''}" data-m="pick" data-v="${escAttr(sfPlayerKey(x))}" aria-pressed="${CMP.pick.includes(sfPlayerKey(x))}">${sPName(x)}<small>${x.gp} G</small></button>`).join('')
+    + `</div><p class="rpnote">${P.length} picked${CMP.pick.length ? ' · <button class="sfchip sfclear" data-m="clear">Clear</button>' : ''}`
+    + `${gone ? ` · ${gone} picked player${gone === 1 ? '' : 's'} didn&rsquo;t play in these games` : ''}. Games played next to each name.</p></div>`;
+  if (P.length < 2) return head + fbar + pick;
+  const ADV = seasonAdvanced(E), S = P.map(p => cmpStats(p, BX, ADV));
+  const fmt = (v, f) => (v == null || !isFinite(v) ? '—' : f === 'i' ? String(Math.round(v)) : f === 'mm' ? sMM(v) : f === 'sg' ? (v > 0 ? '+' : '') + v.toFixed(1)
+    : f === '%' ? pct0(v) : f === '%1' ? (v * 100).toFixed(1) + '%' : f === '2' ? dec2(v) : v.toFixed(1));
+  const cards = CMP_ROWS.map(([title, rows]) => {
+    const trs = rows.map(([label, k, dir, f]) => {
+      const t = S.map(s => fmt(s[k], f));
+      if (t.every(v => v === '—')) return '';
+      const vals = S.map(s => s[k]).filter(v => v != null && isFinite(v));
+      const best = dir && vals.length > 1 && new Set(t.filter(v => v !== '—')).size > 1 ? fmt(dir > 0 ? Math.max(...vals) : Math.min(...vals), f) : null;
+      return `<tr><th scope="row">${label}</th>${t.map(v => `<td${v === best ? ' class="good"' : ''}>${v}</td>`).join('')}</tr>`;
+    }).join('');
+    return trs ? `<div class="rpcard"><h3>${title}</h3><div class="tscroll"><table class="stbl pvh"><thead><tr><th></th>${P.map(p => `<th>${sPName(p)}</th>`).join('')}</tr></thead><tbody>${trs}</tbody></table></div></div>` : '';
+  }).join('');
+  const op = !canSeeOpinion() ? '' : `<div class="rpcard"><h3>Stat opinion</h3>${P.length === 2 ? cmpOpinion(P, S)
+    : '<p class="rpnote" style="margin:0">Pick exactly 2 players to see the Stat opinion.</p>'}</div>`;
+  return head + fbar + pick + cards + op + '<p class="gnote">Green = the best of the picked players (lower is better for TOV, PF, DRtg and TOV%). '
+    + 'Per 32, per 100, usage, roles and individual ratings need 10:00 or more in all; Advanced comes from the games with a play-by-play. '
+    + 'The filters are the Season tab&rsquo;s (its Player filter isn&rsquo;t used here). Tap a stat with a dotted underline to see what it means.</p>';
+}
+function renderCompare() { const el = $('mView'); el.innerHTML = compareHTML(); tagGlossary(el); }
+function redrawCompare() { const el = $('mView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderCompare(); sc.scrollTop = y; }
+$('mView').addEventListener('click', e => {
+  if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
+  const f = e.target.closest('[data-sf]');
+  if (f) {
+    if (f.dataset.sf === 'clear') Object.assign(SFILT, SF_EMPTY, { player: SFILT.player });   // the Season tab's Player filter isn't shown here: leave it
+    else SFILT[f.dataset.sf] = f.dataset.sf === 'last' ? Number(f.dataset.v) : f.dataset.v;
+    return redrawCompare();
+  }
+  const b = e.target.closest('[data-m]');
+  if (b) {
+    const v = b.dataset.v;
+    if (b.dataset.m === 'clear') CMP.pick = [];
+    else CMP.pick = CMP.pick.includes(v) ? CMP.pick.filter(k => k !== v) : [...CMP.pick, v];
+    return redrawCompare();
+  }
+  const r = e.target.closest('[data-r]');
+  if (!r) return;
+  if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('mView'), '');
+  if (r.dataset.r === 'glclose') { const p = $('mView').querySelector('.glpop'); if (p) p.remove(); }
+});
+$('mView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawCompare(); });
 
 /* ===================== Charts tab =====================
    A scatter chart: one stat across (X), one up (Y), over the games the Season filters pick (SFILT without its Player
@@ -9303,18 +9546,20 @@ function renderHub() {
   document.querySelector('.tabs button[data-t="games"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="season"]').hidden = !!VIEW; // the QR viewer has one game, no season
   document.querySelector('.tabs button[data-t="players"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="compare"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="lineups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="groups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="charts"]').hidden = !!VIEW;
   document.querySelector('.gback').hidden = !!VIEW;
-  const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
+  const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === HUB.tab));
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
   tabsShowOn($('games'));
   $('dashView').hidden = HUB.tab !== 'dash';
   $('possView').hidden = HUB.tab !== 'poss';
   $('seasonView').hidden = HUB.tab !== 'season';
   $('playerView').hidden = HUB.tab !== 'players';
+  $('compareView').hidden = HUB.tab !== 'compare';
   $('lineupView').hidden = HUB.tab !== 'lineups';
   $('groupView').hidden = HUB.tab !== 'groups';
   $('chartView').hidden = HUB.tab !== 'charts';
@@ -9325,6 +9570,7 @@ function renderHub() {
   else if (HUB.tab === 'poss') renderPossessions();
   else if (HUB.tab === 'season') renderSeason();
   else if (HUB.tab === 'players') renderPlayersTab();
+  else if (HUB.tab === 'compare') renderCompare();
   else if (HUB.tab === 'lineups') renderLineups();
   else if (HUB.tab === 'groups') renderGroups();
   else if (HUB.tab === 'charts') renderCharts();
