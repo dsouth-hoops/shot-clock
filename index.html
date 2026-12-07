@@ -1153,8 +1153,8 @@
     #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 15px; font-weight: 500;
       background: transparent; box-shadow: none; color: var(--text-2); border-radius: 10px; white-space: nowrap; }
     :is(#games .ghead, #coachHome > .homebox) > .tabs button.on { background: var(--raised-press); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-    #games, #coachHome { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
-    :is(#games, #coachHome) .ssadd { bottom: calc(64px + env(safe-area-inset-bottom)); }
+    #games, #coachHome { padding-bottom: calc(53px + env(safe-area-inset-bottom)); }   /* = the bar: 1 border + 6 + 40 button + 6 + safe area */
+    :is(#games, #coachHome) .ssadd { bottom: calc(53px + env(safe-area-inset-bottom)); }
   }
   /* Report page menu (Phase 3): replaces the sideways tabs and their color-only groups */
   #report .rpmenu { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -1163,6 +1163,9 @@
   #report .rpnav { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; color: var(--south-text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; }
   #report .rpnav:disabled { opacity: .35; }
   #report .rpcount { flex: none; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  /* Good/bad numbers say it with a mark too, not color alone (redesign Phase 4, 4.5). Goal ✓/✗ cells already have one. */
+  #report .rp :is(td.good, td.bad, b.good, b.bad, .pvt.good > b, .pvt.bad > b):not(.goaltbl td:first-child)::after { content: '\00a0▲'; content: '\00a0▲' / ' good'; font-size: .7em; vertical-align: .1em; }
+  #report .rp :is(td.bad, b.bad, .pvt.bad > b):not(.goaltbl td:first-child)::after { content: '\00a0▼'; content: '\00a0▼' / ' bad'; }
   /* ===================== Coach home: games as one list (redesign Phase 4, 2026-12-06; REDESIGN-PROPOSAL.md 4.4) =====================
      One grouped list. Each game's report buttons are purple text with a chevron (no purple button per game); a finished game
      offers Halftime report and Final report side by side, so the coach picks (Parker: no whole-row tap). */
@@ -1449,7 +1452,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.06-4';
+const APP_VERSION = '2026.12.07-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -6264,12 +6267,14 @@ function reportHTML(g, box, standalone, pageId, half) {
 
   const asOf = new Date(g.viewerMeta ? g.viewerMeta.snapTs : Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const pages = REPORT_PAGES.filter(p => p.sections);
-  const header = `<div class="rphead"><div><div class="rptitle">${page ? escH(page.name) : 'Coaches Report'}</div>
-      <div class="rpsub">${escH(names.A)} vs ${escH(names.B)} · ${escH(stateLabel(g))} · as of ${asOf}${standalone ? ' · read-only' : ''}</div></div>
+  // With the page menu showing, the title is the opponent (the menu already names the page); no "read-only" tag
+  const menu = page && !ed;
+  const header = `<div class="rphead"><div><div class="rptitle">${menu ? 'vs ' + escH(names.B) : page ? escH(page.name) : 'Coaches Report'}</div>
+      <div class="rpsub">${menu ? '' : escH(names.A) + ' vs ' + escH(names.B) + ' · '}${escH(stateLabel(g))} · as of ${asOf}</div></div>
       <div class="rpbtns">${ed ? '<button class="rpclose" data-r="done">Done</button>'
-        : (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit page</button>' : '')
+        : (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit Page</button>' : '')
           + (page ? '<button class="rpswitch" data-r="pick">Switch</button>' : '') + (standalone ? '' : '<button class="rpclose" data-r="close">Close</button>')}</div></div>`
-    + (page && !ed ? rpMenu(pages, page) : '')
+    + (menu ? rpMenu(pages, page) : '')
     + `<div class="rpscore">
       <div class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</div>
       <div class="rppts">${n0(box.us.pts)} – ${n0(box.them.pts)}</div>
