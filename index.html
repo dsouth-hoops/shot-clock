@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Shot Clock">
 <meta name="theme-color" content="#141416">
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,8 +38,6 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
-  /* The home-screen app can show a band under the page (it used the neutral grey, the Games screen is --bg). Match them. */
-  html { background: var(--bg); }
   body {
     background: var(--neutral); color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -570,7 +568,7 @@
     .rpcard { padding: 12px; }
   }
 
-  #games { position: fixed; inset: 0; z-index: 5; background: var(--old-bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  #games { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 100dvh; z-index: 5; background: var(--old-bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(2vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 4vh max(3vw, env(safe-area-inset-left)); user-select: text; -webkit-user-select: text; }
   #games[hidden] { display: none; }
   .ghead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2vh; }
@@ -620,7 +618,7 @@
   .tmrow small { color: var(--old-text-2); }
   .tmlink { background: none; border: 0; color: #c4b5fd; text-decoration: underline; padding: 0; font-size: 15px; margin-top: 12px; }
   /* Page 1 (sign in or guest) and the coach home (stage 3): full screen over the app */
-  .homescr { position: fixed; inset: 0; z-index: 12; background: var(--old-bg); color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  .homescr { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 100dvh; z-index: 12; background: var(--old-bg); color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; font-size: 17px; line-height: 1.4; }
   .homebox { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
   .homebox.wide { max-width: 760px; }
@@ -1429,7 +1427,6 @@
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
-    <pre id="diagBox" style="background:#064e3b;color:#fff;font:11px monospace;padding:6px;white-space:pre-wrap;margin:0 0 8px;border-radius:6px"></pre>
     <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
     <p class="gnote" id="storeNote" hidden></p>
     <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
@@ -1489,7 +1486,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-16';
+const APP_VERSION = '2026.12.07-17';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3952,8 +3949,8 @@ function msgScreen(title, text, link) {
 var TEAM = { busy: false, last: 0, err: '', timer: 0, due: 0, again: false, conflicts: {}, cloud: null, live: [] };   // var: save/saveArchive may call teamSoon before this line runs
 const TEAM_KEY = 'shotclock.signin', TSYNC_KEY = 'shotclock.cloudSync';  // the pass; per game { rev, sig, brev, bsig, off, removed, pulled }
 const LIVE_POLL_MS = 30000, LIVE_MS = 3600000, ADD_DAYS = 7;
-const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach' };
-const ROLE_HELP = { tracker: 'Tracker: backs up games', coach: 'Coach: sees games', owner: 'Owner: everything + accounts' };
+const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach', fan: 'Fan' };
+const ROLE_HELP = { tracker: 'Tracker: backs up games', coach: 'Coach: sees games', fan: 'Fan: sees the report pages picked', owner: 'Owner: everything + accounts' };
 const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const teamAuth = () => { const a = lsJSON(TEAM_KEY, null); return a && a.token && a.user ? a : null; };
@@ -4147,7 +4144,7 @@ async function teamPull(sync) {
 }
 async function teamSync(manual) {
   const a = teamAuth();
-  if (!a || VIEW || a.user.role === 'coach') return;   // coach accounts don't sync (yet: stage 3)
+  if (!a || VIEW || a.user.role === 'coach' || a.user.role === 'fan') return;   // coach and fan accounts don't sync (yet: stage 3)
   if (TEAM.busy) { TEAM.again = true; if (manual) toast('Already syncing…'); return; }
   TEAM.busy = true; TEAM.err = '';
   renderTeamNote();
@@ -4416,11 +4413,14 @@ async function teamAccountsScreen(note) {
   catch (e) { toast(e.message, 4500); return; }
   const me = teamAuth().user.username, host = !$('games').hidden && HUB.tab === 'profile' ? $('pfAccounts') : null;
   const when = ts => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not signed in');
-  const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'owner'].map(r =>
+  const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'fan', 'owner'].map(r =>
     `<option value="${r}" ${r === sel ? 'selected' : ''}>${ROLE_HELP[r]}</option>`).join('')}</select>`;
   // Stage 3 4b: the report page a coach's phone opens on ('' = the coach picks)
   const pageSel = (u, sel) => `<select ${u ? `data-page="${escAttr(u)}"` : 'name="page"'}><option value="">Their choice</option>${coachPresetPages().map(p =>
     `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select>`;
+  // Fan accounts: the report pages they may see (tick the ones they can view)
+  const viewChecks = (u, list) => `<div class="tmedit">Can view these report pages${u ? '' : ' (tick the ones they can see)'}:<div class="tmchks">${coachPresetPages().map(p =>
+    `<label class="tmchk"><input type="checkbox" ${u ? `data-view="${escAttr(u)}"` : 'name="view"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div></div>`;
   // Report pages each account may edit (Edit page in the Coaches Report). None by default; the owner edits every page.
   const editChecks = (u, list) => `<div class="tmedit">Can edit these report pages${u ? '' : ' (none is fine)'}:<div class="tmchks">${editablePages().map(p =>
     `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div>`
@@ -4431,7 +4431,7 @@ async function teamAccountsScreen(note) {
     <div class="tmacctbody"><small>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
       ${u.username === me ? `<div><small>${ROLE_HELP[u.role]}</small></div>` : `${roleSel(u.username, u.role)}
       ${u.role === 'coach' ? `<label>Report opens on${pageSel(u.username, u.page || '')}</label>` : ''}
-      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : editChecks(u.username, u.edit)}
+      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : u.role === 'fan' ? viewChecks(u.username, u.view) : editChecks(u.username, u.edit)}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New password</button>
         <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch on' : 'Switch off'}</button>
         <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div></details>`).join('');
@@ -4444,7 +4444,8 @@ async function teamAccountsScreen(note) {
       <label>Username (lower case, no spaces)<input name="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ward"></label>
       <label>Role${roleSel('', 'coach')}</label>
       <label>Report opens on (coaches)${pageSel('', '')}</label>
-      ${editChecks('', [])}
+      <div data-notfan>${editChecks('', [])}</div>
+      <div data-fanonly hidden>${viewChecks('', [])}</div>
       <label>Password (tell them; they can change it after signing in)<input name="password" value="${teamSuggestPw()}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
       <div class="tmbtns"><button type="submit" class="pri">Add account</button></div>
@@ -4491,7 +4492,20 @@ async function teamAccountsScreen(note) {
         + (edit.includes('opinion') ? ' Sees Stat opinion.' : ''), 4000);
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
+  d.querySelectorAll('input[data-view]').forEach(c => c.addEventListener('change', async () => {
+    const who = c.dataset.view, view = [...d.querySelectorAll('input[data-view]')].filter(x => x.dataset.view === who && x.checked).map(x => x.value);
+    try {
+      await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { view } });
+      const names = view.map(id => (REPORT_PAGES.find(p => p.id === id) || {}).name).filter(Boolean);
+      toast(names.length ? `${who} can view: ${names.join(', ')}.` : `${who} can’t view any report page.`, 4000);
+    } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
+  }));
   const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
+  f.querySelector('select[name="role"]').addEventListener('change', e => {   // the add form: a fan gets the page list instead of the edit list
+    const fan = e.target.value === 'fan';
+    f.querySelectorAll('[data-fanonly]').forEach(x => { x.hidden = !fan; });
+    f.querySelectorAll('[data-notfan]').forEach(x => { x.hidden = fan; });
+  });
   f.addEventListener('submit', async e => {
     e.preventDefault();
     err.textContent = 'Adding…';
@@ -4499,7 +4513,8 @@ async function teamAccountsScreen(note) {
     try {
       await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), role: formVal(f, 'role'), password,
         page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '',
-        edit: formVal(f, 'role') === 'owner' ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value) } });
+        edit: ['owner', 'fan'].includes(formVal(f, 'role')) ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value),
+        view: formVal(f, 'role') === 'fan' ? [...f.querySelectorAll('input[name="view"]:checked')].map(x => x.value) : [] } });
       teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Profile tab &gt; Sign In, or the phone&rsquo;s sign-in page):<br>
         Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
     } catch (x) { err.textContent = x.message; }
@@ -4565,6 +4580,15 @@ const COACH = { timer: 0, busy: false, err: '', list: null, open: null, meAt: 0,
 // remembered as before (shotclock.reportPage). '' = the coach picks.
 const RP_SET_KEY = 'shotclock.reportPageSet';
 const coachPresetPages = () => REPORT_PAGES.filter(p => p.sections && p.id !== 'glossary');
+// Fan accounts see only the report pages the owner ticked (the glossary is always there); everyone else sees all
+const fanNow = () => { const a = teamAuth(); return !!a && a.user.role === 'fan'; };
+const canViewPage = id => !fanNow() || id === 'glossary' || ((teamAuth().user.view) || []).includes(id);
+// The report page to draw: the one asked for, or for a fan the first page they may view (never the overview)
+function viewablePage(id) {
+  const p = REPORT_PAGES.find(x => x.id === id && x.sections);
+  if (!fanNow()) return p;
+  return p && canViewPage(p.id) ? p : coachPresetPages().find(x => canViewPage(x.id)) || null;
+}
 function applyCoachPreset(user) {
   const p = (user && user.role === 'coach' && user.page) || '';
   let last = '';
@@ -4582,8 +4606,8 @@ async function coachCheckMe() {
   COACH.meAt = Date.now();
   const j = await (await teamApi('/auth/me')).json(), a = teamAuth();
   if (!a || !j.user || j.user.username !== a.user.username) return;
-  if (j.user.page !== a.user.page || JSON.stringify(j.user.edit || []) !== JSON.stringify(a.user.edit || [])) {
-    a.user.page = j.user.page; a.user.edit = j.user.edit || []; lsPut(TEAM_KEY, a);   // edit: report pages this account may edit
+  if (j.user.page !== a.user.page || JSON.stringify(j.user.edit || []) !== JSON.stringify(a.user.edit || []) || JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {
+    a.user.page = j.user.page; a.user.edit = j.user.edit || []; a.user.view = j.user.view || []; lsPut(TEAM_KEY, a);   // edit: report pages this account may edit; view: a fan's pages
   }
   applyCoachPreset(j.user);
 }
@@ -4592,7 +4616,7 @@ const coachLive = x => (x.summary || {}).phase !== 'final' && Date.now() - x.upd
 function routeHome() {
   if (VIEW || /^#(g|r2?|v)(=|%3d)/i.test(location.hash)) return;   // a report or QR link: never in the way
   const a = teamAuth(), pg = document.getElementById('startScreen'), ch = document.getElementById('coachHome');
-  if (a && a.user.role === 'coach') { if (pg) pg.remove(); coachHome(); return; }
+  if (a && (a.user.role === 'coach' || a.user.role === 'fan')) { if (pg) pg.remove(); coachHome(); return; }
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
     if (COACH.sView) { COACH.sView.innerHTML = ''; $('seasonView').appendChild(COACH.sView); }   // the Season view goes back to the hub
     if (COACH.yView) { COACH.yView.innerHTML = ''; $('playerView').appendChild(COACH.yView); PT.player = ''; }
@@ -4616,7 +4640,7 @@ function teamSignedIn(j) {
   applyCoachPreset(j.user);
   COACH.meAt = Date.now();
   TEAM.conflicts = {};
-  toast(`Signed in as ${j.user.name}.${j.user.role !== 'coach' && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
+  toast(`Signed in as ${j.user.name}.${!['coach', 'fan'].includes(j.user.role) && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
   teamRefresh();
   teamSoon(500);
   routeHome();
@@ -4705,7 +4729,7 @@ function drawCoachHome() {
       <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</div>
       <div class="chact tmbtns">${gt.ok ? `${gt.half ? `<button data-c="open" data-half="1" data-id="${escAttr(x.id)}">Halftime report</button>` : ''}<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   }).join('');
-  const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView;
+  const top = d.scrollTop, tab = fanNow() && !['games', 'season'].includes(COACH.tab) ? 'games' : COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView;
   COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv;
   const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
@@ -4714,7 +4738,7 @@ function drawCoachHome() {
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}`}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${season ? `${sst}<div id="chSeason"></div>`
     : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
@@ -5667,7 +5691,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   };
   const [A, B] = sides(box, st, 'full');
   const st1 = computeStats(g, 'h1'), st2 = computeStats(g, 'h2'), h2box = half ? boxDiff(box, half) : null;
-  const page = REPORT_PAGES.find(p => p.id === pageId && p.sections);
+  const page = viewablePage(pageId);
   const secs = page ? pageSections(page) : [];
   const ed = !!(page && RP.edit && RP.page === page.id && canEditPage(page.id));   // Edit page mode
   // ✕ on a stat line (narrow phones), ✕ Remove on a card
@@ -6315,7 +6339,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   };
 
   const asOf = new Date(g.viewerMeta ? g.viewerMeta.snapTs : Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const pages = REPORT_PAGES.filter(p => p.sections);
+  const pages = REPORT_PAGES.filter(p => p.sections && canViewPage(p.id));
   // With the page menu showing, the title is the opponent (the menu already names the page); no "read-only" tag
   const menu = page && !ed;
   const header = `<div class="rphead"><div><div class="rptitle">${menu ? 'vs ' + escH(names.B) : page ? escH(page.name) : 'Coaches Report'}</div>
@@ -6406,6 +6430,7 @@ function reportHTML(g, box, standalone, pageId, half) {
 const RP = { g: null, box: null, half: null, standalone: false, page: null };
 const RP_KEY = 'shotclock.reportPage';
 function showReport(g, box, standalone, half, back) {
+  if (fanNow() && !coachPresetPages().some(p => canViewPage(p.id))) return toast('No report pages are open to this account. Ask the owner.', 4000);
   // A newer copy of the open report (short link update) keeps Edit page mode; opening a report starts without it
   const keepEdit = !$('report').hidden && RP.edit;
   Object.assign(RP, { g, box, half: half || null, standalone, page: keepEdit ? RP.page : null, back: !!back,
@@ -6430,6 +6455,7 @@ function rpMenu(pages, page) {
 }
 // Open a report page (tab, menu, glossary link); gl = glossary entry to jump to
 function rpGo(next, gl) {
+  if (!canViewPage(next)) return;   // a fan's page list only
   if (next === 'glossary' && RP.page !== 'glossary') RP.prev = RP.page;
   RP.page = next;
   // a coach's phone remembers their own page, not the glossary
@@ -6439,6 +6465,7 @@ function rpGo(next, gl) {
 // keep: stay at the same scroll position (an edit, or a newer copy of the report)
 function drawReport(glId, keep) {
   const el = $('report'), top = el.scrollTop;
+  if (fanNow() && !canViewPage(RP.page)) RP.page = (viewablePage(null) || {}).id || null;   // a fan's first page, if the one asked for isn't theirs
   el.innerHTML = reportHTML(RP.g, RP.box, RP.standalone, RP.page, RP.half);
   el.scrollTop = keep ? top : 0;
   if (RP.edit && !(RP.page && canEditPage(RP.page))) Object.assign(RP, { edit: false, adding: false, undo: null });   // access taken away
@@ -7043,6 +7070,7 @@ function ssMark(e, player, root, card) {
 // Where the bar goes: only on a page of stats, the Coaches Report or the Season tab (user's rule, 2026-12-03).
 // Not on the clock screen, Page 1, coach home, or the Games / Dashboard / Possessions tabs.
 function ssHost() {
+  if (fanNow()) return null;   // search reaches every page and tab, so a fan doesn't get it
   if (!$('report').hidden) return $('report');
   if (document.getElementById('coachHome') || document.getElementById('startScreen')) return null;
   return !$('games').hidden && (HUB.tab === 'season' || HUB.tab === 'players' || HUB.tab === 'lineups') ? $('games') : null;
@@ -10036,25 +10064,6 @@ async function applyUpdate() {
 $('updBtn').addEventListener('click', applyUpdate);
 $('updLater').addEventListener('click', () => { $('update').hidden = true; });
 setTimeout(() => checkForUpdate(false), 4000);
-// DIAG-TEMP (2026.12.07-14): screen and page metrics, shown in #diagBox above "Check for updates". Remove after the strip is understood.
-setInterval(() => {
-  const d = document.getElementById('diagBox'); if (!d) return;
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;top:0;left:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
-  document.body.appendChild(probe); const pcs = getComputedStyle(probe);
-  const safeB = pcs.paddingBottom, safeT = pcs.paddingTop; probe.remove();
-  const vv = window.visualViewport || {};
-  const g = document.getElementById('games'), gr = g ? g.getBoundingClientRect() : null;
-  d.textContent = [
-    `ver ${APP_VERSION} standalone=${!!navigator.standalone}`,
-    `innerW ${innerWidth} innerH ${innerHeight}`,
-    `screen ${screen.width}x${screen.height} avail ${screen.availWidth}x${screen.availHeight}`,
-    `docClientH ${document.documentElement.clientHeight} outerH ${window.outerHeight} dpr ${devicePixelRatio}`,
-    `visualVP h ${Math.round(vv.height || 0)} offTop ${Math.round(vv.offsetTop || 0)}`,
-    `safe top ${safeT} bottom ${safeB}`,
-    `games bottom ${gr ? Math.round(gr.bottom) : 'n/a'} height ${gr ? Math.round(gr.height) : 'n/a'}`
-  ].join('\n');
-}, 1000);
 
 /* ---- iPad 2: opened from a QR code link -> read-only viewer ---- */
 function openViewerFromLink() {
