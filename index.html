@@ -1207,7 +1207,42 @@
     color: var(--south-text); background: none; border: 0; box-shadow: none; }
   #coachHome .chlist .chact button:active { opacity: .6; transform: none; background: none; }
   #coachHome .chlist .chact button::after { content: " ›"; content: " ›" / ""; }   /* chevron; the "/ """ keeps VoiceOver quiet */
+  /* ===================== Polish (2026-12-07): sign-in + Dashboard. Approved from polish-mockup.html ===================== */
+  :root {
+    --pol-radius-s: 10px; --pol-radius-m: 14px; --pol-radius-l: 18px;
+    --pol-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.22);
+    --pol-grad: linear-gradient(180deg, #6630c9 0%, #5b21b6 100%);
+  }
+  /* Sign-in: card hairline + soft shadow, tighter form */
+  #startScreen .tmwin { border-color: var(--hairline); border-radius: var(--pol-radius-m); box-shadow: var(--pol-shadow); padding: 18px 20px 16px; }
+  #startScreen .tmwin label { margin-top: 10px; }
+  #startScreen .tmwin input { border-radius: var(--pol-radius-s); }
+  #startScreen .tmbtns button { border-radius: var(--pol-radius-s); }
+  #startScreen .tmbtns button.pri { background: var(--pol-grad); border-color: var(--south); }
+  #startScreen .tmbtns button.pri:disabled { background: var(--raised); color: var(--text-3); border-color: var(--hairline); box-shadow: none; opacity: 1; }
+  #startScreen .ssguest { padding-top: 4px; }
+  /* Dashboard: one card look, hairline + soft shadow, one radius; section labels small and quiet; tabular numbers */
+  #games :is(.gcard, .dteam, .tmcard, .crbar), :is(#games, #chSeason) :is(.rpcard, .rpscore, .rppick, .sfbar) {
+    border-color: var(--hairline); border-radius: var(--pol-radius-m); box-shadow: var(--pol-shadow); }
+  #games .stbl, #games .kpi b, #games .usum, #games .ubar { font-variant-numeric: tabular-nums; }
+  /* Primary buttons: a subtle purple gradient */
+  #games .gnew button[data-g="newgame"], #games .crbar .go { background: var(--pol-grad); border-color: var(--south); }
+  /* Disabled: clearly off (flat, gray text), not just faded */
+  #games button:disabled { opacity: 1; color: var(--text-3); background: var(--surface); border-color: var(--hairline); box-shadow: none; cursor: default; }
+  /* ===================== Games list + reports (2026-12-07). Approved from games-reports-mockup.html ===================== */
+  /* Games list: one primary action per game (View Dashboard); the rest quieter; Delete stays outlined red */
+  #games .gbtns button[data-g="dash"] { color: #fff; background: var(--pol-grad); border-color: var(--south); font-weight: 600; }
+  #games .gbtns button:not([data-g="dash"]):not(.del) { background: transparent; border-color: var(--hairline); }
+  #games .gbtns button:not([data-g="dash"]):not(.del):active { background: var(--raised); }
+  #games .gmeta { font-variant-numeric: tabular-nums; }
+  #games .gtitle .badge { font-size: 11px; padding: 1px 6px; }
+  /* Reports: tabular figures in the score and tables; one text color for the page picker (purple is for the main action and selection) */
+  #report .rpscore, #report .rcmp td.v, #report .rpts, #report .stbl td { font-variant-numeric: tabular-nums; }
+  #report .rppickgrid button, #report .rpgrid button, #report .rppick button:not(.on) { color: var(--text); }
+  #report .rpscore, #report .rpcard, #report .rppick { border-color: var(--hairline); border-radius: var(--pol-radius-m); box-shadow: var(--pol-shadow); }
 </style>
+
+
 </head>
 <body>
 <div id="app">
@@ -1486,7 +1521,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-17';
+const APP_VERSION = '2026.12.07-18';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
