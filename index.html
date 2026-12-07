@@ -1113,37 +1113,48 @@
   .qrpriv { color: var(--text-3); }   /* was --old-line, which is now a border gray */
   /* ===================== Navigation (redesign Phase 3, 2026-12-06; REDESIGN-PROPOSAL.md section 3) ===================== */
   /* Same tab buttons and routing as before; only where they sit changes. iPad (761px+): the Dashboard area's tabs become a
-     sidebar with group labels. Phones (600px and under): a bottom tab bar with 5 tabs; the rest are sub-tabs (.subseg)
-     at the top of their tab, and the bar tab they belong to (TAB_FAM) stays lit (.fam). */
-  .tgrp, .subseg { display: none; }
+     sidebar with group labels. Phones (600px and under): every tab in a bar at the bottom that scrolls sideways (Parker),
+     the picked one a raised pill, kept in view by tabsShowOn. */
+  .tgrp, .sbtog { display: none; }
   #games .seg { background: var(--raised); border: 0; padding: 2px; gap: 2px; }   /* Phase 2's segmented look reaches the hub too */
   #games .seg button { border-radius: 8px; color: var(--text); }
   #games .seg button + button { border-left: 0; }
   #games .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 0 0 1px var(--hairline); }
   @media (min-width: 761px) {
-    #games { padding-left: calc(244px + env(safe-area-inset-left)); }
+    /* sidebar: 220 wide + 12 padding each side; content starts 32 after its edge (Parker: spacing) */
+    #games { padding-left: calc(276px + env(safe-area-inset-left)); }
     #games .ghead .tabs { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 220px; flex-direction: column; align-items: stretch; gap: 2px;
       margin: 0; border: 0; border-right: 1px solid var(--hairline); border-radius: 0; background: var(--surface); overflow-y: auto;
-      padding: calc(max(16px, env(safe-area-inset-top)) + 60px) 12px 16px calc(12px + env(safe-area-inset-left)); box-sizing: content-box; }
-    #games .ghead .tabs button { text-align: left; padding: 10px 12px; min-height: 44px; }
+      padding: calc(max(16px, env(safe-area-inset-top)) + 64px) 12px 24px calc(12px + env(safe-area-inset-left)); box-sizing: content-box; }
+    #games .ghead .tabs button { text-align: left; padding: 0 12px; min-height: 44px; font-size: 16px; }
     #games .ghead .tabs button.on { background: var(--south); color: #fff; box-shadow: none; }
-    #games .ghead .tgrp { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); padding: 16px 12px 4px; }
+    #games .ghead .tgrp { display: block; font-size: 13px; font-weight: 600; color: var(--text-3); padding: 24px 12px 6px; }
     #games .ghead .tgrp:first-child { padding-top: 0; }
-    #games .ghead .gback { position: fixed; z-index: 7; top: max(16px, env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: 220px; }
+    /* Back to Clock: a plain back link at the top of the sidebar, lined up with the tabs under it */
+    #games .ghead .gback { position: fixed; z-index: 7; top: max(16px, env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: 220px;
+      min-height: 44px; padding: 0 12px; text-align: left; font-size: 16px; font-weight: 500; color: var(--south-text); background: none; border: 0; box-shadow: none; }
+    #games .ghead .gback::before { content: '‹ '; content: '‹ ' / ''; }
+    /* sidebar button (Parker): top right of the sidebar; with the sidebar hidden it stays top left and the page gets the width */
+    #games .ghead .gback { width: 172px; }
+    #games .sbtog { display: flex; position: fixed; z-index: 8; top: max(16px, env(safe-area-inset-top)); left: calc(188px + env(safe-area-inset-left)); width: 44px; height: 44px;
+      align-items: center; justify-content: center; padding: 0; color: var(--text-2); background: none; border: 0; border-radius: 10px; box-shadow: none; }
+    #games .sbtog:active { background: var(--raised); }
+    #games.nosb { padding-left: calc(76px + env(safe-area-inset-left)); }
+    #games.nosb .ghead .tabs, #games.nosb .ghead .gback { display: none; }
+    #games.nosb .sbtog { left: calc(16px + env(safe-area-inset-left)); background: var(--surface); border: 1px solid var(--hairline); }
+    #games .ghead .gback:active { background: var(--raised); }
     #games .ghead { margin-bottom: 0; }
   }
   @media (max-width: 600px) {
-    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; margin: 0; gap: 0; max-width: none; overflow: visible;
+    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; margin: 0; gap: 4px; max-width: none; overflow-x: auto; scrollbar-width: none;
       border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: rgba(28,28,31,.94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-      padding: 2px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-    #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 1 1 0; min-width: 0; min-height: 49px; padding: 4px 2px; font-size: 12px; font-weight: 500;
-      background: transparent; box-shadow: none; color: var(--text-2); border-radius: 0; overflow: hidden; text-overflow: ellipsis; }
-    :is(#games .ghead, #coachHome > .homebox) > .tabs button:is(.on, .fam) { background: transparent; box-shadow: none; color: var(--south-text); font-weight: 600; }
-    :is(#games .ghead, #coachHome > .homebox) > .tabs button:is([data-t="poss"], [data-t="compare"], [data-t="groups"], [data-t="charts"]) { display: none; }
+      padding: 6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
+    #games .ghead .tabs::-webkit-scrollbar, #coachHome > .homebox > .tabs::-webkit-scrollbar { display: none; }
+    #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 15px; font-weight: 500;
+      background: transparent; box-shadow: none; color: var(--text-2); border-radius: 10px; white-space: nowrap; }
+    :is(#games .ghead, #coachHome > .homebox) > .tabs button.on { background: var(--raised-press); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
     #games, #coachHome { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
     :is(#games, #coachHome) .ssadd { bottom: calc(64px + env(safe-area-inset-bottom)); }
-    .subseg:not([hidden]) { display: flex; margin: 0 0 12px; }
-    .subseg button { flex: 1 1 0; min-height: 36px; padding: 0 8px; }
   }
   /* Report page menu (Phase 3): replaces the sideways tabs and their color-only groups */
   #report .rpmenu { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -1152,6 +1163,18 @@
   #report .rpnav { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; color: var(--south-text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; }
   #report .rpnav:disabled { opacity: .35; }
   #report .rpcount { flex: none; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  /* ===================== Coach home: games as one list (redesign Phase 4, 2026-12-06; REDESIGN-PROPOSAL.md 4.4) =====================
+     One grouped list. Each game's report buttons are purple text with a chevron (no purple button per game); a finished game
+     offers Halftime report and Final report side by side, so the coach picks (Parker: no whole-row tap). */
+  #coachHome .chlist { gap: 0; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; }
+  #coachHome .chlist .chgame { border: 0; border-radius: 0; background: none; }
+  #coachHome .chlist .chgame + .chgame { border-top: 1px solid var(--hairline); }
+  #coachHome .chlist .chgame.live { background: var(--raised); }
+  #coachHome .chlist .chact { margin-top: 0; display: flex; flex-wrap: wrap; column-gap: 20px; }
+  #coachHome .chlist .chact button, #coachHome .chlist .chact button.pri { height: auto; min-height: 44px; padding: 0; font-size: 15px; font-weight: 600;
+    color: var(--south-text); background: none; border: 0; box-shadow: none; }
+  #coachHome .chlist .chact button:active { opacity: .6; transform: none; background: none; }
+  #coachHome .chlist .chact button::after { content: " ›"; content: " ›" / ""; }   /* chevron; the "/ """ keeps VoiceOver quiet */
 </style>
 </head>
 <body>
@@ -1303,10 +1326,8 @@
       <button data-g="tab" data-t="games" role="tab">Games</button>
     </div>
     <button data-g="back" class="gback">Back to Clock</button>
+    <button data-g="sidebar" class="sbtog" aria-label="Hide sidebar" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5v13"/></svg></button>
   </div>
-  <div class="subseg seg" role="group" aria-label="This game" hidden><button data-g="tab" data-t="dash">Dashboard</button><button data-g="tab" data-t="poss">Possessions</button></div>
-  <div class="subseg seg" role="group" aria-label="Season" hidden><button data-g="tab" data-t="season">Overview</button><button data-g="tab" data-t="groups">Groupings</button><button data-g="tab" data-t="charts">Charts</button></div>
-  <div class="subseg seg" role="group" aria-label="Players" hidden><button data-g="tab" data-t="players">Players</button><button data-g="tab" data-t="compare">Compare</button></div>
   <div id="viewerBar" hidden></div>
   <div class="dbar" id="gameBar">
     <select id="dGame" aria-label="Game"></select>
@@ -1428,7 +1449,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.06-3';
+const APP_VERSION = '2026.12.06-4';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -2437,7 +2458,6 @@ document.addEventListener('keydown', e => {
     if (shown(m)) { const b = m.querySelector(sel); if (b) b.click(); return; }
   }
 });
-const TAB_FAM = { poss: 'dash', groups: 'season', charts: 'season', compare: 'players' };   // phone tab bar: sub-tab -> its bar tab
 const SMOOTH = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');   // scrollIntoView behavior that respects Reduce Motion
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closeTools(); } });
 window.addEventListener('resize', () => { closeMenu(); closeTools(); });
@@ -4596,7 +4616,7 @@ function startScreen() {
 // Coach home: whether a game's report can open, from the cloud list alone (same rule as reportGate)
 function coachGate(x) {
   const s = x.summary || {}, bs = x.bsummary || {};
-  if (bs.final || s.final) return { ok: true, what: 'Final report' };
+  if (bs.final || s.final) return { ok: true, what: 'Final report', half: !!bs.half };   // half: the halftime report can open too
   if (s.phase === 'final' || (s.p || 0) >= 3) return { ok: false, what: 'Final report: waiting for the final box score' };
   if (bs.half || s.half) return { ok: true, what: s.p == null ? 'Open the report' : 'Halftime report' };   // no p: sent by an older app
   return { ok: false, what: s.n ? 'Halftime report: waiting for the box score' : 'Not started yet' };
@@ -4631,21 +4651,18 @@ function drawCoachHome() {
     return `<div class="chgame${live ? ' live' : ''}"><div class="chopp">vs ${escH(t.B)}</div>
       <div class="chsc">${sc ? `${res ? `<span class="chres${res === 'W' ? ' w' : ''}">${res}</span>` : ''}<span>${sc[0]}&ndash;${sc[1]}</span>` : ''}</div>
       <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</div>
-      <div class="chact tmbtns">${gt.ok ? `<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
+      <div class="chact tmbtns">${gt.ok ? `${gt.half ? `<button data-c="open" data-half="1" data-id="${escAttr(x.id)}">Halftime report</button>` : ''}<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   }).join('');
   const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView;
   COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv;
-  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}${TAB_FAM[tab] === t ? ' fam' : ''}">${l}</button>`;
-  const sg = (t, l) => `<button data-c="tab" data-t="${t}" aria-pressed="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
-  const sub = ['season', 'groups', 'charts'].includes(tab) ? `<div class="subseg seg" role="group" aria-label="Season">${sg('season', 'Overview')}${sg('groups', 'Groupings')}${sg('charts', 'Charts')}</div>`
-    : ['players', 'compare'].includes(tab) ? `<div class="subseg seg" role="group" aria-label="Players">${sg('players', 'Players')}${sg('compare', 'Compare')}</div>` : '';
+  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>${sub}
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${season ? `${sst}<div id="chSeason"></div>`
     : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
@@ -4771,7 +4788,14 @@ async function coachFetch(x) {
   if (hit.boxes) g.boxes = cleanBoxes(hit.boxes);
   return { g, rev: hit.rev, brev: hit.brev };
 }
-async function coachOpen(id, btn) {
+// A finished game as it stood at halftime: 1st-half possessions and pauses, the halftime box score only
+function halftimeGame(g) {
+  const e = (g.periodEnds || []).find(p => p.period === 2), ts = e ? e.ts : Infinity;
+  return Object.assign({}, g, { phase: 'live', period: 3, endTs: null, cur: null, pending: null, prompt: null,
+    records: g.records.filter(r => (r.period || 1) <= 2), pauses: g.pauses.filter(p => p.startTs < ts),
+    periodEnds: (g.periodEnds || []).filter(p => p.period <= 2), boxes: { half: gameBoxes(g).half } });
+}
+async function coachOpen(id, btn, half) {
   const x = (COACH.list || []).find(y => y.id === id);
   if (!x) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Opening…'; }
@@ -4780,9 +4804,10 @@ async function coachOpen(id, btn) {
     const gate = reportGate(g);
     if (gate) toast(/final/.test(gate) ? 'The final report opens once the final box score is in.' : 'The halftime report opens once the halftime box score is in.', 4500);
     else {
-      COACH.open = { id, rev, brev };
+      COACH.open = { id, rev, brev, half };
       RM.state = '';   // the Rematch page downloads the last meeting again (after a failed try, or a newer copy)
-      showReport(g, mainBox(g), true, halfBoxFor(g), true);   // standalone: remembers this coach's page
+      if (half && gameBoxes(g).half) { const h = halftimeGame(g); showReport(h, mainBox(h), true, null, true); }   // a finished game's halftime report
+      else showReport(g, mainBox(g), true, halfBoxFor(g), true);   // standalone: remembers this coach's page
       coachLoadBase();   // season averages for "Who's hot" (first time only; then just new games)
     }
   } catch (e) { toast(e.message, 4500); }
@@ -4792,6 +4817,7 @@ async function coachOpen(id, btn) {
 async function coachUpdateOpen() {
   const o = COACH.open, x = o && (COACH.list || []).find(y => y.id === o.id);
   if (!o || $('report').hidden) { COACH.open = null; return; }
+  if (o.half) return;   // a finished game's halftime report doesn't change
   if (!x || (x.rev === o.rev && (x.brev || 0) === o.brev)) return;
   // 2nd half with no final box score yet: the halftime report stays as it is, so don't download the game every round
   if (!coachGate(x).ok) return;
@@ -4811,7 +4837,7 @@ function coachClick(e) {
   const b = e.target.closest('[data-c]');
   if (!b || b.disabled) return;
   const what = b.dataset.c;
-  if (what === 'open') coachOpen(b.dataset.id, b);
+  if (what === 'open') coachOpen(b.dataset.id, b, !!b.dataset.half);
   else if (what === 'refresh') coachRefresh(true);
   else if (what === 'tab') {
     COACH.tab = ['season', 'players', 'compare', 'lineups', 'groups', 'charts'].includes(b.dataset.t) ? b.dataset.t : 'games';
@@ -9604,8 +9630,7 @@ function renderHub() {
   document.querySelector('.gback').hidden = !!VIEW;
   const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
-  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.classList.toggle('fam', b.dataset.t === TAB_FAM[HUB.tab]); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
-  document.querySelectorAll('#games .subseg').forEach(s => { s.hidden = !s.querySelector(`[data-t="${HUB.tab}"]`); s.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-pressed', String(b.dataset.t === HUB.tab)); }); });
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
   tabsShowOn($('games'));
   $('dashView').hidden = HUB.tab !== 'dash';
   $('possView').hidden = HUB.tab !== 'poss';
@@ -9639,6 +9664,7 @@ $('games').addEventListener('click', async e => {
   if (!b || b.disabled) return;
   const what = b.dataset.g, key = b.dataset.k;
   if (what === 'back') return showGames(false);
+  if (what === 'sidebar') { const off = $('games').classList.toggle('nosb'); b.setAttribute('aria-expanded', String(!off)); b.setAttribute('aria-label', off ? 'Show sidebar' : 'Hide sidebar'); return; }   // iPad: more room for the page
   if (what === 'tab') { HUB.tab = b.dataset.t; return renderHub(); }
   if (what === 'half') { HUB.half = b.dataset.h; return renderDashboard(); }
   if (what === 'truep') { HUB.trueP = b.dataset.v === '1'; return renderDashboard(); }
