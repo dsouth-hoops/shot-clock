@@ -208,9 +208,12 @@
   body.simple #results { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #status .smode { font-weight: 800; letter-spacing: .05em; padding: .05em .6em; border-radius: 99px; background: #0e7490; color: #fff; margin-right: .4em; }
   .badge.simple { background: #0e7490; }
-  #ngModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
-  #ngModal[hidden] { display: none; }
-  #ngModal .ed { width: min(560px, 92vw); }
+  #ngModal, #ciModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  #ngModal[hidden], #ciModal[hidden] { display: none; }
+  #ngModal .ed, #ciModal .ed { width: min(560px, 92vw); max-height: 94vh; overflow-y: auto; }
+  .cifile { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; }
+  .cifile button { font-size: 1rem; font-weight: 700; padding: .6em 1.1em; border-radius: 10px; background: #3f3f46; border: 1px solid #52525b; }
+  .cifile small { color: #a1a1aa; line-height: 1.4; } .cifile small.ok { color: #86efac; } .cifile small.bad { color: #fca5a5; }
   .ngmode { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; }
   .ngmode button { text-align: left; padding: .8em 1em; border-radius: 14px; background: #18181b; border: 2px solid #52525b; font-size: 1.1rem; font-weight: 800; }
   .ngmode button small { display: block; font-size: .8rem; font-weight: 500; color: #a1a1aa; margin-top: .35em; line-height: 1.35; }
@@ -570,7 +573,7 @@
   .gbtns .del { margin-left: auto; background: transparent; color: #fca5a5; border-color: #7f1d1d; }
   .gnote { color: #a1a1aa; font-size: .95rem; line-height: 1.5; }
   .gnew { margin-bottom: 1.2em; display: flex; flex-wrap: wrap; gap: .7em; align-items: stretch; }
-  .gnew button[data-g="gameimport"] { background: #3f3f46; border-color: #52525b; text-align: left; }
+  .gnew button[data-g="gameimport"], .gnew button[data-g="csvgame"] { background: #3f3f46; border-color: #52525b; text-align: left; }
   .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: #d4d4d8; margin-top: .2em; }
   .badge.imp { background: #5b21b6; }
   .badge.cl { background: #0e7490; } .badge.cloff { background: #3f3f46; color: #d4d4d8; } .badge.clwarn { background: #b45309; }
@@ -924,6 +927,24 @@
     <div class="copyright" style="font-size:.75rem;opacity:.6;text-align:center;margin-top:.6em">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>
 </div>
+<!-- Import a game from CSV files (Games screen): a game the shot clock didn't track, from its Final box score (+ play-by-play) -->
+<div id="ciModal" hidden>
+  <div class="ed" role="dialog" aria-modal="true" aria-labelledby="ciTitle">
+    <div class="edtitle" id="ciTitle">Import Game from CSVs</div>
+    <div class="edmeta">For a game the shot clock app didn&rsquo;t track. Its box score counts in the Season, and possessions are estimated from it.
+      Shot clock stats (seconds per possession, late possessions, kills, runs, lead changes) leave this game out.</div>
+    <div class="edrow"><div>Opponent</div><input id="ciOpp" maxlength="40" placeholder="Taken from the box score file if blank" autocomplete="off"></div>
+    <div class="edrow"><div>Game date</div><input id="ciDate" type="date"></div>
+    <div class="edrow"><div>Where</div><div class="seg" id="ciSite" role="group" aria-label="Where"></div></div>
+    <div class="edrow"><div>Playoffs</div><div class="seg" id="ciPo" role="group" aria-label="Playoffs">
+      <button data-n="po" data-v="0">Regular season</button><button data-n="po" data-v="1">Playoffs</button></div></div>
+    <div class="edrow"><div>Final box score CSV</div><div class="cifile"><button data-n="file" data-v="final">Choose File</button><small id="ciFinalTxt">Required</small></div></div>
+    <div class="edrow"><div>Play-by-play CSV</div><div class="cifile"><button data-n="file" data-v="pbp">Choose File</button><small id="ciPbpTxt">Optional: for the Advanced page</small></div></div>
+    <div class="edact"><button data-n="cancel">Cancel</button><button data-n="ok" class="ok" id="ciOk" disabled>Add Game</button></div>
+    <input type="file" id="ciFile" class="vhide" accept=".csv,text/csv,text/comma-separated-values" tabindex="-1" aria-hidden="true">
+    <div class="copyright" style="font-size:.75rem;opacity:.6;text-align:center;margin-top:.6em">&copy; 2026 Parker Kalstein. All rights reserved.</div>
+  </div>
+</div>
 <section id="games" hidden>
   <div class="ghead">
     <div class="tabs" role="tablist">
@@ -993,6 +1014,7 @@
   </div>
   <div id="gamesView">
     <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
+      <button data-g="csvgame">Import Game from CSVs<small>a game not tracked on the shot clock</small></button>
       <button data-g="gameimport">Import Game File<small>a game AirDropped from iPad 1</small></button></div>
     <input type="file" id="gameFile" class="vhide" accept=".json,application/json,text/plain" tabindex="-1" aria-hidden="true">
     <div class="tmcard" id="teamNote" hidden></div>
@@ -1055,7 +1077,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.04-3';
+const APP_VERSION = '2026.12.06-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -1967,7 +1989,7 @@ function stampGameStart(ts) {
   S.gameId = makeGameId(ts);
 }
 // Games worth listing: any with a possession, and the game on the clock once it was started with New Game or used
-const shownGames = () => gameList().filter(x => x.g.records.length || (x.key === 'cur' && (x.g.audit || []).length));
+const shownGames = () => gameList().filter(x => x.g.records.length || csvGame(x.g) || (x.key === 'cur' && (x.g.audit || []).length));
 function handle(btn) {
   const ts = Date.now(); // capture the instant of the tap before doing anything else
   const act_ = btn.dataset.act, arg = btn.dataset.arg;
@@ -2248,8 +2270,29 @@ function computeStats(games, filter) {
     if (ru) addB(ru.b, r, live, isNew);
     if (sl) addB(sl.b, r, live, isNew);
   }
+  // A game imported from CSV files only (no possessions): its box score goes into the totals, with estimated
+  // possessions, so season PPP, pace and TO% stay right. No seconds, slices or rollups (those are shot clock only).
+  if (filter === 'full') for (const g of games) {
+    const e = csvEst(g);
+    if (e) for (const t of ['A', 'B']) { for (const k of Object.keys(e[t])) if (k !== 'stl') res[t].total[k] += e[t][k]; res[t].stl += e[t].stl; }
+  }
   return res;
 }
+// Possessions from a box score: FGA − OREB + TOV + 0.44 × FTA (chains: an offensive rebound keeps the trip going);
+// poss counts each offensive rebound as a new possession, as the shot clock app does.
+function csvEst(g) {
+  const b = g && g.csvOnly && g.boxes && g.boxes.final;
+  if (!b) return null;
+  const side = x => {
+    const chains = Math.max(0, Math.round(n0(x.fga) - n0(x.oreb) + n0(x.tov) + 0.44 * n0(x.fta)));
+    return { poss: chains + n0(x.oreb), chains, fga: n0(x.fga), fgm: n0(x.fgm), tpa: n0(x.tpa), tpm: n0(x.tpm), to: n0(x.tov),
+             pts: n0(x.pts), ast: n0(x.ast), unast: Math.max(0, n0(x.fgm) - n0(x.ast)), fouls: 0, ftm: n0(x.ftm), liveMs: 0, timed: 0, stl: n0(x.stl) };
+  };
+  return { A: side(b.us), B: side(b.them) };
+}
+// A game with something to show: possessions on the shot clock, or a game imported from CSV files only
+const csvGame = g => !!(g && g.csvOnly);
+const hasPlays = g => !!g && (g.records.some(r => r.endTs != null) || csvGame(g));
 // After-timeout plays (ATO, PLAN.md §7 idea 5): for each team, the first trip after its OWN timeout when it has the ball
 // (the play drawn up in the huddle). A timeout called mid-possession counts that same possession; an offensive rebound
 // keeps the trip going. A timeout with no team marked, or followed by the other team's ball, isn't counted.
@@ -3553,7 +3596,7 @@ function teamState(g, sync) {
 const teamLiveFor = id => (TEAM && TEAM.live || []).find(x => x.id === id);
 const clockTime = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 function teamBadge(g, key) {
-  if (!canBackup() || !g.records.length) return '';
+  if (!canBackup() || !(g.records.length || csvGame(g))) return '';
   const s = teamState(g, lsJSON(TSYNC_KEY, {})), live = key !== 'cur' && teamLiveFor(g.gameId);
   if (live && s === 'ok') return ` <span class="badge live" title="Updates itself from the tracker&rsquo;s iPad">Live sync &middot; ${clockTime(live.updated)}</span>`;
   return s === 'ok' ? ' <span class="badge cl" title="A copy is in the team cloud">Backed up</span>'
@@ -3604,7 +3647,7 @@ function teamSetBoxes(id, boxes) {
 async function teamPush(sync) {
   let sent = 0;
   for (const { g } of gameList()) {
-    if (!g.records.length || !g.gameId) continue;
+    if (!(g.records.length || csvGame(g)) || !g.gameId) continue;
     const id = g.gameId, st = sync[id] = sync[id] || {};
     if (st.off) continue;
     if (!TEAM.conflicts[id]) {
@@ -3776,7 +3819,7 @@ function renderTeamNote() {
   if (!canBackup()) status = 'Coach accounts can open the team&rsquo;s games (Team games). The owner&rsquo;s and tracker&rsquo;s iPads back them up.';
   else {
     const n = { ok: 0, todo: 0, off: 0, conflict: 0 };
-    for (const { g } of gameList()) if (g.records.length) n[teamState(g, sync)]++;
+    for (const { g } of gameList()) if (g.records.length || csvGame(g)) n[teamState(g, sync)]++;
     status = TEAM.busy ? 'Syncing&hellip;'
       : n.todo ? `<span class="tmwarn">${n.todo} game${n.todo === 1 ? '' : 's'} not backed up yet${navigator.onLine ? '' : ' (no internet: it backs up when the signal is back)'}.</span>`
       : n.conflict ? `<span class="tmwarn">${n.ok} game${n.ok === 1 ? '' : 's'} backed up; ${n.conflict} need${n.conflict === 1 ? 's' : ''} a choice below.</span>`
@@ -3810,7 +3853,7 @@ function renderTeamNote() {
 async function teamSignOut() {
   if (canBackup()) {
     const sync = lsJSON(TSYNC_KEY, {});
-    const todo = gameList().filter(x => x.g.records.length && teamState(x.g, sync) === 'todo').length;
+    const todo = gameList().filter(x => (x.g.records.length || csvGame(x.g)) && teamState(x.g, sync) === 'todo').length;
     if (todo && !confirm(`${todo} game${todo === 1 ? ' isn’t' : 's aren’t'} backed up yet. Sign out anyway? ${todo === 1 ? 'It stays' : 'They stay'} on this device.`)) return;
   }
   try { await teamApi('/auth/logout', { method: 'POST' }); } catch (e) { /* signed out here either way */ }
@@ -6297,7 +6340,7 @@ function ssPlayers() {
 }
 // This device's game the search opens: the Dashboard's game, else the newest with a report ready
 function ssLocalGame() {
-  const ok = x => x.g && mainBox(x.g) && !reportGate(x.g) && x.g.records.some(r => r.endTs != null);
+  const ok = x => x.g && mainBox(x.g) && !reportGate(x.g) && hasPlays(x.g);
   let list;
   try { list = gameList(); } catch (e) { return null; }
   return (!$('games').hidden && list.find(x => x.key === HUB.key && ok(x))) || list.filter(ok).sort((a, b) => (b.g.created || 0) - (a.g.created || 0))[0] || null;
@@ -6331,7 +6374,7 @@ function ssSeasonOK() {
 // The Dashboard tab: this device's own games (iPad 1 / iPad 2), not coach phones
 function ssDashOK() {
   if (document.getElementById('coachHome')) return false;
-  try { return gameList().some(x => x.g && x.g.records.some(r => r.endTs != null)); } catch (e) { return false; }
+  try { return gameList().some(x => hasPlays(x.g)); } catch (e) { return false; }
 }
 function ssSearch(raw) {
   SS.seasonOK = ssSeasonOK();
@@ -6585,11 +6628,11 @@ function reportGate(g) {
 function renderCoachBar(g) {
   const el = $('crBar');
   if (!g) { el.hidden = true; el.innerHTML = ''; return; }
-  const bx = gameBoxes(g), box = mainBox(g), n = g.records.filter(r => r.endTs != null).length, gate = reportGate(g);
+  const bx = gameBoxes(g), box = mainBox(g), csv = csvGame(g), n = g.records.filter(r => r.endTs != null).length || (csv ? 1 : 0), gate = reportGate(g);
   const warn = ['half', 'final'].flatMap(k => (bx[k] ? boxWarnings(g, bx[k]).map(w => `${k === 'half' ? 'Halftime' : 'Final'} file: ${w}`) : []))
     .concat(bx.pbp ? pbpWarnings(g, bx.pbp).map(w => `Play-by-play: ${w}`) : []);
   const desc = b => (b ? `<b>${n0(b.us.pts)}–${n0(b.them.pts)}</b>` : '—');
-  el.innerHTML = `<span class="crstep"><b class="${n ? 'ok' : ''}">${n ? '✓' : '1'}</b>Shot clock: ${n} possessions · ${escH(stateLabel(g))}</span>`
+  el.innerHTML = `<span class="crstep"><b class="${n ? 'ok' : ''}">${n ? '✓' : '1'}</b>${csv ? 'Imported from CSV files (no shot clock)' : `Shot clock: ${n} possessions`} · ${escH(stateLabel(g))}</span>`
     + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box score: Halftime ${desc(bx.half)} · Final ${desc(bx.final)}</span>`
     + `<button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
     + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
@@ -6616,13 +6659,13 @@ function finishMark(g, patch) {
 }
 function finishExcelDone() { const f = finishAll(); f.xl = Date.now(); lsPut(FINISH_KEY, f); }
 function finishHTML(g) {
-  if (!g || g === VIEW || !g.records.some(r => r.endTs != null)) return '';
+  if (!g || g === VIEW || !hasPlays(g)) return '';
   const bx = gameBoxes(g), f = finishOf(g), fin = isFinalGame(g), finalAt = f.final || 0, k = HUB.key;
   const gate = reportGate(g), gaps = bx.final ? dataCheckGaps(g, bx.final, computeStats(g, 'full')) : [];
   const names = tn(g), sg = d => (d > 0 ? '+' + d : String(d));
   const steps = [
     { done: fin, label: 'Game in', txt: fin ? 'Final' : 'Waiting for the final buzzer (iPad 1: Share Game File or QR)' },
-    { done: !!bx.half, label: 'Halftime CSV', txt: bx.half ? `${n0(bx.half.us.pts)}–${n0(bx.half.them.pts)}` : '',
+    { done: !!bx.half || csvGame(g), label: 'Halftime CSV', txt: bx.half ? `${n0(bx.half.us.pts)}–${n0(bx.half.them.pts)}` : csvGame(g) ? 'not needed (game from CSV files)' : '',
       btn: bx.half ? '' : '<button data-g="boximport" data-kind="half">Import Halftime CSV</button>' },
     { done: !!bx.final, label: 'Final CSV', txt: bx.final ? `${n0(bx.final.us.pts)}–${n0(bx.final.them.pts)}` : '',
       btn: bx.final ? '' : `<button data-g="boximport" data-kind="final" ${fin ? '' : 'disabled'}>Import Final CSV</button>` },
@@ -7066,6 +7109,7 @@ function gameSummary(g) {
   const lastP = g.records.reduce((m, r) => Math.max(m, r.period || 1), 0);
   const per = lastP === 0 ? 'Not started' : lastP > 4 ? `4 quarters + ${lastP - 4} OT` : `${lastP} quarter${lastP > 1 ? 's' : ''}`;
   const n = g.records.length, c = bestCounts(g, 'full');   // the box score's points when one is imported
+  if (csvGame(g)) return `From CSV files (no shot clock) · Points ${c.A.pts}–${c.B.pts}`;
   return `${per} · ${n} possession${n === 1 ? '' : 's'} · Points ${c.A.pts}–${c.B.pts}`;
 }
 function renderGames() {
@@ -7079,9 +7123,10 @@ function renderGames() {
     const isCur = key === 'cur';
     const badge = g.phase === 'final' ? '<span class="badge final">Final</span>'
                 : isCur ? '<span class="badge live">On the clock now</span>' : '<span class="badge final">Not finished</span>';
-    const hasData = g.records.length > 0;
+    const csv = csvGame(g), hasData = g.records.length > 0 || csv, pdis = g.records.length ? '' : 'disabled';
     const v = verifyGame(g);
-    const vbadge = v.verified ? '<span class="badge ok">Verified</span>'
+    const vbadge = csv ? '<span class="badge imp" title="Box score and play-by-play only: not tracked on the shot clock">CSV only</span>'
+      : v.verified ? '<span class="badge ok">Verified</span>'
       : g.phase === 'final' ? `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span>` : '';
     return `<div class="gcard">
       <div class="gtitle">${tn(g).A} vs ${tn(g).B} ${badge} ${vbadge}${g.imported ? ' <span class="badge imp" title="Imported from a game file">Imported</span>' : ''}${g.simple ? ' <span class="badge simple" title="Assists and free throws made weren&rsquo;t tracked">Simple</span>' : ''}${teamBadge(g, key)}</div>
@@ -7091,11 +7136,11 @@ function renderGames() {
       <div class="gbtns">
         <button data-g="dash" data-k="${key}" ${hasData ? '' : 'disabled'}>View Dashboard</button>
         <button class="xl" data-g="xlsx" data-k="${key}" ${hasData ? '' : 'disabled'}>Export Excel</button>
-        <button data-g="csv" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Possessions</button>
-        <button data-g="csvlog" data-k="${key}" ${hasData ? '' : 'disabled'}>CSV: Pauses &amp; Log</button>
+        <button data-g="csv" data-k="${key}" ${pdis}>CSV: Possessions</button>
+        <button data-g="csvlog" data-k="${key}" ${pdis}>CSV: Pauses &amp; Log</button>
         <button data-g="gamefile" data-k="${key}" ${hasData ? '' : 'disabled'}>Share Game File</button>
         <button data-g="rename" data-k="${key}">Rename Opponent</button>
-        ${g.phase === 'final' ? `<button data-g="resume" data-k="${key}">Resume</button>` : ''}
+        ${g.phase === 'final' && !csv ? `<button data-g="resume" data-k="${key}">Resume</button>` : ''}
         ${hasData || !isCur ? `<button class="del" data-g="delete" data-k="${key}">Delete</button>` : ''}
       </div></div>`;
   }).join('') || '<div class="gempty">No games yet.</div>';
@@ -7106,7 +7151,7 @@ const pctTxt = x => (x == null ? '—' : (x * 100).toFixed(1) + '%');
 const pppTxt = x => (x == null ? '—' : x.toFixed(2));
 const SEASON = 'season';
 const SEASON_NAMES = { A: DEFAULT_TEAMS.A, B: 'Opponents' };
-const seasonGames = () => gameList().filter(x => x.g.records.some(r => r.endTs != null)).map(x => x.g);
+const seasonGames = () => gameList().filter(x => hasPlays(x.g)).map(x => x.g);
 const fmtDate = ts => new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const teamColor = t => (t === 'A' ? 'var(--south)' : 'var(--opp)');
 
@@ -7168,6 +7213,7 @@ function renderGameBar() {
   if (HUB.key === SEASON) { $('dVerify').innerHTML = ''; return; }
   const vg = gameByKey(HUB.key);
   if (vg.phase !== 'final') { $('dVerify').innerHTML = '<span class="badge live">In progress</span>'; return; }
+  if (csvGame(vg)) { $('dVerify').innerHTML = '<span class="badge imp">CSV only</span> <span class="vwhy">Box score and play-by-play only: not tracked on the shot clock</span>'; return; }
   const v = verifyGame(vg);
   $('dVerify').innerHTML = v.verified ? '<span class="badge ok">Verified</span>'
     : `<span class="badge warn" title="${v.reasons.join('; ')}">Unverified</span> <span class="vwhy">${v.reasons.join('; ')}</span>`;
@@ -7179,19 +7225,19 @@ function renderDashboard() {
   const season = HUB.key === SEASON;
   const games = season ? seasonGames() : [gameByKey(HUB.key)];
   const names = season ? SEASON_NAMES : tn(games[0]);
-  const has = games.some(g => g.records.some(r => r.endTs != null));
-  const dis = has ? '' : 'disabled';
+  const has = games.some(hasPlays), csvOnly = !season && csvGame(games[0]);
+  const dis = has ? '' : 'disabled', pdis = csvOnly ? 'disabled' : dis;   // a CSV-only game has no possessions to export
   $('dExp').innerHTML = season
     ? `<button class="xl" data-g="sxlsx" ${dis}>Export Season Excel</button>`
       + `<button data-g="scsv" ${dis}>CSV: All Possessions</button><button data-g="sstats" ${dis}>CSV: Season Dashboard</button>`
       + `<button data-g="report" ${dis}>Share Report (image)</button>`
     : `<button class="xl" data-g="xlsx" data-k="${HUB.key}" ${dis}>Export Excel</button>`
-      + `<button data-g="csv" data-k="${HUB.key}" ${dis}>CSV: Possessions</button>`
-      + `<button data-g="csvlog" data-k="${HUB.key}" ${dis}>CSV: Pauses &amp; Log</button>`
+      + `<button data-g="csv" data-k="${HUB.key}" ${pdis}>CSV: Possessions</button>`
+      + `<button data-g="csvlog" data-k="${HUB.key}" ${pdis}>CSV: Pauses &amp; Log</button>`
       + `<button data-g="csvstats" data-k="${HUB.key}" ${dis}>CSV: Dashboard</button>`
       + `<button data-g="report" ${dis}>Share Report (image)</button>`
       + `<button data-g="gamefile" data-k="${HUB.key}" ${dis}>Share Game File</button>`
-      + (games[0].phase === 'final' ? `<button data-g="resume" data-k="${HUB.key}">Resume Game</button>` : '')
+      + (games[0].phase === 'final' && !csvOnly ? `<button data-g="resume" data-k="${HUB.key}">Resume Game</button>` : '')
       + `<button class="del" data-g="delete" data-k="${HUB.key}">Delete Game</button>`;
   if (VIEW) $('dExp').innerHTML = `<button data-g="report" ${dis}>Share Report (image)</button><button data-g="csvstats" data-k="view" ${dis}>CSV: Dashboard</button>`;
   $('dSeason').innerHTML = season ? opponentTable(games) : '';
@@ -7208,11 +7254,12 @@ function renderDashboard() {
       <div class="kpis">${kpi(m.poss, HUB.trueP ? 'Poss*' : 'Poss')}${kpi(pppTxt(m.ppp), 'PPP')}${kpi(pctTxt(m.fgPct), 'FG%')}${kpi(pctTxt(m.tpPct), '3P%')}`
       + `${kpi(pctTxt(m.efg), 'eFG%')}${kpi(pctTxt(m.toRate), 'TO%')}${kpi(pctTxt(m.astPct), 'Ast%')}</div>
       ${HUB.trueP ? `<div class="dnote">*Offensive rebounds merged: ${m.poss} possessions (${T.total.poss} shot-clock possessions)</div>` : ''}
-      ${src ? `<div class="dnote">${src} The tables by seconds left are the shot clock app&rsquo;s.</div>` : ''}
+      ${csvOnly ? '<div class="dnote">Imported from CSV files: possessions are estimated from the box score (FGA &minus; OREB + TOV + 0.44&times;FTA). This game has no shot clock data.</div>'
+        : `${src ? `<div class="dnote">${src} The tables by seconds left are the shot clock app&rsquo;s.</div>` : ''}
       ${usageChart(T, t)}
       ${stealBlock(st, t, HUB.trueP, bc[t].stl)}
       <h3>By rollup</h3>${statTable(T.rollups, T.total)}
-      <h3>By 5-second slice</h3>${statTable(T.slices, T.total)}
+      <h3>By 5-second slice</h3>${statTable(T.slices, T.total)}`}
     </div>`;
   }).join('');
 }
@@ -7253,7 +7300,7 @@ const sumSide = xs => Object.fromEntries(BOX_F.map(k => [k, xs.reduce((s, x) => 
 const isFinalGame = g => g.phase === 'final' || stateLabel(g) === 'Final';
 function seasonEntries() {
   const src = COACH_SEASON ? COACH_SEASON.map(x => ({ g: x.g, key: x.id })) : gameList();   // coach's phone: the team's cloud games
-  return src.filter(x => x.g.records.some(r => r.endTs != null) && isFinalGame(x.g)).map(x => {
+  return src.filter(x => hasPlays(x.g) && isFinalGame(x.g)).map(x => {
     const g = x.g, st = computeStats(g, 'full'), box = gameBoxes(g).final || null;
     const pts = box ? [n0(box.us.pts), n0(box.them.pts)] : [st.A.total.pts, st.B.total.pts];
     return { key: x.key, g, st, box, fl: gameFlow(g), pts, res: pts[0] > pts[1] ? 'W' : pts[0] < pts[1] ? 'L' : 'T' };
@@ -7498,15 +7545,16 @@ function seasonHTML() {
   }
   const scpA = E.reduce((s, e) => s + secondChance(e.g, 'A', 'full'), 0), scpB = E.reduce((s, e) => s + secondChance(e.g, 'B', 'full'), 0);
   const secTxt = t => { const v = metrics(stAll[t].total).avgSecs; return v == null ? '—' : v.toFixed(1) + 's'; };
-  team += line('Second-chance points (estimate)', pg(scpA, n), pg(scpB, n), 'per game')
+  const nc = E.filter(e => !csvGame(e.g)).length;   // shot clock stats per game: games imported from CSV files have none
+  team += line('Second-chance points (estimate)', pg(scpA, nc), pg(scpB, nc), 'per game')
     + line('Avg seconds per possession', secTxt('A'), secTxt('B'))
-    + line('Lead changes per game', pg(E.reduce((s, e) => s + e.fl.changes, 0), n), '', `tied ${pg(E.reduce((s, e) => s + e.fl.ties, 0), n)} times per game`);
+    + line('Lead changes per game', pg(E.reduce((s, e) => s + e.fl.changes, 0), nc), '', `tied ${pg(E.reduce((s, e) => s + e.fl.ties, 0), nc)} times per game`);
   const sA = reportSide({}, {}, stAll.A, stAll.A), sB = reportSide({}, {}, stAll.B, stAll.B);
   const killsA = E.reduce((s, e) => s + e.fl.kills.A.length, 0), killsB = E.reduce((s, e) => s + e.fl.kills.B.length, 0);
   const runMax = t => Math.max(0, ...E.flatMap(e => e.fl.runs.filter(r => r.team === t).map(r => r.pts)));
   team += line('Possessions ending late (14–0 left)', pct0(sA.late.share), pct0(sB.late.share))
     + line('Turnover rate when late (14–0)', pct0(sA.lateTo.rate), pct0(sB.lateTo.rate))
-    + line('Kills per game', pg(killsA, n), pg(killsB, n), `${killsA} vs ${killsB} in all`)
+    + line('Kills per game', pg(killsA, nc), pg(killsB, nc), `${killsA} vs ${killsB} in all`)
     + line('Biggest run', runMax('A') ? `${runMax('A')}–0` : '—', runMax('B') ? `${runMax('B')}–0` : '—', 'in one game')
     + (() => {   // after-timeout plays, every game together
       const at = E.map(e => atoStats(e.g)), sum = t => { const s = { n: 0, pts: 0, to: 0 }; at.forEach(a => { s.n += a[t].n; s.pts += a[t].pts; s.to += a[t].to; }); return s; };
@@ -7798,11 +7846,12 @@ function seasonTeamRows(E) {
   add('net_rating', xN(net, 1), xN(net == null ? null : -net, 1), n, 'box + clock');
   add('pace_per32', xN(gs ? (((cA + cB) / 2) * 1920) / gs : null, 1), xN(gs ? (((cA + cB) / 2) * 1920) / gs : null, 1), n, 'shot clock');
   add('sec_per_poss', xN(metrics(st.A.total).avgSecs, 1), xN(metrics(st.B.total).avgSecs, 1), n, 'shot clock');
-  add('second_chance_pts_pg', xN(E.reduce((s, e) => s + secondChance(e.g, 'A', 'full'), 0) / n, 2), xN(E.reduce((s, e) => s + secondChance(e.g, 'B', 'full'), 0) / n, 2), n, 'shot clock');
+  const nc = E.filter(e => !csvGame(e.g)).length;   // shot clock stats per game: games imported from CSV files have none
+  add('second_chance_pts_pg', xN(d(E.reduce((s, e) => s + secondChance(e.g, 'A', 'full'), 0), nc), 2), xN(d(E.reduce((s, e) => s + secondChance(e.g, 'B', 'full'), 0), nc), 2), nc, 'shot clock');
   const sA = reportSide({}, {}, st.A, st.A), sB = reportSide({}, {}, st.B, st.B);
   add('late_share', xN(sA.late.share), xN(sB.late.share), n, 'shot clock'); add('late_to_rate', xN(sA.lateTo.rate), xN(sB.lateTo.rate), n, 'shot clock');
-  add('kills_pg', xN(E.reduce((s, e) => s + e.fl.kills.A.length, 0) / n, 2), xN(E.reduce((s, e) => s + e.fl.kills.B.length, 0) / n, 2), n, 'shot clock');
-  add('lead_changes_pg', xN(E.reduce((s, e) => s + e.fl.changes, 0) / n, 2), '', n, 'shot clock');
+  add('kills_pg', xN(d(E.reduce((s, e) => s + e.fl.kills.A.length, 0), nc), 2), xN(d(E.reduce((s, e) => s + e.fl.kills.B.length, 0), nc), 2), nc, 'shot clock');
+  add('lead_changes_pg', xN(d(E.reduce((s, e) => s + e.fl.changes, 0), nc), 2), '', nc, 'shot clock');
   for (const k of ['Early', 'Mid', 'Late', 'Last 5']) {
     const z = T => T.rollups.find(x => x.key === k).b, all = T => T.rollups.reduce((s, x) => s + x.b.poss, 0), id = k.toLowerCase().replace(' ', '');
     add(`${id}_share`, xN(d(z(st.A).poss, all(st.A))), xN(d(z(st.B).poss, all(st.B))), n, 'shot clock');
@@ -9045,6 +9094,7 @@ $('games').addEventListener('click', async e => {
   if (what === 'report') return deliver(reportImage(), reportName());
   if (what === 'boximport') { BOX_KIND = ['half', 'pbp'].includes(b.dataset.kind) ? b.dataset.kind : 'final'; return $('boxFile').click(); }
   if (what === 'gameimport') return $('gameFile').click();
+  if (what === 'csvgame') return openCsvGame();
   if (what === 'coachrep') return openCoachChoice(gameByKey(HUB.key));
   if (what === 'sxlsx' || what === 'scsv' || what === 'sstats') {
     // the Season tab's button follows its filters; the Dashboard's button is always every game
@@ -9139,6 +9189,7 @@ function cleanImported(g) {
   g.teams = { A: cleanTxt(tn(g).A, 40) || DEFAULT_TEAMS.A, B: cleanTxt(tn(g).B, 40) || DEFAULT_TEAMS.B };
   if (!Object.prototype.hasOwnProperty.call(SITE_LBL, g.site)) delete g.site;
   if (g.playoff !== true) delete g.playoff;
+  if (g.csvOnly !== true) delete g.csvOnly;   // a game imported from CSV files only (no possessions)
   for (const r of g.records) for (const k of Object.keys(r)) if (typeof r[k] === 'string') r[k] = cleanTxt(r[k]);
   if (!g.boxes || typeof g.boxes !== 'object') { delete g.boxes; return; }
   for (const k of Object.keys(g.boxes)) {
@@ -9176,6 +9227,76 @@ $('gameFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (f) await importGameFile(f);
+});
+/* ---- Import Game from CSVs (Games screen): a game the shot clock app didn't track, made from its Final box score CSV
+   (+ the play-by-play CSV, optional). Saved to the Games list as a final game with no possessions and g.csvOnly = true;
+   it syncs to the team cloud like any game. computeStats adds possessions estimated from the box score (csvEst), so the
+   Season's possessions, PPP and pace stay right; shot clock stats (seconds, slices, kills, runs) have nothing from it. ---- */
+const CI = { final: null, pbp: null, kind: 'final', site: '', po: false };
+function ciPaint() {
+  $('ciSite').innerHTML = Object.entries(SITE_LBL).map(([k, l]) => `<button data-n="site" data-v="${k}" class="${CI.site === k ? 'on' : ''}" aria-pressed="${CI.site === k}">${l}</button>`).join('');
+  $('ciPo').querySelectorAll('button').forEach(b => { const on = (b.dataset.v === '1') === CI.po; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const f = CI.final, p = CI.pbp, ft = $('ciFinalTxt'), pt = $('ciPbpTxt');
+  ft.className = f ? 'ok' : ''; ft.textContent = f ? `✓ ${f.fileName || 'Final box score'}: ${n0(f.us.pts)}–${n0(f.them.pts)}, ${f.players.length} players` : 'Required';
+  pt.className = p ? 'ok' : ''; pt.textContent = p ? `✓ ${p.fileName || 'Play-by-play'}: ${p.ev.length} plays` : 'Optional: for the Advanced page';
+  $('ciOk').disabled = !f;
+}
+function openCsvGame() {
+  Object.assign(CI, { final: null, pbp: null, site: '', po: false });
+  $('ciOpp').value = ''; $('ciDate').value = dayKey(Date.now());
+  ciPaint();
+  $('ciModal').hidden = false;
+}
+// Fill in opponent and date from a file when they're still empty / today
+function ciFromFile(opp, date) {
+  if (opp && !$('ciOpp').value.trim()) $('ciOpp').value = cleanTxt(opp, 40);
+  if (date && $('ciDate').value === dayKey(Date.now())) $('ciDate').value = dayKey(date);
+}
+$('ciFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    if (CI.kind === 'pbp') { const p = parsePBP(await f.text(), f.name); CI.pbp = p; ciFromFile(p.opp, p.date); }
+    else { const b = parseBox(await f.text(), f.name); b.kind = 'final'; CI.final = b; ciFromFile(b.fileOpp, b.fileDate); }
+  } catch (err) {
+    const t = CI.kind === 'pbp' ? $('ciPbpTxt') : $('ciFinalTxt');
+    ciPaint(); t.className = 'bad'; t.textContent = err instanceof UserError ? err.message : 'Couldn’t read that file.';
+    return;
+  }
+  ciPaint();
+});
+function ciSave() {
+  const box = CI.final, m = $('ciDate').value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!box) return;
+  if (!m) { toast('Pick the game date.', 3000); return; }
+  const arch = loadArchive();
+  let ts = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 19, 0, 0).getTime();   // 7 pm: only the day matters
+  while (arch.some(x => x.gameId === makeGameId(ts)) || S.gameId === makeGameId(ts)) ts += 1000;
+  const g = newState();
+  Object.assign(g, { created: ts, gameId: makeGameId(ts), phase: 'final', endTs: ts, csvOnly: true, undo: [] });
+  const opp = cleanTxt($('ciOpp').value, 40).replace(/[<>&"'`]/g, '').trim() || cleanTxt(box.fileOpp || (CI.pbp && CI.pbp.opp) || '', 40);
+  if (opp) g.teams.B = opp;
+  if (CI.site) g.site = CI.site;
+  if (CI.po) g.playoff = true;
+  g.boxes = CI.pbp ? { final: box, pbp: CI.pbp } : { final: box };
+  g.audit = [{ ts: Date.now(), action: 'csv_import', detail: `Game made from CSV files: ${[box.fileName, CI.pbp && CI.pbp.fileName].filter(Boolean).join(', ')}` }];
+  arch.unshift(g);
+  if (!saveArchive(arch)) return;
+  $('ciModal').hidden = true;
+  HUB.tab = 'dash'; HUB.key = '0';
+  $('games').scrollTop = 0; renderHub();
+  toast(`Added ${tn(g).A} vs ${tn(g).B} (${fmtDate(ts)}): ${n0(box.us.pts)}–${n0(box.them.pts)}${CI.pbp ? `, ${CI.pbp.ev.length} plays` : ''}.`, 4000);
+}
+$('ciModal').addEventListener('click', e => {
+  const b = e.target.closest('button[data-n]');
+  if (!b) return;
+  const n = b.dataset.n;
+  if (n === 'cancel') $('ciModal').hidden = true;
+  else if (n === 'ok') ciSave();
+  else if (n === 'file') { CI.kind = b.dataset.v === 'pbp' ? 'pbp' : 'final'; $('ciFile').click(); }
+  else if (n === 'site') { CI.site = CI.site === b.dataset.v ? '' : b.dataset.v; ciPaint(); }
+  else if (n === 'po') { CI.po = b.dataset.v === '1'; ciPaint(); }
 });
 
 /* ===================== Keep screen awake ===================== */
