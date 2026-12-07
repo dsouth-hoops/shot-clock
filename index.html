@@ -1146,14 +1146,14 @@
     #games .ghead { margin-bottom: 0; }
   }
   @media (max-width: 600px) {
-    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; margin: 0; gap: 4px; max-width: none; overflow-x: auto; scrollbar-width: none;
-      border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: rgba(28,28,31,.94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-      padding: 6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
+    /* Phones: the tabs sit at the top, in the page, and scroll sideways (back to the pre-Phase 3 place) */
+    #games .ghead { flex-wrap: wrap; }
+    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: static; flex: 1 1 100%; margin: 0 0 12px; gap: 4px; max-width: none; min-width: 0; overflow-x: auto; scrollbar-width: none;
+      border: 0; border-radius: 12px; background: var(--surface); padding: 4px; }
     #games .ghead .tabs::-webkit-scrollbar, #coachHome > .homebox > .tabs::-webkit-scrollbar { display: none; }
     #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 15px; font-weight: 500;
       background: transparent; box-shadow: none; color: var(--text-2); border-radius: 10px; white-space: nowrap; }
     :is(#games .ghead, #coachHome > .homebox) > .tabs button.on { background: var(--raised-press); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-    #games, #coachHome { padding-bottom: calc(53px + env(safe-area-inset-bottom)); }   /* = the bar: 1 border + 6 + 40 button + 6 + safe area */    :is(#games, #coachHome) .ssadd { bottom: calc(53px + env(safe-area-inset-bottom)); }
   }
   /* Report page menu (Phase 3): replaces the sideways tabs and their color-only groups */
   #report .rpmenu { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -1460,7 +1460,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-6';
+const APP_VERSION = '2026.12.07-7';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
