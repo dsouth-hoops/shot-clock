@@ -205,7 +205,7 @@
   .dsub { color: var(--old-text-2); font-size: .9rem; font-weight: 500; }
   .dopp { margin-top: 1.4em; }
   .vwhy { color: var(--old-text-2); font-size: .9rem; }
-  #gameBar[hidden], #possView[hidden], #dashView[hidden], #gamesView[hidden] { display: none; }
+  #gameBar[hidden], #possView[hidden], #dashView[hidden], #gamesView[hidden], #profileView[hidden] { display: none; }
   .badge.ok { background: var(--old-green); }
   .badge.warn { background: #a16207; }
   .ptbl td button { font-size: .9rem; padding: .35em .9em; border-radius: 8px; background: var(--old-raised); border: 1px solid var(--old-line); }
@@ -247,6 +247,10 @@
   .crbar .go { background: var(--old-violet); border-color: var(--old-violet); margin-left: auto; }
   .crwarn { flex-basis: 100%; color: var(--old-yellow); font-size: .92rem; }
   .vhide { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  #rcModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }   /* had no CSS: opened below the page */
+  #rcModal[hidden] { display: none; }
+  #rcModal .ed { width: min(620px, 92vw); max-height: 94vh; overflow-y: auto; }
+  #rcModal [data-c="share"] { color: #fff; background: var(--south); border-color: var(--south); }
   #crModal { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   #crModal[hidden] { display: none; }
   #crModal .ed { width: min(620px, 92vw); }
@@ -586,7 +590,7 @@
   .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: var(--old-text-soft); margin-top: .2em; }
   .badge.imp { background: var(--south); }
   .badge.cl { background: var(--old-teal); } .badge.cloff { background: var(--old-raised); color: var(--old-text-soft); } .badge.clwarn { background: var(--old-amber); }
-  /* Team cloud (sign-in + backup): the Games tab card and its full-screen windows */
+  /* Team cloud (sign-in + backup): the Profile tab card and its full-screen windows */
   .tmcard { background: var(--old-card); border: 1px solid var(--old-raised); border-radius: 14px; padding: .8em 1em; margin-bottom: 1.2em; color: var(--old-text-soft); line-height: 1.5; }
   .tmcard b { color: #fff; }
   .tmbtns { display: flex; flex-wrap: wrap; gap: .5em; margin-top: .5em; }
@@ -803,7 +807,7 @@
 
   /* Dashboard, Possessions and Games on narrow screens */
   @media (max-width: 600px) {
-    #games { padding: max(10px, env(safe-area-inset-top)) 12px 24px; font-size: 16px; }
+    #games { padding: max(10px, env(safe-area-inset-top)) 12px 8px; font-size: 16px; }
     .ghead { flex-wrap: wrap; gap: 10px; }
     .tabs button { font-size: 16px; padding: 10px 14px; }
     .gback { font-size: 16px; padding: 10px 16px; }
@@ -1162,6 +1166,15 @@
   #report .rpnav { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; color: var(--south-text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; }
   #report .rpnav:disabled { opacity: .35; }
   .sfbox > summary { display: none; }
+  /* Profile tab: the accounts editor drawn as part of the page, not a pop-up */
+  #profileView .tmwin { max-width: none; max-height: none; overflow: visible; margin-top: 16px; background: var(--surface); border-color: var(--hairline); }
+  #msgScreen .tmwin { position: relative; }
+  #msgScreen .tmx { position: sticky; top: -12px; float: right; width: 44px; height: 44px; margin: -12px -12px 0 8px; padding: 0; font-size: 20px; line-height: 1;
+    color: var(--text-2); background: var(--raised); border: 1px solid var(--hairline); border-radius: 99px; z-index: 1; }
+  /* Coaches Report window: Send Link is the one purple action, the other choices gray (redesign 4.10) */
+  #crModal .crchoice button { color: var(--text); background: var(--raised); border-color: var(--hairline); }
+  #crModal .crchoice button.crsend { color: #fff; background: var(--south); border-color: var(--south); }
+  #crModal .crchoice button small { color: var(--text-2); opacity: 1; } #crModal .crchoice button.crsend small { color: #fff; opacity: .9; }
   .sfx { min-width: 32px; min-height: 32px; margin-left: -10px; padding: 0; font-size: 15px; color: var(--text-2); background: none; border: 0; border-radius: 99px; }
   @media (max-width: 600px) {
     .sfbox > summary { display: flex; align-items: center; min-height: 44px; margin: 0 0 12px; padding: 0 16px; font-weight: 600; color: var(--south-text);
@@ -1335,6 +1348,8 @@
       <button data-g="tab" data-t="charts" role="tab">Charts</button>
       <div class="tgrp" aria-hidden="true">Games</div>
       <button data-g="tab" data-t="games" role="tab">Games</button>
+      <div class="tgrp" aria-hidden="true">Account</div>
+      <button data-g="tab" data-t="profile" role="tab">Profile</button>
     </div>
     <button data-g="back" class="gback">Back to Clock</button>
     <button data-g="sidebar" class="sbtog" aria-label="Hide sidebar" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5v13"/></svg></button>
@@ -1400,17 +1415,17 @@
       <button data-g="csvgame">Import Game from CSVs<small>a game not tracked on the shot clock</small></button>
       <button data-g="gameimport">Import Game File<small>a game AirDropped from iPad 1</small></button></div>
     <input type="file" id="gameFile" class="vhide" accept=".json,application/json,text/plain" tabindex="-1" aria-hidden="true">
-    <div class="tmcard" id="teamNote" hidden></div>
     <div id="glist"></div>
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
-    <!-- TEMP DEBUG READOUT (remove after the dead-space fix) -->
-    <div id="dbg" style="font:12px monospace;color:#0f0;background:#000;padding:6px;margin:8px 0;word-break:break-all">readout loading</div>
-    <script>setInterval(() => { const d = document.getElementById('dbg'), g = document.getElementById('games'), t = document.querySelector('#games .ghead .tabs'); if (!d) return; d.textContent = 'ver ' + APP_VERSION + ' | screen ' + screen.height + ' | inner ' + innerHeight + ' | vv ' + visualViewport.height + ' | docH ' + document.documentElement.clientHeight + ' | games ' + (g ? (g.hidden ? 'hidden' : 'shown') : 'missing') + ' | gamesH ' + (g ? Math.round(g.getBoundingClientRect().height) : '-') + ' | tabs ' + (t ? 'yes' : 'no') + ' | tabsBottom ' + (t ? Math.round(t.getBoundingClientRect().bottom) : '-') + ' | scrollH ' + (g ? g.scrollHeight : '-') + ' | scrollTop ' + (g ? Math.round(g.scrollTop) : '-'); }, 500);</script>
     <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
     <p class="gnote" id="storeNote" hidden></p>
     <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
+  </div>
+  <div id="profileView">   <!-- Profile tab (Parker, 2026-12-07): the team cloud card, and for the owner every account inline -->
+    <div class="tmcard" id="teamNote" hidden></div>
+    <div id="pfAccounts"></div>
   </div>
 </section>
 <div id="qrModal" hidden>
@@ -1463,7 +1478,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-8';
+const APP_VERSION = '2026.12.07-9';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3964,6 +3979,10 @@ function teamRefresh(changed) {
   renderTeamNote();
   if ($('games').hidden || teamUIBusy()) return;
   if (HUB.tab === 'games') renderGames();
+  else if (HUB.tab === 'profile') {   // signed out: no accounts list; an owner just signed in: show it (not refetched on every sync)
+    const own = teamAuth() && teamAuth().user.role === 'owner';
+    if (!own) $('pfAccounts').innerHTML = ''; else if (!$('pfAccounts').firstChild) teamAccountsScreen();
+  }
   else if (changed) renderHub();
 }
 // Adding a game shifts the Games list positions: keep the Dashboard on the same game
@@ -4248,9 +4267,9 @@ function renderTeamNote() {
   }
   el.innerHTML = `<b>Team cloud:</b> signed in as <b>${escH(u.name)}</b> (${ROLE_LABEL[u.role] || escH(u.role)}). ${status}`
     + (TEAM.err ? `<br><span class="tmerr">${escH(TEAM.err)}</span>` : '') + warn
-    + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Sync now</button>` : ''}
-        <button data-tm="games">Team games</button>${u.role === 'owner' ? '<button data-tm="accounts">Accounts</button>' : ''}
-        <button data-tm="password">Change password</button><button data-tm="signout">Sign out</button></div>`;
+    + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Sync Now</button>` : ''}
+        <button data-tm="games">Team Games</button>
+        <button data-tm="password">Change Password</button><button data-tm="signout">Sign Out</button></div>`;
 }
 async function teamSignOut() {
   if (canBackup()) {
@@ -4300,13 +4319,18 @@ function addPwEyes(root) {
     if (inp.form) inp.form.addEventListener('submit', () => set(false), true);
   });
 }
-function teamWin(html, onClick) {
-  const old = document.getElementById('msgScreen'); if (old) old.remove();
+function teamWin(html, onClick, host) {   // host: draw inside this element (Profile tab) instead of a pop-up
   const d = document.createElement('div');
+  if (host) { host.innerHTML = ''; d.innerHTML = `<div class="tmwin">${html}</div>`; d.addEventListener('click', e => { const b = e.target.closest('[data-tm]'); if (b && !b.disabled) onClick(b.dataset.tm, b, d); }); addPwEyes(d); host.appendChild(d); return d; }
+  const old = document.getElementById('msgScreen'); if (old) old.remove();
   d.id = 'msgScreen';
   d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML = `<div class="tmwin" role="dialog" aria-modal="true">${html}</div>`;
-  d.addEventListener('click', e => { const b = e.target.closest('[data-tm]'); if (b && !b.disabled) onClick(b.dataset.tm, b, d); });
+  // ✕ in the top corner (Parker): does what the window's own Cancel / Close does, so a long window closes without scrolling
+  d.innerHTML = `<div class="tmwin" role="dialog" aria-modal="true"><button type="button" class="tmx" aria-label="Close">✕</button>${html}</div>`;
+  d.addEventListener('click', e => {
+    if (e.target.closest('.tmx')) { const c = d.querySelector('[data-tm="cancel"], [data-tm="close"]'); if (c) c.click(); else d.remove(); return; }
+    const b = e.target.closest('[data-tm]'); if (b && !b.disabled) onClick(b.dataset.tm, b, d);
+  });
   addPwEyes(d);
   document.body.appendChild(d);
   return d;
@@ -4378,7 +4402,7 @@ async function teamAccountsScreen(note) {
   let users;
   try { users = await (await teamApi('/users')).json(); }
   catch (e) { toast(e.message, 4500); return; }
-  const me = teamAuth().user.username;
+  const me = teamAuth().user.username, host = !$('games').hidden && HUB.tab === 'profile' ? $('pfAccounts') : null;
   const when = ts => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not signed in');
   const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'owner'].map(r =>
     `<option value="${r}" ${r === sel ? 'selected' : ''}>${ROLE_HELP[r]}</option>`).join('')}</select>`;
@@ -4412,7 +4436,7 @@ async function teamAccountsScreen(note) {
       <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
       <div class="tmbtns"><button type="submit" class="pri">Add account</button></div>
     </form>
-    <div class="tmbtns" style="margin-top:12px"><button data-tm="close">Close</button></div>`, async (what, b, dd) => {
+    ${host ? '' : '<div class="tmbtns" style="margin-top:12px"><button data-tm="close">Close</button></div>'}`, async (what, b, dd) => {
     const who = b.dataset.u;
     try {
       if (what === 'close') return dd.remove();
@@ -4430,7 +4454,7 @@ async function teamAccountsScreen(note) {
       } else return;
       teamAccountsScreen();
     } catch (x) { toast(x.message, 4500); }
-  });
+  }, host);
   d.querySelectorAll('select[data-role]').forEach(s => s.addEventListener('change', async () => {
     try {
       await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: { role: s.value } });
@@ -4462,7 +4486,7 @@ async function teamAccountsScreen(note) {
       await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), role: formVal(f, 'role'), password,
         page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '',
         edit: formVal(f, 'role') === 'owner' ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value) } });
-      teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Games tab &gt; Team cloud &gt; Sign in):<br>
+      teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Profile tab &gt; Sign In, or the phone&rsquo;s sign-in page):<br>
         Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
     } catch (x) { err.textContent = x.message; }
   });
@@ -4597,7 +4621,7 @@ function startScreen() {
       <div class="tmbtns"><button type="submit" class="pri">Sign In</button></div>
     </form>
     <div class="ssguest"><h2>Not on the staff?</h2>
-      <div><small>Use the shot clock on this device only. Nothing is sent anywhere and your games stay on this device. You can sign in later on the Games tab.</small></div>
+      <div><small>Use the shot clock on this device only. Nothing is sent anywhere and your games stay on this device. You can sign in later on the Profile tab.</small></div>
       <div class="tmbtns"><button type="button" data-h="guest">Continue as Guest</button></div></div>
     <button type="button" class="tmlink" data-h="setup" style="align-self:center">First time? Set up the owner account</button>
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
@@ -9659,6 +9683,7 @@ function renderViewerBar() {
 function renderHub() {
   renderViewerBar();
   document.querySelector('.tabs button[data-t="games"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="profile"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="season"]').hidden = !!VIEW; // the QR viewer has one game, no season
   document.querySelector('.tabs button[data-t="players"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="compare"]').hidden = !!VIEW;
@@ -9666,7 +9691,7 @@ function renderHub() {
   document.querySelector('.tabs button[data-t="groups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="charts"]').hidden = !!VIEW;
   document.querySelector('.gback').hidden = !!VIEW;
-  const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
+  const many = t => t === 'games' || t === 'profile' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
   tabsShowOn($('games'));
@@ -9679,6 +9704,7 @@ function renderHub() {
   $('groupView').hidden = HUB.tab !== 'groups';
   $('chartView').hidden = HUB.tab !== 'charts';
   $('gamesView').hidden = HUB.tab !== 'games';
+  $('profileView').hidden = HUB.tab !== 'profile';
   $('gameBar').hidden = many(HUB.tab);
   if (!many(HUB.tab)) renderGameBar();
   if (HUB.tab === 'dash') renderDashboard();
@@ -9689,7 +9715,13 @@ function renderHub() {
   else if (HUB.tab === 'lineups') renderLineups();
   else if (HUB.tab === 'groups') renderGroups();
   else if (HUB.tab === 'charts') renderCharts();
+  else if (HUB.tab === 'profile') renderProfile();
   else renderGames();
+}
+function renderProfile() {   // the team cloud card; an owner also gets every account right here (no Accounts window)
+  renderTeamNote();
+  const a = teamAuth();
+  if (a && a.user.role === 'owner') teamAccountsScreen(); else $('pfAccounts').innerHTML = '';
 }
 function showGames(on) {
   $('games').hidden = !on;
