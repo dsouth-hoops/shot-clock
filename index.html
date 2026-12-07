@@ -910,10 +910,11 @@
   #startScreen .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: 14px; color: var(--text-2); text-decoration: none; border-radius: 8px;
     transition: color .15s cubic-bezier(.22,1,.36,1); }
   #startScreen .tmlink:hover, #startScreen .tmlink:active { color: var(--text); }
-  #startScreen .copyright { font-size: 12px; color: #6e6e73; }
+  #startScreen .copyright { font-size: 12px; color: var(--text-3); }   /* #6e6e73 was 3.6:1 (Phase 4) */
   #startScreen button:focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
   @media (max-width: 600px) {
     #startScreen .homett { font-size: 26px; }
+    #startScreen .tmwin:not(.ssguest) .tmbtns button.pri { flex: 1 1 100%; }   /* Phase 4: full-width Sign In on phones */
   }
 
   /* ===================== Coaches Report: polish (unslop, 2026-12-06)
@@ -4178,7 +4179,7 @@ function renderTeamNote() {
   const a = teamAuth();
   if (!a) {
     el.innerHTML = `<b>Team cloud:</b> not signed in. Games are saved on this device only.
-      <div class="tmbtns"><button class="pri" data-tm="signin">Sign in</button></div>`;
+      <div class="tmbtns"><button class="pri" data-tm="signin">Sign In</button></div>`;
     return;
   }
   const u = a.user, sync = lsJSON(TSYNC_KEY, {});
@@ -4555,15 +4556,15 @@ function startScreen() {
   d.innerHTML = `<div class="homebox">
     <div><div class="homett">Denver South Basketball</div><div class="homesub">Shot clock and coaches&rsquo; reports</div></div>
     <form class="tmwin">
-      <h2>Staff sign in</h2>
+      <h2>Staff Sign In</h2>
       <label>Username<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <label>Password<input name="password" type="password" autocomplete="current-password"></label>
       <div class="tmerr" data-m="err" role="status" aria-live="polite"></div>
-      <div class="tmbtns"><button type="submit" class="pri">Sign in</button></div>
+      <div class="tmbtns"><button type="submit" class="pri">Sign In</button></div>
     </form>
     <div class="ssguest"><h2>Not on the staff?</h2>
       <div><small>Use the shot clock on this device only. Nothing is sent anywhere and your games stay on this device. You can sign in later on the Games tab.</small></div>
-      <div class="tmbtns"><button type="button" data-h="guest">Continue as guest</button></div></div>
+      <div class="tmbtns"><button type="button" data-h="guest">Continue as Guest</button></div></div>
     <button type="button" class="tmlink" data-h="setup" style="align-self:center">First time? Set up the owner account</button>
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>`;
