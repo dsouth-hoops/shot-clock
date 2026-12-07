@@ -1184,9 +1184,12 @@
     .sfbox[open] > summary::after { transform: rotate(90deg); }
   }
   #report .rpcount { flex: none; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-  /* Good/bad numbers say it with a mark too, not color alone (redesign Phase 4, 4.5). Goal ✓/✗ cells already have one. */
-  #report .rp :is(td.good, td.bad, b.good, b.bad, .pvt.good > b, .pvt.bad > b):not(.goaltbl td:first-child)::after { content: '\00a0▲'; content: '\00a0▲' / ' good'; font-size: .7em; vertical-align: .1em; }
-  #report .rp :is(td.bad, b.bad, .pvt.bad > b):not(.goaltbl td:first-child)::after { content: '\00a0▼'; content: '\00a0▼' / ' bad'; }
+  /* Good/bad numbers say it with a mark too, not color alone (redesign Phase 4, 4.5): the Coaches Report and the Season tabs.
+     Goal ✓/✗ cells and W/L letters (.nm) already have one. */
+  :is(#report, #games, #coachHome) .rp :is(td.good, td.bad, b.good, b.bad, .pvt.good > b, .pvt.bad > b):not(.goaltbl td:first-child, .nm)::after { content: '\00a0▲'; content: '\00a0▲' / ' good'; font-size: .7em; vertical-align: .1em; }
+  :is(#report, #games, #coachHome) .rp :is(td.bad, b.bad, .pvt.bad > b):not(.goaltbl td:first-child, .nm)::after { content: '\00a0▼'; content: '\00a0▼' / ' bad'; }
+  :is(#report, #games, #coachHome) .rp .pvt:is(.good, .bad) { position: relative; }
+  :is(#report, #games, #coachHome) .rp .pvt:is(.good, .bad) > b::after { position: absolute; top: 6px; right: 8px; }   /* tile: in the corner, not under its total line */
   /* ===================== Coach home: games as one list (redesign Phase 4, 2026-12-06; REDESIGN-PROPOSAL.md 4.4) =====================
      One grouped list. Each game's report buttons are purple text with a chevron (no purple button per game); a finished game
      offers Halftime report and Final report side by side, so the coach picks (Parker: no whole-row tap). */
@@ -8058,7 +8061,7 @@ function seasonHTML() {
       const at = atoStats(e.g); A.ato = at.A; B.ato = at.B;
       return { e, box: !!bx, C: { A, B, fl: e.fl } };
     });
-    const mark = r => `<b class="${r.hit ? 'good' : 'bad'}" title="${escAttr(r.txt)}">${r.hit ? '✓' : '✗'}</b>`;
+    const mark = r => `<b class="nm ${r.hit ? 'good' : 'bad'}" title="${escAttr(r.txt)}">${r.hit ? '✓' : '✗'}</b>`;
     return withG.map(([p, list]) => {
       const rows = list.map(q => {
         const d = goalDef(q.stat), scope = q.game ? `<small>one game${q.vs ? ': vs ' + escH(q.vs) : ''}</small>` : '<small>every game</small>';
@@ -8123,7 +8126,7 @@ function seasonHTML() {
       const toA = ca ? (bx ? n0(bx.us.tov) : e.st.A.total.to) / ca : null, toB = cb ? (bx ? n0(bx.them.tov) : e.st.B.total.to) / cb : null;
       const tag = [SITE_LBL[e.g.site], e.g.playoff ? 'Playoffs' : ''].filter(Boolean).join(' · ');
       return `<tr><td>${fmtDate(e.g.created)}</td><td style="text-align:left">${escH(tn(e.g).B)}${tag ? `<small style="display:block;opacity:.75">${tag}</small>` : ''}</td>`
-        + `<td><b class="${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td>`
+        + `<td><b class="nm ${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td>`
         + `<td>${cmp(ca ? e.pts[0] / ca : null, cb ? e.pts[1] / cb : null, dec2, true)}</td><td>${cmp(efgA, efgB, pct0, true)}</td>`
         + `<td>${cmp(toA, toB, pct0, false)}</td><td>${sa ? cmp(sa.orbPct, sb.orbPct, pct0, true) : '<small>no box</small>'}</td>`
         + `<td>${cmp(e.fl.kills.A.length, e.fl.kills.B.length, String, true)}</td>`
@@ -9112,7 +9115,7 @@ function playersTabHTML() {
     + G.map((p, i) => i).reverse().map(i => {
       const p = G[i], e = BX[p.gi], gs = gsOf[i], tag = [SITE_LBL[e.g.site], e.g.playoff ? 'Playoffs' : ''].filter(Boolean).join(' · ');
       return `<tr${i === bestI ? ' class="ptbest"' : ''}><td>${fmtDate(e.g.created)}</td><td style="text-align:left">${escH(tn(e.g).B)}${tag ? `<small style="display:block;opacity:.75">${tag}</small>` : ''}</td>`
-        + `<td><b class="${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td><td>${started[i] == null ? '—' : started[i] ? 'Yes' : 'Bench'}</td>`
+        + `<td><b class="nm ${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td><td>${started[i] == null ? '—' : started[i] ? 'Yes' : 'Bench'}</td>`
         + `<td>${sMM(n0(p.min))}</td><td><b>${n0(p.pts)}</b></td><td>${n0(p.oreb) + n0(p.dreb)}</td><td>${n0(p.ast)}</td><td>${n0(p.stl) + n0(p.blk)}</td><td>${n0(p.tov)}</td>`
         + `<td>${n0(p.fgm)}-${n0(p.fga)}</td><td>${n0(p.tpm)}-${n0(p.tpa)}</td><td>${n0(p.ftm)}-${n0(p.fta)}</td><td class="${p.pm == null ? '' : gb(n0(p.pm))}">${p.pm == null ? '—' : sgn(n0(p.pm))}</td>`
         + `<td class="${gs >= 10 ? 'good' : gs < 0 ? 'bad' : ''}"><b>${r1(gs)}</b>${i === bestI ? ' ★' : ''}</td>`
@@ -9472,7 +9475,7 @@ const chKV = items => `<div class="chkv">${items.map(([l, v]) => `<div><b>${v}</
 const chLine = x => { const sh = (m, a) => `${m}-${a}${a ? ` <small>${pct0(m / a)}</small>` : ''}`;
   return [['PTS', n0(x.pts)], ['REB', n0(x.oreb) + n0(x.dreb)], ['AST', n0(x.ast)], ['STK', n0(x.stl) + n0(x.blk)], ['TOV', n0(x.tov)], ['+/-', x.pm == null ? '—' : (n0(x.pm) > 0 ? '+' : '') + n0(x.pm)],
     ['FG', sh(n0(x.fgm), n0(x.fga))], ['3P', sh(n0(x.tpm), n0(x.tpa))], ['FT', sh(n0(x.ftm), n0(x.fta))]]; };
-const chGameHead = e => `vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)} · <b class="${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res} ${e.pts[0]}–${e.pts[1]}</b>`;
+const chGameHead = e => `vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)} · <b class="nm ${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res} ${e.pts[0]}–${e.pts[1]}</b>`;
 const chOpenBtn = (e, cloud) => (cloud ? `<button data-c="open" data-id="${escAttr(e.key)}">Open game</button>` : `<button data-g="dash" data-k="${e.key}">Open game</button>`);
 function chartsHTML() {
   const ALL = seasonEntries(), cloud = !!COACH_SEASON;
