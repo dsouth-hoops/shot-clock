@@ -1162,6 +1162,14 @@
     background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; padding: 0 12px; }
   #report .rpnav { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; color: var(--south-text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; }
   #report .rpnav:disabled { opacity: .35; }
+  .sfbox > summary { display: none; }
+  @media (max-width: 600px) {
+    .sfbox > summary { display: flex; align-items: center; min-height: 44px; margin: 0 0 12px; padding: 0 16px; font-weight: 600; color: var(--south-text);
+      background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; cursor: pointer; list-style: none; }
+    .sfbox > summary::-webkit-details-marker { display: none; }
+    .sfbox > summary::after { content: '›'; margin-left: auto; font-size: 22px; transition: transform .2s; }
+    .sfbox[open] > summary::after { transform: rotate(90deg); }
+  }
   #report .rpcount { flex: none; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
   /* Good/bad numbers say it with a mark too, not color alone (redesign Phase 4, 4.5). Goal ✓/✗ cells already have one. */
   #report .rp :is(td.good, td.bad, b.good, b.bad, .pvt.good > b, .pvt.bad > b):not(.goaltbl td:first-child)::after { content: '\00a0▲'; content: '\00a0▲' / ' good'; font-size: .7em; vertical-align: .1em; }
@@ -1452,7 +1460,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-2';
+const APP_VERSION = '2026.12.07-3';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -7736,6 +7744,10 @@ function seasonEntries() {
    time window and come first, so "Last 10 + Wins" = the wins among the last 10 games. Kept only while the app is open. */
 const SF_EMPTY = { from: '', to: '', last: 0, res: '', margin: '', opp: '', site: '', po: '', player: '' };
 const SFILT = Object.assign({}, SF_EMPTY);
+let SF_OPEN = false;   // a phone's Filters fold, kept open across re-renders once opened
+document.addEventListener('toggle', e => {   // only a phone's own taps (wide screens render it open, which fires toggle too)
+  if (e.target.classList && e.target.classList.contains('sfbox') && !matchMedia('(min-width: 601px)').matches) SF_OPEN = e.target.open;
+}, true);
 const SF_CLOSE = 5, SF_BIG = 15; // close game = decided by 5 or fewer; lopsided = 15 or more
 const sfActive = () => Object.keys(SF_EMPTY).some(k => SFILT[k] !== SF_EMPTY[k]);
 const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -7761,7 +7773,9 @@ function seasonFilterBar(ALL, noPlayer) {
   const opps = [...new Set(ALL.map(e => tn(e.g).B))].sort((a, b) => a.localeCompare(b));
   const pls = seasonPlayers(ALL.filter(e => e.box)).sort((a, b) => (a.no == null ? 999 : a.no) - (b.no == null ? 999 : b.no) || a.name.localeCompare(b.name));
   const d0 = dayKey(ALL[0].g.created), d1 = dayKey(ALL[ALL.length - 1].g.created);
-  return '<div class="sfbar">'
+  // Phones: the filters fold behind one Filters button so the stats come first (redesign 4.8); iPad: always open
+  const on = Object.keys(SF_EMPTY).filter(k => !(noPlayer && k === 'player') && SFILT[k] !== SF_EMPTY[k]).length;
+  return `<details class="sfbox"${SF_OPEN || matchMedia('(min-width: 601px)').matches ? ' open' : ''}><summary>Filters${on ? ' · ' + on : ''}</summary><div class="sfbar">`
     + `<div class="sfgrp"><span>Games</span>${chip('last', 0, 'All')}${chip('last', 5, 'Last 5')}${chip('last', 10, 'Last 10')}`
     + `<label class="sfn${custom ? ' on' : ''}">Last <input type="number" id="sfLast" min="1" max="${ALL.length}" inputmode="numeric" value="${custom ? SFILT.last : ''}" placeholder="#"></label></div>`
     + `<div class="sfgrp"><span>Dates</span><label class="sfn${SFILT.from ? ' on' : ''}">From <input type="date" id="sfFrom" value="${SFILT.from}" min="${d0}" max="${SFILT.to || d1}"></label>`
@@ -7774,7 +7788,7 @@ function seasonFilterBar(ALL, noPlayer) {
     + opps.map(o => `<option${o === SFILT.opp ? ' selected' : ''}>${escH(o)}</option>`).join('') + '</select></div>'
     + (noPlayer ? '<div class="sfgrp">' : `<div class="sfgrp"><span>Player</span><select id="sfPlayer" class="sfsel${SFILT.player ? ' on' : ''}"${pls.length ? '' : ' disabled'}><option value="">${pls.length ? 'Any player' : 'Needs final box scores'}</option>`
       + pls.map(P => `<option value="${escAttr(sfPlayerKey(P))}"${sfPlayerKey(P) === SFILT.player ? ' selected' : ''}>${sPName(P)} (${P.gp})</option>`).join('') + '</select>')
-    + ((noPlayer ? Object.keys(SF_EMPTY).some(k => k !== 'player' && SFILT[k] !== SF_EMPTY[k]) : sfActive()) ? '<button class="sfchip sfclear" data-sf="clear">Clear filters</button>' : '') + '</div></div>';
+    + ((noPlayer ? Object.keys(SF_EMPTY).some(k => k !== 'player' && SFILT[k] !== SF_EMPTY[k]) : sfActive()) ? '<button class="sfchip sfclear" data-sf="clear">Clear filters</button>' : '') + '</div></div></details>';
 }
 // Season players (our team) from the games with a final box score, matched by number + name
 function seasonPlayers(BX) {
@@ -10062,6 +10076,6 @@ routeHome();   // page 1 (sign in or guest), the coach home, or the app as befor
 </script>
 <!-- TEMP DEBUG READOUT (remove after the bottom-bar check) -->
 <div id="dbg" style="position:fixed;left:0;top:0;z-index:99;background:#000;color:#0f0;font:11px monospace;padding:2px 4px;pointer-events:none"></div>
-<script>setInterval(() => { const d = document.getElementById('dbg'), g = document.getElementById('games'), t = document.querySelector('#games .ghead .tabs'); if (!d) return; d.textContent = g && !g.hidden && t ? 'inner ' + innerHeight + ' vv ' + visualViewport.height + ' docH ' + document.documentElement.clientHeight + ' barBottom ' + Math.round(t.getBoundingClientRect().bottom) + ' barCSSbottom ' + getComputedStyle(t).bottom : ''; }, 500);</script>
+<script>setInterval(() => { const d = document.getElementById('dbg'), g = document.getElementById('games'), t = document.querySelector('#games .ghead .tabs'); if (!d) return; d.textContent = 'ver 2026.12.07-3 | games ' + (g ? (g.hidden ? 'hidden' : 'shown') : 'missing') + ' | tabs ' + (t ? 'yes' : 'no') + (t && g && !g.hidden ? ' | inner ' + innerHeight + ' vv ' + visualViewport.height + ' docH ' + document.documentElement.clientHeight + ' barBottom ' + Math.round(t.getBoundingClientRect().bottom) + ' barCSSbottom ' + getComputedStyle(t).bottom : ''); }, 500);</script>
 </body>
 </html>
