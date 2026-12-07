@@ -329,12 +329,6 @@
   .rcmp td.l small { display: block; color: var(--old-faint); font-size: .72rem; margin-top: .1em; }
   .rpbtns { display: flex; gap: 8px; flex: 0 0 auto; }
   .rpswitch { font-size: 1.05rem; font-weight: 700; padding: .6em 1.1em; border-radius: 12px; background: var(--old-raised); border: 1px solid var(--old-line); }
-  .rptabs { display: flex; gap: .35em; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; background: var(--old-surface);
-    padding: .3em; border-radius: 14px; margin-bottom: 14px; }
-  .rptabs::-webkit-scrollbar { display: none; }
-  .rptabs button { flex: 0 0 auto; font-size: 1rem; font-weight: 700; padding: .6em 1em; border: none; border-radius: 10px; background: transparent; color: var(--old-text-2); white-space: nowrap; }
-  .rptabs button.x { color: #c4b5fd; }
-  .rptabs button.on { background: var(--old-text-hi); color: var(--old-bg); }
   .rppick { background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: 16px; padding: 16px; }
   .rppickh { font-size: 1.3rem; font-weight: 600; margin-bottom: .8em; }
   .rppickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
@@ -513,7 +507,6 @@
   @media (max-width: 600px) { .rpbar { grid-template-columns: minmax(0, 8em) 1fr 3em; gap: 6px; font-size: .85rem; } }
   .rppickh2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--old-text-2); margin: 1.2em 0 .6em; }
   .rppickgrid button.p { background: var(--south); border-color: var(--old-violet); }
-  .rptabs button.p:not(.on) { color: #e9d5ff; }
   .rpcard h4 { margin: 1em 0 .4em; font-size: 1rem; font-weight: 600; }
   .rpcard h4:first-of-type { margin-top: .2em; }
   .rpsum { font-weight: 700; margin: 0 0 .6em; }
@@ -944,11 +937,6 @@
   #report .rpclose:active, #report .rpswitch:active { background: var(--raised-press); transform: scale(.98); }
   #report .rpclose[data-r="done"] { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
   #report .rpgoals .goaled { height: 32px; padding: 0 12px; font-size: 13px; }
-  #report .rptabs { background: var(--surface); border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-bottom: 16px; }
-  #report .rptabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: var(--text-2);
-    transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
-  #report .rptabs button.x:not(.on), #report .rptabs button.p:not(.on) { color: var(--south-text); }   /* full-game and staff pages */
-  #report .rptabs button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
   #report .rpscore, #report .rpcard, #report .rppick { background: var(--surface); border: 1px solid rgba(237,237,237,.08); border-radius: 16px; }
   #report .rpscore { padding: 16px 20px; margin-bottom: 12px; }
   #report .rpcard { padding: 16px; margin-bottom: 12px; }
@@ -1122,6 +1110,47 @@
   .seg button + button { border-left: 0; }
   .seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--hairline); }
   .qrpriv { color: var(--text-3); }   /* was --old-line, which is now a border gray */
+  /* ===================== Navigation (redesign Phase 3, 2026-12-06; REDESIGN-PROPOSAL.md section 3) ===================== */
+  /* Same tab buttons and routing as before; only where they sit changes. iPad (761px+): the Dashboard area's tabs become a
+     sidebar with group labels. Phones (600px and under): a bottom tab bar with 5 tabs; the rest are sub-tabs (.subseg)
+     at the top of their tab, and the bar tab they belong to (TAB_FAM) stays lit (.fam). */
+  .tgrp, .subseg { display: none; }
+  #games .seg { background: var(--raised); border: 0; padding: 2px; gap: 2px; }   /* Phase 2's segmented look reaches the hub too */
+  #games .seg button { border-radius: 8px; color: var(--text); }
+  #games .seg button + button { border-left: 0; }
+  #games .seg button.on { background: var(--surface); font-weight: 600; box-shadow: 0 0 0 1px var(--hairline); }
+  @media (min-width: 761px) {
+    #games { padding-left: calc(244px + env(safe-area-inset-left)); }
+    #games .ghead .tabs { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 220px; flex-direction: column; align-items: stretch; gap: 2px;
+      margin: 0; border: 0; border-right: 1px solid var(--hairline); border-radius: 0; background: var(--surface); overflow-y: auto;
+      padding: calc(max(16px, env(safe-area-inset-top)) + 60px) 12px 16px calc(12px + env(safe-area-inset-left)); box-sizing: content-box; }
+    #games .ghead .tabs button { text-align: left; padding: 10px 12px; min-height: 44px; }
+    #games .ghead .tabs button.on { background: var(--south); color: #fff; box-shadow: none; }
+    #games .ghead .tgrp { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); padding: 16px 12px 4px; }
+    #games .ghead .tgrp:first-child { padding-top: 0; }
+    #games .ghead .gback { position: fixed; z-index: 7; top: max(16px, env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: 220px; }
+    #games .ghead { margin-bottom: 0; }
+  }
+  @media (max-width: 600px) {
+    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; margin: 0; gap: 0; max-width: none; overflow: visible;
+      border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: rgba(28,28,31,.94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+      padding: 2px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 1 1 0; min-width: 0; min-height: 49px; padding: 4px 2px; font-size: 12px; font-weight: 500;
+      background: transparent; box-shadow: none; color: var(--text-2); border-radius: 0; overflow: hidden; text-overflow: ellipsis; }
+    :is(#games .ghead, #coachHome > .homebox) > .tabs button:is(.on, .fam) { background: transparent; box-shadow: none; color: var(--south-text); font-weight: 600; }
+    :is(#games .ghead, #coachHome > .homebox) > .tabs button:is([data-t="poss"], [data-t="compare"], [data-t="groups"], [data-t="charts"]) { display: none; }
+    #games, #coachHome { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    :is(#games, #coachHome) .ssadd { bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .subseg:not([hidden]) { display: flex; margin: 0 0 12px; }
+    .subseg button { flex: 1 1 0; min-height: 36px; padding: 0 8px; }
+  }
+  /* Report page menu (Phase 3): replaces the sideways tabs and their color-only groups */
+  #report .rpmenu { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  #report .rpmenu select { flex: 1 1 auto; min-width: 0; min-height: 44px; font: inherit; font-size: 17px; font-weight: 600; color: var(--text);
+    background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; padding: 0 12px; }
+  #report .rpnav { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; color: var(--south-text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; }
+  #report .rpnav:disabled { opacity: .35; }
+  #report .rpcount { flex: none; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -1259,18 +1288,24 @@
 <section id="games" hidden>
   <div class="ghead">
     <div class="tabs" role="tablist">
+      <div class="tgrp" aria-hidden="true">This Game</div>
       <button data-g="tab" data-t="dash" role="tab">Dashboard</button>
       <button data-g="tab" data-t="poss" role="tab">Possessions</button>
+      <div class="tgrp" aria-hidden="true">Season</div>
       <button data-g="tab" data-t="season" role="tab">Season</button>
       <button data-g="tab" data-t="players" role="tab">Players</button>
       <button data-g="tab" data-t="compare" role="tab">Compare</button>
       <button data-g="tab" data-t="lineups" role="tab">Lineups</button>
       <button data-g="tab" data-t="groups" role="tab">Groupings</button>
       <button data-g="tab" data-t="charts" role="tab">Charts</button>
+      <div class="tgrp" aria-hidden="true">Games</div>
       <button data-g="tab" data-t="games" role="tab">Games</button>
     </div>
     <button data-g="back" class="gback">Back to Clock</button>
   </div>
+  <div class="subseg seg" role="group" aria-label="This game" hidden><button data-g="tab" data-t="dash">Dashboard</button><button data-g="tab" data-t="poss">Possessions</button></div>
+  <div class="subseg seg" role="group" aria-label="Season" hidden><button data-g="tab" data-t="season">Overview</button><button data-g="tab" data-t="groups">Groupings</button><button data-g="tab" data-t="charts">Charts</button></div>
+  <div class="subseg seg" role="group" aria-label="Players" hidden><button data-g="tab" data-t="players">Players</button><button data-g="tab" data-t="compare">Compare</button></div>
   <div id="viewerBar" hidden></div>
   <div class="dbar" id="gameBar">
     <select id="dGame" aria-label="Game"></select>
@@ -2401,6 +2436,7 @@ document.addEventListener('keydown', e => {
     if (shown(m)) { const b = m.querySelector(sel); if (b) b.click(); return; }
   }
 });
+const TAB_FAM = { poss: 'dash', groups: 'season', charts: 'season', compare: 'players' };   // phone tab bar: sub-tab -> its bar tab
 const SMOOTH = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');   // scrollIntoView behavior that respects Reduce Motion
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closeTools(); } });
 window.addEventListener('resize', () => { closeMenu(); closeTools(); });
@@ -4598,14 +4634,17 @@ function drawCoachHome() {
   }).join('');
   const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView;
   COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv;
-  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
+  const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}${TAB_FAM[tab] === t ? ' fam' : ''}">${l}</button>`;
+  const sg = (t, l) => `<button data-c="tab" data-t="${t}" aria-pressed="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
+  const sub = ['season', 'groups', 'charts'].includes(tab) ? `<div class="subseg seg" role="group" aria-label="Season">${sg('season', 'Overview')}${sg('groups', 'Groupings')}${sg('charts', 'Charts')}</div>`
+    : ['players', 'compare'].includes(tab) ? `<div class="subseg seg" role="group" aria-label="Players">${sg('players', 'Players')}${sg('compare', 'Compare')}</div>` : '';
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>${sub}
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${season ? `${sst}<div id="chSeason"></div>`
     : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
@@ -6203,7 +6242,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       <div class="rpbtns">${ed ? '<button class="rpclose" data-r="done">Done</button>'
         : (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit page</button>' : '')
           + (page ? '<button class="rpswitch" data-r="pick">Switch</button>' : '') + (standalone ? '' : '<button class="rpclose" data-r="close">Close</button>')}</div></div>`
-    + (page && !ed ? `<div class="rptabs" role="tablist">${pages.map(p => `<button data-r="page" data-p="${p.id}" role="tab" aria-selected="${p.id === page.id}" class="${p.id === page.id ? 'on' : ''}${p.extra ? ' x' : ''}${p.group === 'post' ? ' p' : ''}">${escH(p.name)}</button>`).join('')}</div>` : '')
+    + (page && !ed ? rpMenu(pages, page) : '')
     + `<div class="rpscore">
       <div class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</div>
       <div class="rppts">${n0(box.us.pts)} – ${n0(box.them.pts)}</div>
@@ -6299,6 +6338,23 @@ function showReport(g, box, standalone, half, back) {
   // The staff's edited page layouts (and whether this account may edit): redraw if they changed
   loadLayouts().then(ch => { if (ch && !$('report').hidden && RP.g === g) drawReport(null, true); });
 }
+// Page menu (redesign Phase 3): one grouped picker instead of a sideways row of tabs, plus previous / next
+function rpMenu(pages, page) {
+  const i = pages.findIndex(p => p.id === page.id);
+  const nb = (p, l, lbl) => p ? `<button class="rpnav" data-r="page" data-p="${p.id}" aria-label="${lbl}: ${escH(p.name)}">${l}</button>` : `<button class="rpnav" disabled aria-hidden="true">${l}</button>`;
+  const og = (l, list) => list.length ? `<optgroup label="${l}">${list.map(p => `<option value="${p.id}"${p.id === page.id ? ' selected' : ''}>${escH(p.name)}</option>`).join('')}</optgroup>` : '';
+  const coach = pages.filter(p => !p.extra && !p.group), post = pages.filter(p => p.group === 'post');
+  return `<div class="rpmenu">${nb(pages[i - 1], '‹', 'Previous page')}<select id="rpPage" aria-label="Report page">${og('Coaches’ pages', coach)}${og('Full game report', post)}`
+    + `${og('More', pages.filter(p => !coach.includes(p) && !post.includes(p)))}</select><span class="rpcount">${i + 1} of ${pages.length}</span>${nb(pages[i + 1], '›', 'Next page')}</div>`;
+}
+// Open a report page (tab, menu, glossary link); gl = glossary entry to jump to
+function rpGo(next, gl) {
+  if (next === 'glossary' && RP.page !== 'glossary') RP.prev = RP.page;
+  RP.page = next;
+  // a coach's phone remembers their own page, not the glossary
+  if (RP.standalone && RP.page && RP.page !== 'glossary') { try { localStorage.setItem(RP_KEY, RP.page); } catch (e) {} }
+  drawReport(gl);
+}
 // keep: stay at the same scroll position (an edit, or a newer copy of the report)
 function drawReport(glId, keep) {
   const el = $('report'), top = el.scrollTop;
@@ -6307,8 +6363,6 @@ function drawReport(glId, keep) {
   if (RP.edit && !(RP.page && canEditPage(RP.page))) Object.assign(RP, { edit: false, adding: false, undo: null });   // access taken away
   if (RP.goalsEdit && RP.goalsEdit !== RP.page) Object.assign(RP, { goalsEdit: null, goalEditing: null });
   if (RP.back && !RP.edit) { const bt = el.querySelector('.rpbtns'); if (bt) bt.insertAdjacentHTML('afterbegin', '<button class="rpclose" data-r="close">‹ Games</button>'); }
-  const on = el.querySelector('.rptabs .on');
-  if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (RP.page !== 'glossary') { if (!RP.edit) tagGlossary(el); return; }   // glossary taps are off while editing
   // Glossary page: a way back to the page the reader came from, and jump to the stat they tapped
   const prev = REPORT_PAGES.find(p => p.id === RP.prev && p.sections);
@@ -6319,6 +6373,7 @@ function drawReport(glId, keep) {
 }
 // Goal editor: the target's unit follows the chosen stat (% for percent goals)
 $('report').addEventListener('change', e => {
+  if (e.target.id === 'rpPage' && !RP.edit) return rpGo(e.target.value);
   if (e.target.id !== 'goalStat') return;
   const d = goalDef(e.target.value), u = $('goalUnit'), t = $('goalTarget');
   if (!d || !u || !t) return;
@@ -6389,12 +6444,7 @@ $('report').addEventListener('click', e => {
   }
   if (RP.edit) return;   // nothing else while editing
   if (r === 'player') { RP.player = b.dataset.k || null; drawReport(); return; }   // By Player: pick a player, or back to the list
-  const next = b.dataset.r === 'page' ? b.dataset.p : null;
-  if (next === 'glossary' && RP.page !== 'glossary') RP.prev = RP.page;
-  RP.page = next;
-  // a coach's phone remembers their own page, not the glossary
-  if (RP.standalone && RP.page && RP.page !== 'glossary') { try { localStorage.setItem(RP_KEY, RP.page); } catch (e) {} }
-  drawReport(b.dataset.gl);
+  rpGo(b.dataset.r === 'page' ? b.dataset.p : null, b.dataset.gl);
 });
 
 /* ===================== Stat search =====================
@@ -9553,7 +9603,8 @@ function renderHub() {
   document.querySelector('.gback').hidden = !!VIEW;
   const many = t => t === 'games' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
-  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.classList.toggle('fam', b.dataset.t === TAB_FAM[HUB.tab]); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
+  document.querySelectorAll('#games .subseg').forEach(s => { s.hidden = !s.querySelector(`[data-t="${HUB.tab}"]`); s.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-pressed', String(b.dataset.t === HUB.tab)); }); });
   tabsShowOn($('games'));
   $('dashView').hidden = HUB.tab !== 'dash';
   $('possView').hidden = HUB.tab !== 'poss';
