@@ -1479,7 +1479,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-11';
+const APP_VERSION = '2026.12.07-12';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -9998,9 +9998,12 @@ setInterval(() => {
   const H = innerHeight, rows = [];
   for (const el of document.querySelectorAll('body *')) {
     const cs = getComputedStyle(el);
-    if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+    if (cs.display === 'none' || cs.visibility === 'hidden' || el.tagName === 'BODY' || el.tagName === 'HTML') continue;
     const r = el.getBoundingClientRect();
-    if (r.height < 4 || r.width < 4 || r.bottom < H - 200 || r.top > H) continue;
+    if (r.height < 4 || r.width < 4) continue;
+    // any element (fixed or not) that starts in the bottom 160px of the screen
+    if (r.bottom < H - 2 && cs.position !== 'fixed') continue;
+    if (r.top < H - 160 || r.top > H) continue;
     rows.push(`${el.tagName}#${el.id}.${String(el.className).slice(0, 30)} top${Math.round(r.top)} bot${Math.round(r.bottom)} h${Math.round(r.height)} w${Math.round(r.width)} bg${cs.backgroundColor} op${cs.opacity} z${cs.zIndex} "${el.textContent.trim().slice(0, 20)}"`);
   }
   const d = document.getElementById('diagBox');
