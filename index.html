@@ -1167,6 +1167,14 @@
   .sfbox > summary { display: none; }
   /* Profile tab: the accounts editor drawn as part of the page, not a pop-up */
   #profileView .tmwin { max-width: none; max-height: none; overflow: visible; margin-top: 16px; background: var(--surface); border-color: var(--hairline); }
+  /* Accounts: each login is a dropdown; the whole name bar opens it, the arrow shows the state */
+  details.tmacct > summary { list-style: none; display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+  details.tmacct > summary::-webkit-details-marker { display: none; }
+  details.tmacct > summary > span { flex: 1 1 auto; min-width: 0; }
+  details.tmacct > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 0 12px; border: solid currentColor; border-width: 0 2px 2px 0; opacity: .6; transform: rotate(45deg); transition: transform .15s; }
+  details.tmacct[open] > summary::after { transform: rotate(-135deg); }
+  details.tmacct > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
+  details.tmacct > .tmacctbody { padding-top: 6px; }
   #msgScreen .tmwin { position: relative; }
   #msgScreen .tmx { position: sticky; top: -12px; float: right; width: 44px; height: 44px; margin: -12px -12px 0 8px; padding: 0; font-size: 20px; line-height: 1;
     color: var(--text-2); background: var(--raised); border: 1px solid var(--hairline); border-radius: 99px; z-index: 1; }
@@ -1421,6 +1429,7 @@
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
+    <pre id="diagBox" style="background:#064e3b;color:#fff;font:11px monospace;padding:6px;white-space:pre-wrap;margin:0 0 8px;border-radius:6px"></pre>
     <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
     <p class="gnote" id="storeNote" hidden></p>
     <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
@@ -1480,7 +1489,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-13';
+const APP_VERSION = '2026.12.07-15';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4400,6 +4409,7 @@ function teamPasswordScreen() {
   });
   f.querySelector('[name="old"]').focus();
 }
+const TM_OPEN = new Set();   // usernames whose account dropdown is open
 async function teamAccountsScreen(note) {
   let users;
   try { users = await (await teamApi('/users')).json(); }
@@ -4416,14 +4426,15 @@ async function teamAccountsScreen(note) {
     `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div>`
     // Stat opinion (Compare tab) rides in the same list: the Worker keeps any page-like id, so no Worker change
     + `<div class="tmchks"><label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="opinion" ${(list || []).includes('opinion') ? 'checked' : ''}>Can see Stat opinion (Compare tab)</label></div></div>`;
-  const rows = users.map(u => `<div class="tmrow"><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}
-      ${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}<br>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
+  // each login is a dropdown: the name bar (or its arrow) opens it; TM_OPEN keeps the open ones open across re-renders
+  const rows = users.map(u => `<details class="tmrow tmacct" data-acct="${escAttr(u.username)}" ${TM_OPEN.has(u.username) ? 'open' : ''}><summary><span><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}</small></span></summary>
+    <div class="tmacctbody"><small>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
       ${u.username === me ? `<div><small>${ROLE_HELP[u.role]}</small></div>` : `${roleSel(u.username, u.role)}
       ${u.role === 'coach' ? `<label>Report opens on${pageSel(u.username, u.page || '')}</label>` : ''}
       ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : editChecks(u.username, u.edit)}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New password</button>
         <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch on' : 'Switch off'}</button>
-        <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div>`).join('');
+        <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div></details>`).join('');
   const d = teamWin(`<h2>Team accounts</h2>
     ${note ? `<div class="tmcard" style="margin:8px 0">${note}</div>` : ''}
     <div><small>Changing someone&rsquo;s role or password, or switching them off, signs them out everywhere.</small></div>
@@ -4457,6 +4468,7 @@ async function teamAccountsScreen(note) {
       teamAccountsScreen();
     } catch (x) { toast(x.message, 4500); }
   }, host);
+  d.querySelectorAll('details[data-acct]').forEach(x => x.addEventListener('toggle', () => x.open ? TM_OPEN.add(x.dataset.acct) : TM_OPEN.delete(x.dataset.acct)));
   d.querySelectorAll('select[data-role]').forEach(s => s.addEventListener('change', async () => {
     try {
       await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: { role: s.value } });
@@ -9024,7 +9036,7 @@ function playersTabHTML() {
   const pmG = G.filter(p => p.pm != null), pmSum = pmG.reduce((s, p) => s + n0(p.pm), 0);
   const effG = G.filter(p => p.eff != null);
   const vs = p => { const e = BX[p.gi]; return `vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)}`; };
-  let h = `<div class="pvhead"><button class="glback" data-y="pick" data-v="">‹ All players</button><div class="pvname">${sPName(P)}</div>`
+  let h = `<div class="pvhead"><button class="glback" data-y="pick" data-v="">‹ All players</button><div class="pvname">${sPName(P)}</div><button class="sopen" data-y="sum" data-v="${escAttr(sfPlayerKey(P))}">Share summary</button>`
     + `<div class="rpnote" style="margin:2px 0 0">${gp} game${gp === 1 ? '' : 's'} · ${sMM(x.min / gp)} per game (${sMM(x.min)} in all)`
     + (starts + bench ? ` · ${starts} start${starts === 1 ? '' : 's'}, ${bench} off the bench${unk ? ` (${unk} game${unk === 1 ? '' : 's'} without a play-by-play)` : ''}` : '') + '</div></div>';
   // ---- Box score ----
@@ -9124,6 +9136,35 @@ function playersTabHTML() {
     + `${cloud ? 'Open = that game&rsquo;s report, on his By Player page.' : 'Open = that game&rsquo;s Dashboard (its Coaches Report is there).'}</p></div>`;
   return head + fbar + h + '<p class="gnote">The filters are the Season tab&rsquo;s (its Player filter isn&rsquo;t used here). Tap a stat with a dotted underline to see what it means.</p>';
 }
+// Share summary: one player's season in plain text (Share sheet or copy), the numbers from his page. Text only, no image.
+function playerSummaryText(pk) {
+  const BX = seasonFilter(seasonEntries(), true).filter(e => e.box);
+  const P = seasonPlayers(BX).find(x => sfPlayerKey(x) === pk);
+  if (!P) return '';
+  const x = P.tot, gp = P.gp, G = P.games, gsOf = G.map(gameScoreOf), gsAvg = gsOf.reduce((s, v) => s + v, 0) / gp;
+  const pg = v => (v / gp).toFixed(1), r1 = v => (v == null || !isFinite(v) ? '—' : v.toFixed(1));
+  const mk = (m, a) => `${pg(m)}-${pg(a)} (${a ? pct0(m / a) : '—'})`;
+  const best = gsOf.indexOf(Math.max(...gsOf)), be = BX[G[best].gi];
+  const pmG = G.filter(p => p.pm != null), pmSum = pmG.reduce((s, p) => s + n0(p.pm), 0);
+  const ts = x.fga + 0.44 * x.fta ? pct0(x.pts / (2 * (x.fga + 0.44 * x.fta))) : '—';
+  return [
+    `${P.name}${P.no != null ? ' (#' + P.no + ')' : ''} · ${DEFAULT_TEAMS.A} season summary`,
+    `${gp} game${gp === 1 ? '' : 's'} · ${sMM(x.min / gp)} a game`,
+    '',
+    `Per game: ${pg(x.pts)} pts, ${pg(x.oreb + x.dreb)} reb, ${pg(x.ast)} ast, ${pg(x.stl + x.blk)} stl+blk, ${pg(x.tov)} tov, ${pg(x.pf)} pf`,
+    `Shooting: FG ${mk(x.fgm, x.fga)}, 3P ${mk(x.tpm, x.tpa)}, FT ${mk(x.ftm, x.fta)}`,
+    `TS% ${ts}`,
+    `Game Score ${r1(gsAvg)} a game · best ${r1(gsOf[best])} vs ${tn(be.g).B} (${fmtDate(be.g.created)})`,
+    ...(pmG.length ? [`+/- ${(pmSum / pmG.length > 0 ? '+' : '') + (pmSum / pmG.length).toFixed(1)} a game`] : []),
+  ].join('\n');
+}
+function sharePlayerSummary(pk) {
+  const text = playerSummaryText(pk);
+  if (!text) return;
+  const copy = () => msgScreen('Copy the summary', 'Select all of it, copy it, and paste it into a text or email.', text);
+  if (navigator.share) navigator.share({ text }).catch(err => { if (err.name !== 'AbortError') copy(); });
+  else copy();
+}
 function renderPlayersTab() { const el = $('yView'); el.innerHTML = playersTabHTML(); tagGlossary(el); }
 function redrawPlayersTab() { const el = $('yView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderPlayersTab(); sc.scrollTop = y; }
 // A coach's phone: open that game's report on this player's By Player page
@@ -9151,6 +9192,7 @@ $('yView').addEventListener('click', e => {
       if (t) t.scrollIntoView({ block: 'start' });
     }
     else if (b.dataset.y === 'open') coachOpenPlayer(b.dataset.id, b.dataset.v, b);
+    else if (b.dataset.y === 'sum') sharePlayerSummary(b.dataset.v);
     return;
   }
   const r = e.target.closest('[data-r]');
@@ -9994,6 +10036,25 @@ async function applyUpdate() {
 $('updBtn').addEventListener('click', applyUpdate);
 $('updLater').addEventListener('click', () => { $('update').hidden = true; });
 setTimeout(() => checkForUpdate(false), 4000);
+// DIAG-TEMP (2026.12.07-14): screen and page metrics, shown in #diagBox above "Check for updates". Remove after the strip is understood.
+setInterval(() => {
+  const d = document.getElementById('diagBox'); if (!d) return;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top);visibility:hidden';
+  document.body.appendChild(probe); const pcs = getComputedStyle(probe);
+  const safeB = pcs.paddingBottom, safeT = pcs.paddingTop; probe.remove();
+  const vv = window.visualViewport || {};
+  const g = document.getElementById('games'), gr = g ? g.getBoundingClientRect() : null;
+  d.textContent = [
+    `ver ${APP_VERSION} standalone=${!!navigator.standalone}`,
+    `innerW ${innerWidth} innerH ${innerHeight}`,
+    `screen ${screen.width}x${screen.height} avail ${screen.availWidth}x${screen.availHeight}`,
+    `docClientH ${document.documentElement.clientHeight} outerH ${window.outerHeight} dpr ${devicePixelRatio}`,
+    `visualVP h ${Math.round(vv.height || 0)} offTop ${Math.round(vv.offsetTop || 0)}`,
+    `safe top ${safeT} bottom ${safeB}`,
+    `games bottom ${gr ? Math.round(gr.bottom) : 'n/a'} height ${gr ? Math.round(gr.height) : 'n/a'}`
+  ].join('\n');
+}, 1000);
 
 /* ---- iPad 2: opened from a QR code link -> read-only viewer ---- */
 function openViewerFromLink() {
