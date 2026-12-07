@@ -1405,6 +1405,9 @@
     <p class="gnote">Games are saved on this device only. Export a copy after each game.
       The Excel file has four sheets: Possessions, Pauses &amp; Log, Dashboard, and Checks. The CSV files hold the same data.
       Files from games that haven't passed the time check are named &hellip;_UNVERIFIED.</p>
+    <!-- TEMP DEBUG READOUT (remove after the dead-space fix) -->
+    <div id="dbg" style="font:12px monospace;color:#0f0;background:#000;padding:6px;margin:8px 0;word-break:break-all">readout loading</div>
+    <script>setInterval(() => { const d = document.getElementById('dbg'), g = document.getElementById('games'), t = document.querySelector('#games .ghead .tabs'); if (!d) return; d.textContent = 'ver ' + APP_VERSION + ' | screen ' + screen.height + ' | inner ' + innerHeight + ' | vv ' + visualViewport.height + ' | docH ' + document.documentElement.clientHeight + ' | games ' + (g ? (g.hidden ? 'hidden' : 'shown') : 'missing') + ' | gamesH ' + (g ? Math.round(g.getBoundingClientRect().height) : '-') + ' | tabs ' + (t ? 'yes' : 'no') + ' | tabsBottom ' + (t ? Math.round(t.getBoundingClientRect().bottom) : '-') + ' | scrollH ' + (g ? g.scrollHeight : '-') + ' | scrollTop ' + (g ? Math.round(g.scrollTop) : '-'); }, 500);</script>
     <p class="gnote">App version <b id="appVer"></b> &middot; <button data-g="update" class="gback" style="font-size:.95rem;padding:.4em .9em">Check for updates</button></p>
     <p class="gnote" id="storeNote" hidden></p>
     <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
@@ -1460,7 +1463,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-7';
+const APP_VERSION = '2026.12.07-8';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
