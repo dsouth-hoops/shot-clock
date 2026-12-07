@@ -1452,7 +1452,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-1';
+const APP_VERSION = '2026.12.07-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -7057,7 +7057,7 @@ function renderCoachBar(g) {
   const bx = gameBoxes(g), box = mainBox(g), csv = csvGame(g), n = g.records.filter(r => r.endTs != null).length || (csv ? 1 : 0), gate = reportGate(g);
   const warn = ['half', 'final'].flatMap(k => (bx[k] ? boxWarnings(g, bx[k]).map(w => `${k === 'half' ? 'Halftime' : 'Final'} file: ${w}`) : []))
     .concat(bx.pbp ? pbpWarnings(g, bx.pbp).map(w => `Play-by-play: ${w}`) : []);
-  const desc = b => (b ? `<b>${n0(b.us.pts)}–${n0(b.them.pts)}</b>` : '—');
+  const desc = b => (b ? `<strong>${n0(b.us.pts)}–${n0(b.them.pts)}</strong>` : '—');   // not <b>: .crstep > b is the step circle
   el.innerHTML = `<span class="crstep"><b class="${n ? 'ok' : ''}">${n ? '✓' : '1'}</b>${csv ? 'Imported from CSV files (no shot clock)' : `Shot clock: ${n} possessions`} · ${escH(stateLabel(g))}</span>`
     + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box score: Halftime ${desc(bx.half)} · Final ${desc(bx.final)}</span>`
     + `<button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
@@ -10060,5 +10060,8 @@ render();
 openViewerFromLink();
 routeHome();   // page 1 (sign in or guest), the coach home, or the app as before
 </script>
+<!-- TEMP DEBUG READOUT (remove after the bottom-bar check) -->
+<div id="dbg" style="position:fixed;left:0;top:0;z-index:99;background:#000;color:#0f0;font:11px monospace;padding:2px 4px;pointer-events:none"></div>
+<script>setInterval(() => { const d = document.getElementById('dbg'), g = document.getElementById('games'), t = document.querySelector('#games .ghead .tabs'); if (!d) return; d.textContent = g && !g.hidden && t ? 'inner ' + innerHeight + ' vv ' + visualViewport.height + ' docH ' + document.documentElement.clientHeight + ' barBottom ' + Math.round(t.getBoundingClientRect().bottom) + ' barCSSbottom ' + getComputedStyle(t).bottom : ''; }, 500);</script>
 </body>
 </html>
