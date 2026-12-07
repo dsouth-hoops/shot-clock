@@ -1097,9 +1097,6 @@
     button:active { transform: none !important; }
   }
   /* ===================== Shared components (redesign Phase 2, 2026-12-06; REDESIGN-PROPOSAL.md section 2) ===================== */
-  /* Dynamic Type: on iPhone/iPad the page's base size follows Settings > Display > Text Size, so rem sizes grow with it.
-     iOS only (Mac Safari's body size is 13px). The clock face is sized in vh/vw, so it doesn't move. */
-  @supports (font: -apple-system-body) and (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
   /* Gray button: Excel is an export, not the main action, so it stops being green */
   .sxl, .gbtns .xl, .dexp .xl { background: var(--raised); border-color: var(--raised-press); color: var(--text); }
   /* Filled button: the main action is purple (was green) */
@@ -1481,7 +1478,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-9';
+const APP_VERSION = '2026.12.07-10';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
