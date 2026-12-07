@@ -257,6 +257,7 @@
   .ssin input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: #fff; background: transparent; border: 0; outline: 0; padding: 10px 0;
     user-select: text; -webkit-user-select: text; -webkit-appearance: none; appearance: none; }
   .ssin input::-webkit-search-cancel-button { display: none; }
+  .ssico { flex: none; color: #85858b; }
   .ssx { font-size: 15px; padding: .45em .75em; border-radius: 10px; background: transparent; border-color: transparent; }
   .ssres { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; background: #27272a; border: 1px solid #52525b; border-radius: 12px;
     box-shadow: 0 12px 40px rgba(0,0,0,.55); max-height: 60vh; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
@@ -811,6 +812,259 @@
     .gbtns .del { margin-left: 0; }
     .gnote { font-size: 14px; }
   }
+
+  /* ===================== Coach home: polish (unslop, 2026-12-06)
+     Graphite surfaces and hairlines, one purple button per list, the score set like a scoreboard,
+     Change password and Sign out as quiet links. Scoped to the coach home's own parts, so the tabs'
+     pages (Season, Players...) inside #chSeason are untouched. Based on unslop by Damir Sokolovsky
+     (@heydamir), CC BY 4.0. */
+  #coachHome { background: #141415; color: #ededed; font-size: 16px; line-height: 1.4; }
+  #coachHome > .homebox { gap: 16px; }
+  #coachHome .homett { font-size: 28px; font-weight: 500; line-height: 1.15; }
+  #coachHome .homesub { font-size: 14px; color: #a1a1a6; margin-top: 4px; }
+  #coachHome .chhead { align-items: center; gap: 12px; }
+  #coachHome .chacts { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  #coachHome .chacts button { transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
+  #coachHome .chref { height: 40px; min-height: 40px; padding: 0 16px; margin-right: 8px; font-size: 15px; font-weight: 500; color: #ededed;
+    background: #232325; border: 1px solid rgba(237,237,237,.08); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  #coachHome .chref:active { background: #2b2b2e; }
+  #coachHome .chlink { min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 400; color: #a1a1a6; background: none; border: 0; border-radius: 8px; }
+  #coachHome .chlink:hover, #coachHome .chlink:active { color: #ededed; background: none; }
+  #coachHome .chsep { color: #4a4a4f; font-size: 14px; }
+  #coachHome > .homebox > .tabs { background: #19191b; border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-top: 0; }
+  #coachHome > .homebox > .tabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: #a1a1a6;
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
+  #coachHome > .homebox > .tabs button.on { background: #232325; color: #ededed; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  #coachHome .chlist { display: flex; flex-direction: column; gap: 8px; }
+  #coachHome .chgame { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 4px; align-items: center;
+    background: #19191b; border: 1px solid rgba(237,237,237,.08); border-radius: 16px; padding: 16px; }
+  #coachHome .chgame.live { background: #1d1d20; border-color: rgba(237,237,237,.14); }
+  #coachHome .chopp { font-size: 17px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #coachHome .chmeta { grid-column: 1; font-size: 13px; line-height: 20px; color: #a1a1a6; }
+  #coachHome .chsc { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: 8px;
+    font-size: 30px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #coachHome .chres { font-size: 18px; font-weight: 500; color: #85858b; }
+  #coachHome .chres.w { color: #b9a4f5; }   /* South purple, lightened to read on the dark card */
+  #coachHome .chlive { display: inline-flex; align-items: center; gap: 6px; color: #4cc38a; font-weight: 500; }
+  #coachHome .chlive::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: #4cc38a; }
+  #coachHome .chact { grid-column: 1 / -1; margin-top: 12px; }
+  #coachHome .chact button { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 500; border-radius: 10px; color: #ededed;
+    background: #232325; border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
+  #coachHome .chact button:active { transform: scale(.98); background: #2b2b2e; }
+  #coachHome .chact button.pri { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  #coachHome .chact button.pri:active { background: #4c1d95; }
+  #coachHome .chlock { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; font-size: 14px; color: #85858b; }
+  #coachHome .chlock svg { flex: none; }
+  #coachHome > .homebox > .gnote { font-size: 13px; line-height: 20px; color: #85858b; }
+  #coachHome > .homebox > .tmerr { font-size: 14px; }
+  #coachHome .copyright { font-size: 12px; color: #6e6e73; margin-top: 8px; }
+  #coachHome button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  @media (max-width: 600px) {
+    #coachHome .chhead { flex-direction: column; align-items: flex-start; gap: 8px; }
+    #coachHome .homett { font-size: 26px; }
+    #coachHome .chsc { font-size: 28px; }
+  }
+
+  /* ===================== Sign-in page: polish (unslop, 2026-12-06)
+     Page 1 (startScreen): same graphite surfaces as the coach home, raised inputs with hairlines,
+     a quiet Show button, the error line only takes space when there is one, and the guest choice
+     as a plain section under the sign-in card so signing in leads. Scoped to #startScreen, so the
+     other team windows (.tmwin) are untouched. Based on unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+  #startScreen { background: #141415; color: #ededed; font-size: 16px; line-height: 1.4; }
+  #startScreen > .homebox { gap: 16px; }
+  #startScreen .homett { font-size: 28px; font-weight: 500; line-height: 1.15; }
+  #startScreen .homesub { font-size: 14px; color: #a1a1a6; margin-top: 4px; }
+  #startScreen .tmwin { background: #19191b; color: #ededed; border: 1px solid rgba(237,237,237,.08); border-radius: 16px; padding: 20px; font-size: 16px; }
+  #startScreen h2 { font-size: 20px; font-weight: 500; line-height: 1.25; margin: 0 0 4px; }
+  #startScreen .tmwin label { margin-top: 12px; font-size: 14px; color: #a1a1a6; }
+  #startScreen .tmwin input { height: 44px; margin-top: 4px; padding: 0 12px; font-size: 17px; color: #ededed;
+    background: #232325; border: 1px solid rgba(237,237,237,.08); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    transition: background-color .15s cubic-bezier(.22,1,.36,1); }
+  #startScreen .tmwin input:focus { outline: 2px solid #b9a4f5; outline-offset: 2px; background: #2b2b2e; }
+  #startScreen .pweye { top: 4px; bottom: 0; right: 4px; padding: 0 12px; font-size: 14px; font-weight: 500; color: #a1a1a6; background: none; border-radius: 8px;
+    transition: color .15s cubic-bezier(.22,1,.36,1); }
+  #startScreen .pweye:hover, #startScreen .pweye:active { color: #ededed; }
+  #startScreen .tmerr { font-size: 14px; margin-top: 12px; }
+  #startScreen .tmerr:empty { display: none; }
+  #startScreen .tmbtns { margin-top: 20px; gap: 8px; }
+  #startScreen .tmbtns button { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 500; border-radius: 10px; color: #ededed;
+    background: #232325; border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
+  #startScreen .tmbtns button:active { transform: scale(.98); background: #2b2b2e; }
+  #startScreen .tmbtns button.pri { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  #startScreen .tmbtns button.pri:active { background: #4c1d95; }
+  #startScreen .tmbtns button:disabled { opacity: .6; }
+  #startScreen .ssguest { padding-top: 8px; }
+  #startScreen .ssguest h2 { font-size: 17px; }
+  #startScreen .ssguest small { display: block; font-size: 14px; line-height: 20px; color: #a1a1a6; max-width: 46ch; }
+  #startScreen .ssguest .tmbtns { margin-top: 12px; }
+  #startScreen .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: 14px; color: #a1a1a6; text-decoration: none; border-radius: 8px;
+    transition: color .15s cubic-bezier(.22,1,.36,1); }
+  #startScreen .tmlink:hover, #startScreen .tmlink:active { color: #ededed; }
+  #startScreen .copyright { font-size: 12px; color: #6e6e73; }
+  #startScreen button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  @media (max-width: 600px) {
+    #startScreen .homett { font-size: 26px; }
+  }
+
+  /* ===================== Coaches Report: polish (unslop, 2026-12-06)
+     The report's shared parts (header, tabs, score card, cards, comparison rows, tables): graphite surfaces
+     and hairlines like the coach home, weights 400/500, sentence-case card titles, grey back and Switch
+     buttons (no blue), a quiet Goals border. The report-page tabs (full-game and staff pages) stay lavender
+     text so they still read apart from the coaches' pages. Team color bars stay: they say which team is which.
+     Scoped to #report, so the Season tab and Dashboard cards are untouched. Based on unslop by Damir
+     Sokolovsky (@heydamir), CC BY 4.0. */
+  #report { background: #141415; color: #ededed; }
+  #report .ssbar { background: #141415; }
+  #report .ssin { background: #19191b; border-color: rgba(237,237,237,.08); }
+  #report .ssin:focus-within { border-color: #b9a4f5; }
+  #report .rphead { align-items: center; margin-bottom: 16px; }
+  #report .rptitle { font-size: 28px; font-weight: 500; line-height: 1.15; }
+  #report .rpsub { font-size: 14px; color: #a1a1a6; margin-top: 4px; }
+  #report .rpbtns { gap: 8px; }
+  #report .rpclose, #report .rpswitch { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: #ededed; border-radius: 10px;
+    background: #232325; border: 1px solid rgba(237,237,237,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
+  #report .rpclose:active, #report .rpswitch:active { background: #2b2b2e; transform: scale(.98); }
+  #report .rpclose[data-r="done"] { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  #report .rpgoals .goaled { height: 32px; padding: 0 12px; font-size: 13px; }
+  #report .rptabs { background: #19191b; border: 1px solid rgba(237,237,237,.08); padding: 4px; gap: 4px; border-radius: 12px; margin-bottom: 16px; }
+  #report .rptabs button { font-size: 15px; font-weight: 500; padding: 8px 16px; border-radius: 8px; color: #a1a1a6;
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
+  #report .rptabs button.x:not(.on), #report .rptabs button.p:not(.on) { color: #b9a4f5; }   /* full-game and staff pages */
+  #report .rptabs button.on { background: #232325; color: #ededed; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  #report .rpscore, #report .rpcard, #report .rppick { background: #19191b; border: 1px solid rgba(237,237,237,.08); border-radius: 16px; }
+  #report .rpscore { padding: 16px 20px; margin-bottom: 12px; }
+  #report .rpcard { padding: 16px; margin-bottom: 12px; }
+  #report .rpgoals { border-color: rgba(237,237,237,.08); }
+  #report .rpteam { font-weight: 500; font-size: 17px; }
+  #report .rpteam i { width: 4px; border-radius: 2px; }
+  #report .rppts { font-size: 40px; font-weight: 500; line-height: 1; letter-spacing: -.01em; }
+  #report .rpq { border-top-color: rgba(237,237,237,.08); }
+  #report .rpq .rpteam { font-size: 15px; }
+  #report .rpcard > h3, #report .rpcard h3 { margin: 0 0 12px; font-size: 17px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #ededed; }
+  #report .rpcard h4 { font-size: 15px; font-weight: 500; }
+  #report .rcmp th { font-size: 15px; }
+  #report .rcmp td { border-bottom-color: rgba(237,237,237,.06); }
+  #report .rcmp td.v { font-size: 18px; font-weight: 500; }
+  #report .rcmp td.v small { font-size: 12px; font-weight: 400; color: #85858b; }
+  #report .rcmp td.l { color: #a1a1a6; font-size: 14px; }
+  #report .rcmp td.l small { color: #85858b; font-size: 12px; }
+  #report .stbl th { font-weight: 500; color: #85858b; border-bottom-color: rgba(237,237,237,.08); }
+  #report .stbl td { border-bottom-color: rgba(237,237,237,.06); }
+  #report .stbl b, #report .rp td.good, #report .rp td.bad, #report .rp td.warn, #report .rpsum { font-weight: 600; }
+  #report .rpnote { color: #85858b; font-size: 13px; }
+  #report .rp .gl { text-decoration-color: #5c5c62; }
+  #report .rppickh { font-size: 20px; font-weight: 500; }
+  #report .rppickh2 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #a1a1a6; }
+  #report .rppickgrid button { font-size: 16px; font-weight: 500; color: #ededed; border-radius: 12px; background: #232325; border: 1px solid rgba(237,237,237,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06); transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
+  #report .rppickgrid button.p { color: #b9a4f5; }
+  #report .rppickgrid button:active { background: #2b2b2e; transform: scale(.98); }
+  #report button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
+  @media (max-width: 600px) {
+    #report .rptitle { font-size: 26px; }
+    #report .rpscore { padding: 16px; column-gap: 8px; }
+    #report .rppts { font-size: 30px; }
+    #report .rpteam { font-size: 15px; }
+  }
+
+  /* ===================== Season-style tabs + iPad hub: polish (unslop, 2026-12-06)
+     Season, Players, Lineups, Groupings and Charts (in the coach home's #chSeason on phones, and in the iPad hub #games),
+     plus the hub's own Dashboard, Possessions and Games tabs. Same graphite surfaces, hairlines and 400/500 weights
+     as the coach home and report; no blue: picked filters and rows get a soft purple tint, Back to Clock and the
+     export buttons go grey, + New Game is the one purple button. Status colors (good/bad, Live, Verified, sample-size
+     warnings) stay, just quieter. The shot clock screen is not touched. Based on unslop by Damir Sokolovsky
+     (@heydamir), CC BY 4.0. */
+  #games { background: #141415; color: #ededed; }
+  :is(#games, #chSeason) { --hl: rgba(237,237,237,.08); --tint: rgba(185,164,245,.14); --tintb: rgba(185,164,245,.45); }
+  /* raised buttons (one shared look) */
+  #games .gback, #games .gbtns button, #games .gnew button, #games .dexp button, #games .crbar button, #games .fnlist li > button,
+  :is(#games, #chSeason) :is(.sxl, .sopen, .chbtns button, .rpswitch, .rpclose, .pvpick button, .glback) {
+    min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: #ededed; border-radius: 10px;
+    background: #232325; border: 1px solid var(--hl); box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
+  #games :is(.gback, .gbtns button, .gnew button, .dexp button, .crbar button, .fnlist li > button):active,
+  :is(#games, #chSeason) :is(.sxl, .sopen, .chbtns button, .rpswitch, .rpclose, .pvpick button, .glback):active { background: #2b2b2e; transform: scale(.98); }
+  #games .gback { min-height: 44px; font-size: 16px; padding: 0 20px; }
+  #games .gnew button { min-height: 56px; padding: 8px 20px; font-size: 16px; text-align: left; }
+  #games .gnew button[data-g="newgame"] { color: #fff; background: var(--south); border-color: var(--south); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  #games .gnew button[data-g="newgame"]:active { background: #4c1d95; }
+  #games .gnew button small, :is(#games, #chSeason) .sxl small { font-size: 12px; font-weight: 400; color: #a1a1a6; }
+  #games :is(.gbtns, .dexp) .del { color: #f0a3a3; background: transparent; border-color: rgba(240,163,163,.3); box-shadow: none; }
+  #games .crbar .go { color: #fff; background: var(--south); border-color: var(--south); }
+  /* tabs, like the coach home's */
+  #games .tabs { background: #19191b; border: 1px solid var(--hl); padding: 4px; gap: 4px; border-radius: 12px; }
+  #games .tabs button { font-size: 16px; font-weight: 500; padding: 10px 18px; border-radius: 8px; color: #a1a1a6;
+    transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
+  #games .tabs button.on { background: #232325; color: #ededed; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  #games .seg { border-color: var(--hl); border-radius: 10px; background: #19191b; }
+  #games .seg button { font-size: 15px; font-weight: 500; color: #a1a1a6; }
+  #games .seg button + button { border-left-color: var(--hl); }
+  #games .seg button.on { background: #2b2b2e; color: #ededed; }
+  #games #dGame { background: #232325; border-color: var(--hl); border-radius: 10px; color: #ededed; }
+  /* cards */
+  #games :is(.gcard, .dteam, .tmcard, .crbar), :is(#games, #chSeason) :is(.rpcard, .rpscore, .rppick, .sfbar) {
+    background: #19191b; border: 1px solid var(--hl); border-radius: 16px; }
+  #games .gcard { padding: 20px; margin-bottom: 12px; }
+  #games .gtitle { font-size: 20px; font-weight: 500; }
+  #games .gmeta { color: #a1a1a6; font-size: 15px; }
+  :is(#games, #chSeason) .gnote { color: #85858b; font-size: 14px; }
+  #games .badge { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; padding: 2px 8px; color: #ededed; background: #232325; }
+  #games .badge:is(.live, .ok) { color: #4cc38a; background: rgba(76,195,138,.14); }
+  #games .badge.imp { color: #b9a4f5; background: var(--tint); }
+  #games .badge.cl { color: #7cc4d6; background: rgba(124,196,214,.12); }
+  #games .badge.clwarn { color: #f2c46d; background: rgba(242,196,109,.14); }
+  #games .crstep { color: #a1a1a6; }
+  #games .crstep > b { background: #232325; }
+  #games .crstep > b.ok { background: rgba(76,195,138,.2); color: #4cc38a; }
+  #games .dname { font-size: 20px; font-weight: 500; }
+  #games .dname i { width: 4px; }
+  #games .kpi { background: #141415; border: 1px solid rgba(237,237,237,.06); }
+  #games .kpi b { font-weight: 500; }
+  #games .kpi span { text-transform: none; letter-spacing: 0; font-size: 12px; color: #85858b; }
+  #games .dteam h3 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #ededed; }
+  #games #viewerBar { background: var(--tint); border-color: var(--tintb); }
+  /* report-style parts inside the tabs */
+  :is(#games, #chSeason) .rptitle { font-size: 26px; font-weight: 500; line-height: 1.15; }
+  :is(#games, #chSeason) .rpsub { font-size: 14px; color: #a1a1a6; }
+  :is(#games, #chSeason) .rpcard > h3, :is(#games, #chSeason) .rpcard h3 { font-size: 17px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #ededed; }
+  :is(#games, #chSeason) .rpcard h4, :is(#games, #chSeason) .pvname, :is(#games, #chSeason) .rppickh { font-weight: 500; }
+  :is(#games, #chSeason) .rppickh2 { font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: #a1a1a6; }
+  :is(#games, #chSeason) .rpteam { font-weight: 500; }
+  :is(#games, #chSeason) .rppts { font-weight: 500; }
+  :is(#games, #chSeason) .rcmp td { border-bottom-color: rgba(237,237,237,.06); }
+  :is(#games, #chSeason) .rcmp td.v, :is(#games, #chSeason) .grtbl td.v { font-weight: 500; }
+  :is(#games, #chSeason) .rcmp td.l { color: #a1a1a6; }
+  :is(#games, #chSeason) .rpnote { color: #85858b; }
+  :is(#games, #chSeason) .rp .gl { text-decoration-color: #5c5c62; }
+  :is(#games, #chSeason) .stbl th { font-weight: 500; color: #85858b; border-bottom-color: var(--hl); }
+  :is(#games, #chSeason) .stbl td { border-bottom-color: rgba(237,237,237,.06); }
+  :is(#games, #chSeason) :is(.stbl tr.tot td, .stbl b, td.good, td.bad, td.warn) { font-weight: 600; }
+  :is(#games, #chSeason) .pvt { background: #141415; border-color: rgba(237,237,237,.06); }
+  :is(#games, #chSeason) .rppickgrid button { font-size: 16px; font-weight: 500; color: #ededed; background: #232325; border: 1px solid var(--hl); border-radius: 12px; }
+  :is(#games, #chSeason) .rppickgrid button.p { color: #b9a4f5; }
+  /* Season filters and the Lineups chips: picked = soft purple, not blue */
+  :is(#games, #chSeason) .sfbar { padding: 12px 16px; }
+  :is(#games, #chSeason) .sfgrp > span, :is(#games, #chSeason) .gtags > span { font-size: 13px; color: #85858b; }
+  :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel) { font-size: 14px; font-weight: 400; color: #a1a1a6; background: transparent; border: 1px solid var(--hl); }
+  :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel).on { font-weight: 500; color: #ededed; background: var(--tint); border-color: var(--tintb); }
+  :is(#games, #chSeason) .sfsel { background: #232325; }
+  :is(#games, #chSeason) .sfn input { background: #232325; border-color: var(--hl); color: #ededed; }
+  :is(#games, #chSeason) .lugrid .sfchip.on small { color: #c9bcf5; }
+  :is(#games, #chSeason) .lurow.on td { background: var(--tint); }
+  :is(#games, #chSeason) .luwarn.lo { background: rgba(240,120,120,.08); border-color: rgba(240,120,120,.35); color: #f3b4b4; }
+  :is(#games, #chSeason) .luwarn.mid { background: rgba(242,196,109,.08); border-color: rgba(242,196,109,.35); color: #f2d49a; }
+  :is(#games, #chSeason) .luwarn.ok { background: rgba(76,195,138,.08); border-color: rgba(76,195,138,.35); color: #a6e3c4; }
+  :is(#games, #chSeason) .chpop { background: #19191b; border-color: rgba(237,237,237,.12); }
+  :is(#games, #chSeason) .chpt { font-weight: 500; }
+  :is(#games, #chSeason) .chkv div { background: #141415; }
+  :is(#games, #chSeason) .chkv b { font-weight: 500; }
+  :is(#games, #chSeason) .chpop .chx { background: #232325; }
+  :is(#games, #chSeason) .schtitle, :is(#games, #chSeason) .sdet summary { font-weight: 500; }
+  :is(#games, #chSeason) .schlbl { font-weight: 500; }
+  :is(#games, #chSeason) button:focus-visible { outline: 2px solid #b9a4f5; outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -1077,7 +1331,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.06-1';
+const APP_VERSION = '2026.12.06-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4185,13 +4439,12 @@ function startScreen() {
     <div><div class="homett">Denver South Basketball</div><div class="homesub">Shot clock and coaches&rsquo; reports</div></div>
     <form class="tmwin">
       <h2>Staff sign in</h2>
-      <div><small>Enter your username and password to access</small></div>
       <label>Username<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <label>Password<input name="password" type="password" autocomplete="current-password"></label>
-      <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
+      <div class="tmerr" data-m="err" role="status" aria-live="polite"></div>
       <div class="tmbtns"><button type="submit" class="pri">Sign in</button></div>
     </form>
-    <div class="tmwin"><h2>Not on the staff?</h2>
+    <div class="ssguest"><h2>Not on the staff?</h2>
       <div><small>Use the shot clock on this device only. Nothing is sent anywhere and your games stay on this device. You can sign in later on the Games tab.</small></div>
       <div class="tmbtns"><button type="button" data-h="guest">Continue as guest</button></div></div>
     <button type="button" class="tmlink" data-h="setup" style="align-self:center">First time? Set up the owner account</button>
@@ -4249,14 +4502,18 @@ function drawCoachHome() {
   if (!d || !a) return;
   const made = x => x.created || (x.summary || {}).created || 0;
   const list = (COACH.list || []).filter(coachShown).sort((p, q) => made(q) - made(p));
+  // One purple button on the list: the live game's report if it can open, else the newest that can
+  const lead = (list.find(x => coachLive(x) && coachGate(x).ok) || list.find(x => coachGate(x).ok) || {}).id;
+  const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
   const rows = list.map(x => {
     const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, bs = x.bsummary || {}, gt = coachGate(x), live = coachLive(x);
     const sc = bs.final || s.box || s.sc;
-    const res = (bs.final || s.box) && s.phase === 'final' ? (sc[0] > sc[1] ? 'W ' : sc[0] < sc[1] ? 'L ' : 'T ') : '';
-    const state = s.phase === 'final' ? 'Final' : live ? `<span class="chlive">&#9679; Live</span> &middot; updated ${clockTime(x.updated)}` : 'Not finished';
-    return `<div class="chgame${live ? ' live' : ''}"><div class="chtop"><b>vs ${escH(t.B)}</b><span class="chsc">${sc ? `${res}${sc[0]}&ndash;${sc[1]}` : ''}</span></div>
-      <small>${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</small>
-      <div class="tmbtns">${gt.ok ? `<button class="pri" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">&#128274; ${gt.what}</span>`}</div></div>`;
+    const res = (bs.final || s.box) && s.phase === 'final' ? (sc[0] > sc[1] ? 'W' : sc[0] < sc[1] ? 'L' : 'T') : '';
+    const state = s.phase === 'final' ? 'Final' : live ? `<span class="chlive">Live</span> &middot; updated ${clockTime(x.updated)}` : 'Not finished';
+    return `<div class="chgame${live ? ' live' : ''}"><div class="chopp">vs ${escH(t.B)}</div>
+      <div class="chsc">${sc ? `${res ? `<span class="chres${res === 'W' ? ' w' : ''}">${res}</span>` : ''}<span>${sc[0]}&ndash;${sc[1]}</span>` : ''}</div>
+      <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</div>
+      <div class="chact tmbtns">${gt.ok ? `<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   }).join('');
   const top = d.scrollTop, tab = COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView;
   COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv;
@@ -4265,12 +4522,12 @@ function drawCoachHome() {
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
-      <div class="tmbtns"><button data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
-        <button data-c="password">Change password</button><button data-c="signout">Sign out</button></div></div>
+      <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
+        <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
     <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${tb('players', 'Players')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${season ? `${sst}<div id="chSeason"></div>`
-    : `${COACH.list ? rows || '<div class="gnote">No games with a box score yet.</div>' : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
+    : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
     <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
       During a game this list and an open report update by themselves.</div>`}
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
@@ -6582,7 +6839,7 @@ function ssPlace() {
 (function ssInit() {
   const bar = document.createElement('div');
   bar.id = 'ssBar'; bar.className = 'ssbar';
-  bar.innerHTML = '<div class="ssin"><span aria-hidden="true">&#128269;</span><input id="ssQ" type="search" placeholder="Search stats or players: points per shot, ORtg&hellip;" '
+  bar.innerHTML = '<div class="ssin"><svg class="ssico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="ssQ" type="search" placeholder="Search stats or players: points per shot, ORtg&hellip;" '
     + 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search stats">'
     + '<button type="button" class="ssx" data-ss="x" aria-label="Clear search">&#10005;</button></div><div class="ssres" id="ssRes" hidden></div>';
   SS.bar = bar; SS.inp = bar.querySelector('#ssQ'); SS.res = bar.querySelector('#ssRes');   // kept here: the bar is out of the page on the clock screen
@@ -8775,7 +9032,7 @@ const chSize = () => {
   return [W, W < 560 ? Math.round(W * 0.9) : Math.round(W * 0.5)];   // width, height of the plot area (the title goes on top)
 };
 const chShort = d => d.l.replace(/ \(.*\)$/, '');   // "Pace (possessions per 32 min)" -> "Pace" for the title and the axes
-const CH_COL = { dot: '#2563eb', W: '#15803d', L: '#b91c1c', T: '#71717a', trend: '#f59e0b', sel: '#facc15' };
+const CH_COL = { dot: '#6d4ed6', W: '#15803d', L: '#b91c1c', T: '#71717a', trend: '#f59e0b', sel: '#facc15' };
 // The chart (SVG). P: dots { x, y, lab, num (a jersey number in the dot), res }. Title, legend and axes are inside, so the
 // saved image has them too.
 function chSVG(P, dX, dY, per, title, sub, W, ph) {
