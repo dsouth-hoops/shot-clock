@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Shot Clock">
-<meta name="theme-color" content="#141416">
+<meta name="theme-color" content="#18181b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -568,7 +568,7 @@
     .rpcard { padding: 12px; }
   }
 
-  #games { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 100dvh; z-index: 5; background: var(--old-bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  #games { position: fixed; inset: 0; z-index: 5; background: var(--old-bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(2vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 4vh max(3vw, env(safe-area-inset-left)); user-select: text; -webkit-user-select: text; }
   #games[hidden] { display: none; }
   .ghead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2vh; }
@@ -618,7 +618,7 @@
   .tmrow small { color: var(--old-text-2); }
   .tmlink { background: none; border: 0; color: #c4b5fd; text-decoration: underline; padding: 0; font-size: 15px; margin-top: 12px; }
   /* Page 1 (sign in or guest) and the coach home (stage 3): full screen over the app */
-  .homescr { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 100dvh; z-index: 12; background: var(--old-bg); color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  .homescr { position: fixed; inset: 0; z-index: 12; background: var(--old-bg); color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; font-size: 17px; line-height: 1.4; }
   .homebox { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
   .homebox.wide { max-width: 760px; }
