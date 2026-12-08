@@ -1150,9 +1150,10 @@
     /* Phones: the tabs sit at the top, in the page, and scroll sideways (back to the pre-Phase 3 place) */
     #games .ghead { flex-wrap: wrap; }
     #games .ghead .tabs, #coachHome > .homebox > .tabs { position: static; flex: 1 1 100%; margin: 0 0 12px; gap: 4px; max-width: none; min-width: 0; overflow-x: auto; scrollbar-width: none;
-      touch-action: pan-x; overscroll-behavior-x: contain; /* a swipe on the tabs scrolls only the tabs, never the page */
       border: 0; border-radius: 12px; background: var(--surface); padding: 4px; }
     #games .ghead .tabs::-webkit-scrollbar, #coachHome > .homebox > .tabs::-webkit-scrollbar { display: none; }
+    /* Coaches: the row is screen-wide and scrolls inside; with flex-start (and max-width none above) it grew to fit every tab and made the whole page pan sideways */
+    #coachHome > .homebox > .tabs { align-self: stretch; }
     #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 15px; font-weight: 500;
       background: transparent; box-shadow: none; color: var(--text-2); border-radius: 10px; white-space: nowrap; }
     :is(#games .ghead, #coachHome > .homebox) > .tabs button.on { background: var(--raised-press); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
@@ -1522,7 +1523,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-20';
+const APP_VERSION = 'v4';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4770,7 +4771,6 @@ function drawCoachHome() {
   const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
-  const oldTabs = d.querySelector(':scope > .homebox > .tabs');
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
@@ -4790,15 +4790,6 @@ function drawCoachHome() {
   if (lv) (tab === 'lineups' ? d.querySelector('#chSeason') : $('lineupView')).appendChild(lv);   // and the Lineups tab
   if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
   if (cv) (tab === 'charts' ? d.querySelector('#chSeason') : $('chartView')).appendChild(cv);     // and the Charts tab
-  // Keep the tab row element if its buttons are the same: a rebuild during a swipe ends the swipe and resets the sideways scroll
-  const newTabs = d.querySelector(':scope > .homebox > .tabs');
-  if (oldTabs && newTabs) {
-    const nb = [...newTabs.querySelectorAll('button')], ob = [...oldTabs.querySelectorAll('button')];
-    if (nb.length === ob.length && nb.every((b, i) => b.dataset.t === ob[i].dataset.t)) {
-      ob.forEach((b, i) => { b.className = nb[i].className; b.setAttribute('aria-selected', nb[i].getAttribute('aria-selected')); });
-      newTabs.replaceWith(oldTabs);
-    }
-  }
   d.scrollTop = top;
   tabsShowOn(d);
 }
