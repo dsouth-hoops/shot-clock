@@ -1150,6 +1150,7 @@
     /* Phones: the tabs sit at the top, in the page, and scroll sideways (back to the pre-Phase 3 place) */
     #games .ghead { flex-wrap: wrap; }
     #games .ghead .tabs, #coachHome > .homebox > .tabs { position: static; flex: 1 1 100%; margin: 0 0 12px; gap: 4px; max-width: none; min-width: 0; overflow-x: auto; scrollbar-width: none;
+      touch-action: pan-x; overscroll-behavior-x: contain; /* a swipe on the tabs scrolls only the tabs, never the page */
       border: 0; border-radius: 12px; background: var(--surface); padding: 4px; }
     #games .ghead .tabs::-webkit-scrollbar, #coachHome > .homebox > .tabs::-webkit-scrollbar { display: none; }
     #games .ghead .tabs button, #coachHome > .homebox > .tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 14px; font-size: 15px; font-weight: 500;
@@ -1521,7 +1522,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-18';
+const APP_VERSION = '2026.12.07-19';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
