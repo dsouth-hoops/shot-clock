@@ -1522,7 +1522,7 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = '2026.12.07-19';
+const APP_VERSION = '2026.12.07-20';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4770,6 +4770,7 @@ function drawCoachHome() {
   const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
+  const oldTabs = d.querySelector(':scope > .homebox > .tabs');
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
@@ -4789,6 +4790,15 @@ function drawCoachHome() {
   if (lv) (tab === 'lineups' ? d.querySelector('#chSeason') : $('lineupView')).appendChild(lv);   // and the Lineups tab
   if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
   if (cv) (tab === 'charts' ? d.querySelector('#chSeason') : $('chartView')).appendChild(cv);     // and the Charts tab
+  // Keep the tab row element if its buttons are the same: a rebuild during a swipe ends the swipe and resets the sideways scroll
+  const newTabs = d.querySelector(':scope > .homebox > .tabs');
+  if (oldTabs && newTabs) {
+    const nb = [...newTabs.querySelectorAll('button')], ob = [...oldTabs.querySelectorAll('button')];
+    if (nb.length === ob.length && nb.every((b, i) => b.dataset.t === ob[i].dataset.t)) {
+      ob.forEach((b, i) => { b.className = nb[i].className; b.setAttribute('aria-selected', nb[i].getAttribute('aria-selected')); });
+      newTabs.replaceWith(oldTabs);
+    }
+  }
   d.scrollTop = top;
   tabsShowOn(d);
 }
