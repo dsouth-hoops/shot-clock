@@ -831,6 +831,8 @@
      pages (Season, Players...) inside #chSeason are untouched. Based on unslop by Damir Sokolovsky
      (@heydamir), CC BY 4.0. */
   #coachHome { background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.4; }
+  #printImg { display: none; }
+  @media print { body > :not(#printImg) { display: none !important; } #printImg { display: block; width: 100%; filter: invert(1) hue-rotate(180deg); } }   /* dark page → white paper, colors keep their hue */
   #coachHome > .homebox { gap: 16px; }
   #coachHome .homett { font-size: 28px; font-weight: 500; line-height: 1.15; }
   #coachHome .homesub { font-size: 14px; color: var(--text-2); margin-top: 4px; }
@@ -1523,7 +1525,8 @@
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
-const APP_VERSION = 'v4';
+// Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
+const APP_VERSION = '2026.12.10-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4773,7 +4776,7 @@ function drawCoachHome() {
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
-      <div class="chacts"><button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
+      <div class="chacts">${season ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
     <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}`}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
@@ -4957,8 +4960,50 @@ function coachClick(e) {
     drawCoachHome();
     if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
   }
+  else if (what === 'png' || what === 'print') coachSaveImage(b, what === 'print');
   else if (what === 'password') teamPasswordScreen();
   else if (what === 'signout') teamSignOut();
+}
+// Save image: the open tab copied with its computed styles into an SVG <foreignObject>, drawn on a canvas, saved as a PNG.
+// Print: the same picture in #printImg, the only thing @media print shows (the dark page itself won't print well).
+async function coachSaveImage(btn, print) {
+  const src = document.querySelector('#chSeason > *'), label = btn.textContent;
+  if (!src || !src.innerHTML) { toast('Nothing to save yet.', 2500); return; }
+  btn.disabled = true; btn.textContent = print ? 'Preparing…' : 'Saving…';
+  try {
+    const W = src.offsetWidth, H = src.scrollHeight, copy = src.cloneNode(true);
+    const a = [src, ...src.querySelectorAll('*')], b = [copy, ...copy.querySelectorAll('*')];
+    a.forEach((el, i) => {
+      const cs = getComputedStyle(el);
+      let s = '';
+      for (const p of cs) s += `${p}:${cs.getPropertyValue(p)};`;
+      b[i].setAttribute('style', s);
+      if (el.tagName === 'SELECT') b[i].querySelectorAll('option').forEach((o, j) => { if (j === el.selectedIndex) o.setAttribute('selected', ''); else o.removeAttribute('selected'); });
+      else if (el.tagName === 'INPUT') b[i].setAttribute('value', el.value);
+    });
+    copy.style.margin = '0';
+    const bg = print ? '#000' : getComputedStyle(document.body).backgroundColor, M = 16;   // print: black inverts to white paper
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W + 2 * M}" height="${H + 2 * M}"><rect width="100%" height="100%" fill="${bg}"/><foreignObject x="${M}" y="${M}" width="${W}" height="${H}">${new XMLSerializer().serializeToString(copy)}</foreignObject></svg>`;
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const w = W + 2 * M, h = H + 2 * M, k = Math.min(2, Math.sqrt(16e6 / (w * h)));   // iPad Safari won't make a canvas over ~16.7M pixels
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    const cx = cv.getContext('2d');
+    cx.scale(k, k); cx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('no image');
+    const tab = { season: 'Season', players: 'Players', compare: 'Compare', lineups: 'Lineups', groups: 'Groupings', charts: 'Charts' }[COACH.tab] || 'Coaches';
+    if (print) {
+      let p = $('printImg');
+      if (!p) { p = document.createElement('img'); p.id = 'printImg'; p.alt = ''; document.body.appendChild(p); }
+      else URL.revokeObjectURL(p.src);
+      p.src = URL.createObjectURL(blob);
+      await p.decode();
+      window.print();
+    } else await deliver(blob, `${tab} ${new Date().toISOString().slice(0, 10)}.png`);
+  } catch (e) { toast(print ? 'This tab couldn’t be printed on this device.' : 'The image couldn’t be made on this device.', 3500); }
+  btn.disabled = false; btn.textContent = label;
 }
 
 /* ---- Where the game stands, e.g. "Halftime", "Q3 5:12", "Final" ---- */
