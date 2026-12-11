@@ -1526,7 +1526,7 @@
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.10-1';
+const APP_VERSION = '2026.12.10-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3797,7 +3797,7 @@ function reportLink(g, box, half) {
    in the Safari tab at halftime and in the home-screen app after the game: opening the Coaches Report again
    replaces the stored copy, and the link coaches already have shows the new version. Each place (Safari tab,
    home-screen app) is paired once with the secret (WRITE_KEY in Cloudflare). Not paired: the long #r2= link. */
-const REPORT_STORE = 'https://shotclock-reports.parkerkalstein.workers.dev';
+const REPORT_STORE = 'https://shotclock-reports.southhoops.workers.dev';
 const STORE_SECRET_KEY = 'shotclock.reportStore';
 const STORE_DAYS = 183;           // stored reports delete themselves after about 6 months (re-saving restarts it)
 const STORE_WARN_DAYS = 30;       // iPad 2's Games tab warns and offers Download all this long before the first deletion
