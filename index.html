@@ -833,12 +833,12 @@
   #coachHome { background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.4; }
   /* ===================== Scouting tab (PLAN.md §5l): list + editor on the dark page; .scpaper = the packet, black on white like paper */
   #scoutView { margin-top: .6em; }
-  #scView .chref { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--text); background: var(--raised); border: 1px solid rgba(237,237,237,.08); border-radius: 10px; }
-  #scView .chref.scsave { background: var(--south); border-color: var(--south); color: #fff; }
-  #scView .chlink { padding: 4px 8px; font-size: 14px; color: var(--text-2); background: none; border: 0; }
-  #scView .schead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-  #scView .schead h3 { margin: 0; flex: 1; min-width: 10em; }
-  #scView .schead h3 small { color: var(--text-2); font-weight: 400; }
+  :is(#scView, #scQuizPage) .chref { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--text); background: var(--raised); border: 1px solid rgba(237,237,237,.08); border-radius: 10px; }
+  :is(#scView, #scQuizPage) .chref.scsave { background: var(--south); border-color: var(--south); color: #fff; }
+  :is(#scView, #scQuizPage) .chlink { padding: 4px 8px; font-size: 14px; color: var(--text-2); background: none; border: 0; }
+  :is(#scView, #scQuizPage) .schead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  :is(#scView, #scQuizPage) .schead h3 { margin: 0; flex: 1; min-width: 10em; }
+  :is(#scView, #scQuizPage) .schead h3 small { color: var(--text-2); font-weight: 400; }
   #scView .scbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   #scView .scsel { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 15px; }
   #scView .scsearch { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--bg); color: var(--text); }
@@ -858,8 +858,8 @@
   .scnext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 12px; }
   .scnext .scnexthead { flex: 1 1 14em; display: flex; flex-direction: column; gap: 2px; }
   .scnext small { color: var(--text-2); font-size: 13px; }
-  #scView .scq { display: block; margin: 0 0 12px; color: var(--text-2); font-size: 15px; }
-  #scView .scq textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; resize: vertical; }
+  :is(#scView, #scQuizPage) .scq { display: block; margin: 0 0 12px; color: var(--text-2); font-size: 15px; }
+  :is(#scView, #scQuizPage) .scq textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; resize: vertical; }
   #scView .scscroll { overflow-x: auto; margin: 8px 0; }
   #scView table.scedit { border-collapse: collapse; font-size: 14px; }
   #scView table.scedit th { color: var(--text-2); font-weight: 500; text-align: left; padding: 4px 6px; white-space: nowrap; }
@@ -914,12 +914,41 @@
   .scpaper .courts svg { display: block; width: 100%; height: auto; }
   .scpaper .courts figcaption { font-size: .85rem; padding-top: .3rem; }
   .scpaper .courts .pnotes { display: block; white-space: pre-line; color: #333; }
+  .scpaper .courts .sccall { display: block; }
+  /* "new since you looked" (yellow) */
+  #scView .scnewnote { margin: 8px 0 0; color: #fbbf24; font-size: 15px; }
+  #scView .scnewdot { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: #fbbf24; color: #111; font-size: 11px; font-weight: 700; vertical-align: middle; }
+  #scView label.scq.scnew, #scView .notebody.scnew { border-left: 3px solid #fbbf24; padding-left: 8px; }
+  #scView tr.scnew td:first-child { box-shadow: inset 3px 0 #fbbf24; }
+  #scView fieldset.play.scnew { border-color: #fbbf24; }
+  #scView .scpaper .scnew > *, #scView .scpaper tr.scnew td, #scView .scpaper figure.scnew { background: #fff4c2; }
+  /* bench card: big type for a phone on the bench */
+  #scView .scbench h4 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); }
+  #scView .scbench .bbig { font-size: 22px; font-weight: 600; }
+  #scView .scbench .btext { margin: 4px 0; font-weight: 500; white-space: pre-line; }
+  #scView .scbench .bkeys { margin: 0; padding-left: 1.1em; font-size: 22px; font-weight: 600; }
+  #scView .scbench .bplayer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+  #scView .scbench .bplayer small { flex-basis: 100%; }
+  #scView .scbench small { color: var(--text-2); font-size: 15px; }
+  #scView .scbench .bvs { font-size: 18px; color: var(--south-text); }
+  #scView .scbench .bplays { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 14px; margin-top: 10px; }
+  #scView .scbench .bplay { display: flex; flex-direction: column; gap: 4px; }
+  #scView .scbench .bplay figure { margin: 4px 0 0; }
+  #scView .scbench .chref[aria-pressed="true"] { background: var(--south); border-color: var(--south); color: #fff; }
   .scpaper .lines { height: 6rem; border-top: 1px solid #999; margin-top: .6rem; }
   .scpaper .scanim { display: block; margin-top: .2rem; padding: 2px 0; color: #444; background: none; border: 0; font: inherit; font-size: .85rem; cursor: pointer; }
   #scView .screview { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 20px; }
   #scView .scsaid dt { color: var(--text-2); font-size: 13px; margin-top: 6px; } #scView .scsaid dd { margin: 0; white-space: pre-line; }
-  #scView .scqq { font-size: 1.25rem; font-weight: 600; margin: 18px 0 10px; } #scView .scqa { font-size: 1.1rem; white-space: pre-line; color: var(--south-text); margin: 0 0 10px; }
-  #scView .scqcourt { max-width: 340px; padding: 8px; } #scView .scqcourt svg { display: block; width: 100%; height: auto; }
+  :is(#scView, #scQuizPage) .scqq { font-size: 1.25rem; font-weight: 600; margin: 18px 0 10px; } :is(#scView, #scQuizPage) .scqa { font-size: 1.1rem; white-space: pre-line; color: var(--south-text); margin: 0 0 10px; }
+  .qzopts { display: grid; gap: 8px; margin: 10px 0; }
+  .qzopt { text-align: left; padding: 12px 14px; font: inherit; font-size: 16px; white-space: pre-line; color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 10px; }
+  .qzopt.ok { background: #14532d; border-color: #22c55e; color: #fff; } .qzopt.bad { background: #7f1d1d; border-color: #ef4444; color: #fff; }
+  .qzopt:disabled { opacity: 1; } .qzopt:disabled:not(.ok):not(.bad) { opacity: .6; }
+  .qzres { font-weight: 600; margin: 4px 0; } .qzres.good { color: #4ade80; } .qzres.bad, .rpnote.bad { color: #fca5a5; }
+  .qzname { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 17px; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 8px; padding: 10px; }
+  .qzhard { margin: 4px 0 0; padding-left: 1.2em; }
+  #scView .scbank { margin: -6px 0 12px; } #scView .scbank summary { color: var(--text-2); font-size: 14px; cursor: pointer; } #scView .scbank .scq { margin-top: 6px; }
+  :is(#scView, #scQuizPage) .scqcourt { max-width: 340px; padding: 8px; } :is(#scView, #scQuizPage) .scqcourt svg { display: block; width: 100%; height: auto; }
   #scPrint { display: none; }
   #scPrint .scanim { display: none; }
   @media print {   /* the packet prints as it is (black on white), one page per team, plays 3 across */
@@ -1694,7 +1723,7 @@
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.16-2';
+const APP_VERSION = 'v5';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4829,7 +4858,7 @@ async function coachCheckMe() {
 const isGuest = () => { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; } };
 const coachLive = x => (x.summary || {}).phase !== 'final' && Date.now() - x.updated < LIVE_MS;
 function routeHome() {
-  if (VIEW || /^#(g|r2?|v)(=|%3d)/i.test(location.hash)) return;   // a report or QR link: never in the way
+  if (VIEW || /^#(g|q|r2?|v)(=|%3d)/i.test(location.hash)) return;   // a report or QR link: never in the way
   const a = teamAuth(), pg = document.getElementById('startScreen'), ch = document.getElementById('coachHome');
   if (a && (a.user.role === 'coach' || a.user.role === 'fan')) { if (pg) pg.remove(); coachHome(); return; }
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
@@ -5139,7 +5168,7 @@ function coachClick(e) {
     if (COACH.tab === 'scout') { if (!$('scView').innerHTML || SC.view === 'list') renderScout(); }
     else if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
   }
-  else if (what === 'scout' || what === 'packet') { if (!(SC.view === 'edit' && SC.dirty) || confirm('Leave without saving your changes?')) scJump(b.dataset.team, what === 'packet'); }
+  else if (what === 'scout' || what === 'packet' || what === 'bench') { if (!(SC.view === 'edit' && SC.dirty) || confirm('Leave without saving your changes?')) scJump(b.dataset.team, what === 'packet', what === 'bench'); }
   else if (what === 'png' || what === 'print') coachSaveImage(b, what === 'print');
   else if (what === 'password') teamPasswordScreen();
   else if (what === 'signout') teamSignOut();
@@ -7337,7 +7366,7 @@ function ssMark(e, player, root, card) {
 // Not on the clock screen, Page 1, coach home, or the Games / Dashboard / Possessions tabs.
 function ssHost() {
   if (fanNow()) return null;   // search reaches every page and tab, so a fan doesn't get it
-  if (!$('report').hidden) return $('report');
+  if (!$('report').hidden) return /^#q(=|%3d)/i.test(location.hash) ? null : $('report');   // the scout quiz link: no stats to search
   if (document.getElementById('coachHome') || document.getElementById('startScreen')) return null;
   return !$('games').hidden && (HUB.tab === 'season' || HUB.tab === 'players' || HUB.tab === 'lineups') ? $('games') : null;
 }
@@ -10418,9 +10447,9 @@ const scAsked = () => SC_Q.filter(([k]) => !SC_RETIRED.has(k));
 const scBySection = qs => qs.reduce((out, q) => { const l = out[out.length - 1]; if (l && l[0] === q[3]) l[1].push(q); else out.push([q[3], [q]]); return out; }, []);
 const SC_HAND = { '': '–', R: 'Right', L: 'Left' }, SC_DRIVES = { '': '–', R: 'Right', L: 'Left', B: 'Both' };
 const SC_GUARD = { '': '–', tight: 'Tight', sag: 'Sag', deny: 'Deny' }, SC_PACE = { '': '–', fast: 'Fast', medium: 'Medium', slow: 'Slow' };
-const SC_KIND = { '': '–', BLOB: 'BLOB', SLOB: 'SLOB', ATO: 'ATO' }, SC_LINES = ['cut', 'pass', 'dribble', 'dho', 'screen'];
+const SC_KIND = { '': '–', BLOB: 'BLOB', SLOB: 'SLOB', ATO: 'ATO', PRESS: 'Press break', LATE: 'Late game' }, SC_LINES = ['cut', 'pass', 'dribble', 'dho', 'screen'];
 const SC_BLANK = { num: '', name: '', starter: false, hand: '', drives: '', guard: '', shooter: false, pbh: false, vs: '', show: false, note: '' };
-const SC_EMPTY_PLAY = { name: '', kind: '', for: '', marks: [], notes: '' };
+const SC_EMPTY_PLAY = { name: '', call: '', kind: '', for: '', marks: [], notes: '' };
 const SC_ROWS = 25, SC_PLAYS = 12, SC_MIN_SHOWN = 4, SC_NOTE_MAX = 2000;
 const SC_EXTRAS = [['_roster', 'Roster (blank rows)'], ['_matchups', 'Matchups (blank rows)'], ['_lines', 'Notes lines at the bottom'], ['_courts', 'Blank courts to draw on']];
 // The 51 Colorado 6A schools (user's list, 2026-12-16), by league
@@ -10429,7 +10458,7 @@ const SCOUT_6A = [
   ['Continental League', ['Castle View', 'Chaparral', 'Heritage', 'Legend', 'Mountain Vista', 'Regis Jesuit', 'Rock Canyon', 'ThunderRidge']],
   ['Front Range League', ['Broomfield', 'Erie', 'Fairview', 'Fort Collins', 'Fossil Ridge', 'Horizon', 'Legacy', 'Rocky Mountain']],
   ['Rocky Mountain League', ['Boulder', 'Brighton', 'Mountain Range', 'Northglenn', 'Prairie View', 'Riverdale Ridge', 'Westminster']],
-  ['6A/5A City League', ['Denver East', 'Denver North', 'Denver South', 'Northfield', 'Rangeview', 'Vista PEAK Prep']],
+  ['6A/5A City League', ['Denver East', 'Denver North', 'Northfield', 'Rangeview', 'Vista PEAK Prep']],
   ['Jeffco League', ['Arvada West', 'Chatfield', 'Columbine', 'Ralston Valley', 'Valor Christian']],
   ['Colorado Springs Metro League', ['Doherty', 'Fountain-Fort Carson', 'Liberty', 'Pine Creek']],
   ['Granite Peaks League', ['Centaurus']], ['Pikes Peak League', ['Lutheran']], ['Southwestern League', ['Grand Junction']],
@@ -10498,15 +10527,15 @@ function scParseMarks(raw) {
 // Form fields p0_name, p0_kind, p0_for, p0_marks… to plays; empty ones are dropped
 function scParsePlays(f) {
   const s = k => String(f[k] == null ? '' : f[k]).trim();
-  return Array.from({ length: SC_PLAYS }, (_, i) => ({ name: s(`p${i}_name`).slice(0, 40), kind: scOne(SC_KIND, s(`p${i}_kind`)), for: s(`p${i}_for`).slice(0, 12),
-    marks: scParseMarks(s(`p${i}_marks`)), notes: s(`p${i}_notes`).slice(0, 300) })).filter(p => p.name || p.marks.length || p.notes);
+  return Array.from({ length: SC_PLAYS }, (_, i) => ({ name: s(`p${i}_name`).slice(0, 40), call: s(`p${i}_call`).slice(0, 30), kind: scOne(SC_KIND, s(`p${i}_kind`)), for: s(`p${i}_for`).slice(0, 12),
+    marks: scParseMarks(s(`p${i}_marks`)), notes: s(`p${i}_notes`).slice(0, 300) })).filter(p => p.name || p.call || p.marks.length || p.notes);
 }
-const scData = d => { d = Object.assign({ pace: '', answers: {}, roster: [], plays: [], notes: [], goals: [] }, d || {});
+const scData = d => { d = Object.assign({ pace: '', answers: {}, roster: [], plays: [], notes: [], goals: [], bank: {} }, d || {});
   d.roster = d.roster.map(p => Object.assign({}, SC_BLANK, p)); d.plays = d.plays.map(p => Object.assign({}, SC_EMPTY_PLAY, p)); return d; };
 const scOnReport = p => p.show || p.starter;
 const scOurName = p => `#${p.num} ${p.name}`.trim();
 const scHow = p => [scShow(SC_GUARD, p.guard), p.drives && `drives ${SC_DRIVES[p.drives].toLowerCase()}`, p.hand && `${SC_HAND[p.hand].toLowerCase()}-handed`, p.shooter && 'shooter', p.pbh && 'PBH', p.note].filter(Boolean).join(', ');
-const scCaption = p => [p.kind, p.name].filter(Boolean).join(': ') + (p.for ? ` · for ${p.for}` : '') + (p.marks.some(m => 'o2' in m) ? ' · gray = option 2' : '');
+const scCaption = p => [p.kind && SC_KIND[p.kind], p.name].filter(Boolean).join(': ') + (p.for ? ` · for ${p.for}` : '') + (p.marks.some(m => 'o2' in m) ? ' · gray = option 2' : '');
 const scNumOnly = v => (v ? (/^#?\d+/.exec(v) || ['?'])[0] : '');   // "#3 Jones" -> "#3" for a packet printed without names
 const scDay = ts => (ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
 const scCleanName = s => String(s || '').replace(/[<>&"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);   // same as the Worker's scoutTeam
@@ -10635,38 +10664,157 @@ function scReviewHTML() {
     + `<div><h4>What ${escH(SC.rec.team)} did</h4><table class="stbl"><tbody>${nums.map(([l, v]) => `<tr><td style="text-align:left">${l}</td><td>${v}</td></tr>`).join('')}</tbody></table>`
     + (goals.length ? `<h4>Keys as goals</h4>${goalRows(goals, scGameC(last), 1)}` : '') + '</div></div>';
 }
-/* ---- quiz: flashcards from the player packet (never staff notes), for players the night before ---- */
-function scQuizCards(d) {
-  d = scData(d);
-  const out = [], add = (q, a, marks) => { if (a) out.push({ q, a: String(a), marks: marks || null }); };
-  const r = d.roster.filter(scOnReport), names = f => r.filter(f).map(scOurName).join(', ');
-  add('Who are their starters?', names(p => p.starter));
-  add('Who is their primary ball handler?', names(p => p.pbh));
-  add('Who are their shooters?', names(p => p.shooter));
+/* ---- quiz: multiple choice from the player packet (never staff notes). In the app, and on the no-sign-in link "#q=<token>" (results go to the owner) ---- */
+const scShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const scWrong = (list, a, n) => scShuffle([...new Set(list.map(x => String(x || '')).filter(x => x && x !== a))]).slice(0, n);   // up to n wrong answers
+// decoys: { answerKey: [other scouts' answers to that question] } from the Worker (link page); without them, this scout's other answers
+function scQuizCards(d, decoys) {
+  d = scData(d); decoys = decoys || {};
+  const out = [], add = (q, a, wrong, marks) => { a = String(a || ''); if (a && wrong.length) out.push({ q, a, opts: scShuffle([a, ...wrong]), marks: marks || null }); };
+  const fixed = (q, m, v) => { if (v) add(q, m[v], Object.keys(m).filter(k => k && k !== v).map(k => m[k])); };   // hand: 2 choices; drives, guard, pace: 3
+  const yn = (q, b) => add(q, b ? 'Yes' : 'No', [b ? 'No' : 'Yes']);
+  const r = d.roster.filter(scOnReport), pbh = r.filter(p => p.pbh);
+  for (const p of pbh) add(pbh.length > 1 ? 'Which of these is a primary ball handler?' : 'Who is their primary ball handler?', scOurName(p), scWrong(r.filter(x => !x.pbh).map(scOurName), '', 3));
+  fixed('What pace do they play?', SC_PACE, d.pace);
   for (const p of r) {
     const who = scOurName(p);
-    add(`${who}: which hand?`, scShow(SC_HAND, p.hand));
-    add(`${who}: which way does he drive?`, scShow(SC_DRIVES, p.drives));
-    add(`${who}: how do we guard him?`, scShow(SC_GUARD, p.guard));
-    add(`${who}: who guards him?`, p.vs);
+    yn(`${who}: starter?`, p.starter);
+    yn(`${who}: shooter?`, p.shooter);
+    fixed(`${who}: which hand?`, SC_HAND, p.hand);
+    fixed(`${who}: which way does he drive?`, SC_DRIVES, p.drives);
+    fixed(`${who}: how do we guard him?`, SC_GUARD, p.guard);
+    add(`${who}: who guards him?`, p.vs, scWrong(r.map(x => x.vs), p.vs, 3));
   }
-  add('Keys to win: which numbers?', d.goals.filter(q => goalDef(q.stat)).map(q => { const x = goalDef(q.stat); return `${x.label} ${goalTargetTxt(x, q.target)}`; }).join('\n'));
-  for (const [k, label, , sec] of scAsked()) add(`${sec}: ${label}?`, d.answers[k]);
-  for (const p of d.plays.filter(p => p.marks.length)) add(`${scCaption(p) || 'This play'}: what do they run?`, p.notes || 'See the drawing.', p.marks);
+  for (const q of d.goals) {
+    const x = goalDef(q.stat), a = x && goalTargetTxt(x, q.target), rd = v => (x.kind === 'pct' ? Math.round(v * 100) / 100 : x.kind === 'dec' ? Math.round(v * 100) / 100 : Math.round(v));
+    if (x) add(`Key to win: ${x.label}?`, a, scWrong([0.75, 0.9, 1.15, 1.3].map(f => goalTargetTxt(x, rd(q.target * f))), a, 3));
+  }
+  const asked = scAsked().filter(([k]) => d.answers[k]);
+  // the owner's answer bank first, then other scouts' answers to the same question, then this scout's other answers
+  for (const [k, label, , sec] of asked) add(`${sec}: ${label}?`, d.answers[k], [...new Set([...scShuffle(d.bank[k] || []), ...scShuffle(decoys[k] || []), ...scShuffle(asked.map(([j]) => d.answers[j]))])].filter(v => v !== d.answers[k]).slice(0, 3));
+  const named = d.plays.filter(p => scCaption(p));
+  for (const p of named.filter(p => p.marks.length)) add('Which play is this?', scCaption(p), scWrong(named.map(scCaption), scCaption(p), 3), p.marks);
+  // play calls: the court -> what they yell, and what they yell -> which play (needs 2+ plays with a call)
+  const called = d.plays.filter(p => p.call);
+  for (const p of called) {
+    if (p.marks.length) add('What do they call this play?', p.call, scWrong(called.map(x => x.call), p.call, 3), p.marks);
+    if (scCaption(p)) add(`They call “${p.call}”. Which play is it?`, scCaption(p), scWrong(called.map(scCaption), scCaption(p), 3));
+  }
   return out;
 }
-const scShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function scQuizStart(cards) { SC.qz = { cards: scShuffle(cards), i: 0, shown: false, miss: [] }; SC.view = 'quiz'; scRedraw(); }
-function scQuizHTML() {
-  const z = SC.qz, n = z.cards.length, c = z.cards[z.i];
-  const head = `<div class="rpcard scquiz"><div class="schead"><button class="chref" data-sc="back">&lsaquo; Back</button><h3>Quiz: ${escH(SC.rec.team)} <small>${c ? `${z.i + 1} of ${n}` : 'done'}</small></h3></div>`;
+var QZ = null;   // { draw, all, team, token, back, name, stage: setup|q|done, pick, i, chosen, res, full, sent }
+function qzStart(cards, o) { QZ = Object.assign({ all: cards, name: (QZ && QZ.name) || '', stage: 'setup' }, o); QZ.draw(); }
+function qzRun(cards, full) { Object.assign(QZ, { stage: 'q', pick: scShuffle(cards), i: 0, chosen: null, res: [], full, sent: '' }); QZ.draw(); }
+function qzHTML() {
+  const z = QZ, n = z.all.length, c = z.stage === 'q' && z.pick[z.i];
+  const head = `<div class="rpcard scquiz"><div class="schead">${z.back ? '<button class="chref" data-sc="back">&lsaquo; Back</button>' : ''}<h3>Quiz: ${escH(z.team)} <small>${c ? `${z.i + 1} of ${z.pick.length}` : z.stage === 'done' ? 'done' : ''}</small></h3></div>`;
   if (!n) return head + '<p class="rpnote">Nothing to quiz yet: fill in the roster, the questions or the plays and Save.</p></div>';
-  if (!c) return head + `<p class="scqq">You got ${n - z.miss.length} of ${n}.</p><div class="tmbtns">`
-    + `${z.miss.length ? '<button class="chref scsave" data-sc="qzmiss">Again: the ones I missed</button>' : ''}<button class="chref" data-sc="qzall">Start over</button></div></div>`;
-  return head + `<p class="scqq">${escH(c.q)}</p>` + (z.shown
-    ? `<p class="scqa">${escH(c.a)}</p>${c.marks ? `<figure class="scpaper scqcourt">${scCourt(c.marks, c.q)}${scAnimBtn(c.marks)}</figure>` : ''}`
-      + '<div class="tmbtns"><button class="chref" data-sc="qzno">Missed it</button><button class="chref scsave" data-sc="qzyes">Got it</button></div>'
-    : '<div class="tmbtns"><button class="chref scsave" data-sc="qzshow">Show answer</button></div>') + '</div>';
+  if (z.stage === 'setup') return head + (z.token ? `<label class="scq">Your name<input id="qzName" class="qzname" maxlength="30" autocomplete="name" value="${escAttr(z.name)}"></label>` : '')
+    + `<p class="rpnote">${n} question${n === 1 ? '' : 's'} in this scout. How many do you want?</p><div class="tmbtns">`
+    + [10, 15, 20].map(k => `<button class="chref" data-qz="go" data-n="${k}"${k >= n ? ' disabled' : ''}>${k}</button>`).join('')
+    + `<button class="chref scsave" data-qz="go" data-n="0">All ${n}</button></div>${z.token ? '<p class="rpnote">Your coach sees your name and score.</p>' : ''}</div>`;
+  if (c) {
+    const done = z.chosen != null, ok = done && c.opts[z.chosen] === c.a;
+    return head + `<p class="scqq">${escH(c.q)}</p>${c.marks ? `<figure class="scpaper scqcourt">${scCourt(c.marks, c.q)}${scAnimBtn(c.marks)}</figure>` : ''}<div class="qzopts">`
+      + c.opts.map((o, j) => `<button type="button" class="qzopt${done && o === c.a ? ' ok' : done && j === z.chosen ? ' bad' : ''}" data-qz="pick" data-j="${j}"${done ? ' disabled' : ''}>${escH(o)}</button>`).join('')
+      + `</div>${done ? `<p class="qzres ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}</p><div class="tmbtns"><button class="chref scsave" data-qz="next">${z.i + 1 < z.pick.length ? 'Next' : 'See my score'}</button></div>` : ''}</div>`;
+  }
+  const got = z.res.filter(x => x.ok).length, miss = z.res.filter(x => !x.ok);
+  return head + `<p class="scqq">${z.name ? `${escH(z.name)}, you` : 'You'} got ${got} of ${z.res.length}.</p>`
+    + (z.sent === 'busy' ? '<p class="rpnote">Saving your score&hellip;</p>' : z.sent === 'ok' ? '<p class="rpnote">Score saved: your coach can see it.</p>'
+      : z.sent ? `<p class="rpnote bad">Couldn&rsquo;t save your score (${escH(z.sent)}). <button class="chlink" data-qz="send">Try again</button></p>` : '')
+    + (miss.length ? `<h4>Missed</h4><dl class="scsaid qzmiss">${miss.map(x => `<dt>${escH(x.c.q)}</dt><dd>${escH(x.c.a)}</dd>`).join('')}</dl>` : '')
+    + `<div class="tmbtns">${miss.length ? '<button class="chref scsave" data-qz="miss">Again: the ones I missed</button>' : ''}<button class="chref" data-qz="over">Start over</button></div></div>`;
+}
+const scQuizHTML = qzHTML;
+async function qzSend() {   // link page: every run is kept (part = a re-run of the missed ones)
+  const z = QZ;
+  z.sent = 'busy'; z.draw();
+  try {
+    await teamApi(`/q/${z.token}/result`, { method: 'POST', noAuth: true, json: { name: z.name, part: !z.full, items: z.res.map(x => ({ q: x.c.q, ok: x.ok })) } });
+    z.sent = 'ok';
+  } catch (e) { z.sent = e.message; }
+  if (QZ === z) z.draw();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-qz]'), z = QZ;
+  if (!b || b.disabled || !z) return;
+  const w = b.dataset.qz;
+  if (w === 'go') {
+    if (z.token) { z.name = String(($('qzName') || {}).value || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (!z.name) { toast('Type your name first.', 2500); return; } }
+    const k = Number(b.dataset.n);
+    qzRun(scShuffle(z.all).slice(0, k || z.all.length), true);
+  }
+  else if (w === 'pick' && z.chosen == null) { const c = z.pick[z.i]; z.chosen = Number(b.dataset.j); z.res.push({ c, ok: c.opts[z.chosen] === c.a }); z.draw(); }
+  else if (w === 'next') { z.i++; z.chosen = null; if (z.i >= z.pick.length) { z.stage = 'done'; if (z.token) { qzSend(); return; } } z.draw(); }
+  else if (w === 'send') qzSend();
+  else if (w === 'miss') qzRun(z.res.filter(x => !x.ok).map(x => Object.assign({}, x.c, { opts: scShuffle(x.c.opts) })), false);
+  else if (w === 'over') { z.stage = 'setup'; z.draw(); }
+});
+// The link page "#q=<token>": no sign-in; the quiz on top, the player scout (read-only) below
+async function openScoutQuiz(raw) {
+  let t = raw;
+  try { t = decodeURIComponent(t); } catch (e) {}
+  t = t.replace(/[^A-Za-z0-9_-]/g, '');
+  save = () => {};
+  const el = $('report');
+  el.innerHTML = '<div style="padding:40px 16px;text-align:center;font-size:18px;opacity:.8">Loading the scout&hellip;</div>';
+  el.hidden = false;
+  let j, status = 0;
+  try { const res = await fetch(`${REPORT_STORE}/q/${t}`, { cache: 'no-store' }); status = res.status; if (res.ok) j = await res.json(); } catch (e) {}
+  if (!j) {
+    el.innerHTML = '';
+    msgScreen(status === 404 ? 'This quiz link was turned off' : 'Can’t load the quiz', status === 404 ? 'Ask your coach for a new link.' : 'Check the phone’s signal and open the link again.');
+    return;
+  }
+  const d = scData(j.data);
+  el.innerHTML = `<div id="scQuizPage" style="max-width:820px;margin:0 auto;padding:16px"><div id="qzBox"></div><div class="scpaper">${scSheetSection(j.team, d, false, true, new Set())}</div></div>`;
+  const page = $('scQuizPage'), box = $('qzBox');
+  scCourts(page);
+  page.addEventListener('click', e => { const b = e.target.closest('[data-sc="anim"]'); if (b) { const s = b.closest('figure').querySelector('svg.court'); scAnimate(s, scParseMarks(s.getAttribute('data-marks'))); } });
+  document.title = `Quiz: ${j.team}`;
+  qzStart(scQuizCards(d, j.decoys), { team: j.team, token: t, draw: () => { box.innerHTML = qzHTML(); scCourts(box); } });
+}
+// Share the quiz (Scouting editors): one link per scout, turned off here
+async function scShareQuiz(off) {
+  const r = SC.rec, path = scPath(r.team, r.season) + '/link';
+  if (off) {
+    if (!confirm(`Turn off the ${r.team} quiz link? Anyone who has it can’t open it any more. A new link can be made later.`)) return;
+    try { await teamApi(path, { method: 'DELETE' }); toast('Quiz link turned off.'); } catch (e) { toast(e.message, 4500); }
+    return;
+  }
+  let token;
+  try { token = (await (await teamApi(path, { method: 'POST' })).json()).token; } catch (e) { toast(e.message, 4500); return; }
+  const link = `${location.origin}${location.pathname}#q=${token}`, text = `${r.team} scout + quiz`;
+  if (navigator.share) { try { await navigator.share({ title: text, text, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  msgScreen('Quiz link', `Send this to the players. No sign-in needed: they see the player scout (never staff notes) and take the quiz. Their scores show on this scout for the owner.`, link);
+}
+// Owner: quiz results for this scout
+async function scResultsFill() {
+  const r = SC.rec;
+  let L;
+  try { L = await (await teamApi(scPath(r.team, r.season) + '/results')).json(); } catch (e) { if ($('scResults')) $('scResults').innerHTML = `<h3>Quiz results</h3><p class="rpnote">${escH(e.message)}</p>`; return; }
+  if (SC.rec !== r) return;
+  SC.res = L;
+  if ($('scResults')) $('scResults').innerHTML = scResultsHTML(L);
+}
+function scResultsHTML(L) {
+  const h = '<h3>Quiz results <small class="note">owner only</small></h3>';
+  if (!L.length) return h + '<p class="rpnote" style="margin:0">No one has taken the quiz from the link yet.</p>';
+  const by = {}, ppl = {}, tries = new Map();
+  for (const x of L) if (!x.part) for (const it of x.items || []) { const q = by[it.q] = by[it.q] || { q: it.q, n: 0, miss: 0 }; q.n++; if (!it.ok) q.miss++; }   // most missed: full runs only
+  for (const x of L.slice().sort((a, b) => a.at - b.at)) {   // try numbers count up per player, oldest first
+    const k = x.name.toLowerCase(), p = ppl[k] = ppl[k] || { name: x.name, n: 0, best: null, last: null };
+    tries.set(x, ++p.n); p.last = x;
+    if (!x.part && (!p.best || x.score / x.n > p.best.score / p.best.n)) p.best = x;
+  }
+  const sc = x => (x ? `${x.score}/${x.n} (${pct0(x.n ? x.score / x.n : 0)})` : '—');
+  const hard = Object.values(by).filter(q => q.miss).sort((a, b) => b.miss / b.n - a.miss / a.n || b.n - a.n).slice(0, 5);
+  return h + `<h4>By player</h4><table class="stbl"><thead><tr><th style="text-align:left">Name</th><th>Tries</th><th>Best</th><th>Latest</th></tr></thead><tbody>`
+    + Object.values(ppl).sort((a, b) => a.name.localeCompare(b.name)).map(p => `<tr><td style="text-align:left">${escH(p.name)}</td><td>${p.n}</td><td>${sc(p.best)}</td><td>${sc(p.last)}</td></tr>`).join('') + '</tbody></table>'
+    + `<h4>Every try</h4><table class="stbl"><thead><tr><th style="text-align:left">Name</th><th>Try</th><th>When</th><th>Score</th></tr></thead><tbody>`
+    + L.map(x => `<tr><td style="text-align:left">${escH(x.name)}</td><td>${tries.get(x)}${x.part ? ' <small class="note">missed only</small>' : ''}</td><td>${scDay(x.at)} ${new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</td><td>${sc(x)}</td></tr>`).join('') + '</tbody></table>'
+    + (hard.length ? `<h4>Most missed</h4><ul class="qzhard">${hard.map(q => `<li>${escH(q.q)} <small class="note">${q.miss} of ${q.n} missed</small></li>`).join('')}</ul>` : '');
 }
 // The report: this opponent's keys as goals, judged on this game. Scout viewers only; the scout of the game's season.
 var SCK = {};   // var: a report can draw before this line runs. oppKey|season -> 'busy' | goals
@@ -10696,11 +10844,12 @@ function scNextCard() {
   if (!n) return '';
   const r = scFind(n.opp, scSeasonNow(scDate(n.date)));
   return `<div class="rpcard scnext"><div class="scnexthead"><small>Next game &middot; ${escH(scWhen(n))}</small><b>${n.away ? '@' : 'vs'} ${escH(n.opp)}</b>${r ? scReadyHTML(r) : '<small>No scout yet</small>'}</div>`
-    + `<div class="tmbtns"><button class="pri" data-c="scout" data-team="${escAttr(n.opp)}">Open scout</button>${r && r.rev ? `<button data-c="packet" data-team="${escAttr(r.team)}">Player packet</button>` : ''}</div></div>`;
+    + `<div class="tmbtns"><button class="pri" data-c="scout" data-team="${escAttr(n.opp)}">Open scout</button>${r && r.rev ? `<button data-c="bench" data-team="${escAttr(r.team)}">Bench card</button><button data-c="packet" data-team="${escAttr(r.team)}">Player packet</button>` : ''}</div></div>`;
 }
-function scJump(team, packet) {
+async function scJump(team, packet, bench) {
   COACH.tab = 'scout';
   drawCoachHome();
+  if (bench) { await scOpen(team); if (SC.rec && SC.rec.rev) scBench(); return; }
   if (!packet) { scOpen(team); return; }
   SC.season = scSeasonNow(); SC.from = 'list'; SC.cache = {}; SC.pk.teams = [team]; SC.pk.kind = 'player'; SC.view = 'print';
   renderScout(); scPacketLoad();
@@ -10869,25 +11018,73 @@ function scSheetHTML(d, names, blank) {
   const keys = d.goals.filter(q => goalDef(q.stat)).map(q => { const x = goalDef(q.stat); return `${escH(x.label)} ${goalTargetTxt(x, q.target)}`; });
   const qs = scAsked().filter(([k]) => d.answers[k] || want(k));
   return (keys.length ? `<h4>Keys to win: the numbers</h4><ul class="scgoalp">${keys.map(k => `<li>${k}</li>`).join('')}</ul>` : '')
-    + (r.length || want('_roster') ? `<table class="roster${names ? '' : ' nonames'}"><thead><tr>${SC_COLS}</tr></thead><tbody>${rows.map(p => `<tr${p.starter ? ' class="starter"' : ''}>`
+    + (r.length || want('_roster') ? `<table class="roster${names ? '' : ' nonames'}"><thead><tr>${SC_COLS}</tr></thead><tbody>${rows.map(p => `<tr${scNewCls(scRowId(p), p.starter ? 'starter' : '')}>`
       + `<td>${escH(p.num)}</td><td>${names ? escH(p.name) : ''}</td><td>${tick(p.starter)}</td><td>${scShow(SC_HAND, p.hand)}</td><td>${scShow(SC_DRIVES, p.drives)}</td>`
       + `<td>${scShow(SC_GUARD, p.guard)}</td><td>${tick(p.shooter)}</td><td>${tick(p.pbh)}</td><td>${nm(p.vs)}</td><td class="pnote">${escH(p.note)}</td></tr>`).join('')}</tbody></table>` : '')
     + (m.length || want('_matchups') ? `<h4>Matchups</h4><table class="roster matchups"><thead><tr><th>Ours</th><th>Guards</th><th>How</th></tr></thead><tbody>${m.length
       ? m.map(p => `<tr${p.starter ? ' class="starter"' : ''}><td>${nm(p.vs)}</td><td>${nm(scOurName(p))}</td><td>${escH(scHow(p))}</td></tr>`).join('') : '<tr><td></td><td></td><td></td></tr>'.repeat(5)}</tbody></table>` : '')
     + scBySection(qs).map(([sec, q]) => `<h4>${escH(sec)}</h4><dl class="scout">${q.map(([k, label]) =>
-      `<div class="q"><dt>${escH(label)}</dt><dd${d.answers[k] ? '' : ' class="blank"'}>${escH(d.answers[k] || '')}</dd></div>`).join('')}</dl>`).join('');
+      `<div${scNewCls('a:' + k, 'q')}><dt>${escH(label)}</dt><dd${d.answers[k] ? '' : ' class="blank"'}>${escH(d.answers[k] || '')}</dd></div>`).join('')}</dl>`).join('');
 }
 // Courts after the sheet, three per printed row: saved plays, then blank ones if picked (at least 4 courts, full rows)
+// Sets first; plays with a Type (BLOB, SLOB, ATO, press break, late game) after them under "Special situations", in that order
 function scCourtsHTML(team, plays, blank) {
-  const list = blank ? [...plays, ...Array(6).fill(SC_EMPTY_PLAY)].slice(0, Math.ceil(Math.max(SC_MIN_SHOWN, plays.length) / 3) * 3) : plays;
-  return `<div class="courts"><h3>${escH(team)}: plays</h3>${list.map(p => `<figure>${scCourt(p.marks, p.name || 'Blank half court')}<figcaption>${p.name || p.marks.length || p.notes
-    ? escH(scCaption(p) || 'Play') : 'BLOB · SLOB · ATO: ____________ For #____'}${p.notes ? `<span class="pnotes">${escH(p.notes)}</span>` : ''}${scAnimBtn(p.marks)}</figcaption></figure>`).join('')}</div>`;
+  const order = Object.keys(SC_KIND), sets = plays.filter(p => !p.kind), spec = plays.filter(p => p.kind).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const list = blank ? [...sets, ...Array(6).fill(SC_EMPTY_PLAY)].slice(0, Math.ceil(Math.max(SC_MIN_SHOWN, sets.length) / 3) * 3) : sets;
+  const fig = p => `<figure${scNewCls(scPlayId(p, plays.indexOf(p)))}>${scCourt(p.marks, p.name || p.call || 'Blank half court')}<figcaption>${p.name || p.call || p.marks.length || p.notes
+    ? escH(scCaption(p) || 'Play') : 'BLOB · SLOB · ATO: ____________ For #____'}${scCallTxt(p)}${p.notes ? `<span class="pnotes">${escH(p.notes)}</span>` : ''}${scAnimBtn(p.marks)}</figcaption></figure>`;
+  return (list.length ? `<div class="courts"><h3>${escH(team)}: plays</h3>${list.map(fig).join('')}</div>` : '')
+    + (spec.length ? `<div class="courts"><h3>${escH(team)}: special situations</h3>${spec.map(fig).join('')}</div>` : '');
+}
+const scCallTxt = p => (p.call ? `<b class="sccall">They call &ldquo;${escH(p.call)}&rdquo;</b>` : '');
+/* ---- "new since you looked": this phone keeps, per account and scout, a short fingerprint of each item (never the scout itself) ---- */
+const scHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const scRowId = p => `r:${p.num}|${p.name}`, scPlayId = (p, i) => `p:${p.name || p.call || i}`;
+function scItems(d) {   // item id -> fingerprint
+  const o = {};
+  for (const [k, v] of Object.entries(d.answers)) o['a:' + k] = scHash(v);
+  for (const p of d.roster) o[scRowId(p)] = scHash(JSON.stringify(p));
+  d.plays.forEach((p, i) => { o[scPlayId(p, i)] = scHash(JSON.stringify(p)); });
+  for (const n of d.notes) o['n:' + n.id] = '1';
+  return o;
+}
+const scSeenKey = (t, s) => `scSeen|${teamAuth().user.username}|${t.toLowerCase()}|${s}`;
+function scSeenGet(t, s) { try { return JSON.parse(localStorage.getItem(scSeenKey(t, s)) || 'null'); } catch (e) { return null; } }
+function scSeenMark(rec) { try { localStorage.setItem(scSeenKey(rec.team, rec.season), JSON.stringify({ at: rec.updated || 0, h: scItems(rec.data) })); } catch (e) {} }
+// Ids changed or added since this account last opened the scout on this phone; none on a first look
+function scSeenDiff(old, d) { const now = scItems(d), nw = new Set(); if (old && old.h) for (const k in now) if (old.h[k] !== now[k]) nw.add(k); return nw; }
+const scNw = k => !!(SC && SC.view === 'edit' && SC.nw && SC.nw.has(k));
+const scNewCls = (k, base) => (scNw(k) ? ` class="${base ? base + ' ' : ''}scnew"` : base ? ` class="${base}"` : '');
+function scNewNote() {
+  if (!SC.nw || !SC.nw.size) return '';
+  const c = { a: 0, r: 0, p: 0, n: 0 }, w = { a: 'answer', r: 'player', p: 'play', n: 'note' };
+  SC.nw.forEach(k => c[k[0]]++);
+  return `<p class="scnewnote">&#9679; New since you looked${SC.nwAt ? ` (${scDay(SC.nwAt)})` : ''}: ${Object.keys(c).filter(k => c[k]).map(k => `${c[k]} ${w[k]}${c[k] === 1 ? '' : 's'}`).join(', ')}. Marked in yellow.</p>`;
+}
+/* ---- bench card: one big-type screen for during the game (keys, their players with our man, plays by what they call them) ---- */
+function scBench() { SC.from = 'edit'; SC.view = 'bench'; SC.bf = 'all'; renderScout(); const el = $('scView'); (el.closest('#coachHome') || $('games')).scrollTop = 0; }
+function scBenchHTML() {
+  const rec = SC.rec, d = rec.data, f = SC.bf == null ? 'all' : SC.bf, order = Object.keys(SC_KIND);
+  const nums = d.goals.filter(q => goalDef(q.stat)).map(q => { const x = goalDef(q.stat); return `${escH(x.label)} ${goalTargetTxt(x, q.target)}`; });
+  const ppl = d.roster.filter(scOnReport).sort((a, b) => b.starter - a.starter || b.pbh - a.pbh || b.shooter - a.shooter);
+  const kinds = order.filter(k => k && d.plays.some(p => p.kind === k)), shown = d.plays.filter(p => f === 'all' || p.kind === f)
+    .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const chip = (k, l) => `<button class="chref" data-sc="bf" data-k="${k}" aria-pressed="${f === k}">${escH(l)}</button>`;
+  return `<div class="rpcard scbench"><div class="schead"><button class="chref" data-sc="back">&lsaquo; Back</button><h3>${escH(rec.team)}${d.pace ? ` <small>${SC_PACE[d.pace]} pace</small>` : ''}</h3></div>`
+    + (nums.length || d.answers.keys ? `<h4>Keys to win</h4>${nums.length ? `<ul class="bkeys">${nums.map(k => `<li>${k}</li>`).join('')}</ul>` : ''}${d.answers.keys ? `<p class="bbig btext">${escH(d.answers.keys)}</p>` : ''}` : '')
+    + (ppl.length ? `<h4>Their players</h4>${ppl.map(p => `<div class="bplayer"><span class="bbig">${escH(scOurName(p))}</span>${p.vs ? ` <span class="bvs">&larr; ${escH(p.vs)}</span>` : ''}`
+      + `${scHow(p) ? `<small>${escH(scHow(p))}</small>` : ''}</div>`).join('')}` : '')
+    + (d.plays.length ? `<h4>Plays</h4>${kinds.length ? `<div class="tmbtns">${chip('all', 'All')}${d.plays.some(p => !p.kind) ? chip('', 'Sets') : ''}${kinds.map(k => chip(k, SC_KIND[k])).join('')}</div>` : ''}`
+      + `<div class="bplays">${shown.map(p => `<div class="bplay"><span class="bbig">${escH(p.call ? `“${p.call}”` : p.name || 'Play')}</span><small>${escH(scCaption(p))}</small>`
+      + `${p.marks.length ? `<figure class="scpaper scqcourt">${scCourt(p.marks, scCaption(p) || p.call)}${scAnimBtn(p.marks)}</figure>` : ''}${p.notes ? `<small>${escH(p.notes)}</small>` : ''}</div>`).join('')}</div>` : '')
+    + (!nums.length && !d.answers.keys && !ppl.length && !d.plays.length ? '<p class="rpnote">Nothing on this scout yet: add keys, players on report or plays, then Save.</p>' : '')
+    + '<p class="rpnote">Never staff notes. Open it before the game: it stays on screen while the app is open.</p></div>';
 }
 const scAnimBtn = marks => (marks.some(m => !SC_SPOT.has(m.t)) ? '<button type="button" class="chlink scanim" data-sc="anim">&#9654; Step through</button>' : '');
 function scNotesHTML(notes, del) {
   const a = teamAuth(), me = a ? a.user.username : '', own = !!a && a.user.role === 'owner';
   if (!notes.length) return '<p class="note">None yet.</p>';
-  return notes.slice().sort((x, y) => y.at - x.at).map(n => `<p class="notebody">${escH(n.body)} <small class="note">&mdash; ${escH(n.by || 'Former coach')}${n.at ? `, ${scDay(n.at)}` : ''}`
+  return notes.slice().sort((x, y) => y.at - x.at).map(n => `<p${scNewCls('n:' + n.id, 'notebody')}>${escH(n.body)} <small class="note">&mdash; ${escH(n.by || 'Former coach')}${n.at ? `, ${scDay(n.at)}` : ''}`
     + `${del && (own || (n.u && n.u === me)) ? ` <button type="button" class="chlink" data-sc="delnote" data-id="${escAttr(n.id)}">Delete</button>` : ''}</small></p>`).join('');
 }
 // One team's page. Player report: roster, matchups, answers, plays; staff report adds the staff notes.
@@ -10899,17 +11096,18 @@ function scSheetSection(team, d, staff, names, blank) {
 }
 
 /* ---- state, cloud ---- */
-function scFresh() { return { list: null, sched: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, vs: null, ours: [], dirty: false, cache: {}, pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
+function scFresh() { return { list: null, sched: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, vs: null, res: null, ours: [], dirty: false, cache: {}, nw: new Set(), nwAt: 0, bf: 'all', pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
 var SC = scFresh();   // var: sign-out code that runs before this line still finds it (undefined, skipped)
-function scReset() { if (!SC) return; Object.assign(SC, scFresh()); SCK = {}; const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts never stay on the device
+function scReset() { if (!SC) return; Object.assign(SC, scFresh()); SCK = {}; QZ = null; const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts never stay on the device
 function scSeasonNow(d = new Date()) { const y = d.getFullYear(), s = d.getMonth() >= 6 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, '0')}`; }
 const scPath = (t, s) => `/scouts/${encodeURIComponent(t)}/${encodeURIComponent(s)}`;
 const scKey = (t, s) => `${t.toLowerCase()}|${s}`;
 const scFind = (t, s = SC.season) => (SC.list || []).find(r => r.season === s && r.team.toLowerCase() === t.toLowerCase());
 // Opponents in our games (the cloud list a coach phone has, and this device's games)
 function scOpponents() {
-  const names = new Map(), skip = [DEFAULT_TEAMS.A, DEFAULT_TEAMS.B].map(x => x.toLowerCase());
-  const add = t => { t = scCleanName(t); if (t && !skip.includes(t.toLowerCase()) && !names.has(t.toLowerCase())) names.set(t.toLowerCase(), t); };
+  const names = new Map(), skip = [DEFAULT_TEAMS.A, DEFAULT_TEAMS.B].map(oppKey), known = scKnownTeams();
+  // oppKey: "Fountain Fort Carson" in a game and "Fountain-Fort Carson" on the schedule are one school, shown as the list spells it
+  const add = t => { const k = oppKey(t); if (k && !skip.includes(k) && !names.has(k)) names.set(k, scCleanName(known.find(x => oppKey(x) === k) || t)); };
   for (const x of COACH.list || []) add(((x.summary || {}).teams || {}).B);
   try { if (!VIEW) for (const { g } of gameList()) if (g && g.records && g.records.length) add(tn(g).B); } catch (e) {}
   for (const x of scSchedGames()) if (!/\bround \d+\b|varsity opponent/i.test(x.opp)) add(x.opp);   // the schedule, minus tournament placeholders
@@ -10943,28 +11141,34 @@ function renderScout() {
   if (!canSeeScout()) { el.innerHTML = '<div class="rpcard"><p class="gnote" style="margin:0">Scouting is for the coaches the owner picks. Ask the owner to tick &ldquo;Can see Scouting&rdquo; for you.</p></div>'; return; }
   if (!SC.season) SC.season = scSeasonNow();
   if (!SC.list) { el.innerHTML = '<p class="gnote">Loading scouts&hellip;</p>'; if (!SC.busy) scLoadList().then(renderScout); return; }
-  el.innerHTML = SC.view === 'edit' && SC.rec ? scEditHTML() : SC.view === 'quiz' && SC.rec && SC.qz ? scQuizHTML() : SC.view === 'print' ? scPacketHTML() : scListHTML();
+  el.innerHTML = SC.view === 'edit' && SC.rec ? scEditHTML() : SC.view === 'bench' && SC.rec ? scBenchHTML() : SC.view === 'quiz' && SC.rec && QZ ? scQuizHTML() : SC.view === 'print' ? scPacketHTML() : scListHTML();
   scCourts(el);
 }
 function scRedraw() { const el = $('scView'), sc = el && (el.closest('#coachHome') || $('games')), y = sc ? sc.scrollTop : 0; renderScout(); if (sc) sc.scrollTop = y; }
 function scListHTML() {
   const ed = canEditScout(), own = teamAuth().user.role === 'owner';
   const seasons = [...new Set([scSeasonNow(), SC.season, ...SC.list.map(r => r.season)])].sort().reverse();
-  const row = t => { const r = scFind(t), nx = SC.season === scSeasonNow() && scNext(t); return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}</b>`
-    + `${nx ? `<small>Next game ${escH(scWhen(nx))}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(r.updated_by)}` : ''}` : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
+  const now = SC.season === scSeasonNow(), today = scToday();
+  const last = t => scSchedGames().filter(x => x.date < today && oppKey(x.opp) === oppKey(t)).reduce((a, x) => (!a || x.date > a.date ? x : a), null);
+  const me = teamAuth().user.username, fresh = r => { const s = r && r.rev && r.updated_by !== me && scSeenGet(r.team, r.season); return !!s && r.updated > s.at; };   // never opened here: no badge
+  const row = t => { const r = scFind(t), nx = now && scNext(t), pl = now && !nx && last(t); return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}${fresh(r) ? ' <span class="scnewdot">New</span>' : ''}</b>`
+    + `${nx ? `<small>Next game ${escH(scWhen(nx))}</small>` : pl ? `<small>Played ${escH(scWhen(pl))}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(r.updated_by)}` : ''}` : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
   const known = new Set(SCOUT_6A.flatMap(([, l]) => l).map(t => t.toLowerCase())), opp = scOpponents();
   opp.forEach(t => known.add(t.toLowerCase()));
+  // This season: a school with a game left is coming up (in date order); the rest are played, at the bottom. Each school shows once.
+  const up = now ? opp.filter(t => scNext(t)).sort((a, b) => scNext(a).date.localeCompare(scNext(b).date)) : opp, played = now ? opp.filter(t => !scNext(t)) : [];
+  const oppKeys = new Set(opp.map(oppKey));
   const added = SC.list.filter(r => r.season === SC.season && !known.has(r.team.toLowerCase())).map(r => r.team).sort((a, b) => a.localeCompare(b));
   const group = (h, list) => (list.length ? `<div class="rpcard scgrp"><h3>${escH(h)}</h3><div class="sclist">${list.map(row).join('')}</div></div>` : '');
   return `<div class="rpcard"><div class="schead"><h3>Scouting</h3><div class="scbtns">
       <label class="scsel">Season <select id="scSeason">${seasons.map(s => `<option ${s === SC.season ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-      <button class="chref" data-sc="packet">Print packet</button>${ed ? '<button class="chref" data-sc="add">Add school</button>' : ''}
+      <button class="chref" data-sc="packet">Print packet</button>${own ? '<button class="chref" data-sc="add">Add school</button>' : ''}
       ${own ? '<button class="chref" data-sc="import">Import scouting file</button><input type="file" id="scFile" class="vhide" accept=".json,application/json" tabindex="-1" aria-hidden="true">' : ''}</div></div>
     ${SC.err ? `<div class="tmerr">${escH(SC.err)}</div>` : ''}
     <input id="scSearch" class="scsearch" type="search" placeholder="Find a school" autocomplete="off" aria-label="Find a school">
-    <p class="rpnote">One scout per school and season: roster, matchups, the scouting questions, drawn plays and staff notes. ${ed ? 'Add school for a team not listed here (out of state, a tournament).' : 'You can read scouts; the owner can let you edit them.'}</p></div>`
-    + scSchedHTML() + group('Added schools', added) + group('Our opponents', opp) + SCOUT_6A.map(([lg, l]) => group(`6A · ${lg}`, l)).join('')
-    + '<p class="gnote" id="scNone" hidden>No school by that name. Add it with Add school.</p>';
+    <p class="rpnote">One scout per school and season: roster, matchups, the scouting questions, drawn plays and staff notes. ${own ? 'Add school for a team not listed here (out of state, a tournament).' : ed ? 'Ask the owner to add a school that isn&rsquo;t listed.' : 'You can read scouts; the owner can let you edit them.'}</p></div>`
+    + scSchedHTML() + group(now ? 'Our opponents · coming up' : 'Our opponents', up) + group('Added schools', added) + SCOUT_6A.map(([lg, l]) => group(`6A · ${lg}`, l.filter(t => !oppKeys.has(oppKey(t))))).join('') + group('Already played', played)
+    + `<p class="gnote" id="scNone" hidden>No school by that name.${own ? ' Add it with Add school.' : ''}</p>`;
 }
 // The schedule card on the list: the next games (tap one for its scout). The owner edits games one by one, or pastes the whole schedule.
 const scSchedRowHTML = x => `<tr><td><input type="date" data-k="date" value="${escAttr(x.date)}" aria-label="Date"></td>`
@@ -11022,12 +11226,13 @@ const SC_TOOLS = [['cut', 'Cut ⟶'], ['pass', 'Pass - - ⟶'], ['dribble', 'Dri
 function scEditHTML() {
   const rec = SC.rec, d = rec.data, ed = canEditScout(), own = teamAuth().user.role === 'owner';
   const head = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; All schools</button><h3>${escH(rec.team)} <small>${escH(rec.season)}</small></h3><div class="scbtns">
-      <button class="chref" data-sc="packet">Print</button>${rec.rev ? '<button class="chref" data-sc="quiz">Quiz</button>' : ''}<button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
+      <button class="chref" data-sc="packet">Print</button>${rec.rev ? '<button class="chref" data-sc="bench">Bench card</button><button class="chref" data-sc="quiz">Quiz</button>' : ''}${ed && rec.rev ? '<button class="chref" data-sc="share">Share quiz</button><button class="chref" data-sc="shareoff">Turn off quiz link</button>' : ''}<button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
     <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(rec.updated_by)}` : ''}.` : 'Nothing saved for this school yet.'}
-      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout; the owner can let you edit it.'}</p></div>`;
+      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout; the owner can let you edit it.'}</p>${scNewNote()}</div>`;
   const notes = `<div class="rpcard"><h3>Staff notes</h3><div class="scnotes">${scNotesHTML(d.notes, ed)}</div>${ed ? `<label class="scq">Add a note<textarea id="scNote" rows="3" maxlength="${SC_NOTE_MAX}" placeholder="Sets, personnel, how they press&hellip;"></textarea></label>
     <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet only, never the player packet.</p></div>`;
-  const vs = rec.team.toLowerCase() === DEFAULT_TEAMS.A.toLowerCase() ? '' : `<div class="rpcard" id="scReview">${scReviewHTML()}</div><div class="rpcard" id="scVs">${scVsHTML()}</div>`;
+  const vs = (own && rec.rev ? `<div class="rpcard" id="scResults">${SC.res ? scResultsHTML(SC.res) : '<h3>Quiz results</h3><p class="gnote">Loading&hellip;</p>'}</div>` : '')
+    + (rec.team.toLowerCase() === DEFAULT_TEAMS.A.toLowerCase() ? '' : `<div class="rpcard" id="scReview">${scReviewHTML()}</div><div class="rpcard" id="scVs">${scVsHTML()}</div>`);
   if (!ed) return head + vs + `<div class="scpaper">${scSheetSection(rec.team, d, false, true, new Set())}</div>` + notes;
   const r = d.roster, rows = [...r, ...Array(Math.max(Math.min(SC_ROWS, Math.max(r.length + 5, 12)) - r.length, 0)).fill(SC_BLANK)];
   const on = b => (b ? ' checked' : '');
@@ -11035,7 +11240,7 @@ function scEditHTML() {
     <details><summary>Paste a roster</summary><label class="scq">Copy a roster (MaxPreps, a spreadsheet, or one player per line like &ldquo;3 John Smith&rdquo;) and paste it here. Numbers and names fill in when you save; players already listed keep their other columns. Then tick &ldquo;On report&rdquo; for the ones worth printing.
       <textarea name="roster_paste" rows="6" placeholder="3 John Smith&#10;5 Mike Lee&#10;12 Sam Diaz"></textarea></label></details>
     <datalist id="scOurs">${SC.ours.map(p => `<option value="${escAttr(scOurName(p))}">`).join('')}</datalist>
-    <div class="scscroll"><table class="roster scedit"><thead><tr>${SC_COLS}<th>On report</th><th><span class="vhide">Remove</span></th></tr></thead><tbody>${rows.map((p, i) => { const w = `row ${i + 1}`; return `<tr>
+    <div class="scscroll"><table class="roster scedit"><thead><tr>${SC_COLS}<th>On report</th><th><span class="vhide">Remove</span></th></tr></thead><tbody>${rows.map((p, i) => { const w = `row ${i + 1}`; return `<tr${scNewCls(scRowId(p))}>
       <td><input name="r${i}_num" value="${escAttr(p.num)}" maxlength="4" size="3" inputmode="numeric" aria-label="Number, ${w}"></td>
       <td><input name="r${i}_name" value="${escAttr(p.name)}" maxlength="40" aria-label="Name, ${w}"></td>
       <td><input type="checkbox" name="r${i}_start"${on(p.starter)} aria-label="Starter, ${w}"></td>
@@ -11057,12 +11262,15 @@ function scEditHTML() {
     : '<p class="rpnote" style="margin:0">Tick &ldquo;Starter&rdquo; or &ldquo;On report&rdquo; in the roster and Save: those players show here to match up.</p>'}
     <p class="rpnote">Picks fill &ldquo;Guarded by&rdquo; in the roster. The packet prints every starter, with a blank to write in where no one is picked.</p></div>`;
   const qs = scBySection(scAsked()).map(([sec, q]) => `<div class="rpcard"><h3>${escH(sec)}</h3>${q.map(([k, label, hint]) =>
-    `<label class="scq">${escH(label)}<textarea name="${k}" rows="2" maxlength="1000" placeholder="${escAttr(hint)}">${escH(d.answers[k] || '')}</textarea></label>`
+    `<label${scNewCls('a:' + k, 'scq')}>${escH(label)}<textarea name="${k}" rows="2" maxlength="1000" placeholder="${escAttr(hint)}">${escH(d.answers[k] || '')}</textarea></label>`
+    + (own ? `<details class="scbank"${(d.bank[k] || []).length ? ' open' : ''}><summary>Quiz answer bank${(d.bank[k] || []).length ? ` (${d.bank[k].length})` : ''}</summary><label class="scq">Wrong answers that sound close, one per line (up to 8). The quiz uses these first. Only you see this.`
+      + `<textarea name="bank_${k}" rows="3" maxlength="2400" placeholder="Motion, runs through the post&#10;Zone offense, attacks the gaps">${escH((d.bank[k] || []).join('\n'))}</textarea></label></details>` : '')
     + (k === 'keys' ? `<div id="scGoals">${scGoalsHTML()}</div>` : '')).join('')}</div>`).join('');
   const shown = Math.max(SC_MIN_SHOWN, d.plays.length);
   const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0 0 10px">Pick a tool, then drag on the court to draw. Tap a number to place that player (tap again somewhere else to move him). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player he hands it to. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print at the end of the packet, three across.</p>
-    <div class="plays">${Array.from({ length: SC_PLAYS }, (_, i) => { const p = d.plays[i] || SC_EMPTY_PLAY, n = `play ${i + 1}`; return `<fieldset class="play"${i < shown ? '' : ' hidden'}><legend>Play ${i + 1}</legend>
+    <div class="plays">${Array.from({ length: SC_PLAYS }, (_, i) => { const p = d.plays[i] || SC_EMPTY_PLAY, n = `play ${i + 1}`; return `<fieldset${scNewCls(scPlayId(p, i), 'play')}${i < shown ? '' : ' hidden'}><legend>Play ${i + 1}</legend>
       <label>Name <input name="p${i}_name" value="${escAttr(p.name)}" maxlength="40" placeholder="Box 1" aria-label="Name, ${n}"></label>
+      <label>They call it <input name="p${i}_call" value="${escAttr(p.call)}" maxlength="30" size="9" placeholder="Fist" aria-label="What they call it, ${n}"></label>
       <label>Type ${scPick(`p${i}_kind`, SC_KIND, p.kind, `Type, ${n}`)}</label>
       <label>For <input name="p${i}_for" value="${escAttr(p.for)}" maxlength="12" size="5" placeholder="#3" aria-label="For, ${n}"></label>
       <div class="tools" role="toolbar" aria-label="Drawing tools, ${n}">${SC_TOOLS.map(([t, l]) => `<button type="button" data-tool="${t}" aria-pressed="${t === 'cut'}">${l}</button>`).join('')}
@@ -11097,17 +11305,21 @@ async function scPacketLoad() {
 async function scOpen(team) {
   const hit = scFind(team);
   if (hit) team = hit.team;   // one record per school whatever the spelling's case
-  SC.view = 'edit'; SC.rec = null; SC.dirty = false; SC.vs = null;
+  SC.view = 'edit'; SC.rec = null; SC.dirty = false; SC.vs = null; SC.res = null;
   const el = $('scView');
   el.innerHTML = '<p class="gnote">Opening&hellip;</p>';
   try {
     const us = team.toLowerCase() === DEFAULT_TEAMS.A.toLowerCase(), u = !us && scFind(DEFAULT_TEAMS.A);
     const [rec, ours] = await Promise.all([scFetch(team), u ? scFetch(u.team).catch(() => null) : null]);
     SC.rec = rec; SC.ours = (us ? rec : ours || { data: { roster: [] } }).data.roster;
+    const seen = scSeenGet(rec.team, rec.season);
+    SC.nw = scSeenDiff(seen, rec.data); SC.nwAt = seen ? seen.at : 0;
+    if (rec.rev) scSeenMark(rec);
   } catch (e) { toast(e.message, 4500); SC.view = 'list'; }
   renderScout();
   (el.closest('#coachHome') || $('games')).scrollTop = 0;
   if (SC.rec) scVsFill(SC.rec.team);
+  if (SC.rec && SC.rec.rev && teamAuth().user.role === 'owner') scResultsFill();
 }
 function scFormData() { const f = {}, form = $('scView').querySelector('form.scform'); if (form) new FormData(form).forEach((v, k) => { f[k] = v; }); return form ? f : null; }
 // Save the whole scout (the form as it stands, plus `change` to its data). False if it wasn't saved.
@@ -11116,6 +11328,10 @@ async function scSave(change) {
   if (f) {
     d.pace = scOne(SC_PACE, String(f.pace || ''));
     for (const [k] of scAsked()) { const v = String(f[k] || '').trim().slice(0, 1000); if (v) d.answers[k] = v; else delete d.answers[k]; }   // retired answers stay
+    for (const [k] of scAsked()) if (('bank_' + k) in f) {   // owner only (only the owner's form has these)
+      const v = String(f['bank_' + k]).split(/\r?\n/).map(x => x.trim().slice(0, 300)).filter(Boolean).slice(0, 8);
+      if (v.length) d.bank[k] = v; else delete d.bank[k];
+    }
     d.roster = scParseRoster(f); d.plays = scParsePlays(f);
   }
   if (change) change(d);
@@ -11123,6 +11339,7 @@ async function scSave(change) {
     const res = await teamApi(scPath(rec.team, rec.season), { method: 'PUT', json: { rev: rec.rev, data: d }, allow409: true }), j = await res.json();
     if (res.status === 409) { toast(`${j.updated_by || 'Someone'} saved this scout after you opened it, so yours wasn’t saved. Copy what you need, then tap Reload.`, 8000); return false; }
     Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d) });
+    scSeenMark(rec);   // my own save isn't "new" to me next time
     SC.dirty = false; SCK = {};   // reports read the keys again
     await scLoadList();
     scRedraw();
@@ -11178,7 +11395,7 @@ async function scClick(e) {
   if (w === 'open') scOpen(b.dataset.team);
   else if (w === 'back') {
     if (SC.view === 'edit' && !leave()) return;
-    SC.view = (SC.view === 'print' || SC.view === 'quiz') && SC.from === 'edit' && SC.rec ? 'edit' : 'list';
+    SC.view = (SC.view === 'print' || SC.view === 'quiz' || SC.view === 'bench') && SC.from === 'edit' && SC.rec ? 'edit' : 'list';
     if (SC.view === 'list') { SC.dirty = false; await scLoadList(); }
     renderScout();
   }
@@ -11200,13 +11417,14 @@ async function scClick(e) {
   }
   else if (w === 'print') scPrint();
   else if (w === 'anim') { const s = b.closest('figure').querySelector('svg.court'); scAnimate(s, scParseMarks(s.getAttribute('data-marks'))); }
-  else if (w === 'quiz' || w === 'qzall') {
+  else if (w === 'quiz') {
     if (SC.dirty && canEditScout() && !(await scSave())) return;
-    SC.from = 'edit'; scQuizStart(scQuizCards(SC.rec.data));
+    SC.from = 'edit'; SC.view = 'quiz';
+    qzStart(scQuizCards(SC.rec.data), { team: SC.rec.team, token: '', back: true, draw: scRedraw });
   }
-  else if (w === 'qzshow') { SC.qz.shown = true; scRedraw(); }
-  else if (w === 'qzyes' || w === 'qzno') { const z = SC.qz; if (w === 'qzno') z.miss.push(z.cards[z.i]); z.i++; z.shown = false; scRedraw(); }
-  else if (w === 'qzmiss') scQuizStart(SC.qz.miss);
+  else if (w === 'bench') { if (SC.dirty && canEditScout() && !(await scSave())) return; scBench(); }
+  else if (w === 'bf') { SC.bf = b.dataset.k; scRedraw(); }
+  else if (w === 'share' || w === 'shareoff') scShareQuiz(w === 'shareoff');
   else if (w === 'sched') scSchedSave(b);
   else if (w === 'schedrows') scSchedRowsSave(b);
   else if (w === 'schedadd') {
@@ -11624,6 +11842,7 @@ function openReportFromLink() {
   const h = location.hash;
   let parts;
   if (/^#g(=|%3d)/i.test(h)) { openCloudReport(h.replace(/^#g(=|%3d)/i, '')); return true; }
+  if (/^#q(=|%3d)/i.test(h)) { openScoutQuiz(h.replace(/^#q(=|%3d)/i, '')); return true; }
   if (h.startsWith('#r=')) parts = h.slice(3).split('.');            // older link, no checksum
   else if (/^#r2(=|%3d)/i.test(h)) {
     // Undo what apps and email do to long links: %-encoding, line breaks, spaces, <brackets>, a trailing period
