@@ -846,6 +846,18 @@
   #scView .scrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; font: inherit; color: var(--text); background: var(--raised); border: 1px solid transparent; border-radius: 12px; cursor: pointer; }
   #scView .scrow small { color: var(--text-2); font-size: 13px; }
   #scView .scrow.has { border-color: var(--south-text); }
+  /* readiness meter (answers, roster, plays), schedule, keys as goals, next-game card on coach home */
+  .scready { display: block; width: 100%; max-width: 160px; height: 5px; margin: 4px 0 1px; border-radius: 3px; background: rgba(237,237,237,.12); overflow: hidden; }
+  .scready i { display: block; height: 100%; background: var(--south-text); border-radius: 3px; }
+  .scready.done i { background: #22c55e; }
+  #scView .scsched textarea, #scView .scgoalbox input, #scView .scgoalbox select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; }
+  #scView .scgoalbox { margin: -4px 0 14px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px; }
+  #scView .scgoalbox .goalform { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #scView .scgoalbox select { flex: 1 1 14em; min-width: 0; }
+  #scView .scgoalbox input { width: 9em; }
+  .scnext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 12px; }
+  .scnext .scnexthead { flex: 1 1 14em; display: flex; flex-direction: column; gap: 2px; }
+  .scnext small { color: var(--text-2); font-size: 13px; }
   #scView .scq { display: block; margin: 0 0 12px; color: var(--text-2); font-size: 15px; }
   #scView .scq textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; resize: vertical; }
   #scView .scscroll { overflow-x: auto; margin: 8px 0; }
@@ -903,7 +915,13 @@
   .scpaper .courts figcaption { font-size: .85rem; padding-top: .3rem; }
   .scpaper .courts .pnotes { display: block; white-space: pre-line; color: #333; }
   .scpaper .lines { height: 6rem; border-top: 1px solid #999; margin-top: .6rem; }
+  .scpaper .scanim { display: block; margin-top: .2rem; padding: 2px 0; color: #444; background: none; border: 0; font: inherit; font-size: .85rem; cursor: pointer; }
+  #scView .screview { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 20px; }
+  #scView .scsaid dt { color: var(--text-2); font-size: 13px; margin-top: 6px; } #scView .scsaid dd { margin: 0; white-space: pre-line; }
+  #scView .scqq { font-size: 1.25rem; font-weight: 600; margin: 18px 0 10px; } #scView .scqa { font-size: 1.1rem; white-space: pre-line; color: var(--south-text); margin: 0 0 10px; }
+  #scView .scqcourt { max-width: 340px; padding: 8px; } #scView .scqcourt svg { display: block; width: 100%; height: auto; }
   #scPrint { display: none; }
+  #scPrint .scanim { display: none; }
   @media print {   /* the packet prints as it is (black on white), one page per team, plays 3 across */
     body.scp > :not(#scPrint) { display: none !important; }
     body.scp > #scPrint { display: block !important; padding: 0; border-radius: 0; overflow: visible; font-size: 9.5pt; line-height: 1.3; }
@@ -1676,7 +1694,7 @@
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.16-1';
+const APP_VERSION = '2026.12.16-2';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -4940,7 +4958,7 @@ function drawCoachHome() {
     <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
-    : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
+    : `${fanNow() ? '' : scNextCard()}${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
     <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
       During a game this list and an open report update by themselves.</div>`}
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
@@ -5121,6 +5139,7 @@ function coachClick(e) {
     if (COACH.tab === 'scout') { if (!$('scView').innerHTML || SC.view === 'list') renderScout(); }
     else if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
   }
+  else if (what === 'scout' || what === 'packet') { if (!(SC.view === 'edit' && SC.dirty) || confirm('Leave without saving your changes?')) scJump(b.dataset.team, what === 'packet'); }
   else if (what === 'png' || what === 'print') coachSaveImage(b, what === 'print');
   else if (what === 'password') teamPasswordScreen();
   else if (what === 'signout') teamSignOut();
@@ -6382,6 +6401,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   const goalsCard = !page || page.extra ? '' : myGoals.length
     ? `<div class="rpcard rpgoals"><h3>Goals${!ed && canEditAnyGoals() ? '<button class="rpswitch goaled" data-r="goals">Edit goals</button>' : ''}</h3>${goalRows(myGoals, GC, gPace)}${gNote}</div>`
     : '';
+  const keysCard = !page || page.extra ? '' : scKeysCard(g, GC, gPace);   // the opponent scout's keys as goals (scout viewers only)
   const goalsAll = (() => {
     const withGoals = editablePages().map(p => [p, goalsForGame(p.id, g.gameId)]).filter(x => x[1].length);
     const btn = canEditAnyGoals() ? '<button class="rpswitch goaled" data-r="goals" style="margin-bottom:8px">Edit goals</button>' : '';
@@ -6664,7 +6684,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     ? ' Tap <b>Edit page</b>, then <b>+ Add a stat</b>.' : ' Only the score and foul trouble show for now.'}</div></div>`;   // a blank page (Coach Ward's to start)
   const twoLine = secs.includes('clock') || (!page.group && !page.extra);
   const goalSheet = RP.goalsEdit === page.id && canEditAnyGoals() ? goalEditorHTML(page, g) : '';
-  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${goalsCard}${edit}${body}${page.byPlayer ? '' : fouls}${goalSheet}
+  return `<div class="rp${twoLine ? ' rp2' : ''}">${header}${goalsCard}${keysCard}${edit}${body}${page.byPlayer ? '' : fouls}${goalSheet}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from Basketball Stats Assistant.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession. Opponent: team totals only.
       Tap a stat with a dotted underline to see what it means, or open <button class="gllink" data-r="page" data-p="glossary">Glossary</button>.</p>
@@ -10481,7 +10501,7 @@ function scParsePlays(f) {
   return Array.from({ length: SC_PLAYS }, (_, i) => ({ name: s(`p${i}_name`).slice(0, 40), kind: scOne(SC_KIND, s(`p${i}_kind`)), for: s(`p${i}_for`).slice(0, 12),
     marks: scParseMarks(s(`p${i}_marks`)), notes: s(`p${i}_notes`).slice(0, 300) })).filter(p => p.name || p.marks.length || p.notes);
 }
-const scData = d => { d = Object.assign({ pace: '', answers: {}, roster: [], plays: [], notes: [] }, d || {});
+const scData = d => { d = Object.assign({ pace: '', answers: {}, roster: [], plays: [], notes: [], goals: [] }, d || {});
   d.roster = d.roster.map(p => Object.assign({}, SC_BLANK, p)); d.plays = d.plays.map(p => Object.assign({}, SC_EMPTY_PLAY, p)); return d; };
 const scOnReport = p => p.show || p.starter;
 const scOurName = p => `#${p.num} ${p.name}`.trim();
@@ -10491,6 +10511,200 @@ const scNumOnly = v => (v ? (/^#?\d+/.exec(v) || ['?'])[0] : '');   // "#3 Jones
 const scDay = ts => (ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
 const scCleanName = s => String(s || '').replace(/[<>&"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);   // same as the Worker's scoutTeam
 const scId = () => Math.random().toString(36).slice(2, 10);
+/* ---- schedule (pasted from MaxPreps, or typed one game per line: "12/18 5:00p @ Murrieta Mesa (CA)", @ = away) ---- */
+const sc2 = n => String(n).padStart(2, '0');
+const scToday = (d = new Date()) => `${d.getFullYear()}-${sc2(d.getMonth() + 1)}-${sc2(d.getDate())}`;
+const scDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const scWhen = x => scDate(x.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (x.time ? ` · ${x.time}` : '');
+const scKnownTeams = () => [...SCOUT_6A.flatMap(([, l]) => l), ...(SC && SC.list ? SC.list.map(r => r.team) : [])];
+// "Denver North (Denver, CO)" -> "Denver North"; out of state keeps its state: "Murrieta Mesa (CA)". A known school's spelling wins.
+function scSchedName(s) {
+  s = String(s || '').replace(/\*+$/, '').trim();
+  const m = /^(.*?)\s*\((?:[^()]*?,\s*)?([A-Z]{2})\)$/.exec(s);
+  if (m) s = m[2] === 'CO' ? m[1] : `${m[1]} (${m[2]})`;
+  const k = oppKey(s), hit = scKnownTeams().find(t => oppKey(t) === k);
+  return scCleanName(hit || s);
+}
+function scSchedParse(text, season) {
+  const y0 = parseInt(season, 10), out = [];
+  let cur = null;
+  for (let l of String(text || '').split(/\r?\n/)) {
+    l = l.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();   // markdown links -> their text
+    const m = /^(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?(?:\s+(.*))?$/.exec(l);
+    if (m) { cur = { mo: +m[1], d: +m[2], time: '', opp: '', away: false }; out.push(cur); l = m[3] || ''; }
+    if (!cur || !l) continue;
+    const t = /^(\d{1,2}:\d{2}\s*[ap]\.?m?\.?|TBA|TBD)(?:\s+(.*))?$/i.exec(l);
+    if (t) { cur.time = cur.time || t[1].replace(/\s+/g, ''); l = t[2] || ''; if (!l) continue; }
+    if (cur.opp || /^(game details|location|preview|play video|\(?[wlt]\)|schedule legend|(league|tournament|playoff) game)/i.test(l)) continue;
+    cur.away = /^(@|at )/i.test(l);
+    cur.opp = scSchedName(l.replace(/^(@|at |vs\.? )\s*/i, ''));
+  }
+  return out.filter(x => x.opp && x.mo >= 1 && x.mo <= 12 && x.d >= 1 && x.d <= 31)
+    .map(x => ({ date: `${x.mo >= 7 ? y0 : y0 + 1}-${sc2(x.mo)}-${sc2(x.d)}`, time: x.time, opp: x.opp, away: x.away }));
+}
+const scSchedText = games => games.map(x => { const [, m, d] = x.date.split('-').map(Number); return `${m}/${d} ${x.time ? x.time + ' ' : ''}${x.away ? '@ ' : ''}${x.opp}`; }).join('\n');
+const scSchedGames = () => (SC && SC.sched ? SC.sched.games : []);
+const scNext = team => scSchedGames().find(x => x.date >= scToday() && (!team || oppKey(x.opp) === oppKey(team)));
+/* ---- readiness meter: answered questions, roster, plays (counts from the /scouts list) ---- */
+function scReadyHTML(r) {
+  if (!r || r.na == null) return '';   // the Worker before the counts
+  const asked = scAsked().length, na = Math.min(n0(r.na), asked), nr = n0(r.nr), np = n0(r.np);
+  const pct = (na / asked) * 0.7 + (nr ? 0.15 : 0) + (np ? 0.15 : 0);
+  return `<span class="scready${pct >= 0.999 ? ' done' : ''}" aria-hidden="true"><i style="width:${Math.round(pct * 100)}%"></i></span>`
+    + `<small>${na}/${asked} answered &middot; ${nr ? `${nr} players` : 'no roster'} &middot; ${np} play${np === 1 ? '' : 's'}</small>`;
+}
+/* ---- our final games vs this school (team totals only), and the keys to win as goals ---- */
+async function scVsLoad(team) {
+  if (document.getElementById('coachHome') && COACH.list && !COACH_SEASON) await coachSeasonLoad();   // coach phone: the team's cloud games
+  const k = oppKey(team);
+  return oppNamed(team) ? seasonEntries().filter(e => oppKey(tn(e.g).B) === k).reverse() : [];
+}
+function scGameC(e) {   // what a goal needs from one game (as the Season tab's goal marks)
+  const bx = e.box, A = reportSide(bx ? bx.us : {}, bx ? bx.them : {}, e.st.A, e.st.A), B = reportSide(bx ? bx.them : {}, bx ? bx.us : {}, e.st.B, e.st.B);
+  const at = atoStats(e.g); A.ato = at.A; B.ato = at.B;
+  return { A, B, fl: e.fl };
+}
+function scPaceTxt() {
+  const v = (SC.vs || []).map(e => metrics(e.st.B.total).avgSecs).filter(x => x != null);
+  return v.length ? `${(v.reduce((s, x) => s + x, 0) / v.length).toFixed(1)}s per possession in our game${v.length === 1 ? '' : 's'} vs them` : '';
+}
+function scVsHTML() {
+  const E = SC.vs, h = '<h3>Our games vs them</h3>';
+  if (!E) return h + '<p class="gnote">Loading&hellip;</p>';
+  if (!E.length) return h + `<p class="rpnote" style="margin:0">No final game against ${escH(SC.rec.team)} saved yet. Their numbers show here once we play them.</p>`;
+  return h + `<p class="rpnote"><b>Their pace:</b> ${escH(scPaceTxt() || 'no shot clock data')}</p>`
+    + E.slice(0, REMATCH_MAX).map(rematchGameHTML).join('<hr class="rmsep">') + '<p class="rpnote">Newest first. Their columns are team totals only.</p>';
+}
+function scGoalsHTML() {
+  const d = SC.rec.data, ed = canEditScout(), last = (SC.vs || []).find(e => e.box), C = last && scGameC(last);
+  const list = d.goals.filter(q => goalDef(q.stat));
+  const opts = ['Offense', 'Defense'].map(grp => `<optgroup label="${grp}">${GOAL_STATS.filter(x => x.grp === grp)
+    .map(x => `<option value="${x.id}">${escH(x.label)} (${x.dir > 0 ? 'at least' : 'at most'})</option>`).join('')}</optgroup>`).join('');
+  const rows = list.map(q => {
+    const x = goalDef(q.stat), r = C && goalResult(q, C, 1);
+    return `<li><span><b>${escH(x.label)}</b> ${goalTargetTxt(x, q.target)}${r && r.v != null ? ` <small class="${r.hit ? 'good' : 'bad'}">${r.hit ? '✓' : '✗'} last time ${goalNum(x.kind, r.v)}, ${r.txt}</small>` : ''}</span>`
+      + `${ed ? `<button type="button" class="rpx" data-sc="goalrm" data-id="${escAttr(q.id)}" aria-label="Remove ${escAttr(x.label)}">✕</button>` : ''}</li>`;
+  }).join('');
+  return `<div class="scgoalbox"><b>Keys as goals</b> <small class="note">numbers we can check: the game report marks each ✓ or ✗ after we play them</small>`
+    + (rows ? `<ul class="goallist">${rows}</ul>` : '<p class="rpnote" style="margin:6px 0 0">None yet.</p>')
+    + (C && rows ? `<p class="rpnote" style="margin:6px 0 0">&ldquo;Last time&rdquo; = ${fmtDate(last.g.created)}, ${last.res} ${last.pts[0]}&ndash;${last.pts[1]}.</p>` : '')
+    + (ed && list.length < 10 ? `<div class="goalform"><select id="scGoalStat" aria-label="Goal stat">${opts}</select>`
+      + '<input id="scGoalTarget" type="number" inputmode="decimal" step="any" placeholder="Target" aria-label="Target (30 = 30%)"><button type="button" class="chref" data-sc="goaladd">Add</button></div>'
+      + '<p class="rpnote" style="margin:6px 0 0">Percents as 30 for 30%. Saved with the scout: tap Save.</p>' : '') + '</div>';
+}
+function scVsPaint() {
+  const v = $('scVs'), g = $('scGoals'), p = $('scPaceReal'), rv = $('scReview');
+  if (v) v.innerHTML = scVsHTML();
+  if (rv) rv.innerHTML = scReviewHTML();
+  if (g) g.innerHTML = scGoalsHTML();
+  if (p) p.textContent = scPaceTxt() ? `(${scPaceTxt()})` : '';
+}
+async function scVsFill(team) {
+  let E = [];
+  try { E = await scVsLoad(team); } catch (e) { /* no games: the card says so */ }
+  if (!SC.rec || SC.rec.team !== team || SC.view !== 'edit') return;
+  SC.vs = E;
+  scVsPaint();
+}
+function scGoalAdd() {
+  const x = goalDef(($('scGoalStat') || {}).value), s = String(($('scGoalTarget') || {}).value || '').trim(), raw = Number(s.replace(',', '.'));
+  if (!x) return;
+  if (!s || !isFinite(raw) || raw < 0) { toast('Type a target number first.', 2500); return; }
+  const target = x.kind === 'pct' ? raw / 100 : raw;
+  if (x.kind === 'pct' && target > 1) { toast('A percent goal is between 0 and 100.', 2500); return; }
+  const d = SC.rec.data;
+  d.goals = [...d.goals.filter(q => q.stat !== x.id), { id: scId(), stat: x.id, target: Math.round(target * 10000) / 10000 }];
+  SC.dirty = true;
+  scVsPaint();
+}
+// After-game review: what the scout said beside the newest final game vs them that has a box score (their side: team totals only)
+const SC_REVIEW_Q = ['keys', 'strengths', 'weaknesses', 'our_offense', 'our_defense'];
+function scReviewHTML() {
+  const h = '<h3>After-game review</h3>', E = SC.vs, d = SC.rec.data;
+  if (!E) return h + '<p class="gnote">Loading&hellip;</p>';
+  const last = E.find(e => e.box);
+  if (!last) return h + `<p class="rpnote" style="margin:0">Once a final box score against ${escH(SC.rec.team)} is in, what the scout said and what they did show side by side here.</p>`;
+  const x = last.box.them, said = scAsked().filter(([k]) => SC_REVIEW_Q.includes(k) && d.answers[k]), pace = metrics(last.st.B.total).avgSecs;
+  const mA = (m, a) => `${n0(m)}/${n0(a)}${n0(a) ? ` (${pct0(n0(m) / n0(a))})` : ''}`;
+  const goals = d.goals.filter(q => goalDef(q.stat)).map(q => Object.assign({}, q, { game: last.g.gameId, vs: SC.rec.team }));
+  const nums = [['Points', n0(x.pts)], ['Field goals', mA(x.fgm, x.fga)], ['3-pointers', mA(x.tpm, x.tpa)], ['Free throws', mA(x.ftm, x.fta)],
+    ['Turnovers', n0(x.tov)], ['Offensive rebounds', n0(x.oreb)], ['Seconds per possession', pace == null ? '—' : pace.toFixed(1)]];
+  return h + `<p class="rpnote">${fmtDate(last.g.created)}, ${last.res} ${last.pts[0]}&ndash;${last.pts[1]}. Did the scout get it right?</p><div class="screview">`
+    + `<div><h4>What we said</h4>${said.length ? `<dl class="scsaid">${said.map(([k, label]) => `<dt>${escH(label)}</dt><dd>${escH(d.answers[k])}</dd>`).join('')}</dl>`
+      : '<p class="rpnote">Nothing written in the keys, strengths, weaknesses or game plan.</p>'}</div>`
+    + `<div><h4>What ${escH(SC.rec.team)} did</h4><table class="stbl"><tbody>${nums.map(([l, v]) => `<tr><td style="text-align:left">${l}</td><td>${v}</td></tr>`).join('')}</tbody></table>`
+    + (goals.length ? `<h4>Keys as goals</h4>${goalRows(goals, scGameC(last), 1)}` : '') + '</div></div>';
+}
+/* ---- quiz: flashcards from the player packet (never staff notes), for players the night before ---- */
+function scQuizCards(d) {
+  d = scData(d);
+  const out = [], add = (q, a, marks) => { if (a) out.push({ q, a: String(a), marks: marks || null }); };
+  const r = d.roster.filter(scOnReport), names = f => r.filter(f).map(scOurName).join(', ');
+  add('Who are their starters?', names(p => p.starter));
+  add('Who is their primary ball handler?', names(p => p.pbh));
+  add('Who are their shooters?', names(p => p.shooter));
+  for (const p of r) {
+    const who = scOurName(p);
+    add(`${who}: which hand?`, scShow(SC_HAND, p.hand));
+    add(`${who}: which way does he drive?`, scShow(SC_DRIVES, p.drives));
+    add(`${who}: how do we guard him?`, scShow(SC_GUARD, p.guard));
+    add(`${who}: who guards him?`, p.vs);
+  }
+  add('Keys to win: which numbers?', d.goals.filter(q => goalDef(q.stat)).map(q => { const x = goalDef(q.stat); return `${x.label} ${goalTargetTxt(x, q.target)}`; }).join('\n'));
+  for (const [k, label, , sec] of scAsked()) add(`${sec}: ${label}?`, d.answers[k]);
+  for (const p of d.plays.filter(p => p.marks.length)) add(`${scCaption(p) || 'This play'}: what do they run?`, p.notes || 'See the drawing.', p.marks);
+  return out;
+}
+const scShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function scQuizStart(cards) { SC.qz = { cards: scShuffle(cards), i: 0, shown: false, miss: [] }; SC.view = 'quiz'; scRedraw(); }
+function scQuizHTML() {
+  const z = SC.qz, n = z.cards.length, c = z.cards[z.i];
+  const head = `<div class="rpcard scquiz"><div class="schead"><button class="chref" data-sc="back">&lsaquo; Back</button><h3>Quiz: ${escH(SC.rec.team)} <small>${c ? `${z.i + 1} of ${n}` : 'done'}</small></h3></div>`;
+  if (!n) return head + '<p class="rpnote">Nothing to quiz yet: fill in the roster, the questions or the plays and Save.</p></div>';
+  if (!c) return head + `<p class="scqq">You got ${n - z.miss.length} of ${n}.</p><div class="tmbtns">`
+    + `${z.miss.length ? '<button class="chref scsave" data-sc="qzmiss">Again: the ones I missed</button>' : ''}<button class="chref" data-sc="qzall">Start over</button></div></div>`;
+  return head + `<p class="scqq">${escH(c.q)}</p>` + (z.shown
+    ? `<p class="scqa">${escH(c.a)}</p>${c.marks ? `<figure class="scpaper scqcourt">${scCourt(c.marks, c.q)}${scAnimBtn(c.marks)}</figure>` : ''}`
+      + '<div class="tmbtns"><button class="chref" data-sc="qzno">Missed it</button><button class="chref scsave" data-sc="qzyes">Got it</button></div>'
+    : '<div class="tmbtns"><button class="chref scsave" data-sc="qzshow">Show answer</button></div>') + '</div>';
+}
+// The report: this opponent's keys as goals, judged on this game. Scout viewers only; the scout of the game's season.
+var SCK = {};   // var: a report can draw before this line runs. oppKey|season -> 'busy' | goals
+function scKeysCard(g, C, pace) {
+  if (!teamAuth() || !canSeeScout() || !oppNamed(tn(g).B)) return '';
+  const season = scSeasonNow(new Date(g.created)), k = `${oppKey(tn(g).B)}|${season}`, v = SCK[k];
+  if (v === undefined) { SCK[k] = 'busy'; scKeysLoad(k, season); return ''; }
+  const list = Array.isArray(v) ? v.filter(q => goalDef(q.stat)).map(q => Object.assign({}, q, { game: g.gameId, vs: tn(g).B })) : [];
+  return list.length ? `<div class="rpcard rpgoals"><h3>Keys to win <small style="font-weight:400;opacity:.75">from the scout</small></h3>${goalRows(list, C, pace)}</div>` : '';
+}
+async function scKeysLoad(k, season) {
+  try {
+    if (!SC.list) await scLoadList();
+    const r = (SC.list || []).find(x => x.season === season && `${oppKey(x.team)}|${season}` === k);
+    SCK[k] = r && n0(r.ng) ? (await scFetch(r.team, season)).data.goals : [];
+  } catch (e) { delete SCK[k]; return; }
+  if (SCK[k].length && !$('report').hidden) drawReport(null, true);
+}
+// Coach home (Games tab): the next game on the schedule, its scout's readiness, and one tap to the scout or the player packet
+function scNextCard() {
+  if (!canSeeScout()) return '';
+  if (!SC.list) {
+    if (!SC.busy) { if (!SC.season) SC.season = scSeasonNow(); scLoadList().then(() => { if (COACH.tab === 'games') drawCoachHome(); }); }
+    return '';
+  }
+  const n = scNext();
+  if (!n) return '';
+  const r = scFind(n.opp, scSeasonNow(scDate(n.date)));
+  return `<div class="rpcard scnext"><div class="scnexthead"><small>Next game &middot; ${escH(scWhen(n))}</small><b>${n.away ? '@' : 'vs'} ${escH(n.opp)}</b>${r ? scReadyHTML(r) : '<small>No scout yet</small>'}</div>`
+    + `<div class="tmbtns"><button class="pri" data-c="scout" data-team="${escAttr(n.opp)}">Open scout</button>${r && r.rev ? `<button data-c="packet" data-team="${escAttr(r.team)}">Player packet</button>` : ''}</div></div>`;
+}
+function scJump(team, packet) {
+  COACH.tab = 'scout';
+  drawCoachHome();
+  if (!packet) { scOpen(team); return; }
+  SC.season = scSeasonNow(); SC.from = 'list'; SC.cache = {}; SC.pk.teams = [team]; SC.pk.kind = 'player'; SC.view = 'print';
+  renderScout(); scPacketLoad();
+}
 // Who sees and edits Scouting: the owner, or accounts ticked on Team accounts (same edit list as Stat opinion)
 function scoutList() { const a = teamAuth(); return a ? (Array.isArray(LAYOUTS.edit) ? LAYOUTS.edit : a.user.edit || []) : []; }
 function canSeeScout() {
@@ -10573,6 +10787,17 @@ function scDraw(svg, marks) {
     scSvg('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#fff', stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = n;
   }
 }
+// ▶: players first, then one line at a time in the order it was drawn (the step numbers), ending on the whole play
+const scAnimFrames = marks => { const spots = marks.filter(m => SC_SPOT.has(m.t)), lines = marks.filter(m => !SC_SPOT.has(m.t));
+  return [spots, ...lines.map((_, k) => [...spots, ...lines.slice(0, k + 1)])]; };
+function scAnimate(svg, marks) {
+  clearInterval(svg._anim);
+  const fr = scAnimFrames(marks);
+  if (fr.length < 2) return;
+  let k = 0;
+  const step = () => { scDraw(svg, fr[k]); if (++k >= fr.length) clearInterval(svg._anim); };
+  step(); svg._anim = setInterval(step, 1000);
+}
 // Index of the mark under [x, y], or -1: a player or label under the tap, else the nearest line within 14 units
 function scHit(marks, [x, y]) {
   for (let i = marks.length - 1; i >= 0; i--) {
@@ -10605,11 +10830,13 @@ function scEditor(box) {
     if (!b) return;
     if (b.dataset.tool) { tool = b.dataset.tool; box.querySelectorAll('button[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
     else if ('opt2' in b.dataset) { opt2 = !opt2; b.setAttribute('aria-pressed', String(opt2)); }
+    else if ('anim' in b.dataset) scAnimate(svg, marks);
     else if ('undo' in b.dataset) { marks.pop(); save(); }
     else if ('clear' in b.dataset && (!marks.length || confirm('Clear this court?'))) { marks = []; save(); }
   });
   svg.addEventListener('pointerdown', e => {
     e.preventDefault();
+    if (svg._anim) { clearInterval(svg._anim); svg._anim = 0; scDraw(svg, marks); }   // drawing stops a ▶
     const [x, y] = at(e);
     if (tool === 'erase') { const i = scHit(marks, [x, y]); if (i >= 0) { marks.splice(i, 1); save(); } return; }
     if (tool === 'txt') { const s = (prompt('Text to put on the court (e.g. lob, fake, rip)') || '').trim().slice(0, 24); if (s) { marks.push(Object.assign({ t: 'txt', s, x, y }, o2())); save(); } return; }
@@ -10638,9 +10865,11 @@ function scSheetHTML(d, names, blank) {
   d = scData(d);
   const nm = v => escH(names ? v : scNumOnly(v)), want = k => blank.has(k), tick = b => (b ? '✓' : '');
   const r = d.roster.filter(scOnReport), rows = r.length ? r : Array(8).fill(SC_BLANK);
-  const m = r.filter(p => p.vs).sort((a, b) => a.vs.localeCompare(b.vs, undefined, { numeric: true }));
+  const m = r.filter(p => p.vs || p.starter).sort((a, b) => !a.vs - !b.vs || a.vs.localeCompare(b.vs, undefined, { numeric: true }));   // starters with no one picked: last, a blank to write in
+  const keys = d.goals.filter(q => goalDef(q.stat)).map(q => { const x = goalDef(q.stat); return `${escH(x.label)} ${goalTargetTxt(x, q.target)}`; });
   const qs = scAsked().filter(([k]) => d.answers[k] || want(k));
-  return (r.length || want('_roster') ? `<table class="roster${names ? '' : ' nonames'}"><thead><tr>${SC_COLS}</tr></thead><tbody>${rows.map(p => `<tr${p.starter ? ' class="starter"' : ''}>`
+  return (keys.length ? `<h4>Keys to win: the numbers</h4><ul class="scgoalp">${keys.map(k => `<li>${k}</li>`).join('')}</ul>` : '')
+    + (r.length || want('_roster') ? `<table class="roster${names ? '' : ' nonames'}"><thead><tr>${SC_COLS}</tr></thead><tbody>${rows.map(p => `<tr${p.starter ? ' class="starter"' : ''}>`
       + `<td>${escH(p.num)}</td><td>${names ? escH(p.name) : ''}</td><td>${tick(p.starter)}</td><td>${scShow(SC_HAND, p.hand)}</td><td>${scShow(SC_DRIVES, p.drives)}</td>`
       + `<td>${scShow(SC_GUARD, p.guard)}</td><td>${tick(p.shooter)}</td><td>${tick(p.pbh)}</td><td>${nm(p.vs)}</td><td class="pnote">${escH(p.note)}</td></tr>`).join('')}</tbody></table>` : '')
     + (m.length || want('_matchups') ? `<h4>Matchups</h4><table class="roster matchups"><thead><tr><th>Ours</th><th>Guards</th><th>How</th></tr></thead><tbody>${m.length
@@ -10652,8 +10881,9 @@ function scSheetHTML(d, names, blank) {
 function scCourtsHTML(team, plays, blank) {
   const list = blank ? [...plays, ...Array(6).fill(SC_EMPTY_PLAY)].slice(0, Math.ceil(Math.max(SC_MIN_SHOWN, plays.length) / 3) * 3) : plays;
   return `<div class="courts"><h3>${escH(team)}: plays</h3>${list.map(p => `<figure>${scCourt(p.marks, p.name || 'Blank half court')}<figcaption>${p.name || p.marks.length || p.notes
-    ? escH(scCaption(p) || 'Play') : 'BLOB · SLOB · ATO: ____________ For #____'}${p.notes ? `<span class="pnotes">${escH(p.notes)}</span>` : ''}</figcaption></figure>`).join('')}</div>`;
+    ? escH(scCaption(p) || 'Play') : 'BLOB · SLOB · ATO: ____________ For #____'}${p.notes ? `<span class="pnotes">${escH(p.notes)}</span>` : ''}${scAnimBtn(p.marks)}</figcaption></figure>`).join('')}</div>`;
 }
+const scAnimBtn = marks => (marks.some(m => !SC_SPOT.has(m.t)) ? '<button type="button" class="chlink scanim" data-sc="anim">&#9654; Step through</button>' : '');
 function scNotesHTML(notes, del) {
   const a = teamAuth(), me = a ? a.user.username : '', own = !!a && a.user.role === 'owner';
   if (!notes.length) return '<p class="note">None yet.</p>';
@@ -10669,9 +10899,9 @@ function scSheetSection(team, d, staff, names, blank) {
 }
 
 /* ---- state, cloud ---- */
-function scFresh() { return { list: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, ours: [], dirty: false, cache: {}, pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
+function scFresh() { return { list: null, sched: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, vs: null, ours: [], dirty: false, cache: {}, pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
 var SC = scFresh();   // var: sign-out code that runs before this line still finds it (undefined, skipped)
-function scReset() { if (!SC) return; Object.assign(SC, scFresh()); const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts never stay on the device
+function scReset() { if (!SC) return; Object.assign(SC, scFresh()); SCK = {}; const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts never stay on the device
 function scSeasonNow(d = new Date()) { const y = d.getFullYear(), s = d.getMonth() >= 6 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, '0')}`; }
 const scPath = (t, s) => `/scouts/${encodeURIComponent(t)}/${encodeURIComponent(s)}`;
 const scKey = (t, s) => `${t.toLowerCase()}|${s}`;
@@ -10682,12 +10912,16 @@ function scOpponents() {
   const add = t => { t = scCleanName(t); if (t && !skip.includes(t.toLowerCase()) && !names.has(t.toLowerCase())) names.set(t.toLowerCase(), t); };
   for (const x of COACH.list || []) add(((x.summary || {}).teams || {}).B);
   try { if (!VIEW) for (const { g } of gameList()) if (g && g.records && g.records.length) add(tn(g).B); } catch (e) {}
+  for (const x of scSchedGames()) if (!/\bround \d+\b|varsity opponent/i.test(x.opp)) add(x.opp);   // the schedule, minus tournament placeholders
   return [...names.values()].sort((a, b) => a.localeCompare(b));
 }
 async function scLoadList() {
   SC.busy = true;
+  const sched = teamApi('/schedule').then(r => r.json()).catch(() => null);   // null: the Worker before /schedule, or no signal
   try { SC.list = await (await teamApi('/scouts')).json(); SC.err = ''; }
   catch (e) { SC.err = e.message; if (!SC.list) SC.list = []; }
+  const s = await sched;
+  if (s && Array.isArray(s.games)) SC.sched = s;
   SC.busy = false;
 }
 async function scFetch(team, season = SC.season) {
@@ -10709,15 +10943,15 @@ function renderScout() {
   if (!canSeeScout()) { el.innerHTML = '<div class="rpcard"><p class="gnote" style="margin:0">Scouting is for the coaches the owner picks. Ask the owner to tick &ldquo;Can see Scouting&rdquo; for you.</p></div>'; return; }
   if (!SC.season) SC.season = scSeasonNow();
   if (!SC.list) { el.innerHTML = '<p class="gnote">Loading scouts&hellip;</p>'; if (!SC.busy) scLoadList().then(renderScout); return; }
-  el.innerHTML = SC.view === 'edit' && SC.rec ? scEditHTML() : SC.view === 'print' ? scPacketHTML() : scListHTML();
+  el.innerHTML = SC.view === 'edit' && SC.rec ? scEditHTML() : SC.view === 'quiz' && SC.rec && SC.qz ? scQuizHTML() : SC.view === 'print' ? scPacketHTML() : scListHTML();
   scCourts(el);
 }
 function scRedraw() { const el = $('scView'), sc = el && (el.closest('#coachHome') || $('games')), y = sc ? sc.scrollTop : 0; renderScout(); if (sc) sc.scrollTop = y; }
 function scListHTML() {
   const ed = canEditScout(), own = teamAuth().user.role === 'owner';
   const seasons = [...new Set([scSeasonNow(), SC.season, ...SC.list.map(r => r.season)])].sort().reverse();
-  const row = t => { const r = scFind(t); return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}</b>`
-    + `<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(r.updated_by)}` : ''}` : 'No scout yet'}</small></button>`; };
+  const row = t => { const r = scFind(t), nx = SC.season === scSeasonNow() && scNext(t); return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}</b>`
+    + `${nx ? `<small>Next game ${escH(scWhen(nx))}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(r.updated_by)}` : ''}` : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
   const known = new Set(SCOUT_6A.flatMap(([, l]) => l).map(t => t.toLowerCase())), opp = scOpponents();
   opp.forEach(t => known.add(t.toLowerCase()));
   const added = SC.list.filter(r => r.season === SC.season && !known.has(r.team.toLowerCase())).map(r => r.team).sort((a, b) => a.localeCompare(b));
@@ -10729,23 +10963,75 @@ function scListHTML() {
     ${SC.err ? `<div class="tmerr">${escH(SC.err)}</div>` : ''}
     <input id="scSearch" class="scsearch" type="search" placeholder="Find a school" autocomplete="off" aria-label="Find a school">
     <p class="rpnote">One scout per school and season: roster, matchups, the scouting questions, drawn plays and staff notes. ${ed ? 'Add school for a team not listed here (out of state, a tournament).' : 'You can read scouts; the owner can let you edit them.'}</p></div>`
-    + group('Added schools', added) + group('Our opponents', opp) + SCOUT_6A.map(([lg, l]) => group(`6A · ${lg}`, l)).join('')
+    + scSchedHTML() + group('Added schools', added) + group('Our opponents', opp) + SCOUT_6A.map(([lg, l]) => group(`6A · ${lg}`, l)).join('')
     + '<p class="gnote" id="scNone" hidden>No school by that name. Add it with Add school.</p>';
+}
+// The schedule card on the list: the next games (tap one for its scout). The owner edits games one by one, or pastes the whole schedule.
+const scSchedRowHTML = x => `<tr><td><input type="date" data-k="date" value="${escAttr(x.date)}" aria-label="Date"></td>`
+  + `<td><input data-k="time" value="${escAttr(x.time)}" maxlength="8" size="6" placeholder="7:00p" aria-label="Time"></td>`
+  + `<td><input data-k="opp" value="${escAttr(x.opp)}" maxlength="40" list="scTeams" placeholder="School" aria-label="Opponent"></td>`
+  + `<td><input type="checkbox" data-k="away"${x.away ? ' checked' : ''} aria-label="Away"></td>`
+  + '<td><button type="button" class="chlink" data-sc="schedrm" aria-label="Remove game" title="Remove">&#128465;</button></td></tr>';
+// Rows from the Edit games table: dated rows with a school, the name spelled like a school we know (a scout already saved wins)
+const scSchedFromRows = rows => rows.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && String(x.opp || '').trim())
+  .map(x => ({ date: x.date, time: String(x.time || '').trim().slice(0, 8), opp: scSchedName(x.opp), away: !!x.away })).sort((a, b) => a.date.localeCompare(b.date));
+function scSchedHTML() {
+  const ed = teamAuth().user.role === 'owner', games = scSchedGames(), up = games.filter(x => x.date >= scToday()), show = up.slice(0, 6);
+  if (!games.length && !ed) return '';
+  const row = x => { const r = scFind(x.opp, scSeasonNow(scDate(x.date)));
+    return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(x.opp)}" data-name="${escAttr(x.opp.toLowerCase())}"><b>${x.away ? '@ ' : ''}${escH(x.opp)}</b>`
+      + `<small>${escH(scWhen(x))}</small>${r ? scReadyHTML(r) : '<small>No scout yet</small>'}</button>`; };
+  return `<div class="rpcard scgrp scsched"><h3>Schedule</h3>${show.length ? `<div class="sclist">${show.map(row).join('')}</div>` : `<p class="rpnote" style="margin:0">${games.length ? 'No games left on the schedule.' : 'No schedule yet.'}</p>`}`
+    + (up.length > show.length ? `<p class="rpnote">${up.length - show.length} more after these.</p>` : '')
+    + (ed ? `<details><summary>Edit games</summary><p class="rpnote">Change a school&rsquo;s name (e.g. when you learn who Tarkanian Round 2 is), the date or time, or add a game. Pick a name from the list to link a scout that&rsquo;s already saved.</p>
+      <datalist id="scTeams">${[...new Set([...(SC.list || []).map(r => r.team), ...SCOUT_6A.flatMap(([, l]) => l)])].map(t => `<option value="${escAttr(t)}">`).join('')}</datalist>
+      <div class="scscroll"><table class="roster scedit"><thead><tr><th>Date</th><th>Time</th><th>Opponent</th><th>Away</th><th><span class="vhide">Remove</span></th></tr></thead>
+      <tbody id="scSchedRows">${games.map(scSchedRowHTML).join('')}</tbody></table></div>
+      <div class="tmbtns"><button type="button" class="chref" data-sc="schedadd">Add a game</button><button type="button" class="chref scsave" data-sc="schedrows">Save games</button></div></details>`
+      + `<details><summary>${games.length ? 'Paste over' : 'Paste'} the schedule</summary><label class="scq">Copy the whole MaxPreps schedule page and paste it here, or type one game per line like &ldquo;12/18 5:00p @ Murrieta Mesa (CA)&rdquo; (@ = away). Saving replaces the whole schedule.
+      <textarea id="scSchedTxt" rows="10" placeholder="12/18 5:00p Murrieta Mesa (CA)&#10;1/5 2:30p Dakota Ridge&#10;2/5 7:00p @ Vista PEAK Prep">${escH(scSchedText(games))}</textarea></label>
+      <div class="tmbtns"><button class="chref scsave" data-sc="sched">Save schedule</button></div></details>` : '')
+    + (SC.sched && SC.sched.updated_by ? `<p class="rpnote">Last changed by ${escH(SC.sched.updated_by)}, ${scDay(SC.sched.updated)}.</p>` : '') + '</div>';
+}
+async function scSchedSave(b) {
+  const games = scSchedParse(($('scSchedTxt') || {}).value, SC.season);
+  if (!games.length) { toast('No games found. One per line, like 12/18 5:00p @ Chaparral.', 4500); return; }
+  if (games.some(x => /^varsity opponent$/i.test(x.opp))) {   // MaxPreps' name for a tournament game not set yet
+    $('scSchedTxt').value = scSchedText(games);
+    toast('Some games say “Varsity Opponent”: rename them (e.g. Tarkanian Round 2), then Save again.', 6000); return;
+  }
+  scSchedPut(games, b);
+}
+async function scSchedPut(games, b) {
+  b.disabled = true;
+  try {
+    const j = await (await teamApi('/schedule', { method: 'PUT', json: { games } })).json();
+    SC.sched = { games: j.games, updated: j.updated, updated_by: teamAuth().user.username };
+    scRedraw(); toast(`Saved ${j.games.length} games.`);
+  } catch (e) { toast(e.message, 4500); }
+  b.disabled = false;
+}
+function scSchedRowsSave(b) {
+  const rows = [...$('scSchedRows').rows].map(tr => { const v = k => tr.querySelector(`[data-k="${k}"]`); return { date: v('date').value, time: v('time').value, opp: v('opp').value, away: v('away').checked }; });
+  const games = scSchedFromRows(rows), filled = rows.filter(x => x.date || x.opp.trim());
+  if (games.length < filled.length && !confirm('Some games have no date or no school and will be left out. Save anyway?')) return;
+  scSchedPut(games, b);
 }
 const scPick = (name, m, v, label) => `<select name="${name}" aria-label="${escAttr(label)}">${Object.entries(m).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 const SC_TOOLS = [['cut', 'Cut ⟶'], ['pass', 'Pass - - ⟶'], ['dribble', 'Dribble ∿⟶'], ['dho', 'DHO ∿‖'], ['screen', 'Screen ⊥'], ['txt', 'Text'], ['erase', 'Eraser'], ...[1, 2, 3, 4, 5].map(n => [String(n), String(n)])];
 function scEditHTML() {
   const rec = SC.rec, d = rec.data, ed = canEditScout(), own = teamAuth().user.role === 'owner';
   const head = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; All schools</button><h3>${escH(rec.team)} <small>${escH(rec.season)}</small></h3><div class="scbtns">
-      <button class="chref" data-sc="packet">Print</button><button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
+      <button class="chref" data-sc="packet">Print</button>${rec.rev ? '<button class="chref" data-sc="quiz">Quiz</button>' : ''}<button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
     <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(rec.updated_by)}` : ''}.` : 'Nothing saved for this school yet.'}
       ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout; the owner can let you edit it.'}</p></div>`;
   const notes = `<div class="rpcard"><h3>Staff notes</h3><div class="scnotes">${scNotesHTML(d.notes, ed)}</div>${ed ? `<label class="scq">Add a note<textarea id="scNote" rows="3" maxlength="${SC_NOTE_MAX}" placeholder="Sets, personnel, how they press&hellip;"></textarea></label>
     <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet only, never the player packet.</p></div>`;
-  if (!ed) return head + `<div class="scpaper">${scSheetSection(rec.team, d, false, true, new Set())}</div>` + notes;
+  const vs = rec.team.toLowerCase() === DEFAULT_TEAMS.A.toLowerCase() ? '' : `<div class="rpcard" id="scReview">${scReviewHTML()}</div><div class="rpcard" id="scVs">${scVsHTML()}</div>`;
+  if (!ed) return head + vs + `<div class="scpaper">${scSheetSection(rec.team, d, false, true, new Set())}</div>` + notes;
   const r = d.roster, rows = [...r, ...Array(Math.max(Math.min(SC_ROWS, Math.max(r.length + 5, 12)) - r.length, 0)).fill(SC_BLANK)];
   const on = b => (b ? ' checked' : '');
-  const roster = `<div class="rpcard"><h3>Roster</h3><label class="scsel">Their pace ${scPick('pace', SC_PACE, d.pace, 'Pace')}</label>
+  const roster = `<div class="rpcard"><h3>Roster</h3><label class="scsel">Their pace ${scPick('pace', SC_PACE, d.pace, 'Pace')}</label> <span id="scPaceReal" class="note">${SC.vs && scPaceTxt() ? `(${escH(scPaceTxt())})` : ''}</span>
     <details><summary>Paste a roster</summary><label class="scq">Copy a roster (MaxPreps, a spreadsheet, or one player per line like &ldquo;3 John Smith&rdquo;) and paste it here. Numbers and names fill in when you save; players already listed keep their other columns. Then tick &ldquo;On report&rdquo; for the ones worth printing.
       <textarea name="roster_paste" rows="6" placeholder="3 John Smith&#10;5 Mike Lee&#10;12 Sam Diaz"></textarea></label></details>
     <datalist id="scOurs">${SC.ours.map(p => `<option value="${escAttr(scOurName(p))}">`).join('')}</datalist>
@@ -10761,8 +11047,18 @@ function scEditHTML() {
       <td><button type="button" class="chlink" data-sc="rowdel" aria-label="Remove row ${i + 1}" title="Remove">&#128465;</button></td></tr>`; }).join('')}</tbody></table></div>
     <p class="rpnote">Leave a row blank to skip it; &#128465; removes a row when you save. Save to get more empty rows (up to ${SC_ROWS}). Only players ticked &ldquo;On report&rdquo; (and starters) print; new and pasted players start unticked. Starters print first.
       ${SC.ours.length ? '' : `&ldquo;Guarded by&rdquo; offers our players once the ${escH(DEFAULT_TEAMS.A)} scout has a roster.`}</p></div>`;
+  // Matchups: their starters and on-report players, each with a pick of our players (fills that row's "Guarded by")
+  const mrows = r.map((p, i) => [p, i]).filter(([p]) => scOnReport(p));
+  const ourOpts = v => { const names = SC.ours.map(scOurName); if (v && !names.includes(v)) names.unshift(v);
+    return `<option value="">–</option>${names.map(n => `<option${n === v ? ' selected' : ''}>${escH(n)}</option>`).join('')}`; };
+  const match = `<div class="rpcard"><h3>Matchups</h3>${mrows.length ? `<div class="scscroll"><table class="roster scedit"><thead><tr><th>Their player</th><th>How</th><th>Guarded by</th></tr></thead><tbody>${mrows.map(([p, i]) =>
+      `<tr><td><b>${escH(scOurName(p))}</b>${p.starter ? ' <small class="note">starter</small>' : ''}</td><td class="note">${escH(scHow(p)) || '–'}</td>`
+      + `<td><select data-mrow="${i}" aria-label="Guarded by, ${escAttr(scOurName(p))}">${ourOpts(p.vs)}</select></td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="rpnote" style="margin:0">Tick &ldquo;Starter&rdquo; or &ldquo;On report&rdquo; in the roster and Save: those players show here to match up.</p>'}
+    <p class="rpnote">Picks fill &ldquo;Guarded by&rdquo; in the roster. The packet prints every starter, with a blank to write in where no one is picked.</p></div>`;
   const qs = scBySection(scAsked()).map(([sec, q]) => `<div class="rpcard"><h3>${escH(sec)}</h3>${q.map(([k, label, hint]) =>
-    `<label class="scq">${escH(label)}<textarea name="${k}" rows="2" maxlength="1000" placeholder="${escAttr(hint)}">${escH(d.answers[k] || '')}</textarea></label>`).join('')}</div>`).join('');
+    `<label class="scq">${escH(label)}<textarea name="${k}" rows="2" maxlength="1000" placeholder="${escAttr(hint)}">${escH(d.answers[k] || '')}</textarea></label>`
+    + (k === 'keys' ? `<div id="scGoals">${scGoalsHTML()}</div>` : '')).join('')}</div>`).join('');
   const shown = Math.max(SC_MIN_SHOWN, d.plays.length);
   const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0 0 10px">Pick a tool, then drag on the court to draw. Tap a number to place that player (tap again somewhere else to move him). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player he hands it to. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print at the end of the packet, three across.</p>
     <div class="plays">${Array.from({ length: SC_PLAYS }, (_, i) => { const p = d.plays[i] || SC_EMPTY_PLAY, n = `play ${i + 1}`; return `<fieldset class="play"${i < shown ? '' : ' hidden'}><legend>Play ${i + 1}</legend>
@@ -10770,12 +11066,12 @@ function scEditHTML() {
       <label>Type ${scPick(`p${i}_kind`, SC_KIND, p.kind, `Type, ${n}`)}</label>
       <label>For <input name="p${i}_for" value="${escAttr(p.for)}" maxlength="12" size="5" placeholder="#3" aria-label="For, ${n}"></label>
       <div class="tools" role="toolbar" aria-label="Drawing tools, ${n}">${SC_TOOLS.map(([t, l]) => `<button type="button" data-tool="${t}" aria-pressed="${t === 'cut'}">${l}</button>`).join('')}
-        <button type="button" data-opt2 aria-pressed="false" title="Lines drawn while this is on are option 2: gray, numbered on their own">Option 2</button><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear</button></div>
+        <button type="button" data-opt2 aria-pressed="false" title="Lines drawn while this is on are option 2: gray, numbered on their own">Option 2</button><button type="button" data-anim title="Show the play step by step">&#9654;</button><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear</button></div>
       ${scCourt(p.marks, `Court for ${n}`)}
       <label class="pnotes">Notes <textarea name="p${i}_notes" rows="2" maxlength="300" placeholder="If they switch, 3 pops. Watch the slip." aria-label="Notes, ${n}">${escH(p.notes)}</textarea></label>
       <input type="hidden" name="p${i}_marks" value="${escAttr(JSON.stringify(p.marks))}"></fieldset>`; }).join('')}</div>
     ${shown < SC_PLAYS ? '<div class="tmbtns"><button type="button" class="chref" data-sc="addplay">Add a play</button></div>' : ''}</div>`;
-  return head + `<form class="scform" autocomplete="off">${roster}${qs}${plays}</form>` + notes
+  return head + vs + `<form class="scform" autocomplete="off">${roster}${match}${qs}${plays}</form>` + notes
     + '<div class="tmbtns" style="margin-bottom:14px"><button class="chref scsave" data-sc="save">Save</button></div>';
 }
 function scPacketHTML() {
@@ -10801,7 +11097,7 @@ async function scPacketLoad() {
 async function scOpen(team) {
   const hit = scFind(team);
   if (hit) team = hit.team;   // one record per school whatever the spelling's case
-  SC.view = 'edit'; SC.rec = null; SC.dirty = false;
+  SC.view = 'edit'; SC.rec = null; SC.dirty = false; SC.vs = null;
   const el = $('scView');
   el.innerHTML = '<p class="gnote">Opening&hellip;</p>';
   try {
@@ -10811,6 +11107,7 @@ async function scOpen(team) {
   } catch (e) { toast(e.message, 4500); SC.view = 'list'; }
   renderScout();
   (el.closest('#coachHome') || $('games')).scrollTop = 0;
+  if (SC.rec) scVsFill(SC.rec.team);
 }
 function scFormData() { const f = {}, form = $('scView').querySelector('form.scform'); if (form) new FormData(form).forEach((v, k) => { f[k] = v; }); return form ? f : null; }
 // Save the whole scout (the form as it stands, plus `change` to its data). False if it wasn't saved.
@@ -10826,7 +11123,7 @@ async function scSave(change) {
     const res = await teamApi(scPath(rec.team, rec.season), { method: 'PUT', json: { rev: rec.rev, data: d }, allow409: true }), j = await res.json();
     if (res.status === 409) { toast(`${j.updated_by || 'Someone'} saved this scout after you opened it, so yours wasn’t saved. Copy what you need, then tap Reload.`, 8000); return false; }
     Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d) });
-    SC.dirty = false;
+    SC.dirty = false; SCK = {};   // reports read the keys again
     await scLoadList();
     scRedraw();
     toast('Saved.');
@@ -10881,7 +11178,7 @@ async function scClick(e) {
   if (w === 'open') scOpen(b.dataset.team);
   else if (w === 'back') {
     if (SC.view === 'edit' && !leave()) return;
-    SC.view = SC.view === 'print' && SC.from === 'edit' && SC.rec ? 'edit' : 'list';
+    SC.view = (SC.view === 'print' || SC.view === 'quiz') && SC.from === 'edit' && SC.rec ? 'edit' : 'list';
     if (SC.view === 'list') { SC.dirty = false; await scLoadList(); }
     renderScout();
   }
@@ -10902,6 +11199,24 @@ async function scClick(e) {
     SC.view = 'print'; renderScout(); scPacketLoad();
   }
   else if (w === 'print') scPrint();
+  else if (w === 'anim') { const s = b.closest('figure').querySelector('svg.court'); scAnimate(s, scParseMarks(s.getAttribute('data-marks'))); }
+  else if (w === 'quiz' || w === 'qzall') {
+    if (SC.dirty && canEditScout() && !(await scSave())) return;
+    SC.from = 'edit'; scQuizStart(scQuizCards(SC.rec.data));
+  }
+  else if (w === 'qzshow') { SC.qz.shown = true; scRedraw(); }
+  else if (w === 'qzyes' || w === 'qzno') { const z = SC.qz; if (w === 'qzno') z.miss.push(z.cards[z.i]); z.i++; z.shown = false; scRedraw(); }
+  else if (w === 'qzmiss') scQuizStart(SC.qz.miss);
+  else if (w === 'sched') scSchedSave(b);
+  else if (w === 'schedrows') scSchedRowsSave(b);
+  else if (w === 'schedadd') {
+    const tb = $('scSchedRows');
+    tb.insertAdjacentHTML('beforeend', scSchedRowHTML({ date: scToday(), time: '', opp: '', away: false }));
+    tb.rows[tb.rows.length - 1].querySelector('[data-k="opp"]').focus();
+  }
+  else if (w === 'schedrm') b.closest('tr').remove();
+  else if (w === 'goaladd') scGoalAdd();
+  else if (w === 'goalrm') { SC.rec.data.goals = SC.rec.data.goals.filter(q => q.id !== b.dataset.id); SC.dirty = true; scVsPaint(); }
   else if (w === 'addplay') {
     const f = $('scView').querySelector('fieldset.play[hidden]');
     if (f) { f.hidden = false; f.querySelector('input').focus(); }
@@ -10942,6 +11257,7 @@ function scChange(e) {
   else if (t.id === 'scNames') { SC.pk.names = !t.checked; scRedraw(); }
   else if ('pkteam' in t.dataset) { SC.pk.teams = SC.pk.teams.filter(x => x !== t.value).concat(t.checked ? [t.value] : []); scRedraw(); scPacketLoad(); }
   else if ('pkblank' in t.dataset) { SC.pk.blank = SC.pk.blank.filter(x => x !== t.value).concat(t.checked ? [t.value] : []); scRedraw(); }
+  else if ('mrow' in t.dataset) { const f = $('scView').querySelector(`input[name="r${t.dataset.mrow}_vs"]`); if (f) f.value = t.value; SC.dirty = true; }
   else if (t.closest('form.scform')) SC.dirty = true;
 }
 
