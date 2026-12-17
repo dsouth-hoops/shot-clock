@@ -586,7 +586,7 @@
   .gbtns .del { margin-left: auto; background: transparent; color: var(--old-bad-soft); border-color: var(--old-bad-dark); }
   .gnote { color: var(--old-text-2); font-size: .95rem; line-height: 1.5; }
   .gnew { margin-bottom: 1.2em; display: flex; flex-wrap: wrap; gap: .7em; align-items: stretch; }
-  .gnew button[data-g="gameimport"], .gnew button[data-g="csvgame"] { background: var(--old-raised); border-color: var(--old-line); text-align: left; }
+  .gnew button[data-g="gameimport"], .gnew button[data-g="csvgame"], .gnew button[data-g="trackpick"] { background: var(--old-raised); border-color: var(--old-line); text-align: left; }
   .gnew button small { display: block; font-size: .78rem; font-weight: 500; color: var(--old-text-soft); margin-top: .2em; }
   .badge.imp { background: var(--south); }
   .badge.cl { background: var(--old-teal); } .badge.cloff { background: var(--old-raised); color: var(--old-text-soft); } .badge.clwarn { background: var(--old-amber); }
@@ -831,6 +831,97 @@
      pages (Season, Players...) inside #chSeason are untouched. Based on unslop by Damir Sokolovsky
      (@heydamir), CC BY 4.0. */
   #coachHome { background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.4; }
+  /* ===================== Scouting tab (PLAN.md §5l): list + editor on the dark page; .scpaper = the packet, black on white like paper */
+  #scoutView { margin-top: .6em; }
+  #scView .chref { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--text); background: var(--raised); border: 1px solid rgba(237,237,237,.08); border-radius: 10px; }
+  #scView .chref.scsave { background: var(--south); border-color: var(--south); color: #fff; }
+  #scView .chlink { padding: 4px 8px; font-size: 14px; color: var(--text-2); background: none; border: 0; }
+  #scView .schead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  #scView .schead h3 { margin: 0; flex: 1; min-width: 10em; }
+  #scView .schead h3 small { color: var(--text-2); font-weight: 400; }
+  #scView .scbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #scView .scsel { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 15px; }
+  #scView .scsearch { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--bg); color: var(--text); }
+  #scView .sclist { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  #scView .scrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; font: inherit; color: var(--text); background: var(--raised); border: 1px solid transparent; border-radius: 12px; cursor: pointer; }
+  #scView .scrow small { color: var(--text-2); font-size: 13px; }
+  #scView .scrow.has { border-color: var(--south-text); }
+  #scView .scq { display: block; margin: 0 0 12px; color: var(--text-2); font-size: 15px; }
+  #scView .scq textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; resize: vertical; }
+  #scView .scscroll { overflow-x: auto; margin: 8px 0; }
+  #scView table.scedit { border-collapse: collapse; font-size: 14px; }
+  #scView table.scedit th { color: var(--text-2); font-weight: 500; text-align: left; padding: 4px 6px; white-space: nowrap; }
+  #scView table.scedit td { padding: 3px 4px; vertical-align: top; }
+  #scView table.scedit input:not([type=checkbox]), #scView table.scedit select, #scView table.scedit textarea, #scView fieldset.play input, #scView fieldset.play select, #scView fieldset.play textarea, #scView .scsel select {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: 6px; padding: 4px 6px; }
+  #scView table.scedit input[name$="_num"] { width: 3.2em; }
+  #scView table.scedit input[name$="_name"] { width: 10em; }
+  #scView table.scedit input[name$="_vs"] { width: 9em; }
+  #scView table.scedit textarea { width: 16em; resize: vertical; }
+  #scView details summary { cursor: pointer; font-weight: 500; margin: 10px 0; }
+  #scView .plays { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 14px; }
+  #scView fieldset.play { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; border: 1px solid var(--hairline); border-radius: 12px; padding: 10px; min-width: 0; }
+  #scView fieldset.play[hidden] { display: none; }
+  #scView fieldset.play legend { color: var(--text-2); padding: 0 4px; }
+  #scView fieldset.play label { color: var(--text-2); font-size: 14px; }
+  #scView fieldset.play svg.court { width: 100%; height: auto; touch-action: none; cursor: crosshair; background: #fff; border-radius: 6px; }
+  #scView fieldset.play .tools { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+  #scView fieldset.play .tools button { padding: 6px 8px; min-width: 2.4rem; font: inherit; font-size: 14px; color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: 8px; }
+  #scView fieldset.play .tools button[aria-pressed="true"] { background: var(--south); border-color: var(--south); color: #fff; }
+  #scView fieldset.play .tools button[data-opt2][aria-pressed="true"] { background: #8c8c8c; border-color: #8c8c8c; }
+  #scView fieldset.play label.pnotes { width: 100%; } #scView fieldset.play label.pnotes textarea { display: block; width: 100%; box-sizing: border-box; }
+  #scView .scopts { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 12px; }
+  #scView .scopts .tmchk, #scView .scpick label { display: inline-flex; align-items: center; gap: 6px; }
+  #scView h4 { margin: 14px 0 6px; font-weight: 500; }
+  #scView .scpick { display: flex; flex-wrap: wrap; gap: 6px; }
+  #scView .scpick label { border: 1px solid var(--hairline); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 14px; }
+  #scView .scpick label:has(:checked) { background: var(--south); border-color: var(--south); color: #fff; }
+  #scView .scnotes .notebody { margin: 0 0 10px; }
+  .scpaper { background: #fff; color: #111; border-radius: 12px; padding: 18px; margin-bottom: 14px; font-size: 14px; line-height: 1.4; overflow-x: auto; }
+  .scpaper .sheet + .sheet { border-top: 2px dashed #bbb; margin-top: 18px; padding-top: 18px; }
+  .scpaper h2 { margin: 0 0 4px; font-size: 1.35rem; color: #111; }
+  .scpaper h2 .rec { font-weight: 600; color: #444; font-size: 1rem; }
+  .scpaper h3, .scpaper h4 { margin: .8rem 0 .2rem; font-size: .9rem; text-transform: uppercase; letter-spacing: .03em; color: #111; }
+  .scpaper table { border-collapse: collapse; }
+  .scpaper th { text-align: left; font-size: .85rem; border-bottom: 1px solid #999; color: #111; }
+  .scpaper th, .scpaper td { padding: .15rem .4rem; }
+  .scpaper table.roster td { border-bottom: 1px solid #ddd; }
+  .scpaper table.roster td:nth-child(n+3):not(:last-child) { text-align: center; }
+  .scpaper table.roster tr.starter td { font-weight: 600; }
+  .scpaper table.roster td.pnote, .scpaper table.matchups td:last-child { text-align: left; white-space: normal; }
+  .scpaper table.roster.nonames th:nth-child(2), .scpaper table.roster.nonames td:nth-child(2) { display: none; }
+  .scpaper dl.scout { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem .75rem; margin: .3rem 0; }
+  .scpaper dl.scout .q { display: contents; }
+  .scpaper dl.scout dt { font-weight: 600; font-size: .9rem; }
+  .scpaper dl.scout dd { margin: 0; white-space: pre-line; border-bottom: 1px solid #eee; min-height: 1.2rem; }
+  .scpaper .notebody { white-space: pre-line; margin: .2rem 0 .4rem; }
+  .scpaper .note { color: #555; }
+  .scpaper .courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem 1.2rem; margin-top: 1rem; }
+  .scpaper .courts h3 { grid-column: 1 / -1; margin: 0; }
+  .scpaper .courts figure { margin: 0; break-inside: avoid; }
+  .scpaper .courts svg { display: block; width: 100%; height: auto; }
+  .scpaper .courts figcaption { font-size: .85rem; padding-top: .3rem; }
+  .scpaper .courts .pnotes { display: block; white-space: pre-line; color: #333; }
+  .scpaper .lines { height: 6rem; border-top: 1px solid #999; margin-top: .6rem; }
+  #scPrint { display: none; }
+  @media print {   /* the packet prints as it is (black on white), one page per team, plays 3 across */
+    body.scp > :not(#scPrint) { display: none !important; }
+    body.scp > #scPrint { display: block !important; padding: 0; border-radius: 0; overflow: visible; font-size: 9.5pt; line-height: 1.3; }
+    body.scp { background: #fff !important; }
+    #scPrint .sheet { break-after: page; border: 0; margin: 0; padding: 0; }
+    #scPrint .sheet:last-child { break-after: auto; }
+    #scPrint h3, #scPrint h4 { margin: .5rem 0 .15rem; font-size: .95rem; }
+    #scPrint table.roster th:not(:last-child), #scPrint table.roster td:not(:last-child) { width: 1%; white-space: nowrap; }
+    #scPrint dl.scout { grid-template-columns: 1fr 1fr; gap: .35rem 1.2rem; margin: .4rem 0; }
+    #scPrint dl.scout .q { display: block; break-inside: avoid; border-top: 1px solid #ccc; padding-top: .15rem; }
+    #scPrint dl.scout dt { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #444; }
+    #scPrint dl.scout dd { border: 0; min-height: 0; }
+    #scPrint dl.scout dd.blank { min-height: 4.5rem; }   /* room to write */
+    #scPrint .courts { grid-template-columns: repeat(3, 1fr); margin-top: .3rem; gap: .15in .25in; }
+    #scPrint .courts figcaption { font-size: 7.5pt; }
+    #scPrint .courts h3 { break-after: avoid; }
+    #scPrint .lines { height: 4rem; }
+  }
   #printImg { display: none; }
   @media print { body > :not(#printImg) { display: none !important; } #printImg { display: block; width: 100%; filter: invert(1) hue-rotate(180deg); } }   /* dark page → white paper, colors keep their hue */
   #coachHome > .homebox { gap: 16px; }
@@ -1102,7 +1193,7 @@
   /* Gray button: Excel is an export, not the main action, so it stops being green */
   .sxl, .gbtns .xl, .dexp .xl { background: var(--raised); border-color: var(--raised-press); color: var(--text); }
   /* Filled button: the main action is purple (was green) */
-  .gnew button:not([data-g="gameimport"]):not([data-g="csvgame"]), .crchoice button + button { background: var(--south); border-color: var(--south); }
+  .gnew button:not([data-g="gameimport"]):not([data-g="csvgame"]):not([data-g="trackpick"]), .crchoice button + button { background: var(--south); border-color: var(--south); }
   #update { background: var(--south); }
   /* Destructive: outlined, danger text */
   .gbtns .del, .dexp .del, .tmbtns button.danger { border-color: var(--danger); }
@@ -1244,6 +1335,60 @@
   #report .rpscore, #report .rcmp td.v, #report .rpts, #report .stbl td { font-variant-numeric: tabular-nums; }
   #report .rppickgrid button, #report .rpgrid button, #report .rppick button:not(.on) { color: var(--text); }
   #report .rpscore, #report .rpcard, #report .rppick { border-color: var(--hairline); border-radius: var(--pol-radius-m); box-shadow: var(--pol-shadow); }
+  /* ===================== Stat tracker (PLAN.md §5k): laid out like Basketball Stats Assistant ===================== */
+  #trk { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); display: grid; grid-template-columns: 64px 1fr 64px;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #trk .tkside { display: flex; flex-direction: column; gap: 6px; padding: 8px 4px; }
+  #trk .tkside button, #trk .tkbtn { background: var(--raised); color: var(--text); border: 0; border-radius: 10px; font: 600 12px/1.2 -apple-system, system-ui, sans-serif; padding: 8px 2px; min-height: 52px; }
+  #trk .tkside button:active, #trk .tkbtn:active { background: var(--raised-press); }
+  #trk .tkside .sp { flex: 1; }
+  #trk .tkmain { display: grid; grid-template-rows: 1fr auto; gap: 6px; padding: 6px 0; min-height: 0; }
+  #trk .tkcourt { display: grid; grid-template-columns: 1fr minmax(250px, 30%) 1fr; background: #c99a5b; border: 3px solid #fff; border-radius: 10px; min-height: 0; overflow: hidden; }
+  #trk .tkhalf { position: relative; }
+  #trk .tkhalf::before { content: ''; position: absolute; top: 34%; height: 32%; width: 34%; border: 3px solid #fff; background: var(--south); opacity: .55; }
+  #trk .tkhalf.us::before { left: 0; border-left: 0; }
+  #trk .tkhalf.them::before { right: 0; border-right: 0; background: var(--opp); }
+  #trk .tkctr { border-left: 3px solid #fff; border-right: 3px solid #fff; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+  #trk .tkpl { position: absolute; width: 140px; display: flex; gap: 4px; align-items: center; background: rgba(255,255,255,.82); color: #18181b; border-radius: 10px;
+    padding: 4px 6px; touch-action: none; font-size: 12px; line-height: 1.25; }
+  #trk .tkpl.sel, #trk .tkb.sel { outline: 3px solid var(--warning); }
+  #trk .tkj { position: relative; flex: none; width: 38px; height: 44px; border-radius: 6px 6px 4px 4px; background: var(--south); color: #fff; font: 700 17px/44px -apple-system, system-ui, sans-serif; text-align: center; }
+  #trk .tkj i { position: absolute; left: -6px; bottom: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--old-orange); font: 700 12px/20px -apple-system, system-ui, sans-serif; font-style: normal; }
+  #trk .tkj i.hot { background: var(--old-red); }
+  #trk .tkpl b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90px; }
+  #trk .tkopp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70%; background: rgba(255,255,255,.85); color: #18181b; border-radius: 12px; padding: 12px; text-align: center; touch-action: none; }
+  #trk .tkopp .tkj { background: var(--opp); width: 56px; height: 62px; line-height: 62px; margin: 0 auto 6px; font-size: 14px; }
+  #trk .tksb { background: #1b2a4a; border-radius: 8px; padding: 6px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px; text-align: center; font-size: 11px; color: #fff; }
+  #trk .tksb .sc { font: 700 28px/1.1 ui-monospace, Menlo, monospace; color: var(--warning); }
+  #trk .tksb button { background: #000; color: var(--warning); border: 0; border-radius: 6px; font: 700 22px/1.2 ui-monospace, Menlo, monospace; padding: 2px 8px; }
+  #trk .tksb .q { font-size: 14px; color: #fff; }
+  #trk .tksb .bonus { color: var(--danger); font-weight: 700; }
+  #trk .tksb button.tm { font: 700 10px/1.2 -apple-system, system-ui, sans-serif; color: #fff; background: var(--raised); margin-top: 4px; padding: 4px 6px; }
+  #trk .tksb button.tm span { display: block; color: var(--warning); font-size: 10px; letter-spacing: 1px; min-height: 12px; }
+  #trk .tkplay { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 6px; align-items: center; }
+  #trk .tkplay .go { aspect-ratio: 1; border-radius: 50%; border: 4px solid #fff; background: #9ca3af; color: #fff; font-size: 34px; }
+  #trk .tkplay .go.run { background: var(--old-green); }
+  #trk .tkacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; flex: 1; align-content: start; }
+  #trk .tka { background: rgba(255,255,255,.85); color: #18181b; border: 0; border-radius: 10px; font: 700 13px/1.15 -apple-system, system-ui, sans-serif; padding: 8px 2px; touch-action: none; text-align: center; }
+  #trk .tka.mk { box-shadow: inset 0 -4px 0 var(--old-green); } #trk .tka.ms { box-shadow: inset 0 -4px 0 var(--old-red); }
+  #trk .tka.sel { background: var(--warning); }
+  #trk .tkbench { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 54px; }
+  #trk .tkb { display: flex; gap: 6px; align-items: center; background: var(--raised); border-radius: 10px; padding: 4px 8px 4px 4px; font-size: 12px; touch-action: none; }
+  #trk .tkb .tkj { width: 30px; height: 36px; line-height: 36px; font-size: 14px; }
+  #trk .tkhint { color: var(--text-2); font-size: 13px; margin-left: auto; }
+  #trk .tkmod { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 2; }
+  #trk .tkcard { background: var(--surface); border-radius: 14px; padding: 16px; width: min(640px, 92vw); max-height: 88vh; overflow: auto; }
+  #trk .tkcard h3 { margin: 0 0 10px; }
+  #trk .tkopts { display: flex; flex-wrap: wrap; gap: 8px; }
+  #trk .tkopts button { min-width: 110px; min-height: 52px; }
+  #trk .tkcard textarea { width: 100%; height: 40vh; font: 16px/1.4 ui-monospace, Menlo, monospace; background: var(--raised); color: var(--text); border: 0; border-radius: 8px; padding: 8px; }
+  #trk .tkcard table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  #trk .tkcard td, #trk .tkcard th { padding: 5px 4px; border-bottom: 1px solid var(--hairline); text-align: right; }
+  #trk .tkcard td:first-child, #trk .tkcard th:first-child { text-align: left; }
+  #trk .tkcard label { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 16px; }
+  #trk .tkghost { position: fixed; z-index: 70; pointer-events: none; opacity: .85; transform: translate(-50%, -50%); }
+  #trk .tkturn { display: none; }
+  @media (orientation: portrait) { #trk > :not(.tkturn) { display: none; } #trk .tkturn { display: flex; grid-column: 1 / -1; align-items: center; justify-content: center; font-size: 20px; padding: 24px; text-align: center; } }
 </style>
 
 
@@ -1393,6 +1538,7 @@
       <button data-g="tab" data-t="lineups" role="tab">Lineups</button>
       <button data-g="tab" data-t="groups" role="tab">Groupings</button>
       <button data-g="tab" data-t="charts" role="tab">Charts</button>
+      <button data-g="tab" data-t="scout" role="tab" hidden>Scouting</button>
       <div class="tgrp" aria-hidden="true">Games</div>
       <button data-g="tab" data-t="games" role="tab">Games</button>
       <div class="tgrp" aria-hidden="true">Account</div>
@@ -1457,8 +1603,12 @@
   <div id="chartView">
     <div id="cView" class="rp rp2"></div>
   </div>
+  <div id="scoutView" hidden>
+    <div id="scView"></div>
+  </div>
   <div id="gamesView">
     <div class="gnew"><button data-g="newgame" class="xl">+ New Game</button>
+      <button data-g="trackpick">Stat Tracker<small>track every play of a game on this iPad</small></button>
       <button data-g="csvgame">Import Game from CSVs<small>a game not tracked on the shot clock</small></button>
       <button data-g="gameimport">Import Game File<small>a game AirDropped from iPad 1</small></button></div>
     <input type="file" id="gameFile" class="vhide" accept=".json,application/json,text/plain" tabindex="-1" aria-hidden="true">
@@ -1526,7 +1676,7 @@
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.10-2';
+const APP_VERSION = '2026.12.16-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -3485,7 +3635,7 @@ function boxWarnings(g, box) {
    quarter, so the parser repairs the order (see the 3 steps in parsePBP). */
 const PBP_EV = [['m2', /^two pointer made/], ['x2', /^two pointer missed/], ['m3', /^three pointer made/], ['x3', /^three pointer missed/],
   ['m1', /^free throw made/], ['x1', /^free throw missed/], ['or', /^offensive rebound/], ['dr', /^defensive rebound/], ['as', /^assist/],
-  ['st', /^steal/], ['bk', /^block/], ['to', /^turnover/], ['si', /^sub in/], ['so', /^sub out/], ['pf', /foul/]];
+  ['st', /^steal/], ['bk', /^block/], ['to', /^turnover/], ['si', /^sub in/], ['so', /^sub out/], ['ch', /^charge/], ['pf', /foul/]];
 const PBP_CODES = PBP_EV.map(x => x[0]);
 const PBP_PTS = { m2: 2, m3: 3, m1: 1 };
 const pbpQLen = q => (q <= 4 ? PERIOD_MS : OT_MS) / 1000;
@@ -3585,13 +3735,13 @@ function pbpStarters(p) {
 /* Advanced stats from the play-by-play. A possession = a run of plays by the team with the ball; it ends when the other
    team gets it (made shot, defensive rebound, turnover, last free throw) or the quarter ends. An offensive rebound keeps
    the same possession, as in the shot clock app. Steals and blocks count for the team on defense. */
-const pbpBox = () => ({ pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0 });
+const pbpBox = () => ({ pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, chg: 0 });
 function pbpAdd(b, code) {
   const shot = { m2: [1, 0], x2: [0, 0], m3: [1, 1], x3: [0, 1] }[code];
   if (shot) { b.fga++; b.fgm += shot[0]; if (shot[1]) { b.tpa++; b.tpm += shot[0]; } }
   if (code === 'm1' || code === 'x1') { b.fta++; if (code === 'm1') b.ftm++; }
   b.pts += PBP_PTS[code] || 0;
-  const k = { or: 'oreb', dr: 'dreb', as: 'ast', st: 'stl', bk: 'blk', to: 'tov', pf: 'pf' }[code];
+  const k = { or: 'oreb', dr: 'dreb', as: 'ast', st: 'stl', bk: 'blk', to: 'tov', pf: 'pf', ch: 'chg' }[code];
   if (k) b[k]++;
 }
 /* over (the report passes it; see boxForFilter): { us, them: final box score team totals, poss: [ours, theirs], secs: [ours, theirs] }
@@ -4022,7 +4172,7 @@ async function teamApi(path, opts = {}) {
   throw new Error(msg);
 }
 // A window is open over the Games screen (editor, report, a team window...): don't change the list under it
-const teamUIBusy = () => !!document.getElementById('msgScreen') || ['editor', 'crModal', 'report', 'ngModal'].some(id => $(id) && !$(id).hidden);
+const teamUIBusy = () => !!document.getElementById('msgScreen') || ['editor', 'crModal', 'report', 'ngModal', 'trk'].some(id => $(id) && !$(id).hidden);
 function teamRefresh(changed) {
   renderTeamNote();
   if ($('games').hidden || teamUIBusy()) return;
@@ -4041,6 +4191,7 @@ async function teamKeepHub(fn) {
 }
 function teamSignedOut(expired) {
   try { localStorage.removeItem(TEAM_KEY); } catch (e) {}
+  scReset();
   TEAM.conflicts = {}; TEAM.err = '';
   teamRefresh();
   routeHome();   // back to page 1 (sign in or guest)
@@ -4465,7 +4616,10 @@ async function teamAccountsScreen(note) {
   const editChecks = (u, list) => `<div class="tmedit">Can edit these report pages${u ? '' : ' (none is fine)'}:<div class="tmchks">${editablePages().map(p =>
     `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div>`
     // Stat opinion (Compare tab) rides in the same list: the Worker keeps any page-like id, so no Worker change
-    + `<div class="tmchks"><label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="opinion" ${(list || []).includes('opinion') ? 'checked' : ''}>Can see Stat opinion (Compare tab)</label></div></div>`;
+    + `<div class="tmchks"><label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="opinion" ${(list || []).includes('opinion') ? 'checked' : ''}>Can see Stat opinion (Compare tab)</label></div>`
+    // Scouting tab: same list; the Worker checks these two before sending or saving a scout
+    + `<div class="tmchks">${[['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting']].map(([v, t]) =>
+      `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${v}" ${(list || []).includes(v) ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`;
   // each login is a dropdown: the name bar (or its arrow) opens it; TM_OPEN keeps the open ones open across re-renders
   const rows = users.map(u => `<details class="tmrow tmacct" data-acct="${escAttr(u.username)}" ${TM_OPEN.has(u.username) ? 'open' : ''}><summary><span><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}</small></span></summary>
     <div class="tmacctbody"><small>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
@@ -4524,12 +4678,14 @@ async function teamAccountsScreen(note) {
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
   d.querySelectorAll('input[data-edit]').forEach(c => c.addEventListener('change', async () => {
-    const who = c.dataset.edit, edit = [...d.querySelectorAll('input[data-edit]')].filter(x => x.dataset.edit === who && x.checked).map(x => x.value);
+    scoutTickPair(c, d.querySelectorAll(`input[data-edit="${CSS.escape(c.dataset.edit)}"]`));
+    const who = c.dataset.edit, edit =[...d.querySelectorAll('input[data-edit]')].filter(x => x.dataset.edit === who && x.checked).map(x => x.value);
     try {
       await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { edit } });
       const names = edit.map(id => (REPORT_PAGES.find(p => p.id === id) || {}).name).filter(Boolean);
       toast((names.length ? `${who} can edit: ${names.join(', ')}.` : `${who} can’t edit any report page.`)
-        + (edit.includes('opinion') ? ' Sees Stat opinion.' : ''), 4000);
+        + (edit.includes('opinion') ? ' Sees Stat opinion.' : '')
+        + (edit.includes('scout-edit') ? ' Sees and edits Scouting.' : edit.includes('scout') ? ' Sees Scouting.' : ''), 4000);
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
   d.querySelectorAll('input[data-view]').forEach(c => c.addEventListener('change', async () => {
@@ -4546,6 +4702,7 @@ async function teamAccountsScreen(note) {
     f.querySelectorAll('[data-fanonly]').forEach(x => { x.hidden = !fan; });
     f.querySelectorAll('[data-notfan]').forEach(x => { x.hidden = fan; });
   });
+  f.querySelectorAll('input[name="edit"]').forEach(c => c.addEventListener('change', () => scoutTickPair(c, f.querySelectorAll('input[name="edit"]'))));
   f.addEventListener('submit', async e => {
     e.preventDefault();
     err.textContent = 'Adding…';
@@ -4664,6 +4821,8 @@ function routeHome() {
     if (COACH.lView) { COACH.lView.innerHTML = ''; $('lineupView').appendChild(COACH.lView); LU.pick = []; LU.preset = ''; }
     if (COACH.gView) { COACH.gView.innerHTML = ''; $('groupView').appendChild(COACH.gView); GR.pick = []; GR.q = 'full'; }
     if (COACH.cView) { COACH.cView.innerHTML = ''; $('chartView').appendChild(COACH.cView); Object.assign(CH, CH_EMPTY); }
+    if (COACH.scView) $('scoutView').appendChild(COACH.scView);
+    scReset();
     ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
     COACH.tab = 'games'; COACH.seasonCache = null; COACH.seasonErr = ''; COACH_SEASON = null;
     if (RP.back) $('report').hidden = true;
@@ -4769,8 +4928,8 @@ function drawCoachHome() {
       <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</div>
       <div class="chact tmbtns">${gt.ok ? `${gt.half ? `<button data-c="open" data-half="1" data-id="${escAttr(x.id)}">Halftime report</button>` : ''}<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   }).join('');
-  const top = d.scrollTop, tab = fanNow() && !['games', 'season'].includes(COACH.tab) ? 'games' : COACH.tab, season = tab !== 'games', sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView;
-  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv;
+  const top = d.scrollTop, tab = fanNow() && !['games', 'season'].includes(COACH.tab) ? 'games' : COACH.tab, season = !['games', 'scout'].includes(tab), sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView, scv = $('scView') || COACH.scView;
+  COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv; COACH.scView = scv;
   const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
@@ -4778,9 +4937,9 @@ function drawCoachHome() {
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts">${season ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}`}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('charts', 'Charts')}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
-    ${season ? `${sst}<div id="chSeason"></div>`
+    ${tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
     : `${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
     <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
       During a game this list and an open report update by themselves.</div>`}
@@ -4793,6 +4952,7 @@ function drawCoachHome() {
   if (lv) (tab === 'lineups' ? d.querySelector('#chSeason') : $('lineupView')).appendChild(lv);   // and the Lineups tab
   if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
   if (cv) (tab === 'charts' ? d.querySelector('#chSeason') : $('chartView')).appendChild(cv);     // and the Charts tab
+  if (scv) (tab === 'scout' ? d.querySelector('#chScout') : $('scoutView')).appendChild(scv);    // and the Scouting tab (its unsaved form moves with it)
   d.scrollTop = top;
   tabsShowOn(d);
 }
@@ -4834,7 +4994,7 @@ async function coachSeasonLoad() {
       for (let i = 0; i < todo.length; i++) {
         const x = todo[i], brev = x.brev || 0;
         COACH.seasonProg = `${i + 1} of ${todo.length}`;
-        if (COACH.tab !== 'games') drawCoachHome();
+        if (!['games', 'scout'].includes(COACH.tab)) drawCoachHome();
         const [p, b] = await Promise.all([teamGetPart(gamePath(x.id)), brev ? teamGetPart(gamePath(x.id) + '/boxes') : Promise.resolve({ v: null, rev: 0 })]);
         c[x.id] = { rev: p.rev, brev: b.rev, g: p.v, boxes: b.v };
         changed = true;
@@ -4874,11 +5034,11 @@ async function coachRefresh(manual) {
     try { await coachCheckMe(); } catch (e) { /* the page preset waits for next time */ }
     const c = lsJSON(COACH_KEY, {}); c.list = list; lsPut(COACH_KEY, c);
     if (COACH.open) await coachUpdateOpen();
-    if (COACH.tab !== 'games') coachSeasonLoad();   // new or changed final games (not awaited: its own progress line)
+    if (!['games', 'scout'].includes(COACH.tab)) coachSeasonLoad();   // new or changed final games (not awaited: its own progress line)
   } catch (e) { COACH.err = navigator.onLine ? e.message : 'No signal: showing what this phone saw last.'; }
   COACH.busy = false;
   if (!document.getElementById('coachHome')) return;   // signed out meanwhile
-  drawCoachHome();
+  if (COACH.tab !== 'scout' || manual) drawCoachHome();   // the timed check leaves a scout being typed alone
   if (manual && !COACH.err) toast('Up to date.');
   if (document.visibilityState === 'visible')
     COACH.timer = setTimeout(() => coachRefresh(false), (COACH.list || []).some(coachLive) ? LIVE_POLL_MS : 5 * 60000);
@@ -4956,9 +5116,10 @@ function coachClick(e) {
   if (what === 'open') coachOpen(b.dataset.id, b, !!b.dataset.half);
   else if (what === 'refresh') coachRefresh(true);
   else if (what === 'tab') {
-    COACH.tab = ['season', 'players', 'compare', 'lineups', 'groups', 'charts'].includes(b.dataset.t) ? b.dataset.t : 'games';
+    COACH.tab = ['season', 'players', 'compare', 'lineups', 'groups', 'charts', 'scout'].includes(b.dataset.t) ? b.dataset.t : 'games';
     drawCoachHome();
-    if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
+    if (COACH.tab === 'scout') { if (!$('scView').innerHTML || SC.view === 'list') renderScout(); }
+    else if (COACH.tab !== 'games') { coachSeasonDraw(); coachSeasonLoad(); }
   }
   else if (what === 'png' || what === 'print') coachSaveImage(b, what === 'print');
   else if (what === 'password') teamPasswordScreen();
@@ -5447,6 +5608,8 @@ const GLOSSARY = [
     def: 'The position his stats look like (PG, G, G/F, F, F/C, C), from his share of our rebounds, assists, steals, blocks and fouls while he was on the floor. BPM uses it to weight his stats.' },
   { id: 'usgPbp', term: 'USG% (play-by-play)', match: ['USG% (exact)'],
     def: 'Of our plays finished while he was on the floor (a shot, 0.44 per free throw attempt, a turnover), the share he finished. Counted exactly from the play-by-play, not estimated from minutes.' },
+  { id: 'chg', term: 'Charges taken (CHG)', match: ['CHG'],
+    def: 'Times he stood his ground and drew an offensive foul. Each one is a turnover for the other team. From the play-by-play (the Stat Tracker, or a play-by-play CSV that logs charges).' },
   { id: 'luMin', term: 'Minutes together', match: ['Minutes together', 'Games together'],
     def: 'How long these players were on the floor at the same time, from the play-by-play, over the games the filters pick. Read it first: under 5:00 is too small to trust, under 10:00 is still a small sample. A lineup that went 3 for 3 from deep in 2 minutes is luck until it keeps happening.' },
   { id: 'luPreset', term: 'Preset lineups', match: ['Preset lineups', 'Pick a lineup'],
@@ -6270,10 +6433,10 @@ function reportHTML(g, box, standalone, pageId, half) {
       + '</tbody></table></div><p class="rpnote">Everything while the player was on the floor, from the play-by-play. On/off = On Net minus Net with him on the bench '
       + '(— when he sat for under 8 possessions). Players with 1:00 or more.</p>' : null;
     const rs = adv.P.filter(x => x.sec >= MIN_RATE).sort((x, y) => n0(y.ortg) - n0(x.ortg));
-    advRatings = rs.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>Ind ORtg</th><th>Ind DRtg</th><th>USG% (exact)</th><th>PTS</th><th>MIN</th></tr></thead><tbody>`
-      + rs.map(x => `<tr><td>${escH(x.name)}</td><td><b>${r1(x.ortg)}</b></td><td>${r1(x.drtg)}</td><td>${pct0(x.usg)}</td><td>${x.pts}</td><td>${mmss(Math.round(x.sec))}</td></tr>`).join('')
+    advRatings = rs.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>Ind ORtg</th><th>Ind DRtg</th><th>USG% (exact)</th><th>PTS</th><th>CHG</th><th>MIN</th></tr></thead><tbody>`
+      + rs.map(x => `<tr><td>${escH(x.name)}</td><td><b>${r1(x.ortg)}</b></td><td>${r1(x.drtg)}</td><td>${pct0(x.usg)}</td><td>${x.pts}</td><td>${x.chg}</td><td>${mmss(Math.round(x.sec))}</td></tr>`).join('')
       + '</tbody></table></div><p class="rpnote">Ind ORtg = points produced per 100 possessions used (higher is better); Ind DRtg = points allowed per 100 '
-      + 'possessions (lower is better). Read them with usage: a high rating on low usage is easier. Players with 4:00 or more; '
+      + 'possessions (lower is better). Read them with usage: a high rating on low usage is easier. CHG = charges taken. Players with 4:00 or more; '
       + 'Ind ORtg shows — for a player who used fewer than 3 possessions.</p>' : null;
     const bt = adv.bpmTeam, bs = bt ? adv.P.filter(x => x.sec >= MIN_RATE && x.rel).sort((x, y) => y.rel.bpm - x.rel.bpm) : [];
     advBpm = bs.length ? `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>BPM</th><th>OBPM</th><th>DBPM</th><th>Plays like</th><th>MIN</th></tr></thead><tbody>`
@@ -6747,6 +6910,7 @@ const SEARCH_STATS = [
   ['Individual ORtg (Dean Oliver)', 'ind ortg|individual offensive rating|player ortg|ortg', 'advRatings', 'Ind ORtg', null, 1],
   ['Individual DRtg (Dean Oliver)', 'ind drtg|individual defensive rating|player drtg|drtg', 'advRatings', 'Ind DRtg', null, 1],
   ['USG% (play-by-play)', 'usg|usage|usg% exact', 'advRatings', 'USG% (exact)', null, 1],
+  ['Charges taken', 'charges|charge|chg|charges taken|offensive fouls drawn', 'advRatings', 'CHG', null, 1],
   ['Box Plus-Minus (BPM)', 'bpm|box plus minus', 'advBpm', 'BPM', null, 1],
   ['Offensive BPM (OBPM)', 'obpm|offensive bpm', 'advBpm', 'OBPM', null, 1],
   ['Defensive BPM (DBPM)', 'dbpm|defensive bpm', 'advBpm', 'DBPM', null, 1],
@@ -7223,6 +7387,7 @@ function renderCoachBar(g) {
     + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
     + `<span class="crstep"><b class="${bx.pbp ? 'ok' : ''}">${bx.pbp ? '✓' : '3'}</b>Play-by-play: ${bx.pbp ? `${bx.pbp.ev.length} plays` : 'after the game (Advanced page)'}</span>`
     + `<button data-g="boximport" data-kind="pbp">${bx.pbp ? 'Replace' : 'Import'} Play-by-play CSV</button>`
+    + (g === VIEW ? '' : `<button data-g="tracker">Stat Tracker</button>`)
     + `<button class="go" data-g="coachrep" ${box && n && !gate ? '' : 'disabled'}>Coaches Report</button>`
     + (n && gate ? `<div class="crwarn" style="color:#d4d4d8">${escH(gate)}</div>` : '')
     + (warn.length ? `<div class="crwarn">⚠ ${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '');
@@ -7280,6 +7445,7 @@ $('boxFile').addEventListener('change', async e => {
   e.target.value = '';
   const g = gameByKey(HUB.key);
   if (!f || !g) return;
+  if ((gameBoxes(g)[BOX_KIND] || {}).tracked && !confirm('This game has stats from the Stat Tracker. Replace them with this file?')) return;
   try {
     if (BOX_KIND === 'pbp') {
       const p = parsePBP(await f.text(), f.name);
@@ -7300,6 +7466,397 @@ $('boxFile').addEventListener('change', async e => {
   }
   renderDashboard();
 });
+/* ===================== Stat tracker (PLAN.md §5k) =====================
+   Track every play on this device, laid out like Basketball Stats Assistant so there's little to learn: our 5 on the
+   left half, the bench underneath, actions in the middle. The opponent is one team tile on the right (team totals
+   only, never opponent players). Tap an action then a player, or drag the action onto the player. Subs: drag a player
+   from the floor onto a bench player (or back), or tap one then the other.
+   Every play is saved as the game's play-by-play (g.boxes.pbp, same shape parsePBP makes, plus tracked: true), and
+   Halftime / End game build box scores from it (trkBox). So reports, Lineups and the team cloud sync work as with
+   imported CSVs. Roster, who's on and the clock stay on this device (shotclock.trk.<gameId>). */
+const TRK_KEY = 'shotclock.trk.', TRK_POP_KEY = 'shotclock.trkpop', TRK_ROSTER_KEY = 'shotclock.trkroster';
+const TRK_ACTS = [['m1', 'FT', 'mk'], ['m2', '2PT', 'mk'], ['m3', '3PT', 'mk'], ['x1', 'FT', 'ms'], ['x2', '2PT', 'ms'], ['x3', '3PT', 'ms'],
+  ['or', 'OREB'], ['dr', 'DREB'], ['as', 'AST'], ['st', 'STL'], ['bk', 'BLK'], ['to', 'TOV'], ['ch', 'Charge']];
+const TRK_NAME = { m1: 'FT made', x1: 'FT missed', m2: '2PT made', x2: '2PT missed', m3: '3PT made', x3: '3PT missed', or: 'Off. rebound',
+  dr: 'Def. rebound', as: 'Assist', st: 'Steal', bk: 'Block', to: 'Turnover', pf: 'Foul', ch: 'Charge taken', si: 'Sub in', so: 'Sub out', tm: 'Timeout' };
+const TRK_POPS = [['reb', 'After a miss: who got the rebound?'], ['ast', 'After a make: assisted by?'],
+  ['ft', 'After a foul: free throws'], ['stl', 'After a steal: count the other team’s turnover']];
+const TRK_SLOTS = [[6, 8], [52, 4], [56, 40], [6, 62], [52, 74]];   // where our 5 stand on the left half (left %, top %)
+let TRK = null;   // { id, g, st, act, sel, mod, pop, timer }
+const trkPopOn = k => lsJSON(TRK_POP_KEY, {})[k] !== false;   // TRK_POP_KEY holds the tracker's Settings: pop-ups on/off + tos
+const trkTosPer = () => { const n = lsJSON(TRK_POP_KEY, {}).tos; return Number.isInteger(n) && n >= 0 && n <= 9 ? n : 5; };   // NFHS: 5 a game
+// Timeouts left for team t: per game, plus 1 for each overtime started, minus the ones taken
+const trkTosLeft = (st, t) => trkTosPer() + Math.max(0, st.q - 4) - st.ev.filter(e => e[4] === 'tm' && e[2] === t).length;
+const trkQLen = q => (q <= 4 ? PERIOD_MS : OT_MS);
+const trkMs = st => (st.run ? Math.max(0, st.ms - (Date.now() - st.run)) : st.ms);
+const trkFmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const trkQName = q => (q <= 4 ? 'Q' + q : 'OT' + (q - 4));
+// The play-by-play in clock order (st.ev is in the order plays were tapped, for Undo)
+function trkPbp(st, g) {
+  const ev = st.ev.map((e, n) => [e, n]).filter(x => x[0][4] !== 'tm').sort((a, b) => a[0][0] - b[0][0] || b[0][1] - a[0][1] || a[1] - b[1]).map(x => x[0]);
+  return { kind: 'pbp', tracked: true, fileName: 'Stat Tracker', game: `${tn(g).A} vs ${tn(g).B}`, us: tn(g).A, opp: tn(g).B, date: g.created,
+    players: st.roster.map(p => p.name), lus: st.lus, ev, fixes: { quarter: 0, moved: 0, lineup: 0 }, skipped: {}, imported: Date.now() };
+}
+// A box score (same shape as parseBox's) from a play-by-play, up to quarter maxQ. EFF = PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV.
+function trkBox(p, nos, maxQ) {
+  const s = pbpStats(maxQ ? Object.assign({}, p, { ev: p.ev.filter(e => e[0] <= maxQ) }) : p);
+  const line = b => ({ min: null, pts: b.pts, fgm: b.fgm, fga: b.fga, tpm: b.tpm, tpa: b.tpa, ftm: b.ftm, fta: b.fta, oreb: b.oreb, dreb: b.dreb,
+    ast: b.ast, tov: b.tov, stl: b.stl, blk: b.blk, pf: b.pf, chg: b.chg, pm: null,
+    eff: b.pts + b.oreb + b.dreb + b.ast + b.stl + b.blk - (b.fga - b.fgm) - (b.fta - b.ftm) - b.tov });
+  return { players: s.P.map((x, i) => Object.assign({ no: nos[i] == null ? null : nos[i], name: x.name }, line(x), { min: Math.round(x.sec), pm: x.on.pm })),
+    us: line(s.T), them: line(s.O), fileName: 'Stat Tracker', fileOpp: null, fileDate: null, tracked: true };
+}
+function trkKey() { const x = gameList().find(x => x.g.gameId === TRK.id); return x ? x.key : null; }
+function trkSave() {
+  const st = TRK.st;
+  lsPut(TRK_KEY + TRK.id, st);
+  const k = trkKey();
+  if (k != null && st.ev.length) storeBox(k, 'pbp', trkPbp(st, TRK.g));
+}
+// Halftime and final box scores from the plays (a box score uploaded from a CSV is only replaced after asking)
+function trkStoreBox(kind) {
+  const k = trkKey(), st = TRK.st, old = gameBoxes(TRK.g)[kind];
+  if (k == null || !st.ev.length) return false;
+  if (old && !old.tracked && !confirm(`This game has an uploaded ${kind === 'half' ? 'halftime' : 'final'} box score. Replace it with the tracked stats?`)) return false;
+  const box = trkBox(trkPbp(st, TRK.g), st.roster.map(p => p.no), kind === 'half' ? 2 : 0);
+  box.kind = kind;
+  storeBox(k, kind, box);
+  TRK.g = gameByKey(k);
+  if (kind === 'final') {
+    finishMark(TRK.g, { final: Date.now() });
+    if (csvGame(TRK.g) && TRK.g.phase !== 'final') {   // a game tracked without the shot clock: it's over now
+      const arch = loadArchive(), ag = arch[Number(k)];
+      if (ag) { Object.assign(ag, { phase: 'final', endTs: Date.now() }); saveArchive(arch); TRK.g = ag; }
+    }
+  }
+  return true;
+}
+/* Stat Tracker button on the Games screen: pick the game to track. A live game iPad 1 is running (copied here from the
+   team cloud), a recent game already on this iPad, or a new game with no shot clock (saved like a game from CSV files,
+   g.csvOnly, live until End game). */
+async function openTrackerPick() {
+  const d = document.createElement('div');
+  d.id = 'trk';
+  document.body.appendChild(d);
+  const here = gameList().filter(x => x.key !== 'view' && x.g.gameId && Date.now() - x.g.created < 2 * 86400000 && (x.key !== 'cur' || x.g.records.length));
+  const card = (live, note) => {
+    const btn = (attr, title, sub) => `<button class="tkbtn" style="text-align:left;padding:10px 14px" ${attr}><b>${escH(title)}</b><br><small>${escH(sub)}</small></button>`;
+    d.innerHTML = `<div class="tkmod"><div class="tkcard"><h3>Stat Tracker: which game?</h3><div class="tkopts" style="flex-direction:column;align-items:stretch">`
+      + live.map(x => btn(`data-tp="cloud" data-id="${escAttr(x.id)}"`, `${x.summary.teams.A} vs ${x.summary.teams.B}`, `Live on iPad 1 · started ${new Date(x.created).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`)).join('')
+      + here.map(x => btn(`data-tp="here" data-id="${escAttr(x.g.gameId)}"`, teamLabel(x.g), csvGame(x.g) ? 'On this iPad · no shot clock' : 'On this iPad')).join('')
+      + btn('data-tp="new"', 'New game without the shot clock', 'Only when no one runs the shot clock for this game')
+      + `</div>${note ? `<p style="color:var(--text-2)">${note}</p>` : ''}<p><button class="tkbtn" data-tp="cancel">Cancel</button></p></div></div>`;
+  };
+  let live = [], note = trkCloudOK() ? '' : 'Sign in as the owner or a tracker to see the game iPad 1 is running.';
+  card([], note || 'Looking for live games in the team cloud…');
+  if (trkCloudOK()) {
+    try {
+      const list = await (await teamApi('/games')).json();
+      TEAM.cloud = list;
+      live = list.filter(x => x.summary && x.summary.teams && x.summary.phase !== 'final' && Date.now() - x.updated < LIVE_MS && !here.some(h => h.g.gameId === x.id));
+      if (!live.length) note = 'No other live game in the team cloud right now. iPad 1 sends its game within 30 s of starting it.';
+    } catch (e) { note = escH(e.message); }
+  }
+  if ($('trk') === d) card(live, note);
+  d.onclick = async e => {
+    const b = e.target.closest('[data-tp]');
+    if (!b) return;
+    const w = b.dataset.tp, find = id => (gameList().find(x => x.g.gameId === id) || {}).g;
+    if (w === 'cancel') { d.remove(); return; }
+    if (w === 'here') return openTracker(find(b.dataset.id));
+    if (w === 'cloud') {
+      b.disabled = true;
+      try { if (await teamCopyHere(b.dataset.id, { quiet: true })) return openTracker(find(b.dataset.id)); toast('Couldn’t copy that game here.'); }
+      catch (x) { toast(x.message, 4500); }
+      b.disabled = false; return;
+    }
+    if (w === 'new') {
+      const opp = cleanTxt(prompt('Opponent name', '') || '', 40).trim();
+      if (!opp) return;
+      const arch = loadArchive(), g = newState();
+      let ts = Date.now();
+      while (arch.some(x => x.gameId === makeGameId(ts)) || S.gameId === makeGameId(ts)) ts += 1000;
+      Object.assign(g, { created: ts, gameId: makeGameId(ts), csvOnly: true, undo: [] });
+      g.teams.B = opp;
+      g.audit = [{ ts: Date.now(), action: 'tracker_game', detail: 'Game made in the Stat Tracker (no shot clock)' }];
+      arch.unshift(g);
+      if (!saveArchive(arch)) return;
+      openTracker(find(g.gameId));
+    }
+  };
+}
+const trkCloudOK = () => { const a = teamAuth(); return !!a && (a.user.role === 'owner' || a.user.role === 'tracker'); };
+async function openTracker(g) {
+  if (!g || g === VIEW || !g.gameId) return toast('Pick a game first.');
+  const st = lsJSON(TRK_KEY + g.gameId, null);
+  const up = gameBoxes(g).pbp;
+  if (!st && up && !up.tracked && !confirm('This game already has an uploaded play-by-play. Tracking here replaces it with the tracked plays. Go on?')) return;
+  let cloudRoster = null;   // the team's roster from the cloud, for a new game's roster box (signed in as owner or tracker)
+  if (!(st && st.roster.length) && trkCloudOK()) {
+    try { const r = await (await teamApi('/roster')).json(); if (Array.isArray(r.roster) && r.roster.length) cloudRoster = r.roster; } catch (e) { /* offline or an older Worker: this device's last roster */ }
+  }
+  TRK = { id: g.gameId, g, st: st || { roster: [], on: [], bench: [], q: 1, ms: PERIOD_MS, run: null, ev: [], lus: [] }, act: null, sel: null, mod: st && st.roster.length ? null : 'roster', pop: null, cloudRoster };
+  const d = $('trk') || document.createElement('div');   // the game picker's overlay, or a new one
+  d.id = 'trk';
+  d.innerHTML = ''; d.onclick = null;
+  document.body.appendChild(d);
+  d.addEventListener('pointerdown', trkDown);
+  d.addEventListener('click', trkClick);
+  TRK.timer = setInterval(trkTick, 250);
+  trkRender();
+}
+function closeTracker() {
+  if (!TRK) return;
+  if (TRK.st.run) { TRK.st.ms = trkMs(TRK.st); TRK.st.run = null; }
+  trkSave();
+  clearInterval(TRK.timer);
+  $('trk').remove();
+  TRK = null;
+  if (!$('games').hidden) renderHub();
+}
+function trkTick() {
+  const st = TRK && TRK.st;
+  if (!st || !st.run) return;
+  const ms = trkMs(st), el = document.getElementById('tkClock');
+  if (el) el.textContent = trkFmt(ms);
+  if (ms <= 0) { st.ms = 0; st.run = null; trkSave(); toast(`End of ${trkQName(st.q)}. Tap the quarter to start the next one.`, 3500); trkRender(); }
+}
+// Record one play: t 0 = us, 1 = them; pi = roster index or -1. Returns nothing; pop-ups follow when switched on.
+function trkAdd(t, pi, code, noPop) {
+  const st = TRK.st, k = [...st.on].sort((a, b) => a - b).join('.');
+  let lu = st.lus.findIndex(l => l.join('.') === k);
+  if (lu < 0) { lu = st.lus.length; st.lus.push([...st.on].sort((a, b) => a - b)); }
+  st.ev.push([st.q, Math.ceil(trkMs(st) / 1000), t, pi, code, lu]);
+  if (!noPop) trkFollow(t, pi, code);
+}
+const trkWho = i => { const p = TRK.st.roster[i]; return p ? `${p.no == null ? '' : '#' + p.no + ' '}${p.name}` : ''; };
+function trkPick(title, people, fn, extra) {
+  TRK.pop = { title, opts: people.map(i => [trkWho(i), () => fn(i)]).concat(extra || []).concat([['Skip', () => {}]]) };
+}
+function trkFollow(t, pi, code) {
+  const on = TRK.st.on, them = 'Them (' + tn(TRK.g).B + ')';
+  if (/^x[123]$/.test(code) && trkPopOn('reb'))
+    trkPick('Rebound?', on, i => trkAdd(0, i, t === 0 ? 'or' : 'dr', true), [[them, () => trkAdd(1, -1, t === 1 ? 'or' : 'dr', true)]]);
+  else if (/^m[23]$/.test(code) && trkPopOn('ast'))
+    t === 0 ? trkPick('Assisted by?', on.filter(i => i !== pi), i => trkAdd(0, i, 'as', true)) : (TRK.pop = { title: 'Assisted?', opts: [['Yes', () => trkAdd(1, -1, 'as', true)], ['No', () => {}]] });
+  else if (code === 'pf' && trkPopOn('ft')) {
+    const shots = (n, shooter) => {   // shooter: roster index (us) or -1 (them)
+      const one = k => { if (k > n) return; TRK.pop = { title: `Free throw ${k} of ${n}`, opts: [['Made', () => { trkAdd(t === 0 ? 1 : 0, shooter, 'm1', true); one(k + 1); }],
+        ['Missed', () => { trkAdd(t === 0 ? 1 : 0, shooter, 'x1', true); if (k === n && trkPopOn('reb')) trkFollow(t === 0 ? 1 : 0, shooter, 'x1'); else one(k + 1); }], ['Stop', () => {}]] }; };
+      one(1);
+    };
+    TRK.pop = { title: 'Free throws?', opts: [1, 2, 3].map(n => [String(n), () => (t === 0 ? shots(n, -1) : trkPick('Who shoots?', on, i => shots(n, i)))]).concat([['None', () => {}]]) };
+  } else if (code === 'st' && trkPopOn('stl')) {
+    if (t === 0) trkAdd(1, -1, 'to', true); else trkPick('Who lost the ball?', on, i => trkAdd(0, i, 'to', true));
+  }
+  if (code === 'ch' && t === 0) { trkAdd(1, -1, 'pf', true); trkAdd(1, -1, 'to', true); }   // a charge taken = their foul + their turnover
+}
+function trkSub(a, b) {   // a, b: roster indexes, one on the floor and one on the bench
+  const st = TRK.st, out = st.on.includes(a) ? a : b, inn = out === a ? b : a;
+  if (!st.on.includes(out) || st.on.includes(inn)) return;
+  st.on = st.on.map(i => (i === out ? inn : i));
+  st.bench = st.bench.map(i => (i === inn ? out : i));
+  if (st.ev.length) { trkAdd(0, out, 'so', true); trkAdd(0, inn, 'si', true); }
+}
+// What a tap or a drop does. src/dst: 'a:<code>', 'p:<idx>', 'o' (the opponent tile)
+function trkUse(src, dst) {
+  const st = TRK.st, pIdx = s => (s && s[0] === 'p' ? Number(s.slice(2)) : null);
+  if (dst == null) {   // a tap
+    if (src[0] === 'a') { TRK.act = TRK.act === src.slice(2) ? null : src.slice(2); TRK.sel = null; return trkRender(); }
+    if (TRK.act) return trkUse('a:' + TRK.act, src);
+    const i = pIdx(src);
+    if (i == null) return;
+    if (TRK.sel != null && TRK.sel !== i && st.on.includes(TRK.sel) !== st.on.includes(i)) { trkSub(TRK.sel, i); TRK.sel = null; }
+    else TRK.sel = TRK.sel === i ? null : i;
+    trkSave(); return trkRender();
+  }
+  if (src[0] === 'a') {
+    const code = src.slice(2), i = pIdx(dst);
+    if (i != null && !st.on.includes(i)) return toast('That player is on the bench.');
+    if (dst === 'o' && code === 'ch') return toast('Charges are for our players.');
+    trkAdd(dst === 'o' ? 1 : 0, dst === 'o' ? -1 : i, code);
+    TRK.act = null;
+    toast(`${TRK_NAME[code]}: ${dst === 'o' ? tn(TRK.g).B : trkWho(i)}`, 1200);
+  } else if (pIdx(src) != null && pIdx(dst) != null && st.on.includes(pIdx(src)) !== st.on.includes(pIdx(dst))) trkSub(pIdx(src), pIdx(dst));
+  else return;
+  trkSave(); trkRender();
+}
+// Drag: past 10 px a copy follows the finger; let go over a player or the opponent tile. Less = a tap.
+function trkDown(e) {
+  const d = e.target.closest('[data-drag]');
+  if (!d || TRK.mod || TRK.pop) return;
+  const x0 = e.clientX, y0 = e.clientY;
+  let ghost = null;
+  d.setPointerCapture(e.pointerId);
+  const move = m => {
+    if (!ghost && Math.hypot(m.clientX - x0, m.clientY - y0) > 10) { ghost = d.cloneNode(true); ghost.classList.add('tkghost'); $('trk').appendChild(ghost); }
+    if (ghost) { ghost.style.left = m.clientX + 'px'; ghost.style.top = m.clientY + 'px'; }
+  };
+  const up = u => {
+    d.removeEventListener('pointermove', move); d.removeEventListener('pointerup', up); d.removeEventListener('pointercancel', up);
+    if (u.type === 'pointercancel') { if (ghost) ghost.remove(); return; }
+    if (!ghost) return trkUse(d.dataset.drag);
+    ghost.remove();
+    const t = document.elementFromPoint(u.clientX, u.clientY), drop = t && t.closest('[data-drop]');
+    if (drop && drop !== d) trkUse(d.dataset.drag, drop.dataset.drop);
+  };
+  d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+}
+function trkClick(e) {
+  const b = e.target.closest('[data-tk]'), st = TRK.st;
+  if (!b) { if (!e.target.closest('[data-drag]') && !TRK.mod && !TRK.pop && (TRK.act || TRK.sel != null)) { TRK.act = null; TRK.sel = null; trkRender(); } return; }
+  const w = b.dataset.tk;
+  if (w === 'pop') { const f = TRK.pop.opts[Number(b.dataset.i)][1]; TRK.pop = null; f(); trkSave(); return trkRender(); }
+  if (w === 'exit') return closeTracker();
+  if (w === 'close') { TRK.mod = null; return trkRender(); }
+  if (['box', 'plays', 'set', 'roster'].includes(w)) { TRK.mod = w; return trkRender(); }
+  if (w === 'go') { if (st.run) { st.ms = trkMs(st); st.run = null; } else if (st.ms > 0) st.run = Date.now(); else return toast('Tap the quarter to start the next one.'); }
+  else if (w === 'clock') {
+    if (st.run) return toast('Pause the clock first.');
+    const m = String(prompt('Game clock (m:ss)', trkFmt(st.ms)) || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m || Number(m[2]) > 59) return;
+    st.ms = Math.min(trkQLen(st.q), (Number(m[1]) * 60 + Number(m[2])) * 1000);
+  } else if (w === 'q') {
+    if (st.run) return toast('Pause the clock first.');
+    const q = Number(prompt('Quarter (1–4; 5 = overtime 1, 6 = overtime 2)', String(st.q + (st.ms === 0 ? 1 : 0))));
+    if (!(Number.isInteger(q) && q >= 1 && q <= 9) || q === st.q) return;
+    if (st.q === 2 && q === 3 && trkStoreBox('half')) toast('Halftime box score saved: the halftime Coaches Report is ready.', 3500);
+    st.q = q; st.ms = trkQLen(q);
+  } else if (w === 'tm') {   // timeout: stops the clock
+    const t = Number(b.dataset.t), who = t ? tn(TRK.g).B : tn(TRK.g).A;
+    if (trkTosLeft(st, t) <= 0 && !confirm(`${who} has no timeouts left. Record one anyway?`)) return;
+    if (st.run) { st.ms = trkMs(st); st.run = null; }
+    trkAdd(t, -1, 'tm', true);
+    toast(`Timeout ${who}: ${Math.max(0, trkTosLeft(st, t))} left`, 2000);
+  } else if (w === 'tos') { const p = lsJSON(TRK_POP_KEY, {}); p.tos = Math.max(0, Math.min(9, trkTosPer() + Number(b.dataset.d))); lsPut(TRK_POP_KEY, p); return trkRender(); }
+  else if (w === 'undo') {
+    const e2 = st.ev.pop();
+    if (!e2) return toast('Nothing to undo.');
+    if (e2[4] === 'si' || e2[4] === 'so') { st.ev.push(e2); return toast('Undo a sub by dragging the players back.'); }
+    toast(`Undid: ${TRK_NAME[e2[4]]}`, 1200);
+  } else if (w === 'edit') {   // Plays list: open one play to change who, what or when
+    const n = Number(b.dataset.i), e2 = st.ev[n];
+    if (!e2 || e2[4] === 'si' || e2[4] === 'so') return;
+    TRK.edit = { n, q: e2[0], sec: e2[1], t: e2[2], pi: e2[3], code: e2[4] }; TRK.mod = 'edit'; return trkRender();
+  } else if (w === 'ew' || w === 'ec') {
+    const E = TRK.edit;
+    if (w === 'ec') E.code = b.dataset.c;
+    else if (b.dataset.v === 'o') { E.t = 1; E.pi = -1; } else if (b.dataset.v === 'us') { E.t = 0; E.pi = -1; } else { E.t = 0; E.pi = Number(b.dataset.v.slice(2)); }
+    return trkRender();
+  } else if (w === 'etime') {
+    const E = TRK.edit, m = String(prompt(`Time in ${trkQName(E.q)} (m:ss)`, trkFmt(E.sec * 1000)) || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m || Number(m[2]) > 59) return;
+    E.sec = Math.min(trkQLen(E.q) / 1000, Number(m[1]) * 60 + Number(m[2]));
+    return trkRender();
+  } else if (w === 'esave' || w === 'edel') {
+    const E = TRK.edit, e2 = st.ev[E.n];
+    if (!e2) return;
+    if (w === 'edel') st.ev.splice(E.n, 1);
+    else {
+      if (E.code !== 'tm' && E.t === 0 && E.pi < 0) return toast('Pick the player.');
+      if (E.code === 'ch' && E.t === 1) return toast('Charges are for our players.');
+      st.ev[E.n] = [E.q, E.sec, E.t, E.pi, E.code, e2[5]];
+    }
+    TRK.edit = null; TRK.mod = 'plays';
+  } else if (w === 'half') {
+    if (!st.ev.length) return toast('No plays yet.');
+    if (trkStoreBox('half')) toast('Halftime box score saved: the halftime Coaches Report is ready.', 3500);
+    return trkRender();
+  } else if (w === 'end') {
+    if (!st.ev.length) return toast('No plays yet.');
+    if (!confirm('End the game and save the final box score? You can fix plays and tap End game again later.')) return;
+    if (st.run) { st.ms = trkMs(st); st.run = null; }
+    trkSave();
+    if (!gameBoxes(TRK.g).half || gameBoxes(TRK.g).half.tracked) trkStoreBox('half');
+    if (trkStoreBox('final')) toast('Final box score saved: the Coaches Report is ready.', 3500);
+    return trkRender();
+  } else if (w === 'popset') { const p = lsJSON(TRK_POP_KEY, {}); p[b.dataset.k] = b.checked; lsPut(TRK_POP_KEY, p); return; }
+  else if (w === 'rsave') {
+    const lines = $('tkRoster').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const rows = lines.map(s => { const m = s.match(/^#?(\d{1,3})\s+(.+)$/); return m ? { no: Number(m[1]), name: cleanTxt(m[2], 40) } : { no: null, name: cleanTxt(s, 40) }; });
+    if (st.ev.length && rows.length < st.roster.length) return toast('Players can’t be removed once plays are in. Add or rename only.', 4000);
+    if (rows.length < 5) return toast('Enter at least 5 players.');
+    const was = st.roster.length;
+    st.roster = rows;
+    if (!was) { st.on = [0, 1, 2, 3, 4]; st.bench = rows.slice(5).map((_, i) => i + 5); }
+    else for (let i = was; i < rows.length; i++) st.bench.push(i);
+    lsPut(TRK_ROSTER_KEY, rows);
+    if (trkCloudOK()) teamApi('/roster', { method: 'PUT', json: { roster: rows } }).catch(x => toast(`Roster saved on this iPad only: ${x.message}`, 4500));
+    TRK.mod = null;
+  } else return;
+  trkSave(); trkRender();
+}
+function trkRosterText() {
+  const st = TRK.st;
+  if (st.roster.length) return st.roster.map(p => `${p.no == null ? '' : p.no + ' '}${p.name}`).join('\n');
+  const last = TRK.cloudRoster || lsJSON(TRK_ROSTER_KEY, null);
+  if (Array.isArray(last)) return last.map(p => `${p.no == null ? '' : p.no + ' '}${cleanTxt(p.name, 40)}`).join('\n');
+  const g = gameList().map(x => x.g).filter(g => mainBox(g)).sort((a, b) => b.created - a.created)[0];   // else the newest box score's players
+  return g ? mainBox(g).players.map(p => `${p.no == null ? '' : p.no + ' '}${p.name}`).join('\n') : '';
+}
+function trkModal() {
+  const st = TRK.st, card = (h, body, close = true) => `<div class="tkmod"><div class="tkcard"><h3>${h}</h3>${body}${close ? '<p><button class="tkbtn" data-tk="close">Close</button></p>' : ''}</div></div>`;
+  if (TRK.pop) return card(escH(TRK.pop.title), `<div class="tkopts">${TRK.pop.opts.map((o, i) => `<button class="tkbtn" data-tk="pop" data-i="${i}">${escH(o[0])}</button>`).join('')}</div>`, false);
+  if (TRK.mod === 'roster')
+    return card('Roster', `<p style="color:var(--text-2)">One player per line: number, then name. The first 5 start on the floor.${st.ev.length ? ' Plays are in: add or rename only.' : ''}</p>`
+      + `<textarea id="tkRoster" autocapitalize="words" spellcheck="false">${escH(trkRosterText())}</textarea>`
+      + `<p><button class="tkbtn" data-tk="rsave">Save roster</button> ${st.roster.length ? '<button class="tkbtn" data-tk="close">Cancel</button>' : '<button class="tkbtn" data-tk="exit">Cancel</button>'}</p>`, false);
+  if (TRK.mod === 'set')
+    return card('Settings', '<h4 style="margin:0">Pop-ups</h4>'
+      + TRK_POPS.map(([k, l]) => `<label><input type="checkbox" data-tk="popset" data-k="${k}" ${trkPopOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
+      + `<h4 style="margin:12px 0 6px">Timeouts per game</h4><div class="tkopts" style="align-items:center"><button class="tkbtn" data-tk="tos" data-d="-1" aria-label="Fewer">−</button>`
+      + `<b style="font-size:22px;min-width:30px;text-align:center">${trkTosPer()}</b><button class="tkbtn" data-tk="tos" data-d="1" aria-label="More">+</button></div>`
+      + '<p style="color:var(--text-2)">Each team, for the whole game. Every overtime adds 1.</p>');
+  if (TRK.mod === 'plays') {
+    const rows = st.ev.map((e, n) => [e, n]).reverse().map(([e, n]) => `<tr><td>${trkQName(e[0])} ${trkFmt(e[1] * 1000)}</td><td>${escH(e[2] ? tn(TRK.g).B : e[3] < 0 ? tn(TRK.g).A : trkWho(e[3]))}</td><td>${TRK_NAME[e[4]]}</td>`
+      + `<td>${e[4] === 'si' || e[4] === 'so' ? '' : `<button class="tkbtn" data-tk="edit" data-i="${n}" style="min-height:36px;padding:4px 10px">Edit</button>`}</td></tr>`).join('');
+    return card(`Plays (${st.ev.length})`, rows ? `<table>${rows}</table>` : '<p>No plays yet.</p>');
+  }
+  if (TRK.mod === 'edit') {
+    const E = TRK.edit, on = x => (x ? ' style="background:var(--warning);color:#18181b"' : ''), opt = (a, l, x) => `<button class="tkbtn" ${a}${on(x)}>${escH(l)}</button>`;
+    const who = E.code === 'tm' ? opt('data-tk="ew" data-v="us"', tn(TRK.g).A, E.t === 0) + opt('data-tk="ew" data-v="o"', tn(TRK.g).B, E.t === 1)
+      : st.roster.map((r, i) => opt(`data-tk="ew" data-v="p:${i}"`, trkWho(i), E.t === 0 && E.pi === i)).join('') + opt('data-tk="ew" data-v="o"', tn(TRK.g).B, E.t === 1);
+    const what = E.code === 'tm' ? '' : '<h4 style="margin:12px 0 6px">What</h4><div class="tkopts">'
+      + Object.keys(TRK_NAME).filter(c => !['si', 'so', 'tm'].includes(c)).map(c => opt(`data-tk="ec" data-c="${c}"`, TRK_NAME[c], E.code === c)).join('') + '</div>';
+    return card(`Edit play · ${trkQName(E.q)} ${trkFmt(E.sec * 1000)}`, `<h4 style="margin:0 0 6px">Who</h4><div class="tkopts">${who}</div>${what}`
+      + '<p class="tkopts" style="margin-top:14px"><button class="tkbtn" data-tk="esave">Save</button><button class="tkbtn" data-tk="etime">Change time</button>'
+      + '<button class="tkbtn" data-tk="edel" style="color:var(--danger)">Delete play</button><button class="tkbtn" data-tk="plays">Cancel</button></p>', false);
+  }
+  if (TRK.mod === 'box') {
+    if (!st.ev.length) return card('Box score', '<p>No plays yet.</p>');
+    const b = trkBox(trkPbp(st, TRK.g), st.roster.map(p => p.no)), K = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'chg'];
+    const tr = (name, x) => `<tr><td>${escH(name)}</td><td>${x.min == null ? '' : trkFmt(x.min * 1000)}</td>${K.map(k => `<td>${x[k]}</td>`).join('')}<td>${x.pm == null ? '' : x.pm}</td></tr>`;
+    return card('Box score', `<table><tr><th>Player</th><th>MIN</th>${K.map(k => `<th>${BOX_COLS[k] || 'CHG'}</th>`).join('')}<th>+/-</th></tr>`
+      + b.players.filter(boxPlayed).map(p => tr(`${p.no == null ? '' : p.no + ' '}${p.name}`, p)).join('') + tr(tn(TRK.g).A, b.us) + tr(tn(TRK.g).B, b.them) + '</table>');
+  }
+  return '';
+}
+function trkRender() {
+  const st = TRK.st, g = TRK.g, d = $('trk');
+  const p = st.ev.length ? trkPbp(st, g) : null, s = p ? pbpStats(p) : null;
+  const P = i => (s && s.P[i]) || { pts: 0, oreb: 0, dreb: 0, ast: 0, pf: 0, sec: 0 };
+  const qFouls = t => st.ev.filter(e => e[0] === st.q && e[2] === t && e[4] === 'pf').length;
+  const tmBtn = t => { const n = trkTosLeft(st, t); return `<div><button class="tm" data-tk="tm" data-t="${t}" aria-label="Timeout, ${Math.max(0, n)} left">TIMEOUT<span>${'●'.repeat(Math.max(0, n))}</span></button></div>`; };
+  const jersey = i => { const x = P(i), r = st.roster[i]; return `<span class="tkj">${r.no == null ? '' : r.no}<i class="${x.pf >= 4 ? 'hot' : ''}">${x.pf}</i></span>`; };
+  const pl = (i, n) => `<div class="tkpl${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}" style="left:${TRK_SLOTS[n][0]}%;top:${TRK_SLOTS[n][1]}%">${jersey(i)}`
+    + `<span><b>${escH(st.roster[i].name)}</b>${P(i).pts} Pts<br>${P(i).oreb + P(i).dreb} Reb · ${P(i).ast} Ast<br>${trkFmt(P(i).sec * 1000)}</span></div>`;
+  const O = s ? s.O : { pts: 0, oreb: 0, dreb: 0, tov: 0 }, T = s ? s.T : { pts: 0 };
+  const act = ([c, l, cls]) => `<div class="tka ${cls || ''}${TRK.act === c ? ' sel' : ''}" data-drag="a:${c}">${l}${cls === 'mk' ? ' ✓' : cls === 'ms' ? ' ✗' : ''}</div>`;
+  d.innerHTML = `<div class="tkturn">Turn the iPad sideways to track.</div>`
+    + `<div class="tkside"><button data-tk="set">Settings</button><button data-tk="box">Box score</button><button data-tk="plays">Plays</button><button data-tk="roster">Roster</button><span class="sp"></span><button data-tk="exit">Exit</button></div>`
+    + `<div class="tkmain"><div class="tkcourt">`
+    + `<div class="tkhalf us">${st.on.map((i, n) => pl(i, n)).join('')}</div>`
+    + `<div class="tkctr"><div class="tksb"><div>${escH(tn(g).A.slice(0, 14))}<div class="sc">${T.pts}</div>Fouls ${qFouls(0)}${qFouls(1) >= 5 ? ' <span class="bonus">BONUS</span>' : ''}${tmBtn(0)}</div>`
+    + `<div><button id="tkClock" data-tk="clock">${trkFmt(trkMs(st))}</button><div><button class="q" data-tk="q">${trkQName(st.q)}</button></div></div>`
+    + `<div>${escH(tn(g).B.slice(0, 14))}<div class="sc">${O.pts}</div>Fouls ${qFouls(1)}${qFouls(0) >= 5 ? ' <span class="bonus">BONUS</span>' : ''}${tmBtn(1)}</div></div>`
+    + `<div class="tkplay"><div class="tka${TRK.act === 'pf' ? ' sel' : ''}" data-drag="a:pf">Foul</div><button class="go${st.run ? ' run' : ''}" data-tk="go" aria-label="${st.run ? 'Pause' : 'Start'} clock">${st.run ? '❚❚' : '▶'}</button><button class="tkbtn" data-tk="undo">Undo</button></div>`
+    + `<div class="tkacts">${TRK_ACTS.map(act).join('')}</div></div>`
+    + `<div class="tkhalf them"><div class="tkopp" data-drag="o" data-drop="o"><div class="tkj">TEAM</div><b>${escH(tn(g).B)}</b><br>${O.pts} Pts · ${O.oreb + O.dreb} Reb · ${O.tov} TOV</div></div>`
+    + `</div><div class="tkbench">${st.bench.map(i => `<div class="tkb${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}">${jersey(i)}${escH(st.roster[i].name)}</div>`).join('')}`
+    + `<span class="tkhint">${TRK.act ? `${TRK_NAME[TRK.act]}: tap the player` : TRK.sel != null ? 'Tap a player to swap' : 'Tap an action, then the player (or drag it on)'}</span></div></div>`
+    + `<div class="tkside"><span class="sp"></span><button data-tk="half">Halftime</button><button data-tk="end">End game</button></div>`
+    + trkModal();
+}
 // Send Link: the share sheet (Messages, Mail, AirDrop) with the same link the QR code holds.
 // Called straight from the tap, so iOS allows the share sheet. Without one (a PC), the link is copied instead.
 function sendReportLink(g, box, url) {
@@ -9806,6 +10363,588 @@ $('cView').addEventListener('change', e => {
   redrawCharts();
 });
 
+/* ===================== Scouting tab (from scouting-export, PLAN.md §5l) =====================
+   One scouting report per opponent and season, kept in the team cloud (Worker /scouts). Only the owner and accounts ticked
+   "Can see Scouting" / "Can edit Scouting" (edit list ids 'scout', 'scout-edit'); the Worker checks the same two.
+   Opponent player names are allowed here and nowhere else (never in reports, stats or the stat search).
+   Ported from ParkerPom core.ts / court.js: question keys, roster and play shapes are the stored format, never rename them. */
+const SC_Q = [   // [key, label, hint, section]; order = print order
+  ['keys', 'Keys to win', 'Three things we must do', 'Overview'],
+  ['strengths', 'Their strengths', 'What they do well: what we have to take away', 'Overview'],
+  ['weaknesses', 'Their weaknesses', 'Where they struggle: what we attack', 'Overview'],
+  ['offense', 'Offense', 'Motion, sets, spacing, who it runs through', 'Their offense'],
+  ['bigs', 'Bigs', 'Do they step out? Pass from the high post? Who screens?', 'Their offense'],
+  ['transition', 'Offensive transition', 'Push after makes/misses? Who leaks out? Who runs the floor?', 'Their offense'],
+  ['press_break', 'Press break', 'Inbounder, outlets, middle flash, who panics', 'Their offense'],
+  ['defense', 'Defense', 'Man or zone? Which zone?', 'Their defense'],
+  ['press', 'Press', 'Do they press? Full or 3/4, man or zone, when?', 'Their defense'],
+  ['transition_d', 'Defensive transition', 'Get back or crash? Who is slow back? Do they pick up early or retreat to the paint?', 'Their defense'],
+  ['screens_out', 'Guarding screens: outside', 'Ball screens and off-ball roles on the perimeter', 'Their defense'],
+  ['screens_mid', 'Guarding screens: middle', 'High post, elbow and middle screens', 'Their defense'],
+  ['post_d', 'Post defense', 'Front, 3/4 or behind? Do they double, from where?', 'Their defense'],
+  ['help', 'Help defense', 'Where help comes from, who tags the roller, who’s late to close out', 'Their defense'],
+  ['rebounding', 'Defensive rebounding', 'Crash everyone or two and get back?', 'Their defense'],
+  ['weak', 'Weak links on defense', 'Who to attack, foul trouble, slow feet', 'Their defense'],
+  ['sets', 'Go-to sets and ATOs', 'Timeout plays, what they run when they need a bucket', 'Special situations'],
+  ['blob', 'BLOB', 'Baseline out of bounds: sets, who inbounds, who it’s for', 'Special situations'],
+  ['slob', 'SLOB', 'Sideline out of bounds: sets, late-clock and end-of-game plays', 'Special situations'],
+  ['late', 'Late game', 'Who gets the last shot? Do they foul early?', 'Special situations'],
+  ['our_offense', 'Our offense', 'What we run against them and why: sets, actions, who we go at', 'Our game plan'],
+  ['our_defense', 'Our defense', 'How we guard them: man or zone, ball screen coverage, who we help off', 'Our game plan'],
+  ['matchups', 'Matchup notes', 'Switching rules, cross-matches, who takes their PBH if we are in foul trouble', 'Our game plan'],
+  ['players', 'Key players', '', ''], ['pbh', 'Primary ball handler', '', ''], ['shooters', 'Shooters', '', ''], ['ft', 'Free throws', '', '']];
+const SC_RETIRED = new Set(['players', 'pbh', 'shooters', 'ft']);   // replaced by the roster: hidden, old answers kept
+const scAsked = () => SC_Q.filter(([k]) => !SC_RETIRED.has(k));
+const scBySection = qs => qs.reduce((out, q) => { const l = out[out.length - 1]; if (l && l[0] === q[3]) l[1].push(q); else out.push([q[3], [q]]); return out; }, []);
+const SC_HAND = { '': '–', R: 'Right', L: 'Left' }, SC_DRIVES = { '': '–', R: 'Right', L: 'Left', B: 'Both' };
+const SC_GUARD = { '': '–', tight: 'Tight', sag: 'Sag', deny: 'Deny' }, SC_PACE = { '': '–', fast: 'Fast', medium: 'Medium', slow: 'Slow' };
+const SC_KIND = { '': '–', BLOB: 'BLOB', SLOB: 'SLOB', ATO: 'ATO' }, SC_LINES = ['cut', 'pass', 'dribble', 'dho', 'screen'];
+const SC_BLANK = { num: '', name: '', starter: false, hand: '', drives: '', guard: '', shooter: false, pbh: false, vs: '', show: false, note: '' };
+const SC_EMPTY_PLAY = { name: '', kind: '', for: '', marks: [], notes: '' };
+const SC_ROWS = 25, SC_PLAYS = 12, SC_MIN_SHOWN = 4, SC_NOTE_MAX = 2000;
+const SC_EXTRAS = [['_roster', 'Roster (blank rows)'], ['_matchups', 'Matchups (blank rows)'], ['_lines', 'Notes lines at the bottom'], ['_courts', 'Blank courts to draw on']];
+// The 51 Colorado 6A schools (user's list, 2026-12-16), by league
+const SCOUT_6A = [
+  ['Centennial League', ['Arapahoe', 'Cherokee Trail', 'Cherry Creek', 'Eaglecrest', 'Grandview', 'Overland', 'Smoky Hill']],
+  ['Continental League', ['Castle View', 'Chaparral', 'Heritage', 'Legend', 'Mountain Vista', 'Regis Jesuit', 'Rock Canyon', 'ThunderRidge']],
+  ['Front Range League', ['Broomfield', 'Erie', 'Fairview', 'Fort Collins', 'Fossil Ridge', 'Horizon', 'Legacy', 'Rocky Mountain']],
+  ['Rocky Mountain League', ['Boulder', 'Brighton', 'Mountain Range', 'Northglenn', 'Prairie View', 'Riverdale Ridge', 'Westminster']],
+  ['6A/5A City League', ['Denver East', 'Denver North', 'Denver South', 'Northfield', 'Rangeview', 'Vista PEAK Prep']],
+  ['Jeffco League', ['Arvada West', 'Chatfield', 'Columbine', 'Ralston Valley', 'Valor Christian']],
+  ['Colorado Springs Metro League', ['Doherty', 'Fountain-Fort Carson', 'Liberty', 'Pine Creek']],
+  ['Granite Peaks League', ['Centaurus']], ['Pikes Peak League', ['Lutheran']], ['Southwestern League', ['Grand Junction']],
+  ['No league', ['Aurora Central', 'Gateway', 'Greeley West']]];
+const scOne = (m, v) => (Object.prototype.hasOwnProperty.call(m, v) ? v : '');
+const scShow = (m, v) => (v ? m[v] : '');
+// Form fields r0_num, r0_name, r0_hand… to players, starters first then by number; rows with no number or name are dropped
+function scParseRoster(f) {
+  const s = k => String(f[k] == null ? '' : f[k]).trim(), out = [];
+  for (let i = 0; i < SC_ROWS; i++) {
+    const num = s(`r${i}_num`).slice(0, 4), name = s(`r${i}_name`).slice(0, 40);
+    if (num || name) out.push({ num, name, starter: !!f[`r${i}_start`], hand: scOne(SC_HAND, s(`r${i}_hand`)), drives: scOne(SC_DRIVES, s(`r${i}_drives`)),
+      guard: scOne(SC_GUARD, s(`r${i}_guard`)), shooter: !!f[`r${i}_shoot`], pbh: !!f[`r${i}_pbh`], vs: s(`r${i}_vs`).slice(0, 30), show: !!f[`r${i}_show`], note: s(`r${i}_note`).slice(0, 300) });
+  }
+  for (const { num, name } of scParseRosterPaste(s('roster_paste'))) {   // pasted: same number updates the name, a new number adds a row
+    const p = out.find(x => x.num === num);
+    if (p) p.name = name; else if (out.length < SC_ROWS) out.push(Object.assign({}, SC_BLANK, { num, name }));
+  }
+  const n = p => (p.num === '' || isNaN(Number(p.num)) ? Infinity : Number(p.num));
+  return out.sort((a, b) => Number(b.starter) - Number(a.starter) || n(a) - n(b));
+}
+// Grade, position or height: where a name ends
+const SC_NOT_NAME = /^(sr|jr|so|fr|senior|junior|sophomore|freshman|\d{1,2}(th)?|[pscgf]{1,2}(\/[pscgf]{1,2})?|\d['’]\S*)\.?$/i, SC_NUM = /^#?(\d{1,2})$/;
+/* A roster copied from MaxPreps, a spreadsheet or typed: "3 John Smith Sr G 6'1", "John Smith 3", tab-separated cells,
+   or a number alone on its line with the name on the next. Header and other lines are skipped. */
+function scParseRosterPaste(text) {
+  const byNum = new Map();
+  const nameOf = words => { const i = words.findIndex(w => SC_NOT_NAME.test(w)); return (i < 0 ? words : words.slice(0, i)).join(' ').slice(0, 40); };
+  let waiting = null;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/\b(un)?claimed profile\b/gi, '').trim();   // MaxPreps badge next to some names
+    if (!line) continue;
+    const tabbed = line.includes('\t'), cells = (tabbed ? line.split('\t') : line.split(/\s+/)).map(x => x.trim()).filter(Boolean);
+    const i = cells.findIndex(x => SC_NUM.test(x));
+    if (i < 0) {
+      const name = waiting && nameOf(tabbed ? [cells[0]] : cells);
+      if (waiting && name) byNum.set(waiting, name);
+      waiting = null;
+      continue;
+    }
+    const num = SC_NUM.exec(cells[i])[1], rest = cells.filter((_, j) => j !== i);
+    const name = tabbed ? (rest.find(x => /[a-z]/i.test(x) && !SC_NOT_NAME.test(x)) || '').slice(0, 40)
+      : nameOf(i > 0 && /[a-z]/i.test(cells[0]) ? cells.slice(0, i) : cells.slice(i + 1));
+    if (name) { byNum.set(num, name); waiting = null; } else waiting = num;
+  }
+  return [...byNum].map(([num, name]) => ({ num, name }));
+}
+const scClamp = (v, hi) => Math.round(Math.min(Math.max(Number(v) || 0, 0), hi));
+// Drawing marks (JSON text or an array): known types only, coordinates clamped onto the court, sizes capped (the Worker does the same)
+function scParseMarks(raw) {
+  let a;
+  try { a = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw; } catch (e) { return []; }
+  if (!Array.isArray(a)) return [];
+  const o2 = m => (m.o2 === true ? { o2: true } : {});
+  return a.slice(0, 60).flatMap(m => {
+    if (!m || typeof m !== 'object') return [];
+    if (m.t === 'o' && /^[1-5]$/.test(String(m.n))) return [{ t: 'o', n: String(m.n), x: scClamp(m.x, 500), y: scClamp(m.y, 470) }];
+    if (m.t === 'txt' && typeof m.s === 'string' && m.s.trim()) return [Object.assign({ t: 'txt', s: m.s.trim().slice(0, 24), x: scClamp(m.x, 500), y: scClamp(m.y, 470) }, o2(m))];
+    if (SC_LINES.includes(m.t) && Array.isArray(m.p) && m.p.length >= 4) {
+      const n = Math.min(m.p.length - (m.p.length % 2), 200);
+      return [Object.assign({ t: m.t, p: m.p.slice(0, n).map((v, i) => scClamp(v, i % 2 ? 470 : 500)) }, o2(m))];
+    }
+    return [];
+  });
+}
+// Form fields p0_name, p0_kind, p0_for, p0_marks… to plays; empty ones are dropped
+function scParsePlays(f) {
+  const s = k => String(f[k] == null ? '' : f[k]).trim();
+  return Array.from({ length: SC_PLAYS }, (_, i) => ({ name: s(`p${i}_name`).slice(0, 40), kind: scOne(SC_KIND, s(`p${i}_kind`)), for: s(`p${i}_for`).slice(0, 12),
+    marks: scParseMarks(s(`p${i}_marks`)), notes: s(`p${i}_notes`).slice(0, 300) })).filter(p => p.name || p.marks.length || p.notes);
+}
+const scData = d => { d = Object.assign({ pace: '', answers: {}, roster: [], plays: [], notes: [] }, d || {});
+  d.roster = d.roster.map(p => Object.assign({}, SC_BLANK, p)); d.plays = d.plays.map(p => Object.assign({}, SC_EMPTY_PLAY, p)); return d; };
+const scOnReport = p => p.show || p.starter;
+const scOurName = p => `#${p.num} ${p.name}`.trim();
+const scHow = p => [scShow(SC_GUARD, p.guard), p.drives && `drives ${SC_DRIVES[p.drives].toLowerCase()}`, p.hand && `${SC_HAND[p.hand].toLowerCase()}-handed`, p.shooter && 'shooter', p.pbh && 'PBH', p.note].filter(Boolean).join(', ');
+const scCaption = p => [p.kind, p.name].filter(Boolean).join(': ') + (p.for ? ` · for ${p.for}` : '') + (p.marks.some(m => 'o2' in m) ? ' · gray = option 2' : '');
+const scNumOnly = v => (v ? (/^#?\d+/.exec(v) || ['?'])[0] : '');   // "#3 Jones" -> "#3" for a packet printed without names
+const scDay = ts => (ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
+const scCleanName = s => String(s || '').replace(/[<>&"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);   // same as the Worker's scoutTeam
+const scId = () => Math.random().toString(36).slice(2, 10);
+// Who sees and edits Scouting: the owner, or accounts ticked on Team accounts (same edit list as Stat opinion)
+function scoutList() { const a = teamAuth(); return a ? (Array.isArray(LAYOUTS.edit) ? LAYOUTS.edit : a.user.edit || []) : []; }
+function canSeeScout() {
+  const a = teamAuth();
+  if (!a || a.user.role === 'fan') return false;
+  return a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('scout') || scoutList().includes('scout-edit');
+}
+function canEditScout() { const a = teamAuth(); return !!a && a.user.role !== 'fan' && (a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('scout-edit')); }
+// Team accounts: ticking "Can edit Scouting" ticks "Can see Scouting"; unticking see unticks edit
+function scoutTickPair(c, all) {
+  const box = v => [...all].find(x => x.value === v);
+  if (c.value === 'scout-edit' && c.checked && box('scout')) box('scout').checked = true;
+  if (c.value === 'scout' && !c.checked && box('scout-edit')) box('scout-edit').checked = false;
+}
+
+/* ---- half court drawings (court.js): 10 units per foot, x 0-500 across, y 0-470 from the baseline ---- */
+const scCourt = (marks, label) => `<svg class="court" viewBox="-5 -5 510 480" fill="none" stroke="#000" stroke-width="3" role="img" aria-label="${escAttr(label)}" data-marks="${escAttr(JSON.stringify(marks))}">`
+  + '<rect x="0" y="0" width="500" height="470"/><path d="M190 0V190H310V0M190 190A60 60 0 0 0 310 190M52.5 0V52.5A197.5 197.5 0 0 0 447.5 52.5V0M190 470A60 60 0 0 1 310 470M220 40H280"/>'
+  + '<path d="M190 190A60 60 0 0 1 310 190" stroke-dasharray="10 8"/><circle cx="250" cy="52.5" r="7.5"/></svg>';
+const SC_NS = 'http://www.w3.org/2000/svg', SC_GRAY = '#8c8c8c', SC_SPOT = new Set(['o', 'txt']);   // gray = option 2; spots = placed at one point
+function scSvg(tag, attrs, parent) { const e = document.createElementNS(SC_NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return parent ? parent.appendChild(e) : e; }
+const scPairs = p => { const out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };
+const scLast = a => a[a.length - 1];
+const scSmooth = pts => (pts.length < 3 ? `M${pts.map(q => q.join(' ')).join('L')}`
+  : `M${pts[0].join(' ')}` + pts.slice(1, -1).map((q, i) => `Q${q.join(' ')} ${(q[0] + pts[i + 2][0]) / 2} ${(q[1] + pts[i + 2][1]) / 2}`).join('') + `L${scLast(pts).join(' ')}`);
+function scResample(pts, step) {   // evenly spaced points along the line, for the dribble zigzag
+  const out = [pts[0]]; let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], d = Math.hypot(bx - ax, by - ay);
+    for (let t = step - carry; t <= d; t += step) out.push([ax + (bx - ax) * t / d, ay + (by - ay) * t / d]);
+    carry = (carry + d) % step;
+  }
+  return out;
+}
+function scDraw(svg, marks) {
+  const old = svg.querySelector('g.marks');
+  if (old) old.remove();
+  const g = scSvg('g', { class: 'marks', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg), badges = [];
+  for (const m of [...marks].sort((a, b) => SC_SPOT.has(a.t) - SC_SPOT.has(b.t))) {   // players and labels on top of lines
+    if (m.t === 'txt') {
+      scSvg('text', { x: m.x, y: m.y + 7, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: m.o2 ? SC_GRAY : '#000', stroke: '#fff', 'stroke-width': 6, 'paint-order': 'stroke', 'font-family': 'sans-serif' }, g).textContent = m.s;
+      continue;
+    }
+    if (m.t === 'o') {
+      scSvg('circle', { cx: m.x, cy: m.y, r: 17, fill: '#fff', stroke: '#000', 'stroke-width': 3 }, g);
+      scSvg('text', { x: m.x, y: m.y + 9, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#000', stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = m.n;
+      continue;
+    }
+    const pts = scPairs(m.p);
+    if (pts.length < 2) continue;
+    const c = m.o2 ? SC_GRAY : '#000', end = scLast(pts);
+    let back = pts[0];   // direction at the end, from a point a little way back, for the arrowhead or screen bar
+    for (let j = pts.length - 1; j >= 0; j--) if (Math.hypot(pts[j][0] - end[0], pts[j][1] - end[1]) > 14) { back = pts[j]; break; }
+    const ang = Math.atan2(end[1] - back[1], end[0] - back[0]);
+    let d;
+    if (m.t === 'dribble' || m.t === 'dho') {
+      const r = scResample(pts, 12), last = r.length - 2;   // straight finish into the arrow
+      d = `M${r[0].join(' ')}` + r.slice(1).map((q, i) => {
+        const [a, b] = r[i], ln = Math.hypot(q[0] - a, q[1] - b) || 1, s = i + 1 >= last ? 0 : (i % 2 ? -7 : 7);
+        return `L${q[0] - (q[1] - b) / ln * s} ${q[1] + (q[0] - a) / ln * s}`;
+      }).join('') + `L${end.join(' ')}`;
+    } else d = scSmooth(pts);
+    scSvg('path', Object.assign({ d, fill: 'none', stroke: c }, m.t === 'pass' ? { 'stroke-dasharray': '14 10' } : {}), g);
+    const mi = Math.floor(pts.length / 2), mid = pts[mi], prev = pts[Math.max(mi - 1, 0)];   // step number beside the middle of the line
+    const ma = Math.atan2(mid[1] - prev[1], mid[0] - prev[0]) - Math.PI / 2;
+    badges.push([mid[0] + Math.cos(ma) * 22, mid[1] + Math.sin(ma) * 22, marks.filter(x => !SC_SPOT.has(x.t) && !x.o2 === !m.o2).indexOf(m) + 1, c]);   // option 2 counts on its own
+    const px = Math.cos(ang + Math.PI / 2) * 16, py = Math.sin(ang + Math.PI / 2) * 16, bar = k => {
+      const cx = end[0] - Math.cos(ang) * k, cy = end[1] - Math.sin(ang) * k;
+      scSvg('path', { d: `M${cx - px} ${cy - py}L${cx + px} ${cy + py}`, stroke: c, 'stroke-width': 5 }, g);
+    };
+    if (m.t === 'screen') bar(0);
+    else if (m.t === 'dho') { bar(0); bar(9); }   // hand-off: double bar
+    else {
+      const a = o => `${end[0] - 20 * Math.cos(ang + o)} ${end[1] - 20 * Math.sin(ang + o)}`;
+      scSvg('path', { d: `M${a(0.45)}L${end.join(' ')}L${a(-0.45)}Z`, fill: c, stroke: c, 'stroke-width': 2 }, g);
+    }
+  }
+  for (const [x, y, n, c] of badges) {
+    scSvg('rect', { x: x - 11, y: y - 11, width: 22, height: 22, rx: 4, fill: c, stroke: 'none' }, g);
+    scSvg('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#fff', stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = n;
+  }
+}
+// Index of the mark under [x, y], or -1: a player or label under the tap, else the nearest line within 14 units
+function scHit(marks, [x, y]) {
+  for (let i = marks.length - 1; i >= 0; i--) {
+    const m = marks[i];
+    if (m.t === 'o' ? Math.hypot(m.x - x, m.y - y) <= 20 : m.t === 'txt' && Math.abs(m.x - x) <= m.s.length * 7 + 8 && Math.abs(m.y - y) <= 16) return i;
+  }
+  const seg = (ax, ay, bx, by) => {
+    const L = (bx - ax) ** 2 + (by - ay) ** 2, t = L ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)) : 0;
+    return Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y);
+  };
+  let best = -1, bd = 14;
+  marks.forEach((m, i) => {
+    if (SC_SPOT.has(m.t)) return;
+    for (let j = 2; j + 1 < m.p.length; j += 2) { const d = seg(m.p[j - 2], m.p[j - 1], m.p[j], m.p[j + 1]); if (d < bd) { bd = d; best = i; } }
+  });
+  return best;
+}
+// One play's editor: tools, then drag on the court; the marks live in the fieldset's hidden pN_marks input
+function scEditor(box) {
+  const svg = box.querySelector('svg.court'), input = box.querySelector('input[type=hidden]');
+  let marks = scParseMarks(input.value), tool = 'cut', line = null, opt2 = false;
+  const o2 = () => (opt2 ? { o2: true } : {});
+  const save = () => { input.value = JSON.stringify(marks); scDraw(svg, marks); SC.dirty = true; };
+  const at = e => {
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    return [Math.round(Math.min(Math.max(q.x, 0), 500)), Math.round(Math.min(Math.max(q.y, 0), 470))];
+  };
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.tool) { tool = b.dataset.tool; box.querySelectorAll('button[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
+    else if ('opt2' in b.dataset) { opt2 = !opt2; b.setAttribute('aria-pressed', String(opt2)); }
+    else if ('undo' in b.dataset) { marks.pop(); save(); }
+    else if ('clear' in b.dataset && (!marks.length || confirm('Clear this court?'))) { marks = []; save(); }
+  });
+  svg.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const [x, y] = at(e);
+    if (tool === 'erase') { const i = scHit(marks, [x, y]); if (i >= 0) { marks.splice(i, 1); save(); } return; }
+    if (tool === 'txt') { const s = (prompt('Text to put on the court (e.g. lob, fake, rip)') || '').trim().slice(0, 24); if (s) { marks.push(Object.assign({ t: 'txt', s, x, y }, o2())); save(); } return; }
+    if (/^[1-5]$/.test(tool)) { marks = marks.filter(m => !(m.t === 'o' && m.n === tool)); marks.push({ t: 'o', n: tool, x, y }); save(); return; }
+    svg.setPointerCapture(e.pointerId);
+    line = Object.assign({ t: tool, p: [x, y] }, o2()); marks.push(line);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!line) return;
+    const [x, y] = at(e), p = line.p;
+    if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) >= 8 && p.length < 200) { p.push(x, y); scDraw(svg, marks); }
+  });
+  const done = () => { if (!line) return; if (line.p.length < 4) marks.pop(); line = null; save(); };   // a tap is not a line
+  svg.addEventListener('pointerup', done);
+  svg.addEventListener('pointercancel', done);
+}
+function scCourts(root) {
+  root.querySelectorAll('svg.court[data-marks]').forEach(s => scDraw(s, scParseMarks(s.getAttribute('data-marks'))));
+  root.querySelectorAll('fieldset.play').forEach(scEditor);
+}
+
+/* ---- the printed sheet (packet, and the read-only view) ---- */
+const SC_COLS = '<th>#</th><th>Player</th><th>Starter</th><th>Hand</th><th>Drives</th><th>Guard him</th><th>Shooter</th><th>PBH</th><th>Guarded by</th><th>Notes</th>';
+// Roster, matchups, then the questions. Filled-in parts always show; an empty part shows only if `blank` has its key. names=false drops player names.
+function scSheetHTML(d, names, blank) {
+  d = scData(d);
+  const nm = v => escH(names ? v : scNumOnly(v)), want = k => blank.has(k), tick = b => (b ? '✓' : '');
+  const r = d.roster.filter(scOnReport), rows = r.length ? r : Array(8).fill(SC_BLANK);
+  const m = r.filter(p => p.vs).sort((a, b) => a.vs.localeCompare(b.vs, undefined, { numeric: true }));
+  const qs = scAsked().filter(([k]) => d.answers[k] || want(k));
+  return (r.length || want('_roster') ? `<table class="roster${names ? '' : ' nonames'}"><thead><tr>${SC_COLS}</tr></thead><tbody>${rows.map(p => `<tr${p.starter ? ' class="starter"' : ''}>`
+      + `<td>${escH(p.num)}</td><td>${names ? escH(p.name) : ''}</td><td>${tick(p.starter)}</td><td>${scShow(SC_HAND, p.hand)}</td><td>${scShow(SC_DRIVES, p.drives)}</td>`
+      + `<td>${scShow(SC_GUARD, p.guard)}</td><td>${tick(p.shooter)}</td><td>${tick(p.pbh)}</td><td>${nm(p.vs)}</td><td class="pnote">${escH(p.note)}</td></tr>`).join('')}</tbody></table>` : '')
+    + (m.length || want('_matchups') ? `<h4>Matchups</h4><table class="roster matchups"><thead><tr><th>Ours</th><th>Guards</th><th>How</th></tr></thead><tbody>${m.length
+      ? m.map(p => `<tr${p.starter ? ' class="starter"' : ''}><td>${nm(p.vs)}</td><td>${nm(scOurName(p))}</td><td>${escH(scHow(p))}</td></tr>`).join('') : '<tr><td></td><td></td><td></td></tr>'.repeat(5)}</tbody></table>` : '')
+    + scBySection(qs).map(([sec, q]) => `<h4>${escH(sec)}</h4><dl class="scout">${q.map(([k, label]) =>
+      `<div class="q"><dt>${escH(label)}</dt><dd${d.answers[k] ? '' : ' class="blank"'}>${escH(d.answers[k] || '')}</dd></div>`).join('')}</dl>`).join('');
+}
+// Courts after the sheet, three per printed row: saved plays, then blank ones if picked (at least 4 courts, full rows)
+function scCourtsHTML(team, plays, blank) {
+  const list = blank ? [...plays, ...Array(6).fill(SC_EMPTY_PLAY)].slice(0, Math.ceil(Math.max(SC_MIN_SHOWN, plays.length) / 3) * 3) : plays;
+  return `<div class="courts"><h3>${escH(team)}: plays</h3>${list.map(p => `<figure>${scCourt(p.marks, p.name || 'Blank half court')}<figcaption>${p.name || p.marks.length || p.notes
+    ? escH(scCaption(p) || 'Play') : 'BLOB · SLOB · ATO: ____________ For #____'}${p.notes ? `<span class="pnotes">${escH(p.notes)}</span>` : ''}</figcaption></figure>`).join('')}</div>`;
+}
+function scNotesHTML(notes, del) {
+  const a = teamAuth(), me = a ? a.user.username : '', own = !!a && a.user.role === 'owner';
+  if (!notes.length) return '<p class="note">None yet.</p>';
+  return notes.slice().sort((x, y) => y.at - x.at).map(n => `<p class="notebody">${escH(n.body)} <small class="note">&mdash; ${escH(n.by || 'Former coach')}${n.at ? `, ${scDay(n.at)}` : ''}`
+    + `${del && (own || (n.u && n.u === me)) ? ` <button type="button" class="chlink" data-sc="delnote" data-id="${escAttr(n.id)}">Delete</button>` : ''}</small></p>`).join('');
+}
+// One team's page. Player report: roster, matchups, answers, plays; staff report adds the staff notes.
+function scSheetSection(team, d, staff, names, blank) {
+  d = scData(d);
+  return `<section class="sheet"><h2>${escH(team)}${d.pace ? ` <span class="rec">&middot; ${SC_PACE[d.pace]} pace</span>` : ''}</h2>${scSheetHTML(d, names, blank)}`
+    + `${staff ? `<h3>Notes</h3>${scNotesHTML(d.notes, false)}` : ''}${blank.has('_lines') ? '<div class="lines"></div>' : ''}`
+    + `${blank.has('_courts') || d.plays.length ? scCourtsHTML(team, d.plays, blank.has('_courts')) : ''}</section>`;
+}
+
+/* ---- state, cloud ---- */
+function scFresh() { return { list: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, ours: [], dirty: false, cache: {}, pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
+var SC = scFresh();   // var: sign-out code that runs before this line still finds it (undefined, skipped)
+function scReset() { if (!SC) return; Object.assign(SC, scFresh()); const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts never stay on the device
+function scSeasonNow(d = new Date()) { const y = d.getFullYear(), s = d.getMonth() >= 6 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, '0')}`; }
+const scPath = (t, s) => `/scouts/${encodeURIComponent(t)}/${encodeURIComponent(s)}`;
+const scKey = (t, s) => `${t.toLowerCase()}|${s}`;
+const scFind = (t, s = SC.season) => (SC.list || []).find(r => r.season === s && r.team.toLowerCase() === t.toLowerCase());
+// Opponents in our games (the cloud list a coach phone has, and this device's games)
+function scOpponents() {
+  const names = new Map(), skip = [DEFAULT_TEAMS.A, DEFAULT_TEAMS.B].map(x => x.toLowerCase());
+  const add = t => { t = scCleanName(t); if (t && !skip.includes(t.toLowerCase()) && !names.has(t.toLowerCase())) names.set(t.toLowerCase(), t); };
+  for (const x of COACH.list || []) add(((x.summary || {}).teams || {}).B);
+  try { if (!VIEW) for (const { g } of gameList()) if (g && g.records && g.records.length) add(tn(g).B); } catch (e) {}
+  return [...names.values()].sort((a, b) => a.localeCompare(b));
+}
+async function scLoadList() {
+  SC.busy = true;
+  try { SC.list = await (await teamApi('/scouts')).json(); SC.err = ''; }
+  catch (e) { SC.err = e.message; if (!SC.list) SC.list = []; }
+  SC.busy = false;
+}
+async function scFetch(team, season = SC.season) {
+  const j = await (await teamApi(scPath(team, season))).json();
+  j.data = scData(j.data);
+  SC.cache[scKey(team, season)] = j;
+  return j;
+}
+
+/* ---- the tab ---- */
+function renderScout() {
+  const el = $('scView');
+  if (!el) return;
+  if (!el.dataset.wired) {
+    el.dataset.wired = '1';
+    el.addEventListener('click', scClick); el.addEventListener('input', scInput); el.addEventListener('change', scChange);
+    el.addEventListener('submit', e => e.preventDefault());
+  }
+  if (!canSeeScout()) { el.innerHTML = '<div class="rpcard"><p class="gnote" style="margin:0">Scouting is for the coaches the owner picks. Ask the owner to tick &ldquo;Can see Scouting&rdquo; for you.</p></div>'; return; }
+  if (!SC.season) SC.season = scSeasonNow();
+  if (!SC.list) { el.innerHTML = '<p class="gnote">Loading scouts&hellip;</p>'; if (!SC.busy) scLoadList().then(renderScout); return; }
+  el.innerHTML = SC.view === 'edit' && SC.rec ? scEditHTML() : SC.view === 'print' ? scPacketHTML() : scListHTML();
+  scCourts(el);
+}
+function scRedraw() { const el = $('scView'), sc = el && (el.closest('#coachHome') || $('games')), y = sc ? sc.scrollTop : 0; renderScout(); if (sc) sc.scrollTop = y; }
+function scListHTML() {
+  const ed = canEditScout(), own = teamAuth().user.role === 'owner';
+  const seasons = [...new Set([scSeasonNow(), SC.season, ...SC.list.map(r => r.season)])].sort().reverse();
+  const row = t => { const r = scFind(t); return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}</b>`
+    + `<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(r.updated_by)}` : ''}` : 'No scout yet'}</small></button>`; };
+  const known = new Set(SCOUT_6A.flatMap(([, l]) => l).map(t => t.toLowerCase())), opp = scOpponents();
+  opp.forEach(t => known.add(t.toLowerCase()));
+  const added = SC.list.filter(r => r.season === SC.season && !known.has(r.team.toLowerCase())).map(r => r.team).sort((a, b) => a.localeCompare(b));
+  const group = (h, list) => (list.length ? `<div class="rpcard scgrp"><h3>${escH(h)}</h3><div class="sclist">${list.map(row).join('')}</div></div>` : '');
+  return `<div class="rpcard"><div class="schead"><h3>Scouting</h3><div class="scbtns">
+      <label class="scsel">Season <select id="scSeason">${seasons.map(s => `<option ${s === SC.season ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <button class="chref" data-sc="packet">Print packet</button>${ed ? '<button class="chref" data-sc="add">Add school</button>' : ''}
+      ${own ? '<button class="chref" data-sc="import">Import scouting file</button><input type="file" id="scFile" class="vhide" accept=".json,application/json" tabindex="-1" aria-hidden="true">' : ''}</div></div>
+    ${SC.err ? `<div class="tmerr">${escH(SC.err)}</div>` : ''}
+    <input id="scSearch" class="scsearch" type="search" placeholder="Find a school" autocomplete="off" aria-label="Find a school">
+    <p class="rpnote">One scout per school and season: roster, matchups, the scouting questions, drawn plays and staff notes. ${ed ? 'Add school for a team not listed here (out of state, a tournament).' : 'You can read scouts; the owner can let you edit them.'}</p></div>`
+    + group('Added schools', added) + group('Our opponents', opp) + SCOUT_6A.map(([lg, l]) => group(`6A · ${lg}`, l)).join('')
+    + '<p class="gnote" id="scNone" hidden>No school by that name. Add it with Add school.</p>';
+}
+const scPick = (name, m, v, label) => `<select name="${name}" aria-label="${escAttr(label)}">${Object.entries(m).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+const SC_TOOLS = [['cut', 'Cut ⟶'], ['pass', 'Pass - - ⟶'], ['dribble', 'Dribble ∿⟶'], ['dho', 'DHO ∿‖'], ['screen', 'Screen ⊥'], ['txt', 'Text'], ['erase', 'Eraser'], ...[1, 2, 3, 4, 5].map(n => [String(n), String(n)])];
+function scEditHTML() {
+  const rec = SC.rec, d = rec.data, ed = canEditScout(), own = teamAuth().user.role === 'owner';
+  const head = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; All schools</button><h3>${escH(rec.team)} <small>${escH(rec.season)}</small></h3><div class="scbtns">
+      <button class="chref" data-sc="packet">Print</button><button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
+    <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(rec.updated_by)}` : ''}.` : 'Nothing saved for this school yet.'}
+      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout; the owner can let you edit it.'}</p></div>`;
+  const notes = `<div class="rpcard"><h3>Staff notes</h3><div class="scnotes">${scNotesHTML(d.notes, ed)}</div>${ed ? `<label class="scq">Add a note<textarea id="scNote" rows="3" maxlength="${SC_NOTE_MAX}" placeholder="Sets, personnel, how they press&hellip;"></textarea></label>
+    <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet only, never the player packet.</p></div>`;
+  if (!ed) return head + `<div class="scpaper">${scSheetSection(rec.team, d, false, true, new Set())}</div>` + notes;
+  const r = d.roster, rows = [...r, ...Array(Math.max(Math.min(SC_ROWS, Math.max(r.length + 5, 12)) - r.length, 0)).fill(SC_BLANK)];
+  const on = b => (b ? ' checked' : '');
+  const roster = `<div class="rpcard"><h3>Roster</h3><label class="scsel">Their pace ${scPick('pace', SC_PACE, d.pace, 'Pace')}</label>
+    <details><summary>Paste a roster</summary><label class="scq">Copy a roster (MaxPreps, a spreadsheet, or one player per line like &ldquo;3 John Smith&rdquo;) and paste it here. Numbers and names fill in when you save; players already listed keep their other columns. Then tick &ldquo;On report&rdquo; for the ones worth printing.
+      <textarea name="roster_paste" rows="6" placeholder="3 John Smith&#10;5 Mike Lee&#10;12 Sam Diaz"></textarea></label></details>
+    <datalist id="scOurs">${SC.ours.map(p => `<option value="${escAttr(scOurName(p))}">`).join('')}</datalist>
+    <div class="scscroll"><table class="roster scedit"><thead><tr>${SC_COLS}<th>On report</th><th><span class="vhide">Remove</span></th></tr></thead><tbody>${rows.map((p, i) => { const w = `row ${i + 1}`; return `<tr>
+      <td><input name="r${i}_num" value="${escAttr(p.num)}" maxlength="4" size="3" inputmode="numeric" aria-label="Number, ${w}"></td>
+      <td><input name="r${i}_name" value="${escAttr(p.name)}" maxlength="40" aria-label="Name, ${w}"></td>
+      <td><input type="checkbox" name="r${i}_start"${on(p.starter)} aria-label="Starter, ${w}"></td>
+      <td>${scPick(`r${i}_hand`, SC_HAND, p.hand, `Hand, ${w}`)}</td><td>${scPick(`r${i}_drives`, SC_DRIVES, p.drives, `Drives, ${w}`)}</td><td>${scPick(`r${i}_guard`, SC_GUARD, p.guard, `Guard him, ${w}`)}</td>
+      <td><input type="checkbox" name="r${i}_shoot"${on(p.shooter)} aria-label="Shooter, ${w}"></td><td><input type="checkbox" name="r${i}_pbh"${on(p.pbh)} aria-label="Primary ball handler, ${w}"></td>
+      <td><input name="r${i}_vs" value="${escAttr(p.vs)}" maxlength="30" list="scOurs" aria-label="Guarded by, ${w}"></td>
+      <td><textarea name="r${i}_note" rows="2" maxlength="300" aria-label="Notes, ${w}">${escH(p.note)}</textarea></td>
+      <td><input type="checkbox" name="r${i}_show"${on(p.show)} aria-label="On report, ${w}"></td>
+      <td><button type="button" class="chlink" data-sc="rowdel" aria-label="Remove row ${i + 1}" title="Remove">&#128465;</button></td></tr>`; }).join('')}</tbody></table></div>
+    <p class="rpnote">Leave a row blank to skip it; &#128465; removes a row when you save. Save to get more empty rows (up to ${SC_ROWS}). Only players ticked &ldquo;On report&rdquo; (and starters) print; new and pasted players start unticked. Starters print first.
+      ${SC.ours.length ? '' : `&ldquo;Guarded by&rdquo; offers our players once the ${escH(DEFAULT_TEAMS.A)} scout has a roster.`}</p></div>`;
+  const qs = scBySection(scAsked()).map(([sec, q]) => `<div class="rpcard"><h3>${escH(sec)}</h3>${q.map(([k, label, hint]) =>
+    `<label class="scq">${escH(label)}<textarea name="${k}" rows="2" maxlength="1000" placeholder="${escAttr(hint)}">${escH(d.answers[k] || '')}</textarea></label>`).join('')}</div>`).join('');
+  const shown = Math.max(SC_MIN_SHOWN, d.plays.length);
+  const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0 0 10px">Pick a tool, then drag on the court to draw. Tap a number to place that player (tap again somewhere else to move him). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player he hands it to. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print at the end of the packet, three across.</p>
+    <div class="plays">${Array.from({ length: SC_PLAYS }, (_, i) => { const p = d.plays[i] || SC_EMPTY_PLAY, n = `play ${i + 1}`; return `<fieldset class="play"${i < shown ? '' : ' hidden'}><legend>Play ${i + 1}</legend>
+      <label>Name <input name="p${i}_name" value="${escAttr(p.name)}" maxlength="40" placeholder="Box 1" aria-label="Name, ${n}"></label>
+      <label>Type ${scPick(`p${i}_kind`, SC_KIND, p.kind, `Type, ${n}`)}</label>
+      <label>For <input name="p${i}_for" value="${escAttr(p.for)}" maxlength="12" size="5" placeholder="#3" aria-label="For, ${n}"></label>
+      <div class="tools" role="toolbar" aria-label="Drawing tools, ${n}">${SC_TOOLS.map(([t, l]) => `<button type="button" data-tool="${t}" aria-pressed="${t === 'cut'}">${l}</button>`).join('')}
+        <button type="button" data-opt2 aria-pressed="false" title="Lines drawn while this is on are option 2: gray, numbered on their own">Option 2</button><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear</button></div>
+      ${scCourt(p.marks, `Court for ${n}`)}
+      <label class="pnotes">Notes <textarea name="p${i}_notes" rows="2" maxlength="300" placeholder="If they switch, 3 pops. Watch the slip." aria-label="Notes, ${n}">${escH(p.notes)}</textarea></label>
+      <input type="hidden" name="p${i}_marks" value="${escAttr(JSON.stringify(p.marks))}"></fieldset>`; }).join('')}</div>
+    ${shown < SC_PLAYS ? '<div class="tmbtns"><button type="button" class="chref" data-sc="addplay">Add a play</button></div>' : ''}</div>`;
+  return head + `<form class="scform" autocomplete="off">${roster}${qs}${plays}</form>` + notes
+    + '<div class="tmbtns" style="margin-bottom:14px"><button class="chref scsave" data-sc="save">Save</button></div>';
+}
+function scPacketHTML() {
+  const pk = SC.pk, blank = new Set(pk.blank), recs = SC.list.filter(r => r.season === SC.season).sort((a, b) => a.team.localeCompare(b.team));
+  const loading = pk.teams.some(t => !SC.cache[scKey(t, SC.season)]);
+  const opts = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; Back</button><h3>Print packet <small>${escH(SC.season)}</small></h3><div class="scbtns"><button class="chref scsave" data-sc="print">Print</button></div></div>
+    <div class="scopts"><label class="scsel">Report <select id="scKind"><option value="player">Player: roster, matchups, questions, plays</option><option value="staff"${pk.kind === 'staff' ? ' selected' : ''}>Staff: the player report plus staff notes</option></select></label>
+      <label class="tmchk"><input type="checkbox" id="scNames"${pk.names ? '' : ' checked'}>Hide player names (numbers only)</label></div>
+    <h4>Teams (one page each)</h4><div class="scpick">${recs.length ? recs.map(r => `<label><input type="checkbox" data-pkteam value="${escAttr(r.team)}"${pk.teams.includes(r.team) ? ' checked' : ''}>${escH(r.team)}</label>`).join('') : '<span class="rpnote">No scouts saved for this season yet.</span>'}</div>
+    <details${blank.size ? ' open' : ''}><summary>Empty boxes to print (${blank.size} picked)</summary><p class="rpnote">Boxes with something written in them always print. Pick empty ones to print as space to write in.</p>
+      <div class="scpick">${[...SC_EXTRAS, ...scAsked()].map(([k, l]) => `<label><input type="checkbox" data-pkblank value="${k}"${blank.has(k) ? ' checked' : ''}>${escH(l)}</label>`).join('')}</div></details>
+    <p class="rpnote">One page per team. The player packet never shows staff notes. A home-screen app on iPhone can&rsquo;t print: open the app in Safari to print.</p></div>`;
+  const sheets = loading ? '<p>Loading&hellip;</p>' : pk.teams.map(t => SC.cache[scKey(t, SC.season)]).filter(Boolean)
+    .map(j => scSheetSection(j.team, j.data, pk.kind === 'staff', pk.names, blank)).join('');
+  return opts + `<div class="scpaper" id="scPaper">${sheets || '<p>Pick a team above.</p>'}</div>`;
+}
+// Download the picked teams' scouts for the packet, then draw it
+async function scPacketLoad() {
+  try { await Promise.all(SC.pk.teams.filter(t => !SC.cache[scKey(t, SC.season)]).map(t => scFetch(t))); }
+  catch (e) { toast(e.message, 4500); }
+  if (SC.view === 'print') scRedraw();
+}
+async function scOpen(team) {
+  const hit = scFind(team);
+  if (hit) team = hit.team;   // one record per school whatever the spelling's case
+  SC.view = 'edit'; SC.rec = null; SC.dirty = false;
+  const el = $('scView');
+  el.innerHTML = '<p class="gnote">Opening&hellip;</p>';
+  try {
+    const us = team.toLowerCase() === DEFAULT_TEAMS.A.toLowerCase(), u = !us && scFind(DEFAULT_TEAMS.A);
+    const [rec, ours] = await Promise.all([scFetch(team), u ? scFetch(u.team).catch(() => null) : null]);
+    SC.rec = rec; SC.ours = (us ? rec : ours || { data: { roster: [] } }).data.roster;
+  } catch (e) { toast(e.message, 4500); SC.view = 'list'; }
+  renderScout();
+  (el.closest('#coachHome') || $('games')).scrollTop = 0;
+}
+function scFormData() { const f = {}, form = $('scView').querySelector('form.scform'); if (form) new FormData(form).forEach((v, k) => { f[k] = v; }); return form ? f : null; }
+// Save the whole scout (the form as it stands, plus `change` to its data). False if it wasn't saved.
+async function scSave(change) {
+  const rec = SC.rec, d = scData(JSON.parse(JSON.stringify(rec.data))), f = scFormData();
+  if (f) {
+    d.pace = scOne(SC_PACE, String(f.pace || ''));
+    for (const [k] of scAsked()) { const v = String(f[k] || '').trim().slice(0, 1000); if (v) d.answers[k] = v; else delete d.answers[k]; }   // retired answers stay
+    d.roster = scParseRoster(f); d.plays = scParsePlays(f);
+  }
+  if (change) change(d);
+  try {
+    const res = await teamApi(scPath(rec.team, rec.season), { method: 'PUT', json: { rev: rec.rev, data: d }, allow409: true }), j = await res.json();
+    if (res.status === 409) { toast(`${j.updated_by || 'Someone'} saved this scout after you opened it, so yours wasn’t saved. Copy what you need, then tap Reload.`, 8000); return false; }
+    Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d) });
+    SC.dirty = false;
+    await scLoadList();
+    scRedraw();
+    toast('Saved.');
+    return true;
+  } catch (e) { toast(e.message, 4500); return false; }
+}
+async function scAddSchool() {
+  const name = scCleanName(prompt('School to scout (e.g. Murrieta Mesa (CA)):') || '');
+  if (!name) return;
+  if (!scFind(name)) {
+    try { await teamApi(scPath(name, SC.season), { method: 'PUT', json: { rev: 0, data: scData() }, allow409: true }); await scLoadList(); }
+    catch (e) { toast(e.message, 4500); return; }
+  }
+  scOpen(name);
+}
+// The old app's export (scouting-data.json): one report per team and season
+async function scImport(file) {
+  let j;
+  try { j = JSON.parse(await file.text()); } catch (e) { j = null; }
+  const reps = j && Array.isArray(j.reports) ? j.reports : null;
+  if (!reps) { toast('That isn’t a scouting file (scouting-data.json).', 4500); return; }
+  let done = 0, skipped = 0;
+  for (const r of reps) {
+    const team = scCleanName(r && r.team), season = String((r && r.season) || '');
+    if (!team || !/^\d{4}-\d{2}$/.test(season)) { skipped++; continue; }
+    const have = (SC.list || []).find(x => x.season === season && x.team.toLowerCase() === team.toLowerCase());
+    if (have && !confirm(`${have.team} ${season} already has a scout. Replace it with the one in the file?`)) { skipped++; continue; }
+    const data = { pace: r.pace || '', answers: r.answers || {}, plays: r.plays || [],
+      roster: (r.roster || []).map(p => Object.assign({}, SC_BLANK, { show: true }, p)),   // older rosters had no "on report": every player printed
+      notes: (r.notes || []).map(n => ({ id: scId(), u: '', by: n.author || '', at: (Number(n.created_at) || 0) * 1000, body: n.body || '' })) };
+    try { await teamApi(scPath(have ? have.team : team, season), { method: 'PUT', json: { rev: have ? have.rev : 0, data } }); done++; }
+    catch (e) { toast(`${team}: ${e.message}`, 4500); skipped++; }
+  }
+  await scLoadList();
+  scRedraw();
+  toast(`Imported ${done} scout${done === 1 ? '' : 's'}${skipped ? `, skipped ${skipped}` : ''}.`, 4500);
+}
+function scPrint() {
+  const paper = $('scPaper');
+  if (!paper || !paper.querySelector('.sheet')) { toast('Pick a team first.', 2500); return; }
+  let p = $('scPrint');
+  if (!p) { p = document.createElement('div'); p.id = 'scPrint'; p.className = 'scpaper'; document.body.appendChild(p); }
+  p.innerHTML = paper.innerHTML;
+  document.body.classList.add('scp');
+  window.addEventListener('afterprint', () => { document.body.classList.remove('scp'); p.innerHTML = ''; }, { once: true });
+  window.print();
+}
+async function scClick(e) {
+  const b = e.target.closest('[data-sc]');
+  if (!b || b.disabled) return;
+  const w = b.dataset.sc, leave = () => !SC.dirty || confirm('Leave without saving your changes?');
+  if (w === 'open') scOpen(b.dataset.team);
+  else if (w === 'back') {
+    if (SC.view === 'edit' && !leave()) return;
+    SC.view = SC.view === 'print' && SC.from === 'edit' && SC.rec ? 'edit' : 'list';
+    if (SC.view === 'list') { SC.dirty = false; await scLoadList(); }
+    renderScout();
+  }
+  else if (w === 'save') { b.disabled = true; await scSave(); b.disabled = false; }
+  else if (w === 'reload') { if (leave()) scOpen(SC.rec.team); }
+  else if (w === 'del') {
+    if (!confirm(`Delete the ${SC.rec.team} scout for ${SC.rec.season}? Roster, answers, plays and notes are gone for everyone. This can’t be undone.`)) return;
+    try { await teamApi(scPath(SC.rec.team, SC.rec.season), { method: 'DELETE' }); } catch (x) { toast(x.message, 4500); return; }
+    SC.view = 'list'; SC.dirty = false; await scLoadList(); renderScout(); toast('Scout deleted.');
+  }
+  else if (w === 'add') scAddSchool();
+  else if (w === 'import') { const f = $('scFile'); if (f) f.click(); }
+  else if (w === 'packet') {
+    if (SC.view === 'edit' && SC.dirty && canEditScout() && !(await scSave())) return;
+    SC.from = SC.view; SC.cache = {};
+    if (SC.view === 'edit') { SC.cache[scKey(SC.rec.team, SC.rec.season)] = SC.rec; SC.pk.teams = SC.rec.rev ? [SC.rec.team] : []; }
+    else SC.pk.teams = SC.pk.teams.filter(t => scFind(t));
+    SC.view = 'print'; renderScout(); scPacketLoad();
+  }
+  else if (w === 'print') scPrint();
+  else if (w === 'addplay') {
+    const f = $('scView').querySelector('fieldset.play[hidden]');
+    if (f) { f.hidden = false; f.querySelector('input').focus(); }
+    if (!$('scView').querySelector('fieldset.play[hidden]')) b.hidden = true;
+  }
+  else if (w === 'rowdel') {   // empties the row (dropped on save) and hides it
+    const r = b.closest('tr');
+    r.querySelectorAll('input,select,textarea').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
+    r.hidden = true; SC.dirty = true;
+  }
+  else if (w === 'addnote') {
+    const t = $('scNote'), body = t ? t.value.trim().slice(0, SC_NOTE_MAX) : '', a = teamAuth();
+    if (!body) { toast('Write the note first.', 2500); return; }
+    b.disabled = true;
+    await scSave(d => d.notes.push({ id: scId(), u: a.user.username, by: a.user.name, at: Date.now(), body }));
+    b.disabled = false;
+  }
+  else if (w === 'delnote') { if (confirm('Delete this note?')) scSave(d => { d.notes = d.notes.filter(n => n.id !== b.dataset.id); }); }
+}
+function scInput(e) {
+  const t = e.target;
+  if (t.id === 'scSearch') {
+    const q = t.value.trim().toLowerCase();
+    let any = false;
+    $('scView').querySelectorAll('.scgrp').forEach(g => {
+      let n = 0;
+      g.querySelectorAll('.scrow').forEach(r => { r.hidden = !!q && !r.dataset.name.includes(q); if (!r.hidden) n++; });
+      g.hidden = !n; any = any || !!n;
+    });
+    $('scNone').hidden = any;
+  } else if (t.closest('form.scform')) SC.dirty = true;
+}
+function scChange(e) {
+  const t = e.target;
+  if (t.id === 'scSeason') { SC.season = t.value; renderScout(); }
+  else if (t.id === 'scFile') { if (t.files[0]) scImport(t.files[0]); }
+  else if (t.id === 'scKind') { SC.pk.kind = t.value === 'staff' ? 'staff' : 'player'; scRedraw(); }
+  else if (t.id === 'scNames') { SC.pk.names = !t.checked; scRedraw(); }
+  else if ('pkteam' in t.dataset) { SC.pk.teams = SC.pk.teams.filter(x => x !== t.value).concat(t.checked ? [t.value] : []); scRedraw(); scPacketLoad(); }
+  else if ('pkblank' in t.dataset) { SC.pk.blank = SC.pk.blank.filter(x => x !== t.value).concat(t.checked ? [t.value] : []); scRedraw(); }
+  else if (t.closest('form.scform')) SC.dirty = true;
+}
+
 /* ---- Possessions tab ---- */
 function renderPossessions() {
   const g = gameByKey(HUB.key);
@@ -9844,9 +10983,11 @@ function renderHub() {
   document.querySelector('.tabs button[data-t="lineups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="groups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="charts"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="scout"]').hidden = !!VIEW || !canSeeScout();
   document.querySelector('.gback').hidden = !!VIEW;
-  const many = t => t === 'games' || t === 'profile' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts';   // tabs about every game, not the picked one
+  const many = t => t === 'games' || t === 'profile' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'charts' || t === 'scout';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
+  if (HUB.tab === 'scout' && !canSeeScout()) HUB.tab = 'games';
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
   tabsShowOn($('games'));
   $('dashView').hidden = HUB.tab !== 'dash';
@@ -9857,6 +10998,7 @@ function renderHub() {
   $('lineupView').hidden = HUB.tab !== 'lineups';
   $('groupView').hidden = HUB.tab !== 'groups';
   $('chartView').hidden = HUB.tab !== 'charts';
+  $('scoutView').hidden = HUB.tab !== 'scout';
   $('gamesView').hidden = HUB.tab !== 'games';
   $('profileView').hidden = HUB.tab !== 'profile';
   $('gameBar').hidden = many(HUB.tab);
@@ -9869,6 +11011,7 @@ function renderHub() {
   else if (HUB.tab === 'lineups') renderLineups();
   else if (HUB.tab === 'groups') renderGroups();
   else if (HUB.tab === 'charts') renderCharts();
+  else if (HUB.tab === 'scout') { if (!$('scView').innerHTML || SC.view === 'list') renderScout(); }   // a scout being edited is never redrawn under the coach
   else if (HUB.tab === 'profile') renderProfile();
   else renderGames();
 }
@@ -9898,6 +11041,8 @@ $('games').addEventListener('click', async e => {
   if (what === 'newgame') { if (await startNewGame(Date.now())) { HUB.key = 'cur'; showGames(false); } return; }
   if (what === 'report') return deliver(reportImage(), reportName());
   if (what === 'boximport') { BOX_KIND = ['half', 'pbp'].includes(b.dataset.kind) ? b.dataset.kind : 'final'; return $('boxFile').click(); }
+  if (what === 'tracker') return openTracker(gameByKey(HUB.key));
+  if (what === 'trackpick') return openTrackerPick();
   if (what === 'gameimport') return $('gameFile').click();
   if (what === 'csvgame') return openCsvGame();
   if (what === 'coachrep') return openCoachChoice(gameByKey(HUB.key));
