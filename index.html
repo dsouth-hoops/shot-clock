@@ -449,6 +449,7 @@
   #productionView { margin-top: .6em; }
   #productionView .rphead, #xView .rphead { margin-bottom: 12px; }
   .prheat th, .prheat td { text-align: center; } .prheat td.luname { text-align: left; }
+  .prheat th:first-child, .prheat td.luname { position: sticky; left: 0; z-index: 1; background: var(--prbg, #1c1c1f); min-width: 8.5em; }   /* names stay put while the minutes scroll */
   .prwrap { max-width: 560px; }
   .prsvg { display: block; width: 100%; height: auto; margin-top: 8px; }
   .prsvg .prax { fill: #a1a1aa; font-size: 11px; }
@@ -1209,6 +1210,9 @@
   :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel) { font-size: 14px; font-weight: 400; color: var(--text-2); background: transparent; border: 1px solid var(--hl); }
   :is(#games, #chSeason) :is(.sfchip, .sfn, .sfsel).on { font-weight: 500; color: var(--text); background: var(--tint); border-color: var(--tintb); }
   :is(#games, #chSeason) .sfsel { background: var(--raised); }
+  /* a picked filter: the tint made solid, or the open list draws white under white text */
+  :is(#games, #chSeason) .sfsel.on { background: #322f3d; }
+  .sfsel option { background: #28282c; color: #f2f2f4; }
   :is(#games, #chSeason) .sfn input { background: var(--raised); border-color: var(--hl); color: var(--text); }
   :is(#games, #chSeason) .lugrid .sfchip.on small { color: #c9bcf5; }
   :is(#games, #chSeason) .lurow.on td { background: var(--tint); }
@@ -1737,7 +1741,7 @@
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = 'v6';
+const APP_VERSION = '2026.12.17-1';
 /* ===================== Engine ===================== */
 const SHOT_FULL = 35000, SHOT_RESET = 25000, DEBOUNCE_MS = 1000, UNDO_LIMIT = 30;
 const PERIOD_MS = 8 * 60000, OT_MS = 4 * 60000, DRIFT_TOL_MS = 2000; // CHSAA varsity: 8:00 quarters, 4:00 OT
@@ -9735,14 +9739,19 @@ $('gView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.v
    play). Clock 'stint' = time since he checked in: it starts over when he comes back in and at halftime (a quarter break
    isn't real rest). 'game' = his minutes played so far in the game. Each bucket of that clock holds his own stats and the
    points scored/allowed while his clock was in it, and his seconds on the floor there. A cell = his rate in that bucket vs
-   his rate over all of them (100% = his average). Season tab (Season filters, PR_MIN_SEASON per cell) and a game report
-   page (section prodGame, one game, PR_MIN_GAME). Our players only. */
-const PR = { clock: 'stint', stat: 'gs', player: '', at: 0 };
-const PR_EDGES = { stint: [120, 240, 360, 480], game: [240, 480, 720, 960, 1200, 1440] };   // seconds; the last bucket is open-ended
+   his rate over all of them. PR.show: 'vs' = the gap from his average (+15%, or +5 pts / +3.2 when a % can't be used),
+   'raw' = the number itself (per 32 minutes, FG%). Season tab (its own filters, PR_MIN_SEASON per cell; the Player filter,
+   or a tapped player, opens his page with a row per game) and a game report page (section prodGame, one game, PR_MIN_GAME).
+   Our players only. */
+const PR = { clock: 'stint', stat: 'gs', show: 'vs', chunk: 60, player: '', at: 0 };
+const PR_CHUNKS = [[60, '1 min'], [90, '90 sec'], [120, '2 min']];   // chunk sizes the coach can pick (seconds)
+// Bucket edges in seconds: every PR.chunk up to 8:00 (since check-in) or 24:00 (played); the last bucket is open-ended
+const prEdges = clock => { const e = [], cap = clock === 'stint' ? 480 : 1440; for (let x = PR.chunk; x <= cap; x += PR.chunk) e.push(x); return e; };
+const prMin = sec => { const m = sec / 60; return Number.isInteger(m) ? String(m) : m.toFixed(1); };   // 90 s → "1.5"
 const PR_MIN_SEASON = 180, PR_MIN_GAME = 60, PR_DROP = -0.15;
-const prStart = (clock, k) => (k ? PR_EDGES[clock][k - 1] / 60 : 0);   // a bucket's first minute
-const prLabels = clock => [...PR_EDGES[clock].map((s, k) => `${prStart(clock, k)}–${s / 60}`), `${PR_EDGES[clock].slice(-1)[0] / 60}+`];
-const prBucket = (clock, s) => { const e = PR_EDGES[clock]; let k = 0; while (k < e.length && s >= e[k]) k++; return k; };
+const prStart = (clock, k) => (k ? prMin(prEdges(clock)[k - 1]) : '0');   // a bucket's first minute
+const prLabels = clock => { const e = prEdges(clock); return [...e.map((s, k) => `${prStart(clock, k)}–${prMin(s)}`), `${prMin(e[e.length - 1])}+`]; };
+const prBucket = (clock, s) => { const e = prEdges(clock); let k = 0; while (k < e.length && s >= e[k]) k++; return k; };
 // [id, label, number from (box, pf, pa), kind (n = a count, read per 32 minutes and as % of his average; fg = FG%; pm = +/- per 32),
 //  lower is better, scale (how far from his average counts as a big gap when the % can't be used)]
 const PR_STATS = [
@@ -9755,10 +9764,10 @@ const prCell = () => ({ sec: 0, box: pbpBox(), pf: 0, pa: 0 });
 const prAddCell = (d, c) => { d.sec += c.sec; d.pf += c.pf; d.pa += c.pa; for (const f in d.box) d.box[f] += c.box[f]; return d; };
 // One play-by-play: [{ name, key, sec, b: [cell per bucket] }] for every player in it (seconds credited as pbpStats does)
 function prodBuckets(p, clock) {
-  const key = `${clock}|${p.imported}|${p.fileName}|${p.ev.length}`;
+  const key = `${clock}|${PR.chunk}|${p.imported}|${p.fileName}|${p.ev.length}`;
   let out = PR_CACHE.get(key);
   if (out) return out;
-  const stint = clock === 'stint', edges = [...PR_EDGES[clock], Infinity];
+  const stint = clock === 'stint', edges = [...prEdges(clock), Infinity];
   const P = p.players.map(name => ({ name, key: pbpNorm(name), sec: 0, b: edges.map(prCell) }));
   const el = p.players.map(() => 0);   // each player's clock, in seconds
   const credit = (lu, s) => {
@@ -9811,8 +9820,8 @@ function prRate(S, c) {
 const prFmt = (S, v) => (S[3] === 'fg' ? pct0(v) : S[3] === 'pm' ? luSg(Math.round(v * 10) / 10) : v.toFixed(1));
 /* One player's row: avg = his rate over all of it; each cell { sec, v, d (vs average: a fraction in % mode, else in scale
    units), g (d with "lower is better" flipped: + = better) }; drop = the first bucket after his best that is 15%+ worse */
-function prCells(u, S, min) {
-  const avg = prRate(S, u.b.reduce(prAddCell, prCell())), pctMode = S[3] === 'n' && avg > 0;
+function prCells(u, S, min, base) {   // base: whose average to compare with (his season, for one game's row)
+  const avg = prRate(S, (base || u).b.reduce(prAddCell, prCell())), pctMode = S[3] === 'n' && avg > 0;
   const cells = u.b.map(c => {
     const v = c.sec >= min ? prRate(S, c) : null;
     if (v == null || avg == null) return { sec: c.sec, v: null };
@@ -9825,7 +9834,7 @@ function prCells(u, S, min) {
   return { avg, pctMode, cells, best, drop: drop == null ? null : drop };
 }
 // A cell's value, and its gap from his average, as text
-const prTxt = (S, r, c) => (r.pctMode ? Math.round((c.v / r.avg) * 100) + '%' : prFmt(S, c.v));
+const prTxt = (S, r, c) => (PR.show === 'raw' ? prFmt(S, c.v) : prGap(S, r, c));
 function prGap(S, r, c) {
   if (r.pctMode) { const p = Math.round(c.d * 100); return `${p > 0 ? '+' : ''}${p}%`; }
   const x = c.v - r.avg;
@@ -9834,12 +9843,14 @@ function prGap(S, r, c) {
 // A small line chart: x = the buckets, y = % of his average (or the value), dots sized by his minutes there
 function prSVG(S, r, L, at) {
   const W = 560, H = 210, Lm = 46, Rm = 12, Tm = 14, Bm = 30, NB = L.length, f1 = v => v.toFixed(1);
-  const x = k => Lm + ((k + 0.5) * (W - Lm - Rm)) / NB, yv = c => (r.pctMode ? (c.v / r.avg) * 100 : c.v), ref = r.pctMode ? 100 : r.avg;
+  const pc = r.pctMode && PR.show === 'vs';   // % of his average, else the number itself with his average as the line
+  const x = k => Lm + ((k + 0.5) * (W - Lm - Rm)) / NB, yv = c => (pc ? (c.v / r.avg) * 100 : c.v), ref = pc ? 100 : r.avg;
   const pts = r.cells.map((c, k) => (c.v == null ? null : { k, y: yv(c), c })).filter(Boolean);
   const ys = [ref, ...pts.map(q => q.y)];
   let lo = Math.min(...ys), hi = Math.max(...ys);
   const pad = (hi - lo) * 0.15 || Math.abs(ref) * 0.2 || 1; lo -= pad; hi += pad;
-  const y = v => Tm + ((hi - v) * (H - Tm - Bm)) / (hi - lo), yl = v => (r.pctMode ? Math.round(v) + '%' : prFmt(S, v));
+  const y = v => Tm + ((hi - v) * (H - Tm - Bm)) / (hi - lo), yl = v => (PR.show === 'raw' ? prFmt(S, v) : pc ? (Math.round(v - 100) > 0 ? '+' : '') + Math.round(v - 100) + '%'
+    : S[3] === 'fg' ? (v - r.avg > 0 ? '+' : '') + Math.round((v - r.avg) * 100) + ' pts' : luSg(Math.round((v - r.avg) * 10) / 10));
   const maxSec = Math.max(...r.cells.map(c => c.sec), 1);
   let path = '', prevK = -9;
   for (const q of pts) { path += `${q.k === prevK + 1 ? 'L' : 'M'}${f1(x(q.k))} ${f1(y(q.y))}`; prevK = q.k; }   // a gap (too few minutes) breaks the line
@@ -9847,54 +9858,87 @@ function prSVG(S, r, L, at) {
     + [hi - pad, lo + pad].filter(v => Math.abs(y(v) - y(ref)) > 12).map(v => `<text x="${Lm - 6}" y="${f1(y(v) + 4)}" text-anchor="end" class="prax">${yl(v)}</text>`).join('')
     + `<line x1="${Lm}" x2="${W - Rm}" y1="${f1(y(ref))}" y2="${f1(y(ref))}" stroke="#71717a" stroke-dasharray="4 4"/>`
     + `<text x="${Lm - 6}" y="${f1(y(ref) + 4)}" text-anchor="end" class="prax">avg</text>`
-    + L.map((l, k) => `<text x="${f1(x(k))}" y="${H - 10}" text-anchor="middle" class="prax">${l}</text>`).join('')
+    + L.map((l, k) => (NB <= 10 || k % 4 === 0 || k === NB - 1 ? `<text x="${f1(x(k))}" y="${H - 10}" text-anchor="middle" class="prax">${l}</text>` : '')).join('')   // 25 chunks: every 4th label
     + `<line class="prmark" x1="${f1(x(at))}" x2="${f1(x(at))}" y1="${Tm}" y2="${H - Bm}" stroke="#a1a1aa"/>`
     + `<path d="${path}" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/>`
     + pts.map(q => `<circle cx="${f1(x(q.k))}" cy="${f1(y(q.y))}" r="${f1(3 + 6 * Math.sqrt(q.c.sec / maxSec))}" fill="${q.c.g >= 0 ? '#4ade80' : '#f87171'}"/>`).join('')
     + '</svg>';
 }
-/* The controls + heat map (or the picked player's chart and slider). G = [{ p, gi }]; min = seconds a cell needs.
-   flat: inside a report section (headings, not cards). Taps: data-pr (prClick), the slider: .prslide (prSlide). */
-function prodHTML(G, min, flat) {
-  const S = PR_STATS.find(s => s[0] === PR.stat) || PR_STATS[0], L = prLabels(PR.clock);
+/* The controls + heat map (or one player's page: chart, slider and a row per game). G = [{ p, gi, e }]; min = seconds a
+   cell needs. flat: inside a report section (headings, not cards). focus: the Season Player filter's player (pbpNorm), else
+   PR.player (tapped). Taps: data-pr (prClick), the slider: .prslide (prSlide). */
+function prodHTML(G, min, flat, focus) {
+  const S = PR_STATS.find(s => s[0] === PR.stat) || PR_STATS[0], L = prLabels(PR.clock), raw = PR.show === 'raw';
   const card = (h, body) => (flat ? `<h4>${h}</h4>${body}` : `<div class="rpcard"><h3>${h}</h3>${body}</div>`);
-  const chip = (k, v, label) => `<button class="sfchip${PR[k] === v ? ' on' : ''}" data-pr="${k}" data-v="${v}">${label}</button>`;
+  const chip = (k, v, label) => `<button class="sfchip${String(PR[k]) === String(v) ? ' on' : ''}" data-pr="${k}" data-v="${v}">${label}</button>`;
   const ctrl = (flat ? '' : '<div class="rpcard">') + `<div class="gtags"><span>Minutes</span>${chip('clock', 'stint', 'Since check-in')}${chip('clock', 'game', 'Played in the game')}</div>`
-    + `<div class="gtags"><span>Stat</span>${PR_STATS.map(s => chip('stat', s[0], s[1])).join('')}</div>` + (flat ? '' : '</div>');
+    + `<div class="gtags"><span>Stat</span>${PR_STATS.map(s => chip('stat', s[0], s[1])).join('')}</div>`
+    + `<div class="gtags"><span>Chunks</span>${PR_CHUNKS.map(([v, l]) => chip('chunk', v, l)).join('')}</div>`
+    + `<div class="gtags"><span>Numbers</span>${chip('show', 'vs', 'Vs his average')}${chip('show', 'raw', 'Actual (per 32 min)')}</div>` + (flat ? '' : '</div>');
   const U = prodSum(G, PR.clock).filter(u => u.sec >= min).sort((a, b) => b.sec - a.sec);
   if (!U.length) return ctrl + card('Production by minute', `<p class="rpnote" style="margin:0">No player has ${sMM(min)} on the floor yet.</p>`);
   const clockTxt = PR.clock === 'stint' ? 'since he checked in' : 'played so far in the game';
-  const what = S[3] === 'fg' ? 'FG% (3+ shots)' : S[3] === 'pm' ? 'the team&rsquo;s +/- per 32 minutes while he was on' : `his ${S[1]} per minute, as a % of his own average (100% = his average)`;
+  const ch = (PR_CHUNKS.find(c => c[0] === PR.chunk) || PR_CHUNKS[0])[1].replace('min', 'minute').replace('sec', 'seconds');   // "1 minute", "90 seconds"
+  const unit = S[3] === 'fg' ? 'FG%' : S[3] === 'pm' ? 'team +/- per 32 minutes while he was on' : `${S[1]} per 32 minutes`;
   const bg = c => (c.v == null ? '' : ` style="background:rgba(${c.g >= 0 ? '74,222,128' : '248,113,113'},${(Math.min(0.5, Math.abs(c.g)) * 0.9).toFixed(2)})"`);
-  const u = U.find(x => x.key === PR.player);
+  const avgTxt = r => (r.avg == null ? '' : ` · avg ${prFmt(S, r.avg)}`);
+  // What the numbers mean (bottom of the table / player page), and Game Score
+  const ex = S[3] === 'fg' ? ['+5 pts', '5 points better than his FG% overall', '48%', 'he shot 48% in that minute']
+    : S[3] === 'pm' ? ['−8.3', 'the team did 8.3 points per 32 minutes worse with him on than it did over all his minutes', '−8.3', 'the team was −8.3 per 32 minutes with him on in that minute']
+    : ['−15%', `his ${S[1]} per minute was 15% below his own average`, '−8.3', `he was producing at a pace of −8.3 ${S[1]} per 32 minutes in that stretch`];
+  const legend = `<p class="rpnote"><b>Reading the numbers:</b> columns = each ${ch} ${clockTxt}. `
+    + (raw ? `Each number is the actual ${unit}: &ldquo;${ex[2]}&rdquo; means ${ex[3]} (not compared with anything). His average is next to his name.`
+      : `Each number is the gap from his own average: &ldquo;${ex[0]}&rdquo; means ${ex[1]}.`
+        + (S[3] === 'n' ? ` When his average is 0 or below a % can&rsquo;t be used, so it shows the gap in ${S[1]} per 32 minutes instead (&ldquo;−8.3&rdquo; = 8.3 per 32 below his average).` : '')
+        + ' Tap <b>Actual</b> for the numbers themselves.')
+    + ` Green = better than his average, red = worse. &mdash; = under ${sMM(min)} on the floor in that stretch. Small samples swing a lot.</p>`
+    + `<p class="rpnote"><b>Game Score</b> (John Hollinger) = PTS + 0.4&times;FGM &minus; 0.7&times;FGA &minus; 0.4&times;(FTA &minus; FTM) + 0.7&times;OREB + 0.3&times;DREB + STL + 0.7&times;AST + 0.7&times;BLK &minus; 0.4&times;PF &minus; TOV: `
+    + 'one number for everything he did. In a full game, about 10 is good and 15+ is great. Here it is per 32 minutes, so short stretches compare with long ones.</p>';
+  const dropLine = (r, short) => (r.drop != null ? `<span class="grd bad">Drops off ${prGap(S, r, r.cells[r.drop])} at ${prStart(PR.clock, r.drop)} min</span>`
+    : r.best == null ? '' : `<span class="grd">${short ? 'Holds up' : 'Holds up: no stretch after his best is 15% or more worse than his average'}</span>`);
+  const key = focus || PR.player, u = key && U.find(x => x.key === key);
   if (!u) {
+    const gone = focus ? `<p class="rpnote" style="margin:0 0 8px">${escH(SFILT.player.replace(/^[^|]*\|/, ''))} has under ${sMM(min)} on the floor in these games&rsquo; play-by-play.</p>` : '';
     const rows = U.map(x => {
-      const r = prCells(x, S, min), dc = r.drop == null ? null : r.cells[r.drop];
+      const r = prCells(x, S, min), dl = dropLine(r, true);
       // Drops off under the name, so a phone never scrolls it out of sight
-      return `<tr class="lurow" data-pr="player" data-v="${escAttr(x.key)}"><td class="luname">${escH(x.name)}<small> ${sMM(x.sec)}</small>`
-        + (dc ? `<br><span class="grd bad">Drops off ${prGap(S, r, dc)} at ${prStart(PR.clock, r.drop)} min</span>` : r.best == null ? '' : '<br><span class="grd">Holds up</span>') + '</td>'
+      return `<tr class="lurow" data-pr="player" data-v="${escAttr(x.key)}"><td class="luname">${escH(x.name)}<small> ${sMM(x.sec)}${avgTxt(r)}</small>${dl ? '<br>' + dl : ''}</td>`
         + r.cells.map(c => `<td${bg(c)}>${c.v == null ? '—' : prTxt(S, r, c)}</td>`).join('') + '</tr>';
     }).join('');
-    return ctrl + card('Production by minute', `<div class="tscroll"><table class="stbl prheat"><thead><tr><th>Player</th>${L.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
-      + `<p class="rpnote">Columns = minutes ${clockTxt}. Each cell: ${what}${S[3] === 'n' ? ' (per 32 minutes when his average is 0 or less)' : ''}. Green = better than his own average, red = worse. `
-      + `&mdash; = under ${sMM(min)} on the floor there. Drops off = the first stretch after his best one that is 15% or more worse than his average. Tap a player for his chart. Small samples swing a lot.</p>`);
+    return ctrl + card('Production by minute', gone + `<div class="tscroll"><table class="stbl prheat"><thead><tr><th>Player</th>${L.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
+      + legend + '<p class="rpnote">Drops off = the first stretch after his best one that is 15% or more worse than his average. Tap a player for his chart and every game.</p>');
   }
   const r = prCells(u, S, min), at = Math.max(0, Math.min(L.length - 1, PR.at));
   const reads = r.cells.map((c, k) => `<div class="prread" data-i="${k}"${k === at ? '' : ' hidden'}><b>Min ${L[k]}:</b> ` + (c.v == null ? `under ${sMM(min)} on the floor here (${sMM(c.sec)}).`
-    : r.pctMode ? `${prTxt(S, r, c)} of his average (${prGap(S, r, c)}) · ${prFmt(S, c.v)} ${escH(S[1])} per 32 · ${sMM(c.sec)} on the floor`
+    : r.pctMode ? `${prGap(S, r, c)} vs his average · ${prFmt(S, c.v)} ${escH(S[1])} per 32 (his average ${prFmt(S, r.avg)}) · ${sMM(c.sec)} on the floor`
     : `${prFmt(S, c.v)} (his average ${prFmt(S, r.avg)}, ${prGap(S, r, c)}) · ${sMM(c.sec)} on the floor`) + '</div>').join('');
-  const dropTxt = r.drop == null ? (r.best == null ? '' : 'He holds up: no stretch after his best is 15% or more worse than his average.')
-    : `Drops off: ${prGap(S, r, r.cells[r.drop])} at ${prStart(PR.clock, r.drop)} minutes ${clockTxt}.`;
+  // Every game he played (season tab): the same minutes, each game against his average over all of them
+  let games = '';
+  if (!flat && G.length > 1) {
+    const rows = G.map(({ p, e }) => {
+      const gu = prodBuckets(p, PR.clock).find(x => x.key === u.key);
+      if (!gu || !gu.sec) return '';
+      const gr = prCells(gu, S, PR_MIN_GAME, u);
+      return `<tr><td class="luname">vs ${escH(tn(e.g).B)}<small> ${fmtDate(e.g.created)} · ${sMM(gu.sec)}</small></td>`
+        + gr.cells.map(c => `<td${bg(c)}>${c.v == null ? '—' : prTxt(S, gr, c)}</td>`).join('') + '</tr>';
+    }).filter(Boolean);
+    games = `<h4>Game by game (${rows.length})</h4><div class="tscroll"><table class="stbl prheat"><thead><tr><th>Game</th>${L.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>`
+      + `<tr><td class="luname"><b>All ${rows.length} games</b><small> ${sMM(u.sec)}${avgTxt(r)}</small></td>${r.cells.map(c => `<td${bg(c)}>${c.v == null ? '—' : prTxt(S, r, c)}</td>`).join('')}</tr>`
+      + rows.join('') + `</tbody></table></div><p class="rpnote">Each game is compared with his average over all of them. In one game a stretch needs ${sMM(PR_MIN_GAME)} on the floor.</p>`;
+  }
+  const dl = dropLine(r);
   return ctrl + `<div class="${flat ? '' : 'rpcard '}prcard"><div class="pvhead"><button class="glback" data-pr="player" data-v="">‹ All players</button><div class="pvname">${escH(u.name)}</div>`
-    + `<div class="rpnote" style="margin:2px 0 0">${escH(S[1])} by minutes ${clockTxt} · ${sMM(u.sec)} on the floor${G.length > 1 ? ` in ${u.games.size} game${u.games.size === 1 ? '' : 's'}` : ''}</div></div>`
+    + `<div class="rpnote" style="margin:2px 0 0">${escH(S[1])} by minutes ${clockTxt} · ${sMM(u.sec)} on the floor${G.length > 1 ? ` in ${u.games.size} game${u.games.size === 1 ? '' : 's'}` : ''}${avgTxt(r)}${r.pctMode || S[3] === 'pm' ? ' per 32' : ''}</div>${dl ? `<div style="margin-top:4px">${dl}</div>` : ''}</div>`
     // the slider's ends sit under the first and last column of the chart (prSVG: 560 wide, 46 left / 12 right margins)
     + `<div class="prwrap">${prSVG(S, r, L, at)}<input type="range" class="prslide" style="margin-left:${((46 + 251 / L.length) / 5.6).toFixed(2)}%;width:${((502 - 502 / L.length) / 5.6).toFixed(2)}%" min="0" max="${L.length - 1}" step="1" value="${at}" aria-label="Minutes ${clockTxt}"></div>` + reads
-    + `<p class="rpnote">${dropTxt} Dashed line = his average; bigger dots = more minutes behind the number. Slide to read each stretch.</p></div>`;
+    + '<p class="rpnote">Dashed line = his average; bigger dots = more minutes behind the number. Slide to read each stretch.</p>' + games + legend + '</div>';
 }
 function prClick(b) {
   const k = b.dataset.pr, v = b.dataset.v;
   if (k === 'clock') { PR.clock = v === 'game' ? 'game' : 'stint'; PR.at = 0; }
   else if (k === 'stat') PR.stat = PR_STATS.some(s => s[0] === v) ? v : 'gs';
+  else if (k === 'show') PR.show = v === 'raw' ? 'raw' : 'vs';
+  else if (k === 'chunk') { PR.chunk = PR_CHUNKS.some(c => String(c[0]) === v) ? Number(v) : 60; PR.at = 0; }
   else if (k === 'player') { PR.player = v || ''; PR.at = 0; }
 }
 // The slider: show that stretch's line and move the marker (no redraw)
@@ -9911,12 +9955,14 @@ function productionHTML() {
   if (!ALL.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
     ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Production shows once a game is finished and its play-by-play is in.')
     : 'No finished games on this device yet. Production comes from each game&rsquo;s play-by-play (Dashboard &gt; Import Play-by-play CSV).') + '</div></div>';
-  const E = seasonFilter(ALL), G = grGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="xf');
+  // the Player filter opens his page (his games are the ones with him in the play-by-play), so games ignore it
+  const E = seasonFilter(ALL, true), G = grGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="xf');
+  const focus = SFILT.player ? pbpNorm(SFILT.player.replace(/^[^|]*\|/, '')) : '';
   const head = `<div class="rphead"><div><div class="rptitle">Production</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · from ${G.length} of ${E.length} game${E.length === 1 ? '' : 's'}`
     + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}${G.length < E.length ? ' · only games with a play-by-play' : ''}</div></div></div>`;
   if (!E.length) return head + fbar + '<div class="rpcard"><div class="rpnote" style="margin:0">No games match these filters. Change one, or tap Clear filters.</div></div>';
   if (!G.length) return head + fbar + `<div class="rpcard"><div class="rpnote" style="margin:0">None of these games has its play-by-play in yet. Production (who was on the floor, and for how long) comes only from the play-by-play CSV${cloud ? '' : ': Dashboard &gt; Import Play-by-play CSV'}.</div></div>`;
-  return head + fbar + prodHTML(G, PR_MIN_SEASON)
+  return head + fbar + prodHTML(G, PR_MIN_SEASON, false, focus)
     + '<p class="gnote">From each game&rsquo;s play-by-play CSV. Since check-in starts over each time he comes back in and at halftime (not at a quarter break). The filters are this tab&rsquo;s own, like the Season tab&rsquo;s.</p>';
 }
 function renderProduction() { const el = $('xView'); el.innerHTML = productionHTML(); tagGlossary(el); }
@@ -9930,7 +9976,7 @@ $('xView').addEventListener('click', e => {
     return redrawProduction();
   }
   const b = e.target.closest('[data-pr]');
-  if (b) { prClick(b); return redrawProduction(); }
+  if (b) { if (b.dataset.pr === 'player' && !b.dataset.v) SFILT.player = ''; prClick(b); return redrawProduction(); }
   const r = e.target.closest('[data-r]');
   if (!r) return;
   if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('xView'), '');
