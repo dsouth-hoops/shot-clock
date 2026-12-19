@@ -1505,7 +1505,7 @@ applyTheme();
   #scView .schead > .chref:active, #scView .scbtns .chref:not(.scsave):active { opacity: .6; transform: none; }
   #scView .scbtns { gap: 0 4px; margin-left: -8px; }
   /* ===================== Stat tracker (PLAN.md §5k) =====================
-     Scoreboard bar on top, our half court on the left with the 5 on it, one action panel on the right (the opponent
+     Scoreboard bar on top, our 5 as cards on the left ("On the floor", no court drawing), one action panel on the right (the opponent
      bar on top of it), bench + menu along the bottom. --tku = the team colour from the tracker's Settings. */
   #trk { --tku: #5b21b6; --tku-ink: #fff; --mk: #15803d; --ms: #dc2626; position: fixed; inset: 0; z-index: 60; background: #0e0e10; color: var(--text);
     display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
@@ -1533,33 +1533,35 @@ applyTheme();
   #trk .go.run { background: var(--warning); color: #18181b; box-shadow: 0 0 0 4px rgba(242,196,109,.25); }
   #trk .go.hot { outline: 3px dashed #fff; outline-offset: 4px; }
   #trk .tkends { display: flex; gap: 8px; }
-  /* Main: court + action panel */
+  /* Main: our 5 (a card grid, 3 + 2) + action panel. .tkcourt = the "On the floor" panel (no court drawing); a tap on its empty space is play/pause */
   #trk .tkmain { display: grid; grid-template-columns: 1fr minmax(360px, 36%); gap: 8px; min-height: 0; }
-  #trk .tkcourt { position: relative; border-radius: 16px; overflow: hidden; min-height: 0;
-    background: repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 2px, transparent 2px 46px), repeating-linear-gradient(90deg, #d8a467 0 120px, #d39f61 120px 240px); }
-  #trk .tkcourt svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #trk .tkcourt svg .ln * { fill: none; stroke: rgba(255,255,255,.92); stroke-width: 3; vector-effect: non-scaling-stroke; }
-  #trk .tkcourt svg .paint { fill: var(--tku); opacity: .42; }
-  #trk .tkpl { position: absolute; transform: translate(-50%, -50%); width: 180px; display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center;
-    background: #fff; color: #18181b; border-radius: 14px; padding: 8px 10px 8px 8px; box-shadow: 0 8px 20px rgba(0,0,0,.28); touch-action: none; }
+  #trk .tkcourt { position: relative; min-height: 0; background: #18181b; border: 1px solid #26262b; border-top: 4px solid var(--tku); border-radius: 16px; padding: 12px 14px 16px;
+    display: flex; flex-direction: column; gap: 12px; }
+  #trk .tkgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); align-content: center; gap: 22px 16px; }
+  #trk .tkfh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #trk .tkfh .tklbl { margin: 0; }
+  #trk .tkpl { position: relative; align-self: center; min-width: 0; display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
+    background: #fff; color: #18181b; border-radius: 16px; border-left: 6px solid var(--tku); min-height: 128px; padding: 14px 16px 14px 14px; box-shadow: 0 8px 22px rgba(0,0,0,.35); touch-action: none; }
+  #trk .tkpl .tkn { width: 56px; height: 56px; line-height: 56px; font-size: 22px; }
   #trk .tkpl.sel, #trk .tkb.sel { outline: 3px solid var(--warning); outline-offset: 2px; }
   #trk .tkn { width: 40px; height: 40px; border-radius: 50%; background: var(--tku); color: var(--tku-ink); font: 800 17px/40px -apple-system, system-ui, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
   #trk .tkpl .who { min-width: 0; }
-  #trk .tkpl b { display: block; font-size: 13px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #trk .tkpl small { display: block; font-size: 11px; color: #52525b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #trk .tkpl .row { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #71717a; font-variant-numeric: tabular-nums; }
-  #trk .tkpts { text-align: center; font: 800 24px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  #trk .tkpl b { display: block; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #trk .tkpl small { display: block; font-size: 12px; color: #52525b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #trk .tkpl .row { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 11px; color: #71717a; font-variant-numeric: tabular-nums; }
+  #trk .tkpts { text-align: center; font: 800 36px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #trk .tkpts span { display: block; font-size: 9px; letter-spacing: .1em; color: #71717a; margin-top: 2px; }
   #trk .tkf { display: inline-flex; gap: 3px; }
-  #trk .tkf i { width: 7px; height: 7px; border-radius: 50%; background: #e4e4e7; }
+  #trk .tkf i { width: 9px; height: 9px; border-radius: 50%; background: #e4e4e7; }
   #trk .tkf i.on { background: #71717a; } #trk .tkf.f3 i.on { background: #f59e0b; } #trk .tkf.f4 i.on { background: var(--ms); }
   #trk .tkpanel { background: #18181b; border: 1px solid #26262b; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
   #trk .tkopp { display: flex; align-items: center; gap: 12px; background: #232327; border-radius: 12px; padding: 10px 12px; border-left: 6px solid var(--opp); touch-action: none; }
   #trk .tkopp b { display: block; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
   #trk .tkopp small { color: #a1a1aa; font-size: 12px; }
   #trk .tkopp em { margin-left: auto; font-style: normal; font-size: 11px; color: #71717a; text-align: right; }
-  #trk .tkuteam { position: absolute; right: 14px; bottom: 14px; background: rgba(24,24,27,.82); color: #fff; border: 2px dashed rgba(255,255,255,.65); border-radius: 14px; padding: 10px 16px; font: 800 13px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .1em; text-align: center; touch-action: none; }
-  #trk .tkuteam small { display: block; font-size: 10px; font-weight: 600; letter-spacing: .02em; color: #d4d4d8; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #trk .tkuteam { display: flex; align-items: center; gap: 8px; background: #232327; color: #fff; border: 2px dashed #52525b; border-radius: 12px; padding: 8px 14px; font: 800 12px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .1em; touch-action: none; }
+  #trk .tkuteam::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--tku); }
+  #trk .tkuteam small { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: #a1a1aa; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #trk .tkopp.opl { display: block; padding: 8px 10px; }
   #trk .tkoh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   #trk .tkoh > div:first-child { flex: 1; min-width: 0; }
@@ -1925,7 +1927,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.19-2';
+const APP_VERSION = '2026.12.19-3';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -4037,7 +4039,7 @@ function pbpStats(p, over) {
     cur.s1 = sec;
     if (pts && t === offense) cur.pts += pts;
   }
-  credit(lastLu, lastSec); close();
+  credit(lastLu, lastSec - (p.now && p.now[0] === lastQ ? Math.min(lastSec, p.now[1]) : 0)); close();   // p.now = [q, sec left] of a live tracked quarter: minutes stop at the clock
   const gameSec = [...quarters].reduce((s, q) => s + pbpQLen(q), 0);
   const side = t => { const ps = poss.filter(x => x.t === t), n = ps.length, pts = t === 0 ? T.pts : O.pts;
     return { poss: n, pts, rtg: n ? (100 * pts) / n : null, secs: n ? ps.reduce((s, x) => s + (x.s0 - x.s1), 0) / n : null }; };
@@ -7753,7 +7755,7 @@ $('boxFile').addEventListener('change', async e => {
   renderDashboard();
 });
 /* ===================== Stat tracker (PLAN.md §5k) =====================
-   Track every play on this device: scoreboard bar on top, our 5 on our half court (left), one action panel (right) with
+   Track every play on this device: scoreboard bar on top, our 5 as cards "On the floor" (left, no court drawing), one action panel (right) with
    the opponent bar on top of it (team totals only, never opponent players), the bench and menu along the bottom. Tap an action then a player, or drag the action onto the player. Subs: drag a player
    from the floor onto a bench player (or back), or tap one then the other.
    Every play is saved as the game's play-by-play (g.boxes.pbp, same shape parsePBP makes, plus tracked: true), and
@@ -7766,7 +7768,7 @@ const TRK_NAME = { m1: 'FT made', x1: 'FT missed', m2: '2PT made', x2: '2PT miss
   dr: 'Def. rebound', as: 'Assist', st: 'Steal', bk: 'Block', to: 'Turnover', pf: 'Foul', ch: 'Charge taken', si: 'Sub in', so: 'Sub out', tm: 'Timeout' };
 const TRK_POPS = [['reb', 'After a miss: who got the rebound?'], ['ast', 'After a make: assisted by?'],
   ['ft', 'After a foul: free throws'], ['stl', 'After a steal: count the other team’s turnover']];
-const TRK_SLOTS = [[47, 50], [36, 16], [36, 84], [13, 27], [13, 73]];   // where our 5 stand on the court (centre, left % / top %): top of the key, wings, blocks
+const TRK_SLOTS = [['1 / 3', 1], ['3 / 5', 1], ['5 / 7', 1], ['2 / 4', 2], ['4 / 6', 2]];   // our 5 in the On the floor grid (grid-column, grid-row): 3 on top, 2 below
 let TRK = null;   // { id, g, st, act, sel, mod, pop, timer }
 const trkPopOn = k => lsJSON(TRK_POP_KEY, {})[k] !== false;   // TRK_POP_KEY holds the tracker's Settings: pop-ups on/off + tos
 const trkTosPer = () => { const n = lsJSON(TRK_POP_KEY, {}).tos; return Number.isInteger(n) && n >= 0 && n <= 9 ? n : 5; };   // NFHS: 5 a game
@@ -7781,7 +7783,7 @@ function trkPbp(st, g) {
   const ev = st.ev.map((e, n) => [e, n]).filter(x => x[0][4] !== 'tm').sort((a, b) => a[0][0] - b[0][0] || b[0][1] - a[0][1] || a[1] - b[1])
     .map(([e]) => (e[2] === 1 && e[3] >= 0 ? [e[0], e[1], 1, -1, e[4], e[5]] : e));   // opponent players never leave this iPad: their plays go out as the team
   return { kind: 'pbp', tracked: true, fileName: 'Stat Tracker', game: `${tn(g).A} vs ${tn(g).B}`, us: tn(g).A, opp: tn(g).B, date: g.created,
-    players: st.roster.map(p => p.name), lus: st.lus, ev, fixes: { quarter: 0, moved: 0, lineup: 0 }, skipped: {}, imported: Date.now() };
+    players: st.roster.map(p => p.name), lus: st.lus, ev, now: [st.q, trkMs(st) / 1000], fixes: { quarter: 0, moved: 0, lineup: 0 }, skipped: {}, imported: Date.now() };
 }
 // A box score (same shape as parseBox's) from a play-by-play: qs = up to that quarter (a number), or just those quarters (an array).
 // EFF = PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV.
@@ -8020,7 +8022,7 @@ function trkSub(a, b) {   // a, b: roster indexes, one on the floor and one on t
   st.bench = st.bench.map(i => (i === inn ? out : i));
   if (st.ev.length) { trkAdd(0, out, 'so', true); trkAdd(0, inn, 'si', true); }
 }
-// Two players on the floor trade spots on the court (who's on doesn't change, so no sub is recorded)
+// Two players on the floor trade places in the grid (who's on doesn't change, so no sub is recorded)
 function trkSpot(a, b) { const on = TRK.st.on, x = on.indexOf(a), y = on.indexOf(b); on[x] = b; on[y] = a; }
 // What a tap or a drop does. src/dst: 'a:<code>', 'p:<idx>' (ours), 'q:<idx>' (their player), 'u' (our team), 'o' (their team)
 function trkUse(src, dst) {
@@ -8068,7 +8070,7 @@ function trkDown(e) {
   let ghost = null;
   d.setPointerCapture(e.pointerId);
   const move = m => {
-    if (!ghost && Math.hypot(m.clientX - x0, m.clientY - y0) > 10) { ghost = d.cloneNode(true); ghost.classList.add('tkghost'); $('trk').appendChild(ghost); }
+    if (!ghost && Math.hypot(m.clientX - x0, m.clientY - y0) > 10) { ghost = d.cloneNode(true); ghost.classList.add('tkghost'); ghost.style.width = d.offsetWidth + 'px'; $('trk').appendChild(ghost); }
     if (ghost) { ghost.style.left = m.clientX + 'px'; ghost.style.top = m.clientY + 'px'; }
   };
   const up = u => {
@@ -8316,11 +8318,6 @@ const trkCol = (k = 'col') => { const c = lsJSON(TRK_POP_KEY, {})[k]; return /^#
 const trkInk = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
   return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] > 0.4 ? '#18181b' : '#fff'; };
 const TRK_COLS = ['#5b21b6', '#1d4ed8', '#0e7490', '#15803d', '#ca8a04', '#c2410c', '#b91c1c', '#0f172a'];
-// Our half court, basket on the left (feet: 47 to half court, 50 wide; NFHS lane 12 × 19, 3-point line 19′9″)
-const TRK_COURT = '<svg viewBox="0 0 60 50" preserveAspectRatio="xMinYMid slice" aria-hidden="true"><rect x="47" y="0" width="13" height="50" fill="rgba(0,0,0,.10)"/>'
-  + '<rect class="paint" x="0" y="19" width="19" height="12"/><g class="ln"><rect x="0" y="19" width="19" height="12"/><circle cx="19" cy="25" r="6"/>'
-  + '<path d="M0 5.25H5.25A19.75 19.75 0 0 1 5.25 44.75H0"/><path d="M4 22V28"/><circle cx="5.25" cy="25" r=".75"/>'
-  + '<path d="M47 0V50"/><circle cx="47" cy="25" r="6"/><circle cx="47" cy="25" r="2"/><rect x="0" y="0" width="60" height="50"/></g></svg>';
 const TRK_ICON = { box: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>', plays: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   roster: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
   set: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>' };
@@ -8344,7 +8341,7 @@ function trkRender() {
   const tmBtn = t => { const n = Math.max(0, trkTosLeft(st, t)); return `<button class="tm" data-tk="tm" data-t="${t}" aria-label="Timeout, ${n} left">TIMEOUT<i>${'●'.repeat(n)}</i></button>`; };
   const num = i => `<span class="tkn">${st.roster[i].no == null ? '' : st.roster[i].no}</span>`;
   const fouls = n => `<span class="tkf${n >= 4 ? ' f4' : n >= 3 ? ' f3' : ''}" aria-label="${n} fouls">${[1, 2, 3, 4, 5].map(k => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
-  const pl = (i, n) => { const x = P(i); return `<div class="tkpl${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}" style="left:${TRK_SLOTS[n][0]}%;top:${TRK_SLOTS[n][1]}%">${num(i)}`
+  const pl = (i, n) => { const x = P(i); return `<div class="tkpl${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}" style="grid-column:${TRK_SLOTS[n][0]};grid-row:${TRK_SLOTS[n][1]}">${num(i)}`
     + `<div class="who"><b>${escH(st.roster[i].name)}</b><small>${x.oreb + x.dreb} REB · ${x.ast} AST</small><div class="row">${fouls(x.pf)}${trkFmt(x.sec * 1000)}</div></div>`
     + `<div class="tkpts">${x.pts}<span>PTS</span></div></div>`; };
   const O = s ? s.O : { pts: 0, oreb: 0, dreb: 0, tov: 0 }, T = s ? s.T : { pts: 0 };
@@ -8360,13 +8357,13 @@ function trkRender() {
     + `<div class="tkclock"><div><button id="tkClock" data-tk="clock" aria-label="Game clock, tap to set">${trkFmt(trkMs(st))}</button><button class="q" data-tk="q">${trkQName(st.q)}</button></div>`
     + `<button class="go${st.run ? ' run' : ''}" data-tk="go" data-drop="go" aria-label="${st.run ? 'Pause' : 'Start'} clock">${st.run ? '❚❚' : '▶'}</button></div>`
     + `${team(1, tn(g).B, O.pts)}<div class="tkends"><button class="tkbtn" data-tk="save">Save</button><button class="tkbtn" data-tk="half">Halftime</button><button class="tkbtn" data-tk="end">End game</button></div></div>`
-    + `<div class="tkmain"><div class="tkcourt">${TRK_COURT}${st.on.map((i, n) => pl(i, n)).join('')}`
-    + `<div class="tkuteam" data-drag="u" data-drop="u">TEAM<small>${escH(tn(g).A)}</small></div></div>`
+    + `<div class="tkmain"><div class="tkcourt"><div class="tkfh"><span class="tklbl">On the floor</span><div class="tkuteam" data-drag="u" data-drop="u">TEAM<small>${escH(tn(g).A)}</small></div></div>`
+    + `<div class="tkgrid">${st.on.map((i, n) => pl(i, n)).join('')}</div></div>`
     + `<div class="tkpanel">${trkOppHTML(O)}`
     + `<div class="tklbl">Made</div><div class="tkrow">${['m1', 'm2', 'm3'].map(act).join('')}</div>`
     + `<div class="tklbl">Missed</div><div class="tkrow">${['x1', 'x2', 'x3'].map(act).join('')}</div>`
     + `<div class="tklbl">Other</div><div class="tkrow four">${['or', 'dr', 'as', 'st'].map(act).join('')}</div><div class="tkrow four">${['bk', 'to', 'pf', 'ch'].map(act).join('')}</div>`
-    + `<div class="tkfoot"><span class="tkhint">${TRK.act ? `<b>${TRK_NAME[TRK.act]}</b>: now tap the player` : TRK.sel != null ? 'Tap a bench player to sub, or a player on the floor to trade spots' : TRK.osel != null ? 'Tap one of their bench players to sub' : 'Tap an action, then the player, or drag it on. Tap the court to stop or start the clock. Drag a player onto ▶ for his game card.'}</span>`
+    + `<div class="tkfoot"><span class="tkhint">${TRK.act ? `<b>${TRK_NAME[TRK.act]}</b>: now tap the player` : TRK.sel != null ? 'Tap a bench player to sub, or a player on the floor to trade spots' : TRK.osel != null ? 'Tap one of their bench players to sub' : 'Tap an action, then the player, or drag it on. Tap empty space by the players to stop or start the clock. Drag a player onto ▶ for his game card.'}</span>`
     + `<button class="tkbtn" data-tk="undo">↶ Undo</button></div></div></div>`
     + `<div class="tkbot"><span class="tklbl">Bench</span><div class="tkbench">${st.bench.map(i => `<div class="tkb${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}">${num(i)}${escH(st.roster[i].name)}<small>${P(i).pts} pts</small></div>`).join('')}</div>`
     + `<div class="tkmenu">${menu}</div></div>`
