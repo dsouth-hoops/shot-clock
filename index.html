@@ -1508,14 +1508,14 @@ applyTheme();
      Scoreboard bar on top, our 5 as cards on the left ("On the floor", no court drawing), one action panel on the right (the opponent
      bar on top of it), bench + menu along the bottom. --tku = the team colour from the tracker's Settings. */
   #trk { --tku: #5b21b6; --tku-ink: #fff; --mk: #15803d; --ms: #dc2626; position: fixed; inset: 0; z-index: 60; background: #0e0e10; color: var(--text);
-    display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+    display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
     font-family: -apple-system, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
   #trk button { font-family: inherit; color: inherit; cursor: pointer; }
   #trk .tkbtn { background: var(--raised); color: var(--text); border: 0; border-radius: 12px; font: 600 14px/1.2 -apple-system, system-ui, sans-serif; padding: 8px 14px; min-height: 48px; }
   #trk .tkbtn:active, #trk .tkghostbtn:active { background: var(--raised-press); }
   #trk .tkghostbtn { background: transparent; border: 1px solid var(--hairline); border-radius: 12px; font: 600 14px/1.2 -apple-system, system-ui, sans-serif; padding: 8px 14px; min-height: 48px; color: var(--text); }
   /* Scoreboard bar */
-  #trk .tktop { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 14px; background: #000; border: 1px solid #26262b; border-radius: 16px; padding: 8px 12px; }
+  #trk .tktop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 14px; background: #000; border: 1px solid #26262b; border-radius: 16px; padding: 8px 12px; }
   #trk .tkteamsb { display: flex; align-items: center; gap: 14px; min-width: 0; }
   #trk .tkteamsb.us { justify-content: flex-end; text-align: right; }
   #trk .tkteamsb .nm { font: 700 13px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #d4d4d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
@@ -1534,10 +1534,10 @@ applyTheme();
   #trk .go.hot { outline: 3px dashed #fff; outline-offset: 4px; }
   #trk .tkends { display: flex; gap: 8px; }
   /* Main: our 5 (a card grid, 3 + 2) + action panel. .tkcourt = the "On the floor" panel (no court drawing); a tap on its empty space is play/pause */
-  #trk .tkmain { display: grid; grid-template-columns: 1fr minmax(360px, 36%); gap: 8px; min-height: 0; }
+  #trk .tkmain { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); gap: 8px; min-height: 0; }
   #trk .tkcourt { position: relative; min-height: 0; background: #18181b; border: 1px solid #26262b; border-top: 4px solid var(--tku); border-radius: 16px; padding: 12px 14px 16px;
     display: flex; flex-direction: column; gap: 12px; }
-  #trk .tkgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); align-content: center; gap: 22px 16px; }
+  #trk .tkgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: center; gap: 22px 16px; }
   #trk .tkfh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #trk .tkfh .tklbl { margin: 0; }
   #trk .tkpl { position: relative; align-self: center; min-width: 0; display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
@@ -1549,6 +1549,15 @@ applyTheme();
   #trk .tkpl b { display: block; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #trk .tkpl small { display: block; font-size: 12px; color: #52525b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #trk .tkpl .row { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 11px; color: #71717a; font-variant-numeric: tabular-nums; }
+  /* Production dip bar (trkDipPaint): time since check-in vs his usual dip; amber close to it, red (and a red ring) past it */
+  #trk .tkdip { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: -4px; font: 600 11px/1.2 -apple-system, system-ui, sans-serif; color: #52525b; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; }
+  #trk .tkdip i { flex: 1; min-width: 24px; height: 6px; border-radius: 3px; background: #e4e4e7; overflow: hidden; }
+  #trk .tkdip em { display: block; height: 100%; background: #a1a1aa; }
+  #trk .tkdip span { overflow: hidden; text-overflow: ellipsis; }
+  #trk .tkdip.near { color: #b45309; } #trk .tkdip.near em { background: #f59e0b; }
+  #trk .tkdip.past { color: var(--ms); font-weight: 800; } #trk .tkdip.past em { background: var(--ms); }
+  #trk .tkpl:has(.tkdip.past) { box-shadow: 0 0 0 3px var(--ms), 0 8px 22px rgba(0,0,0,.35); }
+  #trk .tkb .tkrest:empty { display: none; }
   #trk .tkpts { text-align: center; font: 800 36px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #trk .tkpts span { display: block; font-size: 9px; letter-spacing: .1em; color: #71717a; margin-top: 2px; }
   #trk .tkf { display: inline-flex; gap: 3px; }
@@ -1589,7 +1598,7 @@ applyTheme();
   /* Bench + menu */
   #trk .tkbot { display: flex; align-items: center; gap: 8px; min-height: 58px; }
   #trk .tkbot .tklbl { margin: 0 4px 0 2px; }
-  #trk .tkbench { display: flex; gap: 8px; flex: 1; overflow-x: auto; align-items: center; }
+  #trk .tkbench { display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; align-items: center; }
   #trk .tkb { display: flex; gap: 8px; align-items: center; background: #1f1f23; border: 1px solid #2e2e33; border-radius: 12px; padding: 6px 12px 6px 6px; font-size: 13px; touch-action: none; white-space: nowrap; }
   #trk .tkb .tkn { width: 32px; height: 32px; line-height: 32px; font-size: 14px; }
   #trk .tkb small { color: #8c8c94; margin-left: 2px; }
@@ -1635,6 +1644,22 @@ applyTheme();
   #trk .tkghost { position: fixed; z-index: 70; pointer-events: none; opacity: .9; transform: translate(-50%, -50%) scale(1.05); }
   body:has(#trk) #toast { z-index: 80; border: 1px solid #3f3f46; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 16px; }   /* tracker messages show above the tracker (they were hidden under it) */
   #trk .tkturn { display: none; }
+  /* iPad landscape (1024–1180 wide): smaller cards, clock and scores so all of it fits on the screen */
+  @media (max-width: 1199px) {
+    #trk .tkgrid { gap: 14px 10px; }
+    #trk .tkpl { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; padding: 10px 10px 10px 8px; min-height: 104px; }
+    #trk .tkpl .tkn { width: 40px; height: 40px; line-height: 40px; font-size: 17px; }
+    #trk .tkpts { font-size: 28px; }
+    #trk .tkpl b { font-size: 15px; }
+    #trk .tktop { gap: 10px; padding: 6px 10px; }
+    #trk .tkteamsb { gap: 10px; }
+    #trk .tkteamsb .sc { font-size: 36px; min-width: 48px; }
+    #trk .tkteamsb .meta { white-space: nowrap; }
+    #trk #tkClock { font-size: 32px; min-width: 112px; }
+    #trk .go { width: 54px; height: 54px; }
+    #trk .tkends .tkbtn { padding: 8px 10px; }
+    #trk .tkmenu button { padding: 8px 9px; }
+  }
   @media (orientation: portrait) { #trk > :not(.tkturn) { display: none; } #trk .tkturn { display: flex; grid-row: 1 / -1; align-items: center; justify-content: center; font-size: 20px; padding: 24px; text-align: center; } }
 </style>
 
@@ -1819,7 +1844,7 @@ applyTheme();
     </div>
     <div class="crbar" id="crBar" hidden></div>
     <div id="dFinish"></div>
-    <input type="file" id="boxFile" class="vhide" accept=".csv,text/csv,text/comma-separated-values" tabindex="-1" aria-hidden="true">
+    <input type="file" id="boxFile" class="vhide" accept=".csv,.txt,.tsv,text/csv,text/plain,text/comma-separated-values" tabindex="-1" aria-hidden="true">
     <div class="dexp" id="dExp"></div>
     <div class="dteams" id="dTeams"></div>
     <div id="dSeason"></div>
@@ -1927,7 +1952,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.19-3';
+const APP_VERSION = '2026.12.19-4';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -7673,12 +7698,16 @@ function renderCoachBar(g) {
     + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box score: Halftime ${desc(bx.half)} · Final ${desc(bx.final)}</span>`
     + `<button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
     + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
+    + (!csv && g !== VIEW && teamAuth() && teamAuth().user.role === 'owner'   // owner only: Hudl Assist as the Final box score
+      ? '<button data-g="hudlpaste">Paste Hudl Assist</button><button data-g="boximport" data-kind="hudl">Hudl Assist File</button>' : '')
+    + (bx.final ? '<button data-g="maxpreps">MaxPreps File</button>' : '')
     + `<span class="crstep"><b class="${bx.pbp ? 'ok' : ''}">${bx.pbp ? '✓' : '3'}</b>Play-by-play: ${bx.pbp ? `${bx.pbp.ev.length} plays` : 'after the game (Advanced page)'}</span>`
     + `<button data-g="boximport" data-kind="pbp">${bx.pbp ? 'Replace' : 'Import'} Play-by-play CSV</button>`
     + (g === VIEW ? '' : `<button data-g="tracker">Stat Tracker</button>`)
     + `<button class="go" data-g="coachrep" ${box && n && !gate ? '' : 'disabled'}>Coaches Report</button>`
     + (n && gate ? `<div class="crwarn" style="color:var(--text)">${escH(gate)}</div>` : '')
-    + (warn.length ? `<div class="crwarn">${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '');
+    + (warn.length ? `<div class="crwarn">${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '')
+    + (bx.final && bx.final.src === 'hudl' ? `<div class="crwarn" style="color:var(--text)">${escH(hudlNote(bx.final))}.</div>` : '');
   el.hidden = false;
 }
 /* ---- "Finish the game" list on iPad 2's Dashboard (PLAN §7 idea 3): the postgame steps with a check mark on each;
@@ -7733,6 +7762,7 @@ $('boxFile').addEventListener('change', async e => {
   e.target.value = '';
   const g = gameByKey(HUB.key);
   if (!f || !g) return;
+  if (BOX_KIND === 'hudl') return importHudl(await f.text(), f.name);
   if ((gameBoxes(g)[BOX_KIND] || {}).tracked && !confirm('This game has stats from the Stat Tracker. Replace them with this file?')) return;
   try {
     if (BOX_KIND === 'pbp') {
@@ -7778,6 +7808,61 @@ const trkQLen = q => (q <= 4 ? PERIOD_MS : OT_MS);
 const trkMs = st => (st.run ? Math.max(0, st.ms - (Date.now() - st.run)) : st.ms);
 const trkFmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const trkQName = q => (q <= 4 ? 'Q' + q : 'OT' + (q - 4));
+/* Production dip (Production tab, PLAN.md §5m): each card shows his time since check-in (the tab's "stint" clock: a sub-in and
+   halftime start it over) against the minute his season Production row first drops 15%+ after his best (prCells' drop), for the
+   stat picked in Settings (TRK_POP_KEY .dip; 'off' hides it). Season = this iPad's finished games with a play-by-play, minus this one. */
+const TRK_DIP_NEAR = 60;   // seconds before his dip that the bar turns amber
+const TRK_DIP_GAMES = 3;   // his past games with a play-by-play before a dip shows (none in the first game of the season)
+const trkDipStat = () => { const k = lsJSON(TRK_POP_KEY, {}).dip; return k === 'off' || PR_STATS.some(s => s[0] === k) ? k : 'gs'; };
+// Map pbpNorm(name) → his dip, in seconds since check-in
+function trkDips() {
+  const k = trkDipStat(), out = new Map();
+  if (k === 'off') return out;
+  const S = PR_STATS.find(s => s[0] === k), e = prEdges('stint');
+  for (const u of prodSum(grGames(seasonEntries().filter(x => x.g.gameId !== TRK.id)), 'stint')) {
+    if (u.sec < PR_MIN_SEASON || u.games.size < TRK_DIP_GAMES) continue;
+    const r = prCells(u, S, PR_MIN_SEASON);
+    if (r.drop != null) out.set(u.key, e[r.drop - 1]);   // drop > best ≥ 0: the first second of his drop bucket
+  }
+  return out;
+}
+// Seconds, now: on[i] since he checked in (counts only while on the floor), off[i] since he checked out (null: hasn't played).
+// Same rules as prodBuckets: the time before a play goes to the 5 on then; a quarter starts with its first 5; halftime is rest.
+function trkStints(st, g) {
+  const n = st.roster.length, on = Array(n).fill(0), off = Array(n).fill(null), cur = new Set();
+  let lastQ = 0, lastSec = 0;
+  const run = s => { if (s > 0) for (let i = 0; i < n; i++) if (cur.has(i)) on[i] += s; else if (off[i] != null) off[i] += s; };
+  const put = five => { for (const i of five) if (!cur.has(i)) on[i] = 0; for (const i of cur) if (!five.includes(i)) off[i] = 0; cur.clear(); five.forEach(i => cur.add(i)); };
+  const to = (q, sec, five) => {
+    if (q !== lastQ) { if (lastQ) run(lastSec); if (lastQ && lastQ <= 2 && q >= 3) on.fill(0); lastQ = q; lastSec = trkQLen(q) / 1000; put(five); }
+    run(lastSec - sec); lastSec = Math.min(lastSec, sec); put(five);
+  };
+  const ev = trkPbp(st, g).ev;
+  ev.forEach((e, n) => {
+    let five = st.lus[e[5]] || [...cur];
+    const si = ev[n + 1];   // trkSub records 'so' then 'si', both with the new 5: a quarter that starts on a sub started with the 5 before it
+    if (e[0] !== lastQ && e[4] === 'so' && si && si[4] === 'si') five = five.map(x => (x === si[3] ? e[3] : x));
+    to(e[0], e[1], five);
+  });
+  to(st.q, trkMs(st) / 1000, st.on);
+  return { on, off };
+}
+// Fill the cards' dip bars and the bench's "rested" (trkRender, and every tick while the clock runs)
+function trkDipPaint() {
+  const d = $('trk');
+  if (!d || !TRK.dips) return;
+  const hide = trkDipStat() === 'off', S = trkStints(TRK.st, TRK.g), up = s => trkFmt(Math.floor(s) * 1000);
+  d.querySelectorAll('[data-dip]').forEach(el => {
+    el.hidden = hide;
+    if (hide) return;
+    const i = +el.dataset.dip, s = S.on[i], dip = TRK.dips.get(pbpNorm(TRK.st.roster[i].name));
+    const cls = dip == null ? '' : s >= dip ? 'past' : s >= dip - TRK_DIP_NEAR ? 'near' : '';
+    el.className = 'tkdip ' + cls;
+    el.innerHTML = (dip == null ? '' : `<i><em style="width:${Math.min(100, (100 * s) / dip).toFixed(1)}%"></em></i>`)
+      + `<span>On ${up(s)}${dip == null ? '' : cls === 'past' ? ` · past dip ${up(dip)}` : cls === 'near' ? ` · dip in ${up(dip - s + 0.999)}` : ` · dip ${up(dip)}`}</span>`;
+  });
+  d.querySelectorAll('[data-rest]').forEach(el => { const r = S.off[+el.dataset.rest]; el.textContent = hide || r == null ? '' : `rested ${up(r)}`; });
+}
 // The play-by-play in clock order (st.ev is in the order plays were tapped, for Undo)
 function trkPbp(st, g) {
   const ev = st.ev.map((e, n) => [e, n]).filter(x => x[0][4] !== 'tm').sort((a, b) => a[0][0] - b[0][0] || b[0][1] - a[0][1] || a[1] - b[1])
@@ -7800,14 +7885,18 @@ function trkBox(p, nos, qs) {
    line 1 the field names with Jersey first (no Stat Supplier ID line: we're not a registered partner), then one line per
    player. Field names copied from maxpreps.com/utility/stat_import/field_specs.aspx, Boys Basketball, 2026-12-19.
    Our players only (MaxPreps has no team line); a player with no number or who didn't play is left out. */
-const MAXPREPS_F = [['MinutesPlayed', p => Math.round(n0(p.min) / 60)], ['Points', 'pts'], ['TwoPointsMade', p => p.fgm - p.tpm], ['TwoPointAttempts', p => p.fga - p.tpa],
-  ['ThreePointsMade', 'tpm'], ['ThreePointAttempts', 'tpa'], ['FreeThrowsMade', 'ftm'], ['FreeThrowAttempts', 'fta'], ['OffensiveRebounds', 'oreb'],
-  ['DefensiveRebounds', 'dreb'], ['Rebounds', p => p.oreb + p.dreb], ['Assists', 'ast'], ['BlockedShots', 'blk'], ['Steals', 'stl'], ['Turnovers', 'tov'],
-  ['Charges', 'chg'], ['PersonalFouls', 'pf']];
+const mpSum = (a, b) => (a == null || b == null ? null : a + b);
+const MAXPREPS_F = [['MinutesPlayed', p => (p.min == null ? null : Math.round(p.min / 60))], ['Points', 'pts'], ['TwoPointsMade', p => mpSum(p.fgm, p.tpm == null ? null : -p.tpm)],
+  ['TwoPointAttempts', p => mpSum(p.fga, p.tpa == null ? null : -p.tpa)], ['ThreePointsMade', 'tpm'], ['ThreePointAttempts', 'tpa'], ['FreeThrowsMade', 'ftm'],
+  ['FreeThrowAttempts', 'fta'], ['OffensiveRebounds', 'oreb'], ['DefensiveRebounds', 'dreb'], ['Rebounds', p => mpSum(p.oreb, p.dreb)], ['Assists', 'ast'],
+  ['BlockedShots', 'blk'], ['Steals', 'stl'], ['Turnovers', 'tov'], ['Charges', 'chg'], ['PersonalFouls', 'pf']];
+// A stat the box score doesn't have (null for every player, e.g. minutes from Hudl Assist) is left out, never sent as 0
 function maxprepsTxt(box) {
   const rows = box.players.filter(p => p.no != null && boxPlayed(p));
-  return ['Jersey|' + MAXPREPS_F.map(f => f[0]).join('|')]
-    .concat(rows.map(p => [p.no].concat(MAXPREPS_F.map(([, k]) => (typeof k === 'function' ? k(p) : n0(p[k])))).join('|'))).join('\r\n') + '\r\n';
+  const val = (p, k) => { const v = typeof k === 'function' ? k(p) : p[k]; return v == null ? null : v; };
+  const F = MAXPREPS_F.filter(([, k]) => rows.some(p => val(p, k) != null));
+  return ['Jersey|' + F.map(f => f[0]).join('|')]
+    .concat(rows.map(p => [p.no].concat(F.map(([, k]) => n0(val(p, k)))).join('|'))).join('\r\n') + '\r\n';
 }
 function trkKey() { const x = gameList().find(x => x.g.gameId === TRK.id); return x ? x.key : null; }
 function trkSave() {
@@ -7907,6 +7996,7 @@ async function openTracker(g) {
   d.addEventListener('click', trkClick);
   d.addEventListener('change', trkWhoChange);
   TRK.timer = setInterval(trkTick, 250);
+  try { TRK.dips = trkDips(); } catch (e) { TRK.dips = new Map(); }   // a bad old game must never block tracking
   trkRender();
   if (TRK.st.opl) trkOppPrefill();
 }
@@ -7924,6 +8014,7 @@ function trkTick() {
   if (!st || !st.run) return;
   const ms = trkMs(st), el = document.getElementById('tkClock');
   if (el) el.textContent = trkFmt(ms);
+  trkDipPaint();
   if (ms <= 0) { st.ms = 0; st.run = null; trkSave(); toast(`End of ${trkQName(st.q)}. Tap the quarter to start the next one.`, 3500); trkRender(); }
 }
 // Record one play: t 0 = us, 1 = them; pi = roster index or -1. Returns nothing; pop-ups follow when switched on.
@@ -8135,6 +8226,7 @@ function trkClick(e) {
     trkAdd(t, -1, 'tm', true);
     toast(`Timeout ${who}: ${Math.max(0, trkTosLeft(st, t))} left`, 2000);
   } else if (w === 'tos') { const p = lsJSON(TRK_POP_KEY, {}); p.tos = Math.max(0, Math.min(9, trkTosPer() + Number(b.dataset.d))); lsPut(TRK_POP_KEY, p); return trkRender(); }
+  else if (w === 'dip') { const p = lsJSON(TRK_POP_KEY, {}); p.dip = b.dataset.v; lsPut(TRK_POP_KEY, p); try { TRK.dips = trkDips(); } catch (e) { TRK.dips = new Map(); } return trkRender(); }
   else if (w === 'undo') {
     const e2 = st.ev.pop();
     if (!e2) return toast('Nothing to undo.');
@@ -8245,6 +8337,9 @@ function trkModal() {
       + '<p style="color:var(--text-2);margin:6px 0 10px">For this game. Their players stay on this iPad: reports and the team cloud get their team totals only.</p><div class="tksw">'
       + TRK_COLS.concat(['#52525b']).map(c => `<button data-tk="ocol" data-c="${c}" class="${c === trkCol('ocol') ? 'on' : ''}" style="background:${c}" aria-label="Opponent colour ${c}"></button>`).join('')
       + `<input type="color" id="tkOCol" value="${trkCol('ocol')}" aria-label="Any opponent colour"></div>`
+      + '<h4 style="margin:16px 0 6px">Production dip</h4><div class="tkseg">'
+      + [['off', 'Off']].concat(PR_STATS.map(s => [s[0], s[1]])).map(([k, l]) => `<button class="tkbtn${trkDipStat() === k ? ' on' : ''}" data-tk="dip" data-v="${k}">${escH(l)}</button>`).join('')
+      + '</div><p style="color:var(--text-2);margin:6px 0 0">Each card shows how long he has been on since he checked in, and the minute his production in this stat usually drops (Production tab, his past games on this iPad; shows after he has 3). Amber 1 minute before, red once he is past it: tell the coach.</p>'
       + '<h4 style="margin:16px 0 0">Pop-ups</h4>'
       + TRK_POPS.map(([k, l]) => `<label><input type="checkbox" data-tk="popset" data-k="${k}" ${trkPopOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
       + `<h4 style="margin:12px 0 6px">Timeouts per game</h4><div class="tkopts" style="align-items:center"><button class="tkbtn" data-tk="tos" data-d="-1" aria-label="Fewer">−</button>`
@@ -8343,7 +8438,7 @@ function trkRender() {
   const fouls = n => `<span class="tkf${n >= 4 ? ' f4' : n >= 3 ? ' f3' : ''}" aria-label="${n} fouls">${[1, 2, 3, 4, 5].map(k => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
   const pl = (i, n) => { const x = P(i); return `<div class="tkpl${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}" style="grid-column:${TRK_SLOTS[n][0]};grid-row:${TRK_SLOTS[n][1]}">${num(i)}`
     + `<div class="who"><b>${escH(st.roster[i].name)}</b><small>${x.oreb + x.dreb} REB · ${x.ast} AST</small><div class="row">${fouls(x.pf)}${trkFmt(x.sec * 1000)}</div></div>`
-    + `<div class="tkpts">${x.pts}<span>PTS</span></div></div>`; };
+    + `<div class="tkpts">${x.pts}<span>PTS</span></div><div class="tkdip" data-dip="${i}"></div></div>`; };
   const O = s ? s.O : { pts: 0, oreb: 0, dreb: 0, tov: 0 }, T = s ? s.T : { pts: 0 };
   const act = c => { const a = TRK_ACTS.find(x => x[0] === c) || [c, 'Foul'], cls = a[2] || '';
     return `<div class="tka ${cls}${TRK.act === c ? ' sel' : ''}" data-drag="a:${c}">${a[1]}${cls === 'mk' ? '<span>MADE</span>' : cls === 'ms' ? '<span>MISS</span>' : ''}</div>`; };
@@ -8365,9 +8460,10 @@ function trkRender() {
     + `<div class="tklbl">Other</div><div class="tkrow four">${['or', 'dr', 'as', 'st'].map(act).join('')}</div><div class="tkrow four">${['bk', 'to', 'pf', 'ch'].map(act).join('')}</div>`
     + `<div class="tkfoot"><span class="tkhint">${TRK.act ? `<b>${TRK_NAME[TRK.act]}</b>: now tap the player` : TRK.sel != null ? 'Tap a bench player to sub, or a player on the floor to trade spots' : TRK.osel != null ? 'Tap one of their bench players to sub' : 'Tap an action, then the player, or drag it on. Tap empty space by the players to stop or start the clock. Drag a player onto ▶ for his game card.'}</span>`
     + `<button class="tkbtn" data-tk="undo">↶ Undo</button></div></div></div>`
-    + `<div class="tkbot"><span class="tklbl">Bench</span><div class="tkbench">${st.bench.map(i => `<div class="tkb${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}">${num(i)}${escH(st.roster[i].name)}<small>${P(i).pts} pts</small></div>`).join('')}</div>`
+    + `<div class="tkbot"><span class="tklbl">Bench</span><div class="tkbench">${st.bench.map(i => `<div class="tkb${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}">${num(i)}${escH(st.roster[i].name)}<small>${P(i).pts} pts</small><small class="tkrest" data-rest="${i}"></small></div>`).join('')}</div>`
     + `<div class="tkmenu">${menu}</div></div>`
     + trkModal();
+  trkDipPaint();
 }
 // Send Link: the share sheet (Messages, Mail, AirDrop) with the same link the QR code holds.
 // Called straight from the tap, so iOS allows the share sheet. Without one (a PC), the link is copied instead.
@@ -8908,7 +9004,7 @@ function renderDashboard() {
       <div class="kpis">${kpi(m.poss, HUB.trueP ? 'Poss*' : 'Poss')}${kpi(pppTxt(m.ppp), 'PPP')}${kpi(pctTxt(m.fgPct), 'FG%')}${kpi(pctTxt(m.tpPct), '3P%')}`
       + `${kpi(pctTxt(m.efg), 'eFG%')}${kpi(pctTxt(m.toRate), 'TO%')}${kpi(pctTxt(m.astPct), 'Ast%')}</div>
       ${HUB.trueP ? `<div class="dnote">*Offensive rebounds merged: ${m.poss} possessions (${T.total.poss} shot-clock possessions)</div>` : ''}
-      ${csvOnly ? '<div class="dnote">Imported from CSV files: possessions are estimated from the box score (FGA &minus; OREB + TOV + 0.44&times;FTA). This game has no shot clock data.</div>'
+      ${csvOnly ?'<div class="dnote">Imported from CSV files: possessions are estimated from the box score (FGA &minus; OREB + TOV + 0.44&times;FTA). This game has no shot clock data.</div>'
         : `${src ? `<div class="dnote">${src} The tables by seconds left are the shot clock app&rsquo;s.</div>` : ''}
       ${usageChart(T, t)}
       ${stealBlock(st, t, HUB.trueP, bc[t].stl)}
@@ -12296,7 +12392,15 @@ $('games').addEventListener('click', async e => {
   if (what === 'storesave') { const f = RSTORE.file; RSTORE.file = null; renderStoreNote(); return f && deliver(f.blob, f.name); } // share sheet straight from the tap
   if (what === 'newgame') { if (await startNewGame(Date.now())) { HUB.key = 'cur'; showGames(false); } return; }
   if (what === 'report') return deliver(reportImage(), reportName());
-  if (what === 'boximport') { BOX_KIND = ['half', 'pbp'].includes(b.dataset.kind) ? b.dataset.kind : 'final'; return $('boxFile').click(); }
+  if (what === 'boximport') { BOX_KIND = ['half', 'pbp', 'hudl'].includes(b.dataset.kind) ? b.dataset.kind : 'final'; return $('boxFile').click(); }
+  if (what === 'hudlpaste') return hudlPaste();
+  if (what === 'maxpreps') {   // the game's Final box score as MaxPreps' import .txt (same file as the Stat Tracker's button)
+    const g = gameByKey(HUB.key), box = gameBoxes(g).final;
+    if (!box) return;
+    const noNo = box.players.filter(p => p.no == null && boxPlayed(p)).map(p => p.name);
+    if (noNo.length && !confirm(`No jersey number for ${noNo.join(', ')}: MaxPreps matches players by number, so they're left out. Go on without them?`)) return;
+    return deliver(new Blob([maxprepsTxt(box)], { type: 'text/plain' }), `MaxPreps ${cleanTxt(tn(g).B, 30).replace(/["'()\\/:*?<>|]/g, '')} ${new Date(g.created).toISOString().slice(0, 10)}.txt`);
+  }
   if (what === 'tracker') return openTracker(gameByKey(HUB.key));
   if (what === 'trackpick') return openTrackerPick();
   if (what === 'gameimport') return $('gameFile').click();
@@ -12416,6 +12520,7 @@ function cleanImported(g) {
     if (k === 'pbp') { if (!cleanPbp(b)) delete g.boxes[k]; continue; }
     if (!(k === 'half' || k === 'final') || !b || !Array.isArray(b.players) || !b.us || !b.them) { delete g.boxes[k]; continue; }
     b.players.forEach(p => { p.name = cleanTxt(p.name, 40); });
+    if (b.src !== 'hudl') { delete b.src; delete b.fromSc; } else b.fromSc = Array.isArray(b.fromSc) ? b.fromSc.map(s => cleanTxt(s, 20)) : [];
     b.fileName = cleanTxt(b.fileName); b.fileOpp = b.fileOpp == null ? null : cleanTxt(b.fileOpp, 40);
   }
 }
@@ -12462,8 +12567,7 @@ function ciPaint() {
 }
 function openCsvGame() {
   Object.assign(CI, { final: null, pbp: null, site: '', po: false });
-  $('ciOpp').value = ''; $('ciDate').value = dayKey(Date.now());
-  ciPaint();
+  $('ciOpp').value = ''; $('ciDate').value = dayKey(Date.now());  ciPaint();
   $('ciModal').hidden = false;
 }
 // Fill in opponent and date from a file when they're still empty / today
@@ -12471,13 +12575,76 @@ function ciFromFile(opp, date) {
   if (opp && !$('ciOpp').value.trim()) $('ciOpp').value = cleanTxt(opp, 40);
   if (date && $('ciDate').value === dayKey(Date.now())) $('ciDate').value = dayKey(date);
 }
+/* Hudl Assist box score (owner only, Dashboard import bar): the Final box score for a game tracked on the shot clock when there's
+   no Basketball Stats Assistant CSV. The table copied from Hudl (tabs) or saved as CSV: rows "#5 Name" are our players, the
+   first row without a # is our team total. Blank cells mean 0. Hudl has no opponent box, minutes, turnovers or fouls:
+   hudlFill takes what the shot clock tracked for this game (box.fromSc lists it); the rest stays null, never estimated,
+   and the Dashboard lists it (hudlNote). */
+const HUDL_COLS = { ast: 'ASSISTS', pts: 'POINTS', blk: 'BLOCKS', stl: 'STEALS', fgm: 'FGM', fga: 'FGA', tpm: '3 FGM', tpa: '3 FGA',
+                    ftm: 'FTM', fta: 'FTA', oreb: 'OFF', dreb: 'DEF' };
+function parseHudl(text, fileName) {
+  text = String(text).replace(/^\uFEFF/, '');
+  const rows = /\t/.test(text) ? text.split(/\r?\n/).map(l => l.split('\t')).filter(r => r.some(x => x.trim())) : csvRows(text);
+  const head = (rows[0] || []).map(h => h.trim().toUpperCase().replace(/\s+/g, ' ')), ai = head.indexOf('ATHLETES');
+  if (ai < 0 || rows.length < 2) fail('That doesn’t look like Hudl Assist stats (no Athletes column).');
+  const col = {};
+  for (const [k, name] of Object.entries(HUDL_COLS)) { col[k] = head.indexOf(name); if (col[k] < 0) fail(`That doesn’t look like Hudl Assist stats (no ${name} column).`); }
+  const line = r => Object.fromEntries(BOX_F.map(k => {
+    if (!(k in col)) return [k, null];
+    const n = Number(String(r[col[k]] == null ? '' : r[col[k]]).trim().replace('%', '') || 0);
+    return [k, Number.isFinite(n) ? Math.round(n) : 0];
+  }));
+  const players = [], totals = [];
+  for (const r of rows.slice(1)) {
+    const a = String(r[ai] || '').trim(), m = a.match(/^#(\d{1,3})\s+(.+)$/);
+    if (m) { if (!totals.length) players.push(Object.assign({ no: Number(m[1]), name: m[2].replace(/[<>&"'`]/g, '').slice(0, 40) }, line(r))); }
+    else if (a) totals.push(line(r));
+  }
+  if (!players.length || !totals.length) fail('Couldn’t find the players and the team total row in that Hudl table.');
+  return { players, us: totals[0], them: Object.fromEntries(BOX_F.map(k => [k, null])), fileName: String(fileName || 'Hudl Assist'),
+           fileOpp: null, fileDate: null, src: 'hudl', fromSc: [] };
+}
+// Team totals Hudl doesn't have, from what the shot clock tracked for this game (real counts, not estimates)
+function hudlFill(box, g) {
+  const st = computeStats(g, 'full'), SC = { pts: 'pts', fgm: 'fgm', fga: 'fga', tpm: 'tpm', tpa: 'tpa', ftm: 'ftm', tov: 'to', ast: 'ast' };
+  for (const [side, t] of [['us', 'A'], ['them', 'B']]) {
+    const x = box[side], fill = (k, v) => { if (x[k] == null) { x[k] = v; box.fromSc.push((side === 'us' ? 'Our ' : 'Their ') + BOX_COLS[k]); } };
+    for (const [k, s] of Object.entries(SC)) fill(k, st[t].total[s]);
+    fill('stl', st[t].stl);
+  }
+  return box;
+}
+// What the Dashboard says about a Hudl box score: what came from the shot clock, and what this game has no number for
+function hudlNote(box) {
+  const none = side => BOX_F.filter(k => box[side][k] == null).map(k => BOX_COLS[k]);
+  return `Final box score from Hudl Assist. From the shot clock: ${box.fromSc.join(', ') || 'nothing'}. `
+    + `No numbers for: ours ${none('us').join(', ') || 'none'}; theirs ${none('them').join(', ') || 'none'}`;
+}
+function importHudl(text, fileName) {
+  const g = gameByKey(HUB.key);
+  if (!g) return;
+  if ((gameBoxes(g).final || {}).tracked && !confirm('This game has stats from the Stat Tracker. Replace them with this file?')) return;
+  try {
+    const box = hudlFill(parseHudl(text, fileName), g);
+    box.kind = 'final';
+    if (!storeBox(HUB.key, 'final', box)) return;
+    finishMark(g, { final: Date.now() });
+    toast(`Hudl Assist box score imported: ${box.us.pts}–${box.them.pts} (their side from the shot clock).`, 3500);
+  } catch (err) { toast(err instanceof UserError ? err.message : 'Couldn’t read that table.', 5000); }
+  renderDashboard();
+}
+async function hudlPaste() {
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (e) { /* clipboard blocked: the file button still works */ }
+  if (!t.trim()) { toast('Nothing to paste. Copy the stats table in Hudl first, or use Hudl Assist File.', 4000); return; }
+  importHudl(t, 'Hudl Assist (pasted)');
+}
 $('ciFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
   try {
-    if (CI.kind === 'pbp') { const p = parsePBP(await f.text(), f.name); CI.pbp = p; ciFromFile(p.opp, p.date); }
-    else { const b = parseBox(await f.text(), f.name); b.kind = 'final'; CI.final = b; ciFromFile(b.fileOpp, b.fileDate); }
+    if (CI.kind === 'pbp') { const p = parsePBP(await f.text(), f.name); CI.pbp = p; ciFromFile(p.opp, p.date); }    else { const b = parseBox(await f.text(), f.name); b.kind = 'final'; CI.final = b; ciFromFile(b.fileOpp, b.fileDate); }
   } catch (err) {
     const t = CI.kind === 'pbp' ? $('ciPbpTxt') : $('ciFinalTxt');
     ciPaint(); t.className = 'bad'; t.textContent = err instanceof UserError ? err.message : 'Couldn’t read that file.';
