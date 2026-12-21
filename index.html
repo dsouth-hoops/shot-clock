@@ -497,6 +497,33 @@ applyTheme();
   @media (max-width: 600px) { .prsvg .prax { font-size: var(--fs-body); } }   /* the chart shrinks to about half on a phone */
   .prslide { display: block; margin: 6px 0 8px; }
   .prread { font-size: var(--fs-subhead); }
+  /* Rotation tab (PLAN.md §5o): a box per minute; colors = the position the coach picked (fills, no text on them) */
+  #rotationView { margin-top: .6em; }
+  #rotationView .rphead, #rView .rphead { margin-bottom: 12px; }
+  .rtgrid { user-select: none; -webkit-user-select: none; border-collapse: separate; border-spacing: 0; }
+  .rtgrid th, .rtgrid td { text-align: center; padding: 0; }
+  .rtgrid .rtnm { position: sticky; left: 0; z-index: 1; background: var(--prbg, var(--surface)); text-align: left; padding: 4px 10px 4px 0; min-width: 8.5em; max-width: 11em; }
+  .rtgrid .rtnm b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rtgrid .rtnm small { display: block; color: var(--text-2); font-size: var(--fs-caption); }
+  .rtgrid .rtctl { display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: var(--fs-footnote); color: var(--text-2); }
+  .rtgrid .rtctl label { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; }
+  .rtgrid .rtctl input { min-height: 0; margin: 0; }   /* the whole "Out" label is the tap target */
+  .rtgrid .rtctl .rtpos { font: inherit; height: 28px; min-height: 0; width: auto; padding: 0 2px; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+  @media (max-width: 600px) { .rtgrid .rtnm { min-width: 7em; max-width: 8em; } .rtgrid .rtnm small { display: none; } }   /* the stripes show the drop-off */
+  .rtgrid td.rtc { width: 24px; min-width: 24px; height: 34px; border: 1px solid var(--hairline); cursor: pointer; touch-action: pan-y; }
+  .rtgrid .qs { border-left: 2px solid var(--text-2); }
+  .rtgrid th.rtm { min-width: 24px; font-size: var(--fs-caption); font-weight: 400; color: var(--text-2); }
+  .rtp1 { background-color: #e5484d; } .rtp2 { background-color: #f5b83d; } .rtp3 { background-color: #46a758; } .rtp4 { background-color: #3e9ae0; } .rtp5 { background-color: #8e4ec6; }
+  .rtgrid td.tired, .rtsw.tired { background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.4) 0 3px, transparent 3px 7px); }
+  .rtgrid tr.rtout td { opacity: .45; } .rtgrid tr.rtout td.rtc { cursor: not-allowed; }
+  .rtgrid td.rtcnt { font-size: var(--fs-caption); color: var(--text-2); padding: 3px 0; }
+  .rtgrid td.rtcnt.bad { color: var(--danger); background: var(--danger-tint); font-weight: 600; }
+  .rtgrid td.rtpm { padding: 4px 2px; font-size: var(--fs-footnote); font-variant-numeric: tabular-nums; border: 1px solid var(--hairline); }
+  .rtgrid td.rtmin { padding: 0 8px; font-variant-numeric: tabular-nums; }
+  .rtkey .rtsw { display: inline-block; width: 14px; height: 12px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: middle; }
+  .rtname { max-width: 13em; }
+  .rtteam td, .rtteam th, .rtlines td, .rtlines th { text-align: center; } .rtteam td.luname, .rtlines td.luname { text-align: left; }
+  tr.rtsum td { font-weight: 600; }
   /* Charts tab: a scatter chart, the card for a tapped dot on top of it */
   #chartView { margin-top: .6em; }
   #chartView .rphead, #cView .rphead { margin-bottom: 12px; }
@@ -1629,6 +1656,11 @@ applyTheme();
   #trk .tkteam.them { background: var(--opp); color: var(--opp-ink); margin-top: 26px; }
   #trk .tkcard table.tkus { border-left: 4px solid var(--tku); }
   #trk .tkcard table.tkthem { border-left: 4px solid var(--opp); }
+  /* Same fixed column widths in both tables, so our PTS sits right above their PTS, FGM above FGM... */
+  #trk .tkcard table.tkus, #trk .tkcard table.tkthem { table-layout: fixed; }
+  #trk .tkcard :is(.tkus, .tkthem) th:first-child { width: 22%; }
+  #trk .tkcard :is(.tkus, .tkthem) th:nth-child(2) { width: 7%; }
+  #trk .tkcard :is(.tkus, .tkthem) td:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #trk .tkcard tr.tot td { font-weight: 700; border-top: 2px solid #52525b; }
   #trk .tkseg { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; background: #0e0e10; border-radius: 12px; padding: 4px; width: fit-content; }
   #trk .tkseg button { min-height: 38px; min-width: 64px; padding: 4px 12px; background: transparent; }
@@ -1811,6 +1843,7 @@ applyTheme();
       <button data-g="tab" data-t="groups" role="tab">Groupings</button>
       <button data-g="tab" data-t="prod" role="tab">Production</button>
       <button data-g="tab" data-t="charts" role="tab">Charts</button>
+      <button data-g="tab" data-t="rotation" role="tab" hidden>Rotation</button>
       <button data-g="tab" data-t="scout" role="tab" hidden>Scouting</button>
       <div class="tgrp" aria-hidden="true">Games</div>
       <button data-g="tab" data-t="games" role="tab">Games</button>
@@ -1878,6 +1911,9 @@ applyTheme();
   </div>
   <div id="chartView">
     <div id="cView" class="rp rp2"></div>
+  </div>
+  <div id="rotationView" hidden>
+    <div id="rView" class="rp rp2"></div>
   </div>
   <div id="scoutView" hidden>
     <div id="scView"></div>
@@ -4451,7 +4487,8 @@ async function teamApi(path, opts = {}) {
   throw new Error(msg);
 }
 // A window is open over the Games screen (editor, report, a team window...): don't change the list under it
-const teamUIBusy = () => !!document.getElementById('msgScreen') || ['editor', 'crModal', 'report', 'ngModal', 'trk'].some(id => $(id) && !$(id).hidden);
+// pull: the Stat Tracker doesn't block taking iPad 1's possessions (it reads its game by id on every save)
+const teamUIBusy = pull => !!document.getElementById('msgScreen') || ['editor', 'crModal', 'report', 'ngModal', ...(pull ? [] : ['trk'])].some(id => $(id) && !$(id).hidden);
 function teamRefresh(changed) {
   renderTeamNote();
   if ($('games').hidden || teamUIBusy()) return;
@@ -4520,7 +4557,8 @@ async function teamPutPart(path, text, base, summary) {
   return res.status === 409 ? { conflict: j } : { rev: j.rev };
 }
 const teamPut = (g, text, base) => teamPutPart(gamePath(g.gameId), text, base, teamSummary(g));
-const boxSummary = b => ({ half: b.half ? [n0(b.half.us.pts), n0(b.half.them.pts)] : null, final: b.final ? [n0(b.final.us.pts), n0(b.final.them.pts)] : null });
+const boxSummary = b => ({ half: b.half ? [n0(b.half.us.pts), n0(b.half.them.pts)] : null, final: b.final ? [n0(b.final.us.pts), n0(b.final.them.pts)] : null,
+  live: !!(b.final || b.half || {}).live });   // live: the Stat Tracker's box so far, mid-game (trkLiveBoxes)
 async function teamGetPart(path) {
   const res = await teamApi(path);
   const rev = Number(res.headers.get('X-Rev')) || 0;
@@ -4581,7 +4619,7 @@ async function teamPull(sync) {
   const list = await (await teamApi('/games')).json();
   TEAM.cloud = list;
   TEAM.live = list.filter(x => (x.summary || {}).phase !== 'final' && Date.now() - x.updated < LIVE_MS);
-  if (teamUIBusy()) return 0;          // never change games under an open window
+  if (teamUIBusy(true)) return 0;      // never change games under an open window
   const owner = teamAuth().user.role === 'owner';
   const here = new Map(gameList().map(x => [x.g.gameId, x]));
   let got = 0;
@@ -4633,7 +4671,7 @@ async function teamSync(manual) {
   // on the owner's iPad while a game is live
   if (TEAM.again) { TEAM.again = false; teamSoon(1000); }
   else if (TEAM.err) teamSoon(60000);
-  else if (a.user.role === 'owner' && TEAM.live.length && document.visibilityState === 'visible') teamSoon(LIVE_POLL_MS);
+  else if ((a.user.role === 'owner' || TRK) && TEAM.live.length && document.visibilityState === 'visible') teamSoon(LIVE_POLL_MS);
 }
 // Copy a game from the cloud onto this device: new, or replacing this device's copy. Box scores imported here and
 // not sent yet are kept. opts.quiet = automatic: no questions, and never the game on this device's clock.
@@ -4896,8 +4934,8 @@ async function teamAccountsScreen(note) {
     `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div>`
     // Stat opinion (Compare tab) rides in the same list: the Worker keeps any page-like id, so no Worker change
     + `<div class="tmchks"><label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="opinion" ${(list || []).includes('opinion') ? 'checked' : ''}>Can see Stat opinion (Compare tab)</label></div>`
-    // Scouting tab: same list; the Worker checks these two before sending or saving a scout
-    + `<div class="tmchks">${[['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting']].map(([v, t]) =>
+    // Scouting tab: same list; the Worker checks these two before sending or saving a scout. Rotation tab: same list, the app only
+    + `<div class="tmchks">${[['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting'], ['rotation', 'Can see Rotation']].map(([v, t]) =>
       `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${v}" ${(list || []).includes(v) ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`;
   // each login is a dropdown: the name bar (or its arrow) opens it; TM_OPEN keeps the open ones open across re-renders
   const rows = users.map(u => `<details class="tmrow tmacct" data-acct="${escAttr(u.username)}" ${TM_OPEN.has(u.username) ? 'open' : ''}><summary><span><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}</small></span></summary>
@@ -4964,7 +5002,8 @@ async function teamAccountsScreen(note) {
       const names = edit.map(id => (REPORT_PAGES.find(p => p.id === id) || {}).name).filter(Boolean);
       toast((names.length ? `${who} can edit: ${names.join(', ')}.` : `${who} can’t edit any report page.`)
         + (edit.includes('opinion') ? ' Sees Stat opinion.' : '')
-        + (edit.includes('scout-edit') ? ' Sees and edits Scouting.' : edit.includes('scout') ? ' Sees Scouting.' : ''), 4000);
+        + (edit.includes('scout-edit') ? ' Sees and edits Scouting.' : edit.includes('scout') ? ' Sees Scouting.' : '')
+        + (edit.includes('rotation') ? ' Sees Rotation.' : ''), 4000);
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
   d.querySelectorAll('input[data-view]').forEach(c => c.addEventListener('change', async () => {
@@ -5101,6 +5140,7 @@ function routeHome() {
     if (COACH.gView) { COACH.gView.innerHTML = ''; $('groupView').appendChild(COACH.gView); GR.pick = []; GR.q = 'full'; }
     if (COACH.xView) { COACH.xView.innerHTML = ''; $('productionView').appendChild(COACH.xView); PR.player = ''; }
     if (COACH.cView) { COACH.cView.innerHTML = ''; $('chartView').appendChild(COACH.cView); Object.assign(CH, CH_EMPTY); }
+    if (COACH.rView) { COACH.rView.innerHTML = ''; $('rotationView').appendChild(COACH.rView); Object.assign(RT, { grid: {}, pos: {}, out: [], plan: '', note: '', auto: true }); }
     if (COACH.scView) $('scoutView').appendChild(COACH.scView);
     scReset();
     ch.remove(); clearTimeout(COACH.timer); COACH.list = null; COACH.open = null; COACH.err = '';
@@ -5171,6 +5211,7 @@ function startScreen() {
 // Coach home: whether a game's report can open, from the cloud list alone (same rule as reportGate)
 function coachGate(x) {
   const s = x.summary || {}, bs = x.bsummary || {};
+  if (bs.live) return { ok: true, what: 'Live Report', half: !!(bs.half && bs.final) };   // Stat Tracker game in progress
   if (bs.final || s.final) return { ok: true, what: 'Final Report', half: !!bs.half };   // half: the halftime report can open too
   if (s.phase === 'final' || (s.p || 0) >= 3) return { ok: false, what: 'Final report: waiting for the final box score' };
   if (bs.half || s.half) return { ok: true, what: s.p == null ? 'Open the Report' : 'Halftime Report' };   // no p: sent by an older app
@@ -5208,8 +5249,9 @@ function drawCoachHome() {
       <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? ' &middot; shot clock score' : ''}</div>
       <div class="chact tmbtns">${gt.ok ? `${gt.half ? `<button data-c="open" data-half="1" data-id="${escAttr(x.id)}">Halftime Report</button>` : ''}<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   }).join('');
-  const top = d.scrollTop, tab = fanNow() && !['games', 'season', 'settings'].includes(COACH.tab) ? 'games' : COACH.tab, season = !['games', 'scout', 'settings'].includes(tab), sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView, scv = $('scView') || COACH.scView, xv = $('xView') || COACH.xView;
-  COACH.xView = xv; COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv; COACH.scView = scv;
+  if (COACH.tab === 'rotation' && !canSeeRotation()) COACH.tab = 'games';
+  const top = d.scrollTop, tab = fanNow() && !['games', 'season', 'settings'].includes(COACH.tab) ? 'games' : COACH.tab, season = !['games', 'scout', 'settings'].includes(tab), sv = $('sView') || COACH.sView, lv = $('lView') || COACH.lView, gv = $('gView') || COACH.gView, yv = $('yView') || COACH.yView, cv = $('cView') || COACH.cView, mv = $('mView') || COACH.mView, scv = $('scView') || COACH.scView, xv = $('xView') || COACH.xView, rv = $('rView') || COACH.rView;
+  COACH.xView = xv; COACH.sView = sv; COACH.lView = lv; COACH.gView = gv; COACH.yView = yv; COACH.cView = cv; COACH.mView = mv; COACH.scView = scv; COACH.rView = rv;
   const tb = (t, l) => `<button data-c="tab" data-t="${t}" role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}">${l}</button>`;
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
@@ -5217,7 +5259,7 @@ function drawCoachHome() {
     <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div></div>
       <div class="chacts">${season ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change Password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign Out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Games')}${tb('season', 'Season')}${fanNow() ? '' : `${tb('players', 'Players')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${canSeeRotation() ? tb('rotation', 'Rotation') : ''}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${tab === 'settings' ? settingsHTML() : tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
     : `${fanNow() ? '' : scNextCard()}${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : '<div class="gnote">No games with a box score yet.</div>') : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
@@ -5233,6 +5275,7 @@ function drawCoachHome() {
   if (gv) (tab === 'groups' ? d.querySelector('#chSeason') : $('groupView')).appendChild(gv);     // and the Groupings tab
   if (xv) (tab === 'prod' ? d.querySelector('#chSeason') : $('productionView')).appendChild(xv);    // and the Production tab
   if (cv) (tab === 'charts' ? d.querySelector('#chSeason') : $('chartView')).appendChild(cv);     // and the Charts tab
+  if (rv) (tab === 'rotation' ? d.querySelector('#chSeason') : $('rotationView')).appendChild(rv); // and the Rotation tab
   if (scv) (tab === 'scout' ? d.querySelector('#chScout') : $('scoutView')).appendChild(scv);    // and the Scouting tab (its unsaved form moves with it)
   d.scrollTop = top;
   tabsShowOn(d);
@@ -5295,6 +5338,7 @@ async function coachSeasonLoad() {
   if (COACH.tab === 'groups') { drawCoachHome(); if (changed || !$('gView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'prod') { drawCoachHome(); if (changed || !$('xView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'charts') { drawCoachHome(); if (changed || !$('cView').innerHTML) coachSeasonDraw(); }
+  if (COACH.tab === 'rotation') { drawCoachHome(); if (changed || !$('rView').innerHTML) coachSeasonDraw(); }
 }
 // The Season and Lineups tabs both use the team's final cloud games
 function coachSeasonDraw() {
@@ -5305,6 +5349,7 @@ function coachSeasonDraw() {
   if (COACH.tab === 'groups' && $('gView')) renderGroups();
   if (COACH.tab === 'prod' && $('xView')) renderProduction();
   if (COACH.tab === 'charts' && $('cView')) renderCharts();
+  if (COACH.tab === 'rotation' && $('rView')) renderRotation();
 }
 async function coachRefresh(manual) {
   if (COACH.busy || !document.getElementById('coachHome')) return;
@@ -5414,7 +5459,7 @@ function coachClick(e) {
   if (what === 'open') coachOpen(b.dataset.id, b, !!b.dataset.half);
   else if (what === 'refresh') coachRefresh(true);
   else if (what === 'tab') {
-    COACH.tab = ['season', 'players', 'compare', 'lineups', 'groups', 'prod', 'charts', 'scout', 'settings'].includes(b.dataset.t) ? b.dataset.t : 'games';
+    COACH.tab = ['season', 'players', 'compare', 'lineups', 'groups', 'prod', 'charts', 'rotation', 'scout', 'settings'].includes(b.dataset.t) ? b.dataset.t : 'games';
     drawCoachHome();
     if (COACH.tab === 'scout') { if (!$('scView').innerHTML || SC.view === 'list') renderScout(); }
     else if (!['games', 'settings'].includes(COACH.tab)) { coachSeasonDraw(); coachSeasonLoad(); }
@@ -5454,7 +5499,7 @@ async function coachSaveImage(btn, print) {
     cx.scale(k, k); cx.drawImage(img, 0, 0, w, h);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     if (!blob) throw new Error('no image');
-    const tab = { season: 'Season', players: 'Players', compare: 'Compare', lineups: 'Lineups', groups: 'Groupings', prod: 'Production', charts: 'Charts' }[COACH.tab] || 'Coaches';
+    const tab = { season: 'Season', players: 'Players', compare: 'Compare', lineups: 'Lineups', groups: 'Groupings', prod: 'Production', charts: 'Charts', rotation: 'Rotation' }[COACH.tab] || 'Coaches';
     if (print) {
       let p = $('printImg');
       if (!p) { p = document.createElement('img'); p.id = 'printImg'; p.alt = ''; document.body.appendChild(p); }
@@ -5931,6 +5976,13 @@ const GLOSSARY = [
   // Charts tab
   { id: 'chTrend', term: 'Trend line and r (Charts)', match: ['Trend line'],
     def: 'The straight line that best fits the dots (least squares). r says how closely the two stats move together, from −1 to +1: + = when one goes up the other tends to go up, − = the other tends to go down, near 0 = no real link. Under 0.2 (either way) no real link, 0.2–0.4 weak, 0.4–0.7 moderate, 0.7+ strong. It shows the stats go together, not that one causes the other, and with few dots it swings a lot. Average lines: dashed lines at the average across and the average up; they split the chart into four corners (above/below average on each stat).' },
+  // Rotation tab
+  { id: 'rtChart', term: 'Rotation chart', match: ['Rotation chart'],
+    def: 'A planned sub chart: a row per player, a box per minute. A colored box = he is on the floor that minute; the color is the position (1&ndash;5) the coach picked for him. Build for Me fills it for the goal you pick: each minute the best 5 for that goal among the players allowed on, taking a player out at the minute he usually drops off (from the Production tab) or after 6 minutes in a row (4 for Balanced), keeping at least one 1 or 2 and no more than two 4s and 5s on the floor, and not subbing in the middle of a quarter unless it clearly helps. Striped = he is past his usual drop-off minute. Lineup +/- = the expected +/- for each stretch the same 5 stay on. Tap or drag boxes to change it; the expected numbers update right away.' },
+  { id: 'rtScore', term: 'Expected score (Rotation)', match: ['Expected score'],
+    def: 'What the chart is expected to produce, from these games&rsquo; play-by-play. Each minute = our possessions per minute (your pace) &times; the points per possession that group of 5 scored, and the same for theirs. A group with little time together is pulled toward how its 10 pairs did, a pair toward how its 2 players did, a player toward the team (about 20 possessions of each). Tired players (past their drop-off) pull it down a little. Minutes without exactly 5 are left out. It only knows what happened in these games, so treat it as a guide.' },
+  { id: 'rtLines', term: 'Expected player lines', match: ['Expected player lines'],
+    def: 'Each player&rsquo;s own numbers per minute in these games, times the minutes the chart gives him, adjusted for how fresh he is: past his best minutes his production goes down as it did in these games (turnovers and fouls go up). Made-attempted shots are shown as expected makes-attempts. These come from each player, the Expected score from each group of 5, so the points needn&rsquo;t match exactly.' },
   // Compare tab
   { id: 'cmpOpinion', term: 'Stat opinion (Compare)', match: ['Stat opinion'],
     def: 'A plain-language read of the two picked players, written by fixed rules from the numbers above (no AI, the same numbers always give the same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when he is clearly ahead (10% or more, or 3 points for TS% and TOV%). It then says whether the minutes and those leads point the same way. Facts only, not a lineup decision: defense away from the box score, matchups, effort and practice aren’t in it. Needs 10:00 or more each. Only accounts the owner allows see it.' }
@@ -7727,7 +7779,7 @@ function finishMark(g, patch) {
 function finishExcelDone() { const f = finishAll(); f.xl = Date.now(); lsPut(FINISH_KEY, f); }
 function finishHTML(g) {
   if (!g || g === VIEW || !hasPlays(g)) return '';
-  const bx = gameBoxes(g), f = finishOf(g), fin = isFinalGame(g), finalAt = f.final || 0, k = HUB.key;
+  const bx0 = gameBoxes(g), bx = bx0.final && bx0.final.live ? Object.assign({}, bx0, { final: null }) : bx0, f = finishOf(g), fin = isFinalGame(g), finalAt = f.final || 0, k = HUB.key;   // a live final (mid-game) isn't the final yet
   const gate = reportGate(g), gaps = bx.final ? dataCheckGaps(g, bx.final, computeStats(g, 'full')) : [];
   const names = tn(g), sg = d => (d > 0 ? '+' + d : String(d));
   const steps = [
@@ -7898,18 +7950,34 @@ function maxprepsTxt(box) {
   return ['Jersey|' + F.map(f => f[0]).join('|')]
     .concat(rows.map(p => [p.no].concat(F.map(([, k]) => n0(val(p, k)))).join('|'))).join('\r\n') + '\r\n';
 }
-function trkKey() { const x = gameList().find(x => x.g.gameId === TRK.id); return x ? x.key : null; }
+// Also refreshes TRK.g: a team sync can swap in a newer copy of this game from iPad 1 while the tracker is open
+function trkKey() { const x = gameList().find(x => x.g.gameId === TRK.id); if (x) TRK.g = x.g; return x ? x.key : null; }
+const TRK_LIVE_MS = 120000;   // report pages update at most every 2 min mid-game (user, 2026-12-19)
 function trkSave() {
   const st = TRK.st;
   lsPut(TRK_KEY + TRK.id, st);
   const k = trkKey();
-  if (k != null && st.ev.length) storeBox(k, 'pbp', trkPbp(st, TRK.g));
+  if (k == null || !st.ev.length) return;
+  storeBox(k, 'pbp', trkPbp(st, TRK.g));
+  if (Date.now() - (TRK.liveAt || 0) >= TRK_LIVE_MS) { TRK.liveAt = Date.now(); trkLiveBoxes(k); }
+}
+/* Live box scores, so the Coaches Report opens and updates mid-game with no Halftime / End game tap or QR (user, 2026-12-19):
+   1st half = the halftime box so far; 2nd half = the halftime box + the final box so far. Marked live: true until Halftime /
+   End game stores the real one. Never over a box score uploaded from a CSV, or a final stored by End game. */
+function trkLiveBoxes(k) {
+  const st = TRK.st, bx = gameBoxes(TRK.g), p = trkPbp(st, TRK.g), nos = st.roster.map(x => x.no);
+  const free = kind => !bx[kind] || bx[kind].live || (kind === 'half' && bx[kind].tracked);
+  const put = (kind, qs, live) => { if (!free(kind)) return; const b = trkBox(p, nos, qs); Object.assign(b, { kind }, live ? { live: true } : {}); storeBox(k, kind, b); };
+  if (bx.final && !bx.final.live) return;
+  if (st.q <= 2) put('half', 0, true);
+  else { put('half', 2, false); put('final', 0, true); }
+  trkKey();
 }
 // Halftime and final box scores from the plays (a box score uploaded from a CSV is only replaced after asking)
 function trkStoreBox(kind) {
   const k = trkKey(), st = TRK.st, old = gameBoxes(TRK.g)[kind];
   if (k == null || !st.ev.length) return false;
-  if (old && !old.tracked && !confirm(`This game has an uploaded ${kind === 'half' ? 'halftime' : 'final'} box score. Replace it with the tracked stats?`)) return false;
+  if (old && !old.tracked && !old.live && !confirm(`This game has an uploaded ${kind === 'half' ? 'halftime' : 'final'} box score. Replace it with the tracked stats?`)) return false;
   const box = trkBox(trkPbp(st, TRK.g), st.roster.map(p => p.no), kind === 'half' ? 2 : 0);
   box.kind = kind;
   storeBox(k, kind, box);
@@ -8003,6 +8071,7 @@ async function openTracker(g) {
 function closeTracker() {
   if (!TRK) return;
   if (TRK.st.run) { TRK.st.ms = trkMs(TRK.st); TRK.st.run = null; }
+  TRK.liveAt = 0;   // closing sends the latest live box score, whatever the 2-minute wait
   trkSave();
   clearInterval(TRK.timer);
   $('trk').remove();
@@ -9061,7 +9130,7 @@ function seasonEntries() {
 const SF_EMPTY = { from: '', to: '', last: 0, res: '', margin: '', opp: '', site: '', po: '', player: '' };
 // Each tab keeps its own filters (Parker, 2026-12-07): SFILT stands for the open tab's set, so every tab's code reads and
 // writes it as before. Setting SFILT.copy = 'season' copies that tab's filters (the "Copy from" chips; the tabs' click handlers do it).
-const SF_BY = {}, SF_TABS = { season: 'Season', players: 'Players', compare: 'Compare', lineups: 'Lineups', groups: 'Groupings', prod: 'Production', charts: 'Charts' };
+const SF_BY = {}, SF_TABS = { season: 'Season', players: 'Players', compare: 'Compare', lineups: 'Lineups', groups: 'Groupings', prod: 'Production', charts: 'Charts', rotation: 'Rotation' };
 const sfTab = () => { const tab = $('coachHome') && !$('coachHome').hidden ? COACH.tab : HUB.tab; return tab in SF_TABS ? tab : 'season'; };   // Dashboard, search: Season's
 const sfOf = tab => SF_BY[tab] || (SF_BY[tab] = Object.assign({}, SF_EMPTY));
 const sfOn = F => Object.keys(SF_EMPTY).some(k => F[k] !== SF_EMPTY[k]);
@@ -9155,7 +9224,7 @@ async function coachLoadBase() {
   if (COACH.baseBusy) return;
   COACH.baseBusy = true;
   try {
-    const c = lsJSON(PBASE_KEY, {}), list = (COACH.list || []).filter(x => (x.bsummary || {}).final);
+    const c = lsJSON(PBASE_KEY, {}), list = (COACH.list || []).filter(x => (x.bsummary || {}).final && !x.bsummary.live);   // a live final is still changing: not cached once
     let changed = false;
     for (const id of Object.keys(c)) if (!list.some(x => x.id === id)) { delete c[id]; changed = true; }   // deleted games
     for (const x of list.filter(y => !c[y.id] || c[y.id].brev !== y.brev).slice(0, 40)) {
@@ -9750,9 +9819,9 @@ function seasonChartHover(e) {
   const sr = svg.getBoundingClientRect(), cr = ch.getBoundingClientRect(), px = sr.left - cr.left + (Number(hit.dataset.x) / Number(svg.dataset.w)) * sr.width;
   tip.style.left = Math.max(4, Math.min(cr.width - tip.offsetWidth - 4, px - tip.offsetWidth / 2)) + 'px';
 }
-// A filter box changed (Season, Lineups, Groupings, Production, Players or Charts tab; ids sf… / lf… / gf… / xf… / yf… / cf…): true when SFILT changed
+// A filter box changed (Season, Lineups, Groupings, Production, Players, Charts or Rotation tab; ids sf… / lf… / gf… / xf… / yf… / cf… / rf…): true when SFILT changed
 function sfApply(id, val) {
-  id = id.replace(/^[lgxycm]f/, 'sf');
+  id = id.replace(/^[lgxycmr]f/, 'sf');
   if (id === 'sfOpp') SFILT.opp = val;
   else if (id === 'sfPlayer') SFILT.player = val;
   else if (id === 'sfFrom' || id === 'sfTo') {
@@ -10515,6 +10584,335 @@ $('xView').addEventListener('click', e => {
   if (r.dataset.r === 'glclose') { const p = $('xView').querySelector('.glpop'); if (p) p.remove(); }
 });
 $('xView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.value)) redrawProduction(); });
+
+/* ===================== Rotation tab (PLAN.md §5o) =====================
+   A planned sub chart: a row per player, a box per minute (4 quarters), colored by the position (1–5) the coach picks for
+   him (it starts from BPM's estimate). From the games the Season filters pick (this tab's own set), each game's
+   play-by-play: the 5-man stretches (grAll, as Lineups and Groupings use them) give points per possession, ours and
+   theirs, for each group of 5, each pair and each player, and each player's box; Production's numbers (Game Score by
+   minute since check-in, 1-minute buckets) give how each player fades. Thin samples are pulled toward the level above
+   (RT_K possessions of it): a 5 toward the average of its 10 pairs, a pair toward its 2 players, a player toward the team.
+   Expected points each minute = possessions per minute × points per possession, nudged by the 5's fatigue. Build for Me
+   fills the chart for a goal (rtBuild). Plans stay on this device (RT_PLANS_KEY). Only the owner and accounts ticked
+   "Can see Rotation" see it. Our players only. Not in the stat search: a plan, not a stat. */
+const RT = { view: '', goal: 'net', grid: {}, pos: {}, out: [], plan: '', note: '', auto: true, rebuild: false };
+const RT_GOALS = [['net', 'Best net rating'], ['def', 'Best defense'], ['off', 'Best offense'], ['bal', 'Balanced (more rest)']];
+const RT_PLANS_KEY = 'rotationPlans';
+const RT_K = 20;          // possessions of the level above mixed into each rating
+const RT_MIN_SEC = 180;   // Build for Me uses players with 3:00+ in these games (Production's minimum per bucket too)
+const RT_SUB = 1.5;       // a sub mid-quarter must gain 1.5 net points per 100 possessions, so the chart doesn't churn
+const RT_TIRED = 0.3;     // how much the 5's fatigue moves the team's points per possession
+const rtQM = () => Math.round(pbpQLen(1) / 60);   // minutes in a quarter (8)
+const rtN = () => 4 * rtQM();
+function canSeeRotation() {
+  const a = teamAuth();
+  if (!a || a.user.role === 'fan') return false;
+  return a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('rotation');
+}
+// The model from the games E (G = the ones with a play-by-play): { P (by pbpNorm name), list (most minutes first), five(ks), pace }
+function rtData(E, G) {
+  const { A, players } = grAll(G, 'full');
+  const blank = () => ({ sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0 });
+  const add = (u, c) => { u.sec += c.sec; u.oPoss += c.oPoss; u.dPoss += c.dPoss; u.pf += c.us.pts; u.pa += c.them.pts; return u; };
+  const get = (m, k, mk) => m.get(k) || m.set(k, mk()).get(k);
+  const T = blank(), U = new Map(), PR2 = new Map(), P = new Map();
+  for (const { c } of A) {
+    const ks = [...c.ks].sort();
+    add(T, c); add(get(U, ks.join('|'), blank), c);
+    ks.forEach((k, i) => {
+      const p = add(get(P, k, () => Object.assign(blank(), { key: k, name: (players.get(k) || {}).name || k, box: pbpBox() })), c);
+      if (c.pl[k]) for (const f in p.box) p.box[f] += c.pl[k][f];
+      for (let j = i + 1; j < 5; j++) add(get(PR2, k + '|' + ks[j], blank), c);
+    });
+  }
+  const tO = T.oPoss ? T.pf / T.oPoss : 1, tD = T.dPoss ? T.pa / T.dPoss : 1;
+  const shrink = (u, o, d) => ({ o: (u.pf + RT_K * o) / (u.oPoss + RT_K), d: (u.pa + RT_K * d) / (u.dPoss + RT_K) });
+  const adv = new Map(seasonAdvanced(E).rows.map(r => [pbpNorm(r.name), r.posS]));
+  const keep = PR.chunk;   // Production's 1-minute buckets, whatever chunk that tab shows
+  let F;
+  PR.chunk = 60;
+  try { F = new Map(prodSum(G, 'stint').map(u => [u.key, prCells(u, PR_STATS[0], RT_MIN_SEC)])); } finally { PR.chunk = keep; }
+  const list = [...P.values()].filter(p => p.sec > 0).sort((a, b) => b.sec - a.sec);
+  list.forEach(p => {
+    p.r = shrink(p, tO, tD);
+    const v = adv.get(p.key), r = F.get(p.key);
+    p.pos0 = v == null ? 3 : Math.max(1, Math.min(5, Math.round(v)));
+    // fatigue: his Game Score in each minute since check-in vs his average (thin minutes count less), kept within 0.6–1.3
+    p.fat = r && r.pctMode ? r.cells.map(c => (c.v == null ? 1 : Math.max(0.6, Math.min(1.3, 1 + c.d * c.sec / (c.sec + 180))))) : null;
+    p.drop = r ? r.drop : null;   // the minute he usually drops off (Production's "Drops off at")
+  });
+  const cache = new Map();
+  const five = ks => {
+    const s = [...ks].sort(), key = s.join('|');
+    let r = cache.get(key);
+    if (r) return r;
+    let o = 0, d = 0;
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+      const a = P.get(s[i]), b = P.get(s[j]), pr = shrink(PR2.get(s[i] + '|' + s[j]) || blank(), (a.r.o + b.r.o) / 2, (a.r.d + b.r.d) / 2);
+      o += pr.o / 10; d += pr.d / 10;
+    }
+    r = shrink(U.get(key) || blank(), o, d);
+    cache.set(key, r);
+    return r;
+  };
+  return { P, list, five, tO, tD, pace: T.sec ? (T.oPoss + T.dPoss) / 2 / T.sec : 0 };   // pace: each team's possessions per second
+}
+const rtFat = (p, i) => (p && p.fat ? p.fat[Math.min(i, p.fat.length - 1)] : 1);
+// Points per possession (ours, theirs) for these 5; fs = their fatigue multipliers this minute
+function rtFive(D, ks, fs) {
+  const r = D.five(ks), f = fs ? fs.reduce((a, b) => a + b, 0) / fs.length - 1 : 0;
+  return { o: r.o * (1 + RT_TIRED * f), d: r.d * (1 - RT_TIRED * f) };
+}
+const rtScore = (D, ks, fs, goal) => { const r = rtFive(D, ks, fs); return 100 * (goal === 'off' ? r.o : goal === 'def' ? -r.d : r.o - r.d); };
+function rtCombos(C, locked, cb) {   // every 5 from C that keeps everyone in locked
+  const rest = C.filter(k => !locked.includes(k)), need = 5 - locked.length, pick = [];
+  if (need < 0) return;
+  const go = i => {
+    if (pick.length === need) { cb(locked.concat(pick)); return; }
+    for (let j = i; j <= rest.length - (need - pick.length); j++) { pick.push(rest[j]); go(j + 1); pick.pop(); }
+  };
+  go(0);
+}
+/* Build for Me: minute by minute, the best 5 for the goal among the players allowed on. A player comes out once he
+   reaches his drop-off minute (2 at the least) or 6 minutes in a row (4 for Balanced); one who just came in stays 2
+   minutes; one who just sat waits 2 minutes. Positions: at least one 1 or 2, at most two 4s and 5s, and a small bonus for
+   each different position. A mid-quarter sub costs RT_SUB; quarter starts are free. Halftime rests everyone. */
+function rtBuild(D, goal, pos, out) {
+  const N = rtN(), H = N / 2, QM = rtQM(), maxSt = goal === 'bal' ? 4 : 6, grid = {};
+  D.list.forEach(p => { grid[p.key] = Array(N).fill(false); });
+  const pool = D.list.filter(p => p.sec >= RT_MIN_SEC && !(out || []).includes(p.key));
+  if (pool.length < 5) return grid;
+  const posOf = k => (pos && pos[k]) || D.P.get(k).pos0;
+  const okPos = ks => { const v = ks.map(posOf); return v.some(x => x <= 2) && v.filter(x => x >= 4).length <= 2; };
+  const solo = p => p.r.o - p.r.d, st = {}, rest = {};
+  pool.forEach(p => { st[p.key] = -1; rest[p.key] = 99; });   // st: his minute of the stint (-1 = on the bench)
+  let cur = [];
+  for (let m = 0; m < N; m++) {
+    if (m === H) pool.forEach(p => { rest[p.key] = 99; });
+    const idx = k => (m !== H && st[k] >= 0 ? st[k] + 1 : 0);
+    const forced = k => { const p = D.P.get(k), i = idx(k); return i >= maxSt || (p.drop != null && i >= Math.max(2, p.drop)); };
+    const locked = cur.filter(k => idx(k) === 1);
+    const stay = cur.filter(k => !forced(k));
+    const bench = pool.filter(p => !cur.includes(p.key) && rest[p.key] >= 2).sort((a, b) => solo(b) - solo(a)).map(p => p.key);
+    let C = [...new Set([...stay, ...bench])].slice(0, 10);
+    if (C.length < 5) C = [...new Set([...C, ...cur, ...pool.map(p => p.key)])].slice(0, 10);   // short-handed: tired legs come back
+    let best = null, bestV = -Infinity, bestOk = false;
+    rtCombos(C, locked, ks => {
+      const ok = okPos(ks);
+      if (bestOk && !ok) return;
+      const v = rtScore(D, ks, ks.map(k => rtFat(D.P.get(k), idx(k))), goal) + 0.5 * new Set(ks.map(posOf)).size
+        - (m % QM ? RT_SUB * ks.filter(k => !cur.includes(k)).length : 0);
+      if ((ok && !bestOk) || v > bestV) { best = ks; bestV = v; bestOk = ok; }
+    });
+    if (!best) best = C.slice(0, 5);
+    pool.forEach(({ key: k }) => {
+      if (best.includes(k)) { st[k] = idx(k); rest[k] = 0; grid[k][m] = true; }
+      else { if (st[k] >= 0) rest[k] = 0; st[k] = -1; rest[k]++; }
+    });
+    cur = best;
+  }
+  return grid;
+}
+/* The expected game from a chart: each minute's 5, points for and against (only minutes with exactly 5), each player's
+   line ([game, 1st half, 2nd half]; his rates per minute × his fatigue that minute, turnovers and fouls ÷ it), quarter /
+   half / game totals and the stretches the same 5 stayed on (runs). */
+function rtSim(D, grid) {
+  const N = rtN(), H = N / 2, QM = rtQM(), live = D.list.filter(p => grid[p.key]), st = {}, line = {}, min = [];
+  live.forEach(p => { st[p.key] = -1; line[p.key] = [0, 1, 2].map(() => ({ min: 0, box: pbpBox() })); });
+  for (let m = 0; m < N; m++) {
+    const on = [], fs = [], tired = [];
+    live.forEach(p => {
+      const k = p.key;
+      if (!grid[k][m]) { st[k] = -1; return; }
+      st[k] = m !== H && st[k] >= 0 ? st[k] + 1 : 0;
+      const f = rtFat(p, st[k]);
+      on.push(k); fs.push(f);
+      if (p.drop != null && st[k] >= p.drop) tired.push(k);
+      for (const L of [line[k][0], line[k][m < H ? 1 : 2]]) {
+        L.min++;
+        for (const x in L.box) L.box[x] += (p.box[x] * 60 / p.sec) * (x === 'tov' || x === 'pf' ? 1 / f : f);
+      }
+    });
+    const r = on.length === 5 ? rtFive(D, on, fs) : null, poss = 60 * D.pace;
+    min.push({ on, tired, ok: !!r, pf: r ? poss * r.o : 0, pa: r ? poss * r.d : 0 });
+  }
+  const sum = (a, b) => { const t = { pf: 0, pa: 0, skip: 0 }; for (let m = a; m < b; m++) { t.pf += min[m].pf; t.pa += min[m].pa; if (!min[m].ok) t.skip++; } return t; };
+  const runs = [];
+  for (let m = 0; m < N; m++) {
+    const key = min[m].ok ? [...min[m].on].sort().join('|') : '', last = runs[runs.length - 1];
+    if (last && last.key === key) last.to = m + 1;
+    else runs.push({ key, from: m, to: m + 1 });
+  }
+  return { min, line, runs, q: [0, 1, 2, 3].map(i => sum(i * QM, (i + 1) * QM)), h: [sum(0, H), sum(H, N)], g: sum(0, N), sum };
+}
+const rtPlans = () => { const x = lsJSON(RT_PLANS_KEY, {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; };
+function rtSave(name) {
+  name = String(name || '').trim().slice(0, 40);
+  if (!name) { toast('Give the plan a name first.', 2500); return; }
+  const all = rtPlans(), grid = {};
+  for (const [k, g] of Object.entries(RT.grid)) if (g.some(Boolean)) grid[k] = g.map(x => (x ? 1 : 0)).join('');
+  all[name] = { grid, pos: RT.pos, out: RT.out, goal: RT.goal, at: Date.now() };
+  if (lsPut(RT_PLANS_KEY, all)) { RT.plan = name; toast(`Saved “${name}” on this device.`, 2500); }
+  else toast('This device wouldn’t save it (private browsing?).', 4000);
+}
+function rtLoad(name) {
+  const x = rtPlans()[name];
+  if (!x) return;
+  const N = rtN(), grid = {}, pos = {};
+  for (const [k, s] of Object.entries(x.grid || {})) grid[k] = Array.from({ length: N }, (_, m) => String(s)[m] === '1');
+  for (const [k, v] of Object.entries(x.pos || {})) if ([1, 2, 3, 4, 5].includes(v)) pos[k] = v;
+  Object.assign(RT, { grid, pos, out: Array.isArray(x.out) ? x.out.map(String) : [], goal: RT_GOALS.some(g => g[0] === x.goal) ? x.goal : 'net',
+    plan: name, note: '', auto: false, rebuild: false });
+}
+// Every player gets a position and a row; Build for Me runs when asked, or the first time the tab has players
+function rtFill(D) {
+  const N = rtN();
+  D.list.forEach(p => {
+    if (![1, 2, 3, 4, 5].includes(RT.pos[p.key])) RT.pos[p.key] = p.pos0;
+    if (!Array.isArray(RT.grid[p.key]) || RT.grid[p.key].length !== N) RT.grid[p.key] = Array(N).fill(false);
+  });
+  if (RT.rebuild || (RT.auto && !D.list.some(p => RT.grid[p.key].some(Boolean)))) {
+    Object.assign(RT.grid, rtBuild(D, RT.goal, RT.pos, RT.out));
+    RT.rebuild = RT.auto = false;
+  }
+}
+const rtView = () => RT.view || (RT.view = matchMedia('(max-width: 600px)').matches ? 'h1' : 'game');   // phones start on a half
+function rotationHTML() {
+  const ALL = seasonEntries(), cloud = !!COACH_SEASON;
+  const note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
+  if (!ALL.length) return note(cloud
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. The rotation is built once a game is finished and its play-by-play is in.')
+    : 'No finished games on this device yet. The rotation comes from each game&rsquo;s play-by-play (Dashboard &gt; Import Play-by-play CSV).');
+  const E = seasonFilter(ALL, true), G = grGames(E), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="rf');
+  const head = `<div class="rphead"><div><div class="rptitle">Rotation</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · from ${G.length} of ${E.length} game${E.length === 1 ? '' : 's'}`
+    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}${G.length < E.length ? ' · only games with a play-by-play' : ''}</div></div></div>`;
+  if (!E.length) return head + fbar + note('No games match these filters. Change one, or tap Clear filters.');
+  if (!G.length) return head + fbar + note(`None of these games has its play-by-play in yet. The rotation (who was on the floor, and how each group did) comes only from the play-by-play CSV${cloud ? '' : ': Dashboard &gt; Import Play-by-play CSV'}.`);
+  const D = rtData(E, G);
+  if (D.list.length < 5) return head + fbar + note('Fewer than 5 of our players in these games&rsquo; play-by-play.');
+  rtFill(D);
+  const S = rtSim(D, RT.grid), N = rtN(), H = N / 2, QM = rtQM(), v = rtView(), [a, b] = v === 'h1' ? [0, H] : v === 'h2' ? [H, N] : [0, N];
+  const n1 = x => (Math.round(x * 10) / 10).toFixed(1), sg = x => { const r = Math.round(x * 10) / 10; return (r > 0 ? '+' : '') + (r || 0).toFixed(1); }, qs = m => (m % QM === 0 ? ' qs' : '');
+  const pmStyle = x => ` style="background:${tokA(x >= 0 ? '--success' : '--danger', Math.min(0.5, 0.12 + Math.abs(x) / 6).toFixed(2))}"`;
+  // ---- the controls ----
+  const chip = (k, val, l, on) => `<button class="sfchip${on ? ' on' : ''}" data-rt="${k}" data-v="${val}">${l}</button>`;
+  const plans = rtPlans(), names = Object.keys(plans).sort();
+  const ctrl = '<div class="rpcard">'
+    + `<div class="gtags"><span>Goal</span><select class="sfsel" data-rtsel="goal" aria-label="Goal">${RT_GOALS.map(([g, l]) => `<option value="${g}"${RT.goal === g ? ' selected' : ''}>${l}</option>`).join('')}</select>`
+    + `${chip('build', '', 'Build for Me', true)}${chip('clear', '', 'Clear', false)}</div>`
+    + `<div class="gtags"><span>Show</span><div class="seg prseg">${[['game', 'Full Game'], ['h1', '1st Half'], ['h2', '2nd Half']].map(([x, l]) => chip('view', x, l, v === x)).join('')}</div></div>`
+    + `<div class="gtags"><span>Plans</span><input class="sfsel rtname" id="rtName" maxlength="40" placeholder="Name, e.g. vs East" value="${escAttr(RT.plan)}" aria-label="Plan name">${chip('save', '', 'Save', false)}`
+    + (names.length ? `<select class="sfsel" data-rtsel="load" aria-label="Saved plans"><option value="">Open a saved plan&hellip;</option>${names.map(n => `<option value="${escAttr(n)}">${escH(n)}</option>`).join('')}</select>` : '')
+    + (RT.plan && plans[RT.plan] ? chip('del', '', 'Delete This Plan', false) : '') + '</div>'
+    + (RT.note ? `<p class="rpnote" style="margin:8px 0 0">${RT.note}</p>` : '') + '</div>';
+  // ---- the chart ----
+  const cols = [];
+  for (let m = a; m < b; m++) cols.push(m);
+  const tiredAt = new Set();
+  S.min.forEach((x, m) => x.tired.forEach(k => tiredAt.add(k + '@' + m)));
+  const thead = `<thead><tr><th class="rtnm" rowspan="2">Player</th>${[0, 1, 2, 3].filter(q => q * QM >= a && q * QM < b).map(q => `<th colspan="${QM}" class="qs">Q${q + 1}</th>`).join('')}<th rowspan="2">MIN</th></tr>`
+    + `<tr>${cols.map(m => `<th class="rtm${qs(m)}">${m % QM + 1}</th>`).join('')}</tr></thead>`;
+  const rows = D.list.map(p => {
+    const k = p.key, out = RT.out.includes(k), g = RT.grid[k], ps = RT.pos[k];
+    return `<tr${out ? ' class="rtout"' : ''}><td class="rtnm"><b>${escH(p.name)}</b><span class="rtctl"><select class="rtpos" data-rtpos="${escAttr(k)}" aria-label="${escAttr(p.name)}: position">`
+      + [1, 2, 3, 4, 5].map(x => `<option value="${x}"${x === ps ? ' selected' : ''}>${x}</option>`).join('') + '</select>'
+      + `<label><input type="checkbox" data-rtout="${escAttr(k)}"${out ? ' checked' : ''}> Out</label></span>${p.drop != null ? `<small>Drops off at ${p.drop} min</small>` : ''}</td>`
+      + cols.map(m => `<td class="rtc${qs(m)}${g[m] ? ` on rtp${ps}${tiredAt.has(k + '@' + m) ? ' tired' : ''}` : ''}" data-k="${escAttr(k)}" data-m="${m}"></td>`).join('')
+      + `<td class="rtmin">${g.slice(a, b).filter(Boolean).length}</td></tr>`;
+  }).join('');
+  const cnt = cols.map(m => { const n = S.min[m].on.length; return `<td class="rtcnt${qs(m)}${n === 5 ? '' : ' bad'}">${n}</td>`; }).join('');
+  const pms = S.runs.map(r => ({ key: r.key, from: Math.max(a, r.from), to: Math.min(b, r.to) })).filter(r => r.to > r.from).map(r => {
+    const t = S.sum(r.from, r.to), pm = t.pf - t.pa;
+    return `<td colspan="${r.to - r.from}" class="rtpm${qs(r.from)}"${r.key ? pmStyle(pm) : ''}>${r.key ? sg(pm) : '&mdash;'}</td>`;
+  }).join('');
+  const key = `<p class="rpnote rtkey">Position:${[1, 2, 3, 4, 5].map(x => `<i class="rtsw rtp${x}"></i>${x}`).join('')}<i class="rtsw tired rtp3"></i>past his drop-off</p>`;
+  const chart = `<div class="rpcard"><h3>Rotation chart</h3><div class="tscroll rtscroll"><table class="stbl rtgrid">${thead}<tbody>${rows}</tbody>`
+    + `<tfoot><tr><td class="rtnm">On the floor</td>${cnt}<td></td></tr><tr><td class="rtnm">Lineup +/-</td>${pms}<td></td></tr></tfoot></table></div>${key}`
+    + '<p class="rpnote">Tap a box to put a player in or take him out; drag along a row to do several. Each minute needs exactly 5 (the On the floor row turns red when it doesn&rsquo;t). '
+    + 'Pick each player&rsquo;s position (1&ndash;5): it sets his color and what Build for Me looks for. Out = not playing tonight. '
+    + 'Striped = he is past the minute where he usually drops off (Production tab). Lineup +/- = what each group of 5 is expected to do while it stays on.</p></div>';
+  // ---- the expected score and player lines ----
+  const tr = (l, t, sum) => { const pm = t.pf - t.pa; return `<tr${sum ? ' class="rtsum"' : ''}><td class="luname">${l}</td><td>${n1(t.pf)}</td><td>${n1(t.pa)}</td><td style="color:var(${pm >= 0 ? '--success' : '--danger'})">${sg(pm)}</td></tr>`; };
+  const team = `<div class="rpcard"><h3>Expected score</h3><div class="tscroll"><table class="stbl rtteam"><thead><tr><th></th><th>${escH(DEFAULT_TEAMS.A)}</th><th>Them</th><th>+/-</th></tr></thead><tbody>`
+    + S.q.map((t, i) => tr(`Q${i + 1}`, t)).join('') + tr('1st Half', S.h[0], true) + tr('2nd Half', S.h[1], true) + tr('Game', S.g, true) + '</tbody></table></div>'
+    + (S.g.skip ? `<p class="rpnote" style="color:var(--danger)">${S.g.skip} minute${S.g.skip === 1 ? '' : 's'} without exactly 5 on the floor ${S.g.skip === 1 ? 'is' : 'are'} left out of the score.</p>` : '')
+    + `<p class="rpnote">Each minute: ${n1(60 * D.pace)} possessions each (your pace in these games) × the points per possession that group of 5 scored and allowed. A group with little time together leans on how its pairs did, and a pair on how each player did. Tired players (past their drop-off) pull it down a little.</p></div>`;
+  const li = v === 'h1' ? 1 : v === 'h2' ? 2 : 0, f1 = x => x.toFixed(1);
+  const pl = D.list.map(p => ({ p, L: S.line[p.key][li] })).filter(x => x.L.min > 0), tot = { min: 0, box: pbpBox() };
+  pl.forEach(x => { tot.min += x.L.min; for (const f in tot.box) tot.box[f] += x.L.box[f]; });
+  const line = L => { const x = L.box; return [L.min, f1(x.pts), `${f1(x.fgm - x.tpm)}-${f1(x.fga - x.tpa)}`, `${f1(x.tpm)}-${f1(x.tpa)}`, `${f1(x.ftm)}-${f1(x.fta)}`,
+    f1(x.oreb + x.dreb), f1(x.ast), f1(x.tov), f1(x.stl), f1(x.blk), f1(gameScoreOf(x))].map(c => `<td>${c}</td>`).join(''); };
+  const players = `<div class="rpcard"><h3>Expected player lines</h3><div class="tscroll"><table class="stbl rtlines"><thead><tr><th>Player</th>`
+    + ['MIN', 'PTS', '2PM-A', '3PM-A', 'FTM-A', 'REB', 'AST', 'TOV', 'STL', 'BLK', 'GmSc'].map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>'
+    + pl.map(x => `<tr><td class="luname">${escH(x.p.name)}</td>${line(x.L)}</tr>`).join('') + `<tr class="rtsum"><td class="luname">Total</td>${line(tot)}</tr></tbody></table></div>`
+    + `<p class="rpnote">${li ? (li === 1 ? '1st half' : '2nd half') : 'Whole game'}: each player&rsquo;s own rates per minute in these games, times how fresh he is that minute. These lines come from each player, the score above from each group of 5, so the points needn&rsquo;t match exactly.</p></div>`;
+  return head + fbar + ctrl + chart + team + players
+    + '<p class="gnote">From each game&rsquo;s play-by-play CSV. A plan, not a promise: it only knows what happened in these games. Plans are kept on this device. The filters are this tab&rsquo;s own, like the Season tab&rsquo;s.</p>';
+}
+function renderRotation() { const el = $('rView'); el.innerHTML = rotationHTML(); tagGlossary(el); }
+function redrawRotation() {
+  const el = $('rView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop, g = el.querySelector('.rtscroll'), x = g ? g.scrollLeft : 0;
+  renderRotation(); sc.scrollTop = y;
+  const g2 = el.querySelector('.rtscroll');
+  if (g2) g2.scrollLeft = x;
+}
+$('rView').addEventListener('click', e => {
+  if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
+  const f = e.target.closest('[data-sf]');
+  if (f) {
+    if (f.dataset.sf === 'clear') Object.assign(SFILT, SF_EMPTY);
+    else SFILT[f.dataset.sf] = f.dataset.sf === 'last' ? Number(f.dataset.v) : f.dataset.v;
+    return redrawRotation();
+  }
+  const b = e.target.closest('[data-rt]');
+  if (b) {
+    const k = b.dataset.rt;
+    RT.note = '';
+    if (k === 'view') RT.view = ['game', 'h1', 'h2'].includes(b.dataset.v) ? b.dataset.v : 'game';
+    else if (k === 'build') RT.rebuild = true;
+    else if (k === 'clear') { RT.grid = {}; RT.auto = false; }
+    else if (k === 'save') rtSave(($('rView').querySelector('#rtName') || {}).value);
+    else if (k === 'del' && RT.plan && confirm(`Delete the plan “${RT.plan}” from this device?`)) { const all = rtPlans(); delete all[RT.plan]; lsPut(RT_PLANS_KEY, all); RT.plan = ''; }
+    return redrawRotation();
+  }
+  const r = e.target.closest('[data-r]');
+  if (!r) return;
+  if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('rView'), '');
+  if (r.dataset.r === 'glclose') { const p = $('rView').querySelector('.glpop'); if (p) p.remove(); }
+});
+$('rView').addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (sfApply(t.id, t.value)) return redrawRotation();
+  if (d.rtsel === 'goal') { RT.goal = RT_GOALS.some(g => g[0] === t.value) ? t.value : 'net'; RT.note = 'Tap Build for Me to rebuild the chart for this goal.'; return redrawRotation(); }
+  if (d.rtsel === 'load') { rtLoad(t.value); return redrawRotation(); }
+  if (d.rtpos) { const x = Number(t.value); if ([1, 2, 3, 4, 5].includes(x)) RT.pos[d.rtpos] = x; RT.note = 'Position changed. Build for Me uses it the next time you tap it.'; return redrawRotation(); }
+  if (d.rtout) {
+    const k = d.rtout;
+    RT.out = RT.out.filter(x => x !== k);
+    if (t.checked) { RT.out.push(k); if (RT.grid[k]) RT.grid[k] = RT.grid[k].map(() => false); RT.note = 'Out tonight: his minutes are cleared. Tap Build for Me to fill them.'; }
+    return redrawRotation();
+  }
+});
+// Tap a box, or drag along a row: one player, in or out. A finger that scrolls the page instead puts the row back.
+let RT_PAINT = null;
+function rtPaint(c) {
+  RT.grid[RT_PAINT.k][Number(c.dataset.m)] = RT_PAINT.v;
+  c.className = c.className.replace(/ (on|rtp\d|tired)\b/g, '') + (RT_PAINT.v ? ` on rtp${RT.pos[RT_PAINT.k]}` : '');
+}
+$('rView').addEventListener('pointerdown', e => {
+  const c = e.target.closest('td.rtc');
+  if (!c || e.button > 0 || c.closest('tr.rtout') || !RT.grid[c.dataset.k]) return;
+  const g = RT.grid[c.dataset.k];
+  RT_PAINT = { k: c.dataset.k, v: !g[Number(c.dataset.m)], was: g.slice(), id: e.pointerId };
+  rtPaint(c);
+});
+document.addEventListener('pointermove', e => {
+  if (!RT_PAINT || e.pointerId !== RT_PAINT.id) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest('td.rtc');
+  if (c && c.dataset.k === RT_PAINT.k) rtPaint(c);
+});
+document.addEventListener('pointerup', e => { if (RT_PAINT && e.pointerId === RT_PAINT.id) { RT_PAINT = null; redrawRotation(); } });
+document.addEventListener('pointercancel', e => { if (RT_PAINT && e.pointerId === RT_PAINT.id) { RT.grid[RT_PAINT.k] = RT_PAINT.was; RT_PAINT = null; redrawRotation(); } });
 
 /* ===================== Players tab =====================
    One of our players over the games the Season filters pick (SFILT without its Player filter: this tab picks its own
@@ -12333,11 +12731,13 @@ function renderHub() {
   document.querySelector('.tabs button[data-t="groups"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="prod"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="charts"]').hidden = !!VIEW;
+  document.querySelector('.tabs button[data-t="rotation"]').hidden = !!VIEW || !canSeeRotation();
   document.querySelector('.tabs button[data-t="scout"]').hidden = !!VIEW || !canSeeScout();
   document.querySelector('.gback').hidden = !!VIEW;
-  const many = t => t === 'games' || t === 'profile' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'prod' || t === 'charts' || t === 'scout';   // tabs about every game, not the picked one
+  const many = t => t === 'games' || t === 'profile' || t === 'season' || t === 'players' || t === 'compare' || t === 'lineups' || t === 'groups' || t === 'prod' || t === 'charts' || t === 'rotation' || t === 'scout';   // tabs about every game, not the picked one
   if (VIEW && many(HUB.tab)) HUB.tab = 'dash';
   if (HUB.tab === 'scout' && !canSeeScout()) HUB.tab = 'games';
+  if (HUB.tab === 'rotation' && !canSeeRotation()) HUB.tab = 'games';
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === HUB.tab); b.setAttribute('aria-selected', String(b.dataset.t === HUB.tab)); });
   tabsShowOn($('games'));
   $('dashView').hidden = HUB.tab !== 'dash';
@@ -12349,6 +12749,7 @@ function renderHub() {
   $('groupView').hidden = HUB.tab !== 'groups';
   $('productionView').hidden = HUB.tab !== 'prod';
   $('chartView').hidden = HUB.tab !== 'charts';
+  $('rotationView').hidden = HUB.tab !== 'rotation';
   $('scoutView').hidden = HUB.tab !== 'scout';
   $('gamesView').hidden = HUB.tab !== 'games';
   $('profileView').hidden = HUB.tab !== 'profile';
@@ -12363,6 +12764,7 @@ function renderHub() {
   else if (HUB.tab === 'groups') renderGroups();
   else if (HUB.tab === 'prod') renderProduction();
   else if (HUB.tab === 'charts') renderCharts();
+  else if (HUB.tab === 'rotation') renderRotation();
   else if (HUB.tab === 'scout') { if (!$('scView').innerHTML || SC.view === 'list') renderScout(); }   // a scout being edited is never redrawn under the coach
   else if (HUB.tab === 'profile') renderProfile();
   else renderGames();
