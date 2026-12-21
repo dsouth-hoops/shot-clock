@@ -719,6 +719,9 @@ applyTheme();
   .tmwin label { display: block; margin-top: 10px; font-size: var(--fs-subhead); color: var(--old-text-soft); }
   .tmwin input, .tmwin select { width: 100%; margin-top: 4px; padding: 10px; font-size: var(--fs-body); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-control);
     user-select: text; -webkit-user-select: text; box-sizing: border-box; }
+  #pfPricing input:not([type=checkbox]) { padding: 8px 10px; font-size: var(--fs-body); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-control); box-sizing: border-box; }
+  #pfPricing label > input { display: block; width: 100%; margin-top: 4px; }
+  #pfPricing input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: none; }
   /* Team accounts: which report pages an account may edit */
   .tmedit { margin-top: 10px; font-size: var(--fs-subhead); color: var(--old-text-soft); }
   .tmedit .tmchks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
@@ -1569,7 +1572,7 @@ applyTheme();
   #scView .scbtns { gap: 0 4px; margin-left: -8px; }
   /* ===================== Stat tracker (PLAN.md §5k) =====================
      Scoreboard bar on top, our 5 as cards on the left ("On the floor", no court drawing), one action panel on the right (the opponent
-     bar on top of it), bench + menu along the bottom. --tku = the team colour from the tracker's Settings. */
+     bar on top of it, or under our 5 when their players are tracked); each bench right under its team, menu along the bottom. --tku = the team colour from the tracker's Settings. */
   #trk { --tku: #5b21b6; --tku-ink: #fff; --mk: #15803d; --ms: #dc2626; position: fixed; inset: 0; z-index: 60; background: #0e0e10; color: var(--text);
     display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
     font-family: -apple-system, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
@@ -1645,7 +1648,7 @@ applyTheme();
   #trk .tkoc small { font-size: 10px; color: #a1a1aa; }
   #trk .tkoc.sel { outline: 3px solid var(--warning); outline-offset: 1px; }
   #trk .tkobench { display: flex; gap: 6px; align-items: center; margin-top: 6px; overflow-x: auto; font-size: 10px; color: #71717a; letter-spacing: .1em; text-transform: uppercase; }
-  #trk .tkoc.b { flex-direction: row; padding: 3px 8px 3px 3px; flex: none; background: #232327; border: 1px solid #2e2e33; }
+  #trk .tkoc.b { flex-direction: row; padding: 3px; flex: none; background: #232327; border: 1px solid #2e2e33; }
   #trk .tkoc.b .tkn { width: 22px; height: 22px; line-height: 22px; font-size: 11px; }
   #trk .tkoc.b small { display: none; }
   #trk .tklbl { font: 700 10px/1 -apple-system, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #71717a; margin: 4px 2px -2px; }
@@ -1659,10 +1662,12 @@ applyTheme();
   #trk .tkfoot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
   #trk .tkhint { color: #8c8c94; font-size: 12px; flex: 1; line-height: 1.3; }
   /* Bench + menu */
-  #trk .tkbot { display: flex; align-items: center; gap: 8px; min-height: 58px; }
-  #trk .tkbot .tklbl { margin: 0 4px 0 2px; }
-  #trk .tkbench { display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; align-items: center; }
-  #trk .tkb { display: flex; gap: 8px; align-items: center; background: #1f1f23; border: 1px solid #2e2e33; border-radius: 12px; padding: 6px 12px 6px 6px; font-size: 13px; touch-action: none; white-space: nowrap; }
+  #trk .tkbot { display: flex; justify-content: flex-end; }
+  #trk .tkleft { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #trk .tkleft .tkcourt { flex: 1; }
+  #trk .tkbench { display: flex; gap: 8px; min-width: 0; overflow-x: auto; align-items: center; }
+  #trk .tkbench .tklbl { margin: 0 4px 0 2px; }
+  #trk .tkb { display: flex; gap: 8px; align-items: center; background: #1f1f23; border: 1px solid #2e2e33; border-radius: 12px; padding: 6px; font-size: 13px; touch-action: none; white-space: nowrap; }
   #trk .tkb .tkn { width: 32px; height: 32px; line-height: 32px; font-size: 14px; }
   #trk .tkb small { color: #8c8c94; margin-left: 2px; }
   #trk .tkmenu { display: flex; background: #18181b; border: 1px solid #26262b; border-radius: 14px; padding: 4px; gap: 2px; flex: none; }
@@ -1712,6 +1717,9 @@ applyTheme();
   #trk .tkghost { position: fixed; z-index: 70; pointer-events: none; opacity: .9; transform: translate(-50%, -50%) scale(1.05); }
   body:has(#trk) #toast { z-index: 80; border: 1px solid #3f3f46; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 16px; }   /* tracker messages show above the tracker (they were hidden under it) */
   #trk .tkturn { display: none; }
+  #tkAlert { position: fixed; z-index: 81; left: 50%; bottom: calc(21vh + 56px); transform: translateX(-50%); background: var(--surface); color: var(--text); border: 2px solid var(--warning); border-radius: var(--radius-card);
+    padding: .6em 1.2em; font: 700 18px/1.2 -apple-system, system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .2s; white-space: nowrap; }
+  #tkAlert.show { opacity: 1; }
   /* iPad landscape (1024–1180 wide): smaller cards, clock and scores so all of it fits on the screen */
   @media (max-width: 1199px) {
     #trk .tkgrid { gap: 14px 10px; }
@@ -1727,6 +1735,57 @@ applyTheme();
     #trk .go { width: 54px; height: 54px; }
     #trk .tkends .tkbtn { padding: 8px 10px; }
     #trk .tkmenu button { padding: 8px 9px; }
+  }
+  /* Phone held sideways (user, 2026-12-21): one row of 5 small cards (number, points, fouls) per team, TEAM target beside them, bench
+     under them; actions without labels; icon-only menu. Names, minutes and the dip bar are left out to fit 375–430 px of height. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #trk { gap: 5px; padding: 5px max(8px, env(safe-area-inset-right)) 5px max(8px, env(safe-area-inset-left)); }
+    #trk .tktop { gap: 6px; padding: 3px 8px; border-radius: 12px; }
+    #trk .tkghostbtn, #trk .tkbtn { min-height: 34px; padding: 4px 9px; font-size: 12px; border-radius: 10px; }
+    #trk .tkteamsb { gap: 6px; }
+    #trk .tkteamsb .nm { font-size: 10px; max-width: 100px; }
+    #trk .tkteamsb .meta { margin-top: 2px; gap: 4px; font-size: 10px; }
+    #trk button.tm { min-height: 22px; padding: 2px 5px; font-size: 9px; }
+    #trk .tkteamsb .sc { font-size: 24px; min-width: 30px; }
+    #trk .tkclock { gap: 8px; }
+    #trk #tkClock { font-size: 20px; min-width: 72px; padding: 3px 6px; }
+    #trk .tkclock .q { margin-top: 2px; padding: 2px 8px; font-size: 10px; }
+    #trk .go { width: 38px; height: 38px; font-size: 16px; box-shadow: none; }
+    #trk .tkends { gap: 4px; }
+    #trk .tkmain { grid-template-columns: minmax(0, 1fr) minmax(0, 37%); gap: 5px; }
+    #trk .tkleft { gap: 5px; }
+    #trk .tkcourt, #trk .tkopp.opl { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 5px 6px; padding: 5px 6px; border-radius: 12px; }
+    #trk .tkcourt { border-top-width: 3px; }
+    #trk .tkfh { grid-row: 1; grid-column: 2; } #trk .tkfh .tklbl { display: none; }
+    #trk .tkuteam { padding: 4px 8px; } #trk .tkuteam small { display: none; }
+    #trk .tkgrid { grid-row: 1; grid-column: 1; flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; align-content: start; }
+    #trk .tkgrid .tkpl { grid-column: auto !important; grid-row: auto !important; grid-template-columns: auto 1fr; gap: 3px; min-height: 0; padding: 4px 6px 4px 4px; border-left-width: 4px; border-radius: 10px; box-shadow: none; }
+    #trk .tkpl .tkn { width: 26px; height: 26px; line-height: 26px; font-size: 13px; }
+    #trk .tkpl .who { grid-row: 2; grid-column: 1 / -1; }
+    #trk .tkpl .who b, #trk .tkpl .who small, #trk .tkpts span, #trk .tkdip, #trk .tkhint, #trk .tkpanel .tklbl, #trk .tka span, #trk .tkoh > div:first-child, #trk .tkochips .tkoc b, #trk .tkopp em, #trk .tkopp:not(.opl) small { display: none; }
+    #trk .tkpl .row { margin: 0; font-size: 0; }
+    #trk .tkf { gap: 2px; } #trk .tkf i { width: 7px; height: 7px; }
+    #trk .tkpts { grid-row: 1; grid-column: 2; text-align: right; font-size: 20px; }
+    #trk .tkbench, #trk .tkobench { flex-wrap: wrap; overflow: visible; }   /* a long bench takes a 2nd line, never a scroll */
+    #trk .tkbench { grid-column: 1 / -1; gap: 5px; }
+    #trk .tkb { padding: 3px; border-radius: 10px; } #trk .tkb .tkn { width: 26px; height: 26px; line-height: 26px; font-size: 12px; }
+    #trk .tkoh { grid-row: 1; grid-column: 2; margin: 0; } #trk .tkoteam { padding: 6px 8px; }
+    #trk .tkochips { grid-row: 1; grid-column: 1; gap: 5px; }
+    #trk .tkoc { padding: 3px 2px; } #trk .tkoc .tkn { width: 24px; height: 24px; line-height: 24px; font-size: 11px; }
+    #trk .tkobench { grid-column: 1 / -1; margin: 0; }
+    #trk .tkpanel { padding: 5px; gap: 4px; border-radius: 12px; }
+    #trk .tkopp { padding: 4px 8px; } #trk .tkopp b { font-size: 12px; }
+    #trk .tkrow { gap: 4px; min-height: 30px; }
+    #trk .tka { font-size: 12px; border-radius: 9px; }
+    #trk .tkmenu { padding: 2px; border-radius: 12px; }
+    #trk .tkmenu button { font-size: 0; min-height: 32px; padding: 4px 12px; }
+  }
+  /* Small phones (iPhone SE, mini): no team names in the scoreboard (us left, them right); the colour dot stays */
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+    #trk .tkteamsb .nm { font-size: 0; max-width: none; }
+    #trk .tkteamsb .nm::before { margin: 0; }
+    #trk .tkteamsb .meta { flex-wrap: wrap; white-space: normal; }
+    #trk button.tm { font-size: 0; } #trk button.tm i { font-size: 9px; margin: 0; }   /* timeouts: just the dots */
   }
   @media (orientation: portrait) { #trk > :not(.tkturn) { display: none; } #trk .tkturn { display: flex; grid-row: 1 / -1; align-items: center; justify-content: center; font-size: 20px; padding: 24px; text-align: center; } }
 </style>
@@ -1971,6 +2030,7 @@ applyTheme();
   <div id="profileView">   <!-- Profile tab (Parker, 2026-12-07): the team cloud card, and for the owner every account inline -->
     <div class="tmcard" id="teamNote" hidden></div>
     <div id="pfAccounts"></div>
+    <div id="pfPricing"></div>
   </div>
 </section>
 <div id="qrModal" hidden>
@@ -2024,7 +2084,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.21-1';
+const APP_VERSION = '2026.12.21-2';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -4532,6 +4592,7 @@ function teamRefresh(changed) {
   else if (HUB.tab === 'profile') {   // signed out: no accounts list; an owner just signed in: show it (not refetched on every sync)
     const own = teamAuth() && teamAuth().user.role === 'owner';
     if (!own) $('pfAccounts').innerHTML = ''; else if (!$('pfAccounts').firstChild) teamAccountsScreen();
+    if (!isAppAdmin(teamAuth())) $('pfPricing').innerHTML = ''; else if (!$('pfPricing').firstChild) renderPricing();
   }
   else if (changed) renderHub();
 }
@@ -7885,7 +7946,24 @@ const TRK_ACTS = [['m1', 'FT', 'mk'], ['m2', '2PT', 'mk'], ['m3', '3PT', 'mk'], 
 const TRK_NAME = { m1: 'FT made', x1: 'FT missed', m2: '2PT made', x2: '2PT missed', m3: '3PT made', x3: '3PT missed', or: 'Off. rebound',
   dr: 'Def. rebound', as: 'Assist', st: 'Steal', bk: 'Block', to: 'Turnover', pf: 'Foul', ch: 'Charge taken', si: 'Sub in', so: 'Sub out', tm: 'Timeout' };
 const TRK_POPS = [['reb', 'After a miss: who got the rebound?'], ['ast', 'After a make: assisted by?'],
-  ['ft', 'After a foul: free throws'], ['stl', 'After a steal: count the other team’s turnover']];
+  ['ft', 'After a foul: free throws'], ['stl', 'After a steal: count the other team’s turnover'], ['foul', 'Foul trouble: 2 in Q1, 3 in Q2, 4 any time']];
+/* Foul trouble message (user, 2026-12-21): 2nd foul in Q1, 3rd in Q2, 4th any time, 5th = fouled out. Fewest words ("3rd foul on 23"),
+   shown 7 seconds. st = tracker state with this foul already in st.ev; t 0 us, 1 them; pi roster index (team fouls: none). '' = no message. */
+// Its own box above the toast, so the play confirmation right after ("Foul: #12 …") can't cut the 7 seconds short
+function trkAlert(m) {
+  let a = $('tkAlert');
+  if (!a) { a = document.createElement('div'); a.id = 'tkAlert'; a.setAttribute('role', 'status'); document.body.appendChild(a); }
+  a.textContent = m; a.classList.add('show');
+  clearTimeout(trkAlert.t); trkAlert.t = setTimeout(() => a.classList.remove('show'), 7000);
+}
+function trkFoulMsg(st, t, pi, q) {
+  const p = pi >= 0 && (t ? st.oroster || [] : st.roster)[pi];
+  if (!p) return '';
+  const n = st.ev.filter(e => e[2] === t && e[3] === pi && e[4] === 'pf').length;
+  if (!(n >= 4 || (n === 2 && q === 1) || (n === 3 && q === 2))) return '';
+  const who = (t ? 'their ' : '') + (p.no == null || p.no === '' ? p.name : p.no);
+  return n >= 5 ? `${who} fouled out` : `${n}${['', '', 'nd', 'rd', 'th'][n]} foul on ${who}`;
+}
 const TRK_SLOTS = [['1 / 3', 1], ['3 / 5', 1], ['5 / 7', 1], ['2 / 4', 2], ['4 / 6', 2]];   // our 5 in the On the floor grid (grid-column, grid-row): 3 on top, 2 below
 let TRK = null;   // { id, g, st, act, sel, mod, pop, timer }
 const trkPopOn = k => lsJSON(TRK_POP_KEY, {})[k] !== false;   // TRK_POP_KEY holds the tracker's Settings: pop-ups on/off + tos
@@ -8131,6 +8209,7 @@ function trkAdd(t, pi, code, noPop) {
   const stamp = TRK.inPop && TRK.stamp ? TRK.stamp : [st.q, Math.ceil(trkMs(st) / 1000)];
   if (!noPop) TRK.stamp = stamp;
   st.ev.push([stamp[0], stamp[1], t, pi, code, lu]);
+  if (code === 'pf' && trkPopOn('foul')) { const m = trkFoulMsg(st, t, pi, stamp[0]); if (m) trkAlert(m); }
   if (!noPop) trkFollow(t, pi, code);
 }
 const trkWho = i => { const p = TRK.st.roster[i]; return p ? `${p.no == null ? '' : '#' + p.no + ' '}${p.name}` : ''; };
@@ -8289,7 +8368,7 @@ function trkClick(e) {
   if (!b) {   // a tap on nothing: cancel a picked action/player first; else on the court it stops or restarts the clock (like the shot clock's middle)
     if (e.target.closest('[data-drag]') || TRK.mod || TRK.pop) return;
     if (TRK.act || TRK.sel != null || TRK.osel != null) { TRK.act = null; TRK.sel = null; TRK.osel = null; return trkRender(); }
-    if (e.target.closest('.tkcourt')) return trkGo();
+    if (e.target.closest('.tkcourt') && !e.target.closest('.tkbench')) return trkGo();
     return;
   }
   const w = b.dataset.tk;
@@ -8525,8 +8604,11 @@ const TRK_ICON = { box: '<rect x="3" y="4" width="18" height="16" rx="2"/><path 
 function trkOppHTML(O) {
   const st = TRK.st, g = TRK.g, line = `${O.pts} PTS · ${O.oreb + O.dreb} REB · ${O.tov} TOV`;
   if (!trkOpl()) return `<div class="tkopp" data-drag="o" data-drop="o"><div><b>${escH(tn(g).B)}</b><small>${line}</small></div><em>Opponent<br>drag or tap</em></div>`;
-  const ob = trkOppBox(st), chip = (j, cls) => `<div class="${cls}${TRK.osel === j ? ' sel' : ''}" data-drag="q:${j}" data-drop="q:${j}"><span class="tkn">${st.oroster[j].no == null ? '' : st.oroster[j].no}</span>`
-    + `<b>${escH(st.oroster[j].name.split(' ').slice(-1)[0])}</b><small>${ob[j].pts} · ${ob[j].pf}F</small></div>`;
+  // Bench chips: number only (name if no number), like our bench (user, 2026-12-21)
+  const ob = trkOppBox(st), chip = (j, cls) => { const p = st.oroster[j], noNo = p.no == null || p.no === '', b = cls.endsWith(' b');
+    return `<div class="${cls}${TRK.osel === j ? ' sel' : ''}" data-drag="q:${j}" data-drop="q:${j}"${b ? ` aria-label="${escH(trkOWho(j))}, ${ob[j].pts} pts, ${ob[j].pf} fouls"` : ''}>`
+      + (b && noNo ? '' : `<span class="tkn">${noNo ? '' : p.no}</span>`) + (b && !noNo ? '' : `<b>${escH(p.name.split(' ').slice(-1)[0])}</b>`)
+      + `<small>${ob[j].pts} · ${ob[j].pf}F</small></div>`; };
   return `<div class="tkopp opl"><div class="tkoh"><div><b>${escH(tn(g).B)}</b><small>${line}</small></div><div class="tkoteam" data-drag="o" data-drop="o">TEAM</div></div>`
     + `<div class="tkochips">${st.oon.map(j => chip(j, 'tkoc')).join('')}</div>`
     + (st.obench.length ? `<div class="tkobench"><span>Bench</span>${st.obench.map(j => chip(j, 'tkoc b')).join('')}</div>` : '') + '</div>';
@@ -8551,22 +8633,24 @@ function trkRender() {
     return `<div class="tkteamsb ${t ? 'them' : 'us'}" style="--c:${t ? 'var(--opp)' : 'var(--tku)'}">` + (t ? `<div class="sc">${pts}</div>` : '')
       + `<div><div class="nm">${escH(name)}</div>${meta}</div>` + (t ? '' : `<div class="sc">${pts}</div>`) + '</div>'; };
   const menu = [['box', 'Box score'], ['plays', 'Plays'], ['roster', 'Roster'], ['set', 'Settings']]
-    .map(([k, l]) => `<button data-tk="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TRK_ICON[k]}</svg>${l}</button>`).join('');
-  d.innerHTML = `<div class="tkturn">Turn the iPad sideways to track.</div>`
+    .map(([k, l]) => `<button data-tk="${k}" aria-label="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${TRK_ICON[k]}</svg>${l}</button>`).join('');
+  d.innerHTML = `<div class="tkturn">Turn sideways to track.</div>`
     + `<div class="tktop"><button class="tkghostbtn" data-tk="exit">‹ Exit</button>${team(0, tn(g).A, T.pts)}`
     + `<div class="tkclock"><div><button id="tkClock" data-tk="clock" aria-label="Game clock, tap to set">${trkFmt(trkMs(st))}</button><button class="q" data-tk="q">${trkQName(st.q)}</button></div>`
     + `<button class="go${st.run ? ' run' : ''}" data-tk="go" data-drop="go" aria-label="${st.run ? 'Pause' : 'Start'} clock">${st.run ? '❚❚' : '▶'}</button></div>`
     + `${team(1, tn(g).B, O.pts)}<div class="tkends"><button class="tkbtn" data-tk="save">Save</button><button class="tkbtn" data-tk="half">Halftime</button><button class="tkbtn" data-tk="end">End game</button></div></div>`
-    + `<div class="tkmain"><div class="tkcourt"><div class="tkfh"><span class="tklbl">On the floor</span><div class="tkuteam" data-drag="u" data-drop="u">TEAM<small>${escH(tn(g).A)}</small></div></div>`
-    + `<div class="tkgrid">${st.on.map((i, n) => pl(i, n)).join('')}</div></div>`
-    + `<div class="tkpanel">${trkOppHTML(O)}`
+    // Left: us (floor + our bench right under it), then them when their players are tracked (user, 2026-12-21); right: actions
+    + `<div class="tkmain"><div class="tkleft"><div class="tkcourt"><div class="tkfh"><span class="tklbl">On the floor</span><div class="tkuteam" data-drag="u" data-drop="u">TEAM<small>${escH(tn(g).A)}</small></div></div>`
+    + `<div class="tkgrid">${st.on.map((i, n) => pl(i, n)).join('')}</div>`
+    + `<div class="tkbench"><span class="tklbl">Bench</span>${st.bench.map(i => `<div class="tkb${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}" aria-label="${escH(trkWho(i))}, ${P(i).pts} pts">${st.roster[i].no == null || st.roster[i].no === '' ? escH(st.roster[i].name) : num(i)}<small class="tkrest" data-rest="${i}"></small></div>`).join('')}</div></div>`
+    + `${trkOpl() ? trkOppHTML(O) : ''}</div>`
+    + `<div class="tkpanel">${trkOpl() ? '' : trkOppHTML(O)}`
     + `<div class="tklbl">Made</div><div class="tkrow">${['m1', 'm2', 'm3'].map(act).join('')}</div>`
     + `<div class="tklbl">Missed</div><div class="tkrow">${['x1', 'x2', 'x3'].map(act).join('')}</div>`
     + `<div class="tklbl">Other</div><div class="tkrow four">${['or', 'dr', 'as', 'st'].map(act).join('')}</div><div class="tkrow four">${['bk', 'to', 'pf', 'ch'].map(act).join('')}</div>`
     + `<div class="tkfoot"><span class="tkhint">${TRK.act ? `<b>${TRK_NAME[TRK.act]}</b>: now tap the player` : TRK.sel != null ? 'Tap a bench player to sub, or a player on the floor to trade spots' : TRK.osel != null ? 'Tap one of their bench players to sub' : 'Tap an action, then the player, or drag it on. Tap empty space by the players to stop or start the clock. Drag a player onto ▶ for his game card.'}</span>`
     + `<button class="tkbtn" data-tk="undo">↶ Undo</button></div></div></div>`
-    + `<div class="tkbot"><span class="tklbl">Bench</span><div class="tkbench">${st.bench.map(i => `<div class="tkb${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}">${num(i)}${escH(st.roster[i].name)}<small>${P(i).pts} pts</small><small class="tkrest" data-rest="${i}"></small></div>`).join('')}</div>`
-    + `<div class="tkmenu">${menu}</div></div>`
+    + `<div class="tkbot"><div class="tkmenu">${menu}</div></div>`
     + trkModal();
   trkDipPaint();
 }
@@ -13062,6 +13146,65 @@ function renderProfile() {   // the team cloud card; an owner also gets every ac
   renderTeamNote();
   const a = teamAuth();
   if (a && a.user.role === 'owner') teamAccountsScreen(); else $('pfAccounts').innerHTML = '';
+  renderPricing();
+}
+/* Pricing calculator (owner only, Parker 2026-12-21): a price per piece, tick what a team wants on the pricing call.
+   Kept on this device only (PRICE_KEY), never synced or shown to anyone else. */
+const PRICE_KEY = 'shotclock-pricing';
+const PRICE_PIECES = ['Shot clock + game tracking (iPad 1)', 'Stat tracker', 'Coaches Report', 'Dashboard', 'Possessions tab',
+  'Season tab', 'Players tab', 'Compare tab', 'Lineups tab', 'Groupings tab', 'Production tab', 'Charts tab', 'Rotation tab',
+  'Scouting tab + quizzes', 'Team cloud + accounts', 'Stat search', 'Box score / play-by-play import', 'Hudl Assist import'];
+// The app's super-admin (Parker), not a school's owner. shortcut: until multi-team ships (PHASE1-MULTI-TEAM.md) the Worker
+// sends no `admin` field and there's one team, so its owner counts; once `admin` is sent (0/1) only admin = 1 sees Pricing.
+const isAppAdmin = a => !!a && (a.user.admin != null ? !!+a.user.admin : a.user.role === 'owner');
+function priceData() {
+  const d = lsJSON(PRICE_KEY, null);
+  return d && Array.isArray(d.pieces) ? d : { team: '', off: 0, pieces: PRICE_PIECES.map(n => ({ n, p: 0, on: false })) };
+}
+function priceTotals(d) {   // subtotal of ticked pieces, minus the discount %, never below 0
+  const sub = d.pieces.reduce((s, x) => s + (x.on ? +x.p || 0 : 0), 0);
+  return { sub, total: Math.max(0, Math.round(sub * (1 - (+d.off || 0) / 100) * 100) / 100) };
+}
+function renderPricing() {
+  const el = $('pfPricing'), a = teamAuth();
+  if (!isAppAdmin(a)) { el.innerHTML = ''; return; }
+  const d = priceData(), t = priceTotals(d), $$ = v => '$' + (+v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  el.innerHTML = `<div class="tmcard" style="margin-top:12px"><h2>Pricing <small class="note">owner only, this device</small></h2>
+    <label>Team<input data-pr="team" value="${escAttr(d.team)}" placeholder="School name"></label>
+    ${d.pieces.map((x, i) => `<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+      <input type="checkbox" data-pr="on" data-i="${i}" ${x.on ? 'checked' : ''} aria-label="Include ${escAttr(x.n)}">
+      <input data-pr="n" data-i="${i}" value="${escAttr(x.n)}" style="flex:1" aria-label="Piece name">
+      <input data-pr="p" data-i="${i}" type="number" min="0" step="1" value="${+x.p || 0}" style="width:6em" aria-label="Price for ${escAttr(x.n)}">
+      <button type="button" data-pr="del" data-i="${i}" aria-label="Remove ${escAttr(x.n)}">&times;</button></div>`).join('')}
+    <div class="tmbtns" style="margin-top:8px"><button type="button" data-pr="add">Add Piece</button><button type="button" data-pr="none">Untick All</button></div>
+    <label style="margin-top:8px">Discount %<input data-pr="off" type="number" min="0" max="100" step="1" value="${+d.off || 0}" style="width:6em"></label>
+    <p style="margin:8px 0 0">Picked: ${$$(t.sub)}${+d.off ? ` &minus; ${+d.off}%` : ''} &rarr; <b data-pr="total">${$$(t.total)}</b></p>
+    <div class="tmbtns"><button type="button" class="pri" data-pr="copy">Copy Quote</button></div></div>`;
+  const save = () => localStorage.setItem(PRICE_KEY, JSON.stringify(d));
+  el.oninput = e => {   // typing saves without redrawing (keeps the cursor); ticks and buttons redraw
+    const k = e.target.dataset.pr, i = e.target.dataset.i;
+    if (k === 'team' || k === 'off') d[k] = e.target.value;
+    else if (k === 'n' || k === 'p') d.pieces[i][k] = e.target.value;
+    else return;
+    save();
+    const tt = priceTotals(d); el.querySelector('[data-pr="total"]').textContent = $$(tt.total);
+  };
+  el.onchange = e => { if (e.target.dataset.pr === 'on' || e.target.dataset.pr === 'off' || e.target.dataset.pr === 'p') {
+    if (e.target.dataset.pr === 'on') d.pieces[e.target.dataset.i].on = e.target.checked;
+    save(); renderPricing(); } };
+  el.onclick = e => {
+    const b = e.target.closest('button[data-pr]'); if (!b) return;
+    const k = b.dataset.pr;
+    if (k === 'add') d.pieces.push({ n: 'New piece', p: 0, on: true });
+    else if (k === 'del') d.pieces.splice(+b.dataset.i, 1);
+    else if (k === 'none') d.pieces.forEach(x => { x.on = false; });
+    else if (k === 'copy') {
+      const lines = d.pieces.filter(x => x.on).map(x => `${x.n}: ${$$(x.p)}`);
+      const txt = `${d.team || 'Quote'}\n${lines.join('\n')}${+d.off ? `\nDiscount: ${+d.off}%` : ''}\nTotal: ${$$(priceTotals(d).total)}`;
+      return navigator.clipboard.writeText(txt).then(() => toast('Quote copied.', 2500), () => toast('Couldn’t copy.', 3000));
+    }
+    save(); renderPricing();
+  };
 }
 function showGames(on) {
   $('games').hidden = !on;
