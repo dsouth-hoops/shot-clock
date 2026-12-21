@@ -13146,20 +13146,38 @@ function renderProfile() {   // the team cloud card; an owner also gets every ac
   renderTeamNote();
   const a = teamAuth();
   if (a && a.user.role === 'owner') teamAccountsScreen(); else $('pfAccounts').innerHTML = '';
-  renderPricing();
+  PRICE_CLOUD.state = ''; renderPricing();   // fetch again each time Profile opens: another device may have changed prices
 }
 /* Pricing calculator (owner only, Parker 2026-12-21): a price per piece, tick what a team wants on the pricing call.
-   Kept on this device only (PRICE_KEY), never synced or shown to anyone else. */
+   Saved in the team cloud (Worker /pricing, owner accounts only) with a copy on this device (PRICE_KEY) for offline.
+   Starting prices a year (user, 2026-12-21): everything ≈ $1,000–1,200 ($1,140 here); the team cloud is free and always included. */
 const PRICE_KEY = 'shotclock-pricing';
-const PRICE_PIECES = ['Shot clock + game tracking (iPad 1)', 'Stat tracker', 'Coaches Report', 'Dashboard', 'Possessions tab',
-  'Season tab', 'Players tab', 'Compare tab', 'Lineups tab', 'Groupings tab', 'Production tab', 'Charts tab', 'Rotation tab',
-  'Scouting tab + quizzes', 'Team cloud + accounts', 'Stat search', 'Box score / play-by-play import', 'Hudl Assist import'];
+const PRICE_PIECES = [['Shot clock + game tracking (iPad 1)', 150], ['Stat tracker', 150], ['Coaches Report', 125], ['Scouting tab + quizzes', 125],
+  ['Season tab', 75], ['Rotation tab', 75], ['Players tab', 60], ['Lineups tab', 60], ['Box score / play-by-play import', 50],
+  ['Dashboard', 40], ['Compare tab', 40], ['Groupings tab', 40], ['Production tab', 40], ['Possessions tab', 30], ['Charts tab', 30],
+  ['Stat search', 25], ['Hudl Assist import', 25], ['Team cloud + accounts (included)', 0]];
+const PRICE_CLOUD = { state: '' };   // '' not loaded yet, 'ok' synced, 'off' couldn't reach /pricing (this device only)
+async function priceLoad() {
+  PRICE_CLOUD.state = 'loading';
+  try {
+    const j = await (await teamApi('/pricing')).json();
+    if (j.pricing) localStorage.setItem(PRICE_KEY, JSON.stringify(j.pricing)); else pricePut(priceData(), 0);   // first time: send this device's list up
+    PRICE_CLOUD.state = 'ok';
+  } catch (e) { PRICE_CLOUD.state = 'off'; }
+  renderPricing();
+}
+let priceT;
+function pricePut(d, wait = 800) {   // a burst of typing = one save
+  clearTimeout(priceT);
+  priceT = setTimeout(() => teamApi('/pricing', { method: 'PUT', json: { pricing: d } })
+    .then(() => { PRICE_CLOUD.state = 'ok'; }, e => { PRICE_CLOUD.state = 'off'; toast('Pricing saved on this device only: ' + e.message, 4000); }), wait);
+}
 // The app's super-admin (Parker), not a school's owner. shortcut: until multi-team ships (PHASE1-MULTI-TEAM.md) the Worker
 // sends no `admin` field and there's one team, so its owner counts; once `admin` is sent (0/1) only admin = 1 sees Pricing.
 const isAppAdmin = a => !!a && (a.user.admin != null ? !!+a.user.admin : a.user.role === 'owner');
 function priceData() {
   const d = lsJSON(PRICE_KEY, null);
-  return d && Array.isArray(d.pieces) ? d : { team: '', off: 0, pieces: PRICE_PIECES.map(n => ({ n, p: 0, on: false })) };
+  return d && Array.isArray(d.pieces) ? d : { team: '', off: 0, pieces: PRICE_PIECES.map(([n, p]) => ({ n, p, on: !p })) };
 }
 function priceTotals(d) {   // subtotal of ticked pieces, minus the discount %, never below 0
   const sub = d.pieces.reduce((s, x) => s + (x.on ? +x.p || 0 : 0), 0);
@@ -13167,9 +13185,11 @@ function priceTotals(d) {   // subtotal of ticked pieces, minus the discount %, 
 }
 function renderPricing() {
   const el = $('pfPricing'), a = teamAuth();
-  if (!isAppAdmin(a)) { el.innerHTML = ''; return; }
+  if (!isAppAdmin(a)) { el.innerHTML = ''; PRICE_CLOUD.state = ''; return; }
+  if (!PRICE_CLOUD.state) return priceLoad();
   const d = priceData(), t = priceTotals(d), $$ = v => '$' + (+v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-  el.innerHTML = `<div class="tmcard" style="margin-top:12px"><h2>Pricing <small class="note">owner only, this device</small></h2>
+  const all = priceTotals({ off: 0, pieces: d.pieces.map(x => ({ ...x, on: true })) }).sub;
+  el.innerHTML = `<div class="tmcard" style="margin-top:12px"><h2>Pricing <small class="note">owner only, a year, ${PRICE_CLOUD.state === 'ok' ? 'saved in the team cloud' : PRICE_CLOUD.state === 'loading' ? 'loading…' : 'this device only (cloud not reachable)'}</small></h2>
     <label>Team<input data-pr="team" value="${escAttr(d.team)}" placeholder="School name"></label>
     ${d.pieces.map((x, i) => `<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
       <input type="checkbox" data-pr="on" data-i="${i}" ${x.on ? 'checked' : ''} aria-label="Include ${escAttr(x.n)}">
@@ -13178,9 +13198,10 @@ function renderPricing() {
       <button type="button" data-pr="del" data-i="${i}" aria-label="Remove ${escAttr(x.n)}">&times;</button></div>`).join('')}
     <div class="tmbtns" style="margin-top:8px"><button type="button" data-pr="add">Add Piece</button><button type="button" data-pr="none">Untick All</button></div>
     <label style="margin-top:8px">Discount %<input data-pr="off" type="number" min="0" max="100" step="1" value="${+d.off || 0}" style="width:6em"></label>
-    <p style="margin:8px 0 0">Picked: ${$$(t.sub)}${+d.off ? ` &minus; ${+d.off}%` : ''} &rarr; <b data-pr="total">${$$(t.total)}</b></p>
+    <p style="margin:8px 0 0">Everything: ${$$(all)} a year</p>
+    <p style="margin:4px 0 0">Picked: ${$$(t.sub)}${+d.off ? ` &minus; ${+d.off}%` : ''} &rarr; <b data-pr="total">${$$(t.total)}</b></p>
     <div class="tmbtns"><button type="button" class="pri" data-pr="copy">Copy Quote</button></div></div>`;
-  const save = () => localStorage.setItem(PRICE_KEY, JSON.stringify(d));
+  const save = () => { localStorage.setItem(PRICE_KEY, JSON.stringify(d)); pricePut(d); };
   el.oninput = e => {   // typing saves without redrawing (keeps the cursor); ticks and buttons redraw
     const k = e.target.dataset.pr, i = e.target.dataset.i;
     if (k === 'team' || k === 'off') d[k] = e.target.value;
@@ -13197,10 +13218,10 @@ function renderPricing() {
     const k = b.dataset.pr;
     if (k === 'add') d.pieces.push({ n: 'New piece', p: 0, on: true });
     else if (k === 'del') d.pieces.splice(+b.dataset.i, 1);
-    else if (k === 'none') d.pieces.forEach(x => { x.on = false; });
+    else if (k === 'none') d.pieces.forEach(x => { x.on = !(+x.p); });   // free pieces (team cloud) stay in
     else if (k === 'copy') {
-      const lines = d.pieces.filter(x => x.on).map(x => `${x.n}: ${$$(x.p)}`);
-      const txt = `${d.team || 'Quote'}\n${lines.join('\n')}${+d.off ? `\nDiscount: ${+d.off}%` : ''}\nTotal: ${$$(priceTotals(d).total)}`;
+      const lines = d.pieces.filter(x => x.on).map(x => `${x.n}: ${+x.p ? $$(x.p) : 'Included'}`);
+      const txt = `${d.team || 'Quote'} (a year)\n${lines.join('\n')}${+d.off ? `\nDiscount: ${+d.off}%` : ''}\nTotal: ${$$(priceTotals(d).total)}`;
       return navigator.clipboard.writeText(txt).then(() => toast('Quote copied.', 2500), () => toast('Couldn’t copy.', 3000));
     }
     save(); renderPricing();
