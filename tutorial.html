@@ -5,13 +5,13 @@
 <title>Coaches' guide · Denver South shot clock app</title>
 <!--
   HOW TO UPDATE THIS PAGE (see also CLAUDE.md "Tutorial"):
-  - Edit THIS file (tutorial/tutorial-src.html), never tutorial.html: build.ps1 overwrites tutorial.html.
+  - Edit THIS file (tutorial/tutorial-src.html), never tutorial.html: build.py overwrites tutorial.html.
   - Each chapter is a <section data-checked="VERSION">. When a coach-facing feature changes, fix that chapter's
     text, set its data-checked (and the "Checked against" line) to the new APP_VERSION, add a line to "What's new",
     and update APP_VER below.
   - Screenshots: tutorial/shots.html makes them from demo games with made-up names. If a screen changed, retake it:
-      .\tutorial\build.ps1 -Shots -Only coachpage      (or -Shots for all)
-    then rebuild:  .\tutorial\build.ps1
+      python3 build.py tutorial --shots --only coachpage      (or --shots for all)
+    then rebuild:  python3 build.py tutorial
   - Upload tutorial.html next to index.html on GitHub (top level). Nothing else in tutorial/ is uploaded.
 -->
 <style>
