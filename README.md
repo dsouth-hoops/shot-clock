@@ -13,7 +13,7 @@ iPad can view the stats read-only by scanning a QR code (see below).
 | `manifest.webmanifest` | Lets the iPad install it to the home screen |
 | `sw.js` | Offline support: keeps a copy of the app on the device |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
-| `serve.ps1` | Local test server for this PC (optional, not needed on the site) |
+| `serve.py` | Local test server for the Mac (optional, not needed on the site) |
 
 All files go in the **top level** of the repository (not inside a folder).
 
@@ -360,11 +360,11 @@ The Season tab is on iPad 2 only for now. A version coaches can open on their ph
 - **Delete Game** (Dashboard or Games tab): removes a game from this device, after a confirmation.
   This cannot be undone, so export first.
 
-## Testing on this PC
+## Testing on the Mac
 
-```powershell
-.\serve.ps1
+```bash
+python3 serve.py
 ```
 
-Then open `http://localhost:8765` in Edge or Chrome and use the browser's device toolbar
+Then open `http://localhost:8765` in Chrome and use the browser's device toolbar
 (iPad landscape is 1180 x 820; a phone is about 390 x 844).
