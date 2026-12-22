@@ -31,7 +31,7 @@ inside a folder), the repository is Public, and the address uses your current us
 ## Updating the site
 
 1. On the repository's main page: **Add file > Upload files**, drag in the changed files
-   (usually just `index.html`, sometimes `sw.js`). Same names replace the old ones.
+   (usually only `index.html`, sometimes `sw.js`). Same names replace the old ones.
 2. **Commit changes**. GitHub republishes in 1-2 minutes (the **Actions** tab shows a green check).
 3. On the iPad, open the app while online. Within a few seconds a green bar says
    **New version available** with an **Update now** button. Tap it (best between games or at a
@@ -291,7 +291,7 @@ any time. It's ON at the start of every game. While it's OFF, the **Tools** butt
 - **Score Check:** type the scoreboard score for both teams and tap **Check**.
   - If it matches, both rows turn green.
   - If not, it shows the gap (for example "app is 2 short") and lists the last few scoring possessions.
-    Tap one to fix it, or use **Undo** for a wrong tap just now.
+    Tap one to fix it, or use **Undo** for a wrong tap you just made.
   - Free-throw trips with no "made" count are pointed out. In Simple Mode, free throws aren't counted,
     so the app can be short by those points.
   - Every check is saved in the game's log.
@@ -310,7 +310,7 @@ never steals. Nothing extra to tap during the game.
   - Possessions has a `steal` column (true or false on turnovers).
   - Dashboard has `steals` and `steal_rate` columns (steal_rate = steals per opponent possession).
   - The Season Excel By Opponent sheet has `ds_steals` and `opp_steals`.
-- If a live-ball turnover wasn't really a steal, open that possession (**Edit**) and choose **Not a steal**.
+- If a live-ball turnover wasn't a steal, open that possession (**Edit**) and choose **Not a steal**.
 
 ## Simple Mode (for a new tracker)
 

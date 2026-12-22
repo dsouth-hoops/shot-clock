@@ -2197,7 +2197,7 @@ applyTheme();
         <li>The stats open read-only in Safari. Scan again later for an update.</li>
       </ol>
       <div class="qrinfo" id="qrInfo"></div>
-      <div class="qrpriv" id="qrPriv">The stats are inside the link itself and are never uploaded anywhere. Only someone who scans this screen can see them.</div>
+      <div class="qrpriv" id="qrPriv">The stats are inside the link and never uploaded. Only someone who scans this screen can see them.</div>
       <button data-q="done" class="qrdone">Done</button>
     </div>
   </div>
@@ -2237,7 +2237,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.22-2';
+const APP_VERSION = '2026.12.22-3';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -4162,7 +4162,7 @@ function openQR(ts) {
 const QR_IPAD2 = {
   title: 'Scan with iPad 2',
   steps: ['Open the <b>Camera</b> app on iPad 2.', 'Point it at this code and tap the link that appears.', 'The stats open read-only in Safari. Scan again later for an update.'],
-  priv: 'The stats are inside the link itself and are never uploaded anywhere. Only someone who scans this screen can see them.'
+  priv: 'The stats are inside the link and never uploaded. Only someone who scans this screen can see them.'
 };
 const QR_PHONE = {
   title: 'Scan with a phone',
@@ -6051,11 +6051,11 @@ const SETUP_TOUR = [
   ['dash', 'Dashboard', [
     [`One game at a glance: points per possession, shooting${SC_ON ? ', and how each team does early and late in the shot clock' : ', turnovers and steals'}. This game is made up, from the demo season. Pick another one here.`, '#dGame']], [
     ['The full game, a half or one quarter. Everything on the page follows what you pick. Try a few.', '#dashView .seg'],
-    [SC_ON ? 'Where the numbers come from: the shot clock counts possessions, and the Stat Tracker makes the box score and the plays. When both are in, Coaches Report opens.'
-      : 'Where the numbers come from: you track the game in the Stat Tracker, and it makes the possessions, the box score and the plays. Then Coaches Report opens.', '#crBar'],
+    [SC_ON ? 'The shot clock counts possessions. The Stat Tracker makes the box score and plays. With both in, Coaches Report opens.'
+      : 'You track the game in the Stat Tracker. It makes the possessions, box score and plays. Then Coaches Report opens.', '#crBar'],
     [`After the buzzer, work down this list.${SC_ON ? ' Data Check compares the shot clock with the Stat Tracker, so a missed tap shows up here.' : ''}`, '#dFinish .finish'],
     ['Coaches Report asks how to send it: Send Link by text or email, a QR code to scan, or Send Recap, a short write-up of the game you can edit first.' + (SCHOOL.cloud ? ' If a short link reaches the wrong person, Turn Off This Link is here too.' : ''), '#crModal .crchoice', () => openCoachChoice(gameByKey('0')), 1],
-    [`Take the numbers with you: Excel, CSV or a picture to post.${SC_ON ? ' Resume Game reopens a game you ended too soon.' : ''}`, '#dExp']]],
+    [`Take the numbers with you: Excel, CSV or a picture.${SC_ON ? ' Resume Game reopens a game you ended too soon.' : ''}`, '#dExp']]],
   ['poss', 'Possessions', [
     ['Every possession you tracked, newest first: who had the ball and how it ended.', '#pList']], [
     SC_ON ? ['Tapped the wrong button during the game? Edit fixes the result or the free throws, or adds a note. Every stat updates. Try one, then Cancel.', '#pList [data-g="edit"]', null, 1]
@@ -6067,9 +6067,9 @@ const SETUP_TOUR = [
     ['Advanced: plus-minus, on/off, ratings and lineups. All of it comes from the plays and subs in the Stat Tracker.', '#report .rpcard|On the floor', () => tourRep('advanced')],
     ['Box Score: every player’s line, who was hot, and their numbers per 32 minutes. Theirs show too if the tracker followed them. By Player, the next page, shows one player at a time.', '#report .rpmenu', () => tourRep('players')],
     ['Takeaways puts the game in plain sentences. Pick Rematch in this menu to see what happened the last time you played this team, and how their players did against you.', '#report .rpmenu', () => tourRep('takeaways')],
-    ['Looking for one number? Type it here, for example “points per”.', '#ssQ', () => tourRep('summary')]]],
+    ['Type a stat here, like “points per”.', '#ssQ', () => tourRep('summary')]]],
   ['coach', 'A coach’s page', [
-    ['Each coach has a page with only the numbers they care about, and they open it on their phone. Edit Page changes what’s on it. Edit Name changes what it’s called.', '#report .rphead', () => tourCoach()]], [
+    ['Each coach has a page with only their numbers, opened on their phone. Edit Page changes what’s on it. Edit Name changes what it’s called.', '#report .rphead', () => tourCoach()]], [
     ['Edit Page is open now. Tap + Add a Stat and pick one, or move and remove what’s there.', '#report .rpedit', () => tourCoach(true), 1],
     ['Goals: set a target, like a turnover rate of 15% or less. The page shows whether you hit it, every game.', '#report .rpedit [data-r="goals"]', () => tourCoach(true)]]],
   ['season', 'Season', [
@@ -6086,7 +6086,7 @@ const SETUP_TOUR = [
     ['Every game they played, newest first. The star marks their best.', '#yView .rpcard|Game log', tourPlayer]]],
   ['compare', 'Compare', [
     ['Two or more players side by side. Two are picked already. Add a third.', '#mView .rpcard|Pick 2', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]], [
-    ['Stat opinion reads the numbers and says in words who’s ahead, and where it’s too close to call.', '#mView .rpcard|Stat opinion', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]]],
+    ['Stat opinion says who’s ahead, and where it’s too close to call.', '#mView .rpcard|Stat opinion', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]]],
   ['lineups', 'Lineups', [
     ['Which five play best together. Tap five names to see how that group did.', '#lView .rpcard|Pick a lineup']], [
     ['Or start with a question: best net rating, best shooting, fewest turnovers. Try one.', '#lView [data-lu="preset"]'],
@@ -6133,7 +6133,7 @@ const SETUP_TOUR = [
     ['Every game is kept here. Mark it home, away or playoffs, rename the opponent, open its Dashboard or delete it.', '#glist > *']]],
   ['profile', 'Profile', [
     [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings. The demo season lives here too: to practice again, open the menu, tap Profile, then Open Demo Season.`, '#pfDemo .tmcard']], [
-    ...(SCHOOL.contact ? [['Stuck, or found a problem? Contact Us sends a message to the person who makes this app. It’s on the sign-in page too, if you can’t get in.', '#pfContact .tmcard', null, 1]] : []),
+    ...(SCHOOL.contact ? [['Stuck or found a problem? Contact Us messages the app’s maker. It’s on the sign-in page too.', '#pfContact .tmcard', null, 1]] : []),
     ['Paste your schedule or roster from MaxPreps, or change one line at a time. New games use both.', '#pfTeam .tmcard|Schedule'],
     ['A new season starts by itself on July 1, or sooner with Start New Season. Then open Who’s Back? on the roster, just above: graduated seniors are already unticked, and everyone else is back.', '#pfTeam .tmcard|Season'],
     ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and pick light or dark in Settings.', '#pfAccounts .tmcard'],
@@ -6322,7 +6322,7 @@ function setupScreen(step, again) {
       <div class="sutours">${TOUR_KINDS.map(([name, say], i) => `<button type="${i === 1 ? 'submit' : 'button'}" data-su="tour" data-n="${i + 1}"><b>${name}</b> <small>${tourCount(i + 1)} stops${i === 1 ? ' · Recommended' : ''}</small><span>${say}</span></button>`).join('')}</div>
       <p>Nothing you do there is saved, and it never mixes with your team&rsquo;s games. Want to come back later? Open the menu, tap Profile, then <b>Open Demo Season</b>.</p>
       <div class="tmbtns"><button type="button" data-su="back">Back</button><button type="button" data-su="skip">Skip</button></div>`,
-    done: () => `<h2>${escH(DEFAULT_TEAMS.A)} is ready</h2><p>${REPORT_STORE ? 'Your coaches can open this same address on their phones and sign in.' : 'This copy has no team cloud yet, so there are no accounts and games stay on this device.'} To change your team later, open the menu, then Profile, then Team Setup. The demo season is there too, any time you want to practice.</p>${btns('Open the App')}`
+    done: () => `<h2>${escH(DEFAULT_TEAMS.A)} is ready</h2><p>${REPORT_STORE ? 'Your coaches can open this same address on their phones and sign in.' : 'This copy has no team cloud yet, so there are no accounts and games stay on this device.'} To change your team later: menu, Profile, Team Setup. The demo season is there too.</p>${btns('Open the App')}`
   }[step]();
   d.innerHTML = `<div class="homebox"><div><div class="homett">${step === 'welcome' ? 'Shot Clock' : escH(DEFAULT_TEAMS.A)}</div><div class="homesub">${step === 'welcome' ? APP_SUB : last ? 'Setup finished' : `Step ${i + 1} of ${steps.length - 1}`}</div></div>
     <form class="tmwin" autocomplete="off">${body}</form>${contactBtn()}<div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div></div>`;
@@ -6340,7 +6340,7 @@ const setupErr = t => { const el = document.querySelector('#setupScreen [data-m=
 function setupGo(by) { const s = setupSteps(), i = s.indexOf(document.getElementById('setupScreen').dataset.step); setupScreen(s[Math.max(0, i + by)]); }
 function setupColorNote() {
   const c = TEAMSET.color || SCHOOL.color, o = TEAMSET.opp || SCHOOL.opp, el = document.querySelector('#setupScreen [data-m="cnote"]');
-  if (el) el.textContent = colorsClose(c, o) ? 'These two look alike. Pick a different opponent color so the clock is easy to read.'
+  if (el) el.textContent = colorsClose(c, o) ? 'These two look alike. Pick another opponent color so the clock is easy to read.'
     : teamColors(c).fill !== c || teamColors(o).fill !== o ? 'Shown a little darker than you picked, so white text is easy to read on it.' : '';
 }
 function setupInput(e) {
@@ -6710,7 +6710,7 @@ function settingsHTML() {
   return `<div class="tmwin"><h2>Appearance</h2>
     <div class="seg" role="group" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['device', 'Device']].map(([v, l]) => `<button data-c="theme" data-v="${v}" aria-pressed="${p === v}" class="${p === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="gnote">Device follows this device&rsquo;s light or dark setting. Saved on this device only.${SC_ON ? ' The shot clock screen always stays dark.' : ''}</div></div>
-    ${SCHOOL.contact ? `<div class="tmwin"><h2>Questions or problems?</h2><div class="gnote">Send a message to the person who makes this app.</div><div class="tmbtns">${contactBtn('')}</div></div>` : ''}`;
+    ${SCHOOL.contact ? `<div class="tmwin"><h2>Questions or problems?</h2><div class="gnote">Message the app’s maker.</div><div class="tmbtns">${contactBtn('')}</div></div>` : ''}`;
 }
 // Light/dark changed (Settings tab or the device setting): redraw what has colors read from the tokens (charts, SVGs)
 function onThemeChange() {
@@ -7137,23 +7137,23 @@ const GLOSSARY = [
   { id: 'poss', term: 'Possessions (Poss)', match: ['Possessions', 'Poss'],
     def: 'One trip down the floor. It ends with a made or missed shot the other team rebounds, a turnover, or free throws. An offensive rebound keeps the same possession. Counted by the shot clock app. In Per 100 tables, a player&rsquo;s Poss is our possessions while he was on the floor, estimated from his minutes.' },
   { id: 'ppp', term: 'Points per possession (PPP)', match: ['Points per possession', 'PPP', /^PPP, /],
-    def: 'Points ÷ possessions. The cleanest measure of how well a team scored, because it doesn&rsquo;t care about pace. Around 1.00 is average for high school; 1.20+ is very good.' },
+    def: 'Points ÷ possessions. The cleanest measure of scoring, since pace doesn&rsquo;t change it. Around 1.00 is average for high school; 1.20+ is very good.' },
   { id: 'efg', term: 'Effective field goal % (eFG%)', match: ['eFG%'],
     def: 'Field goal % with a made 3 counted as 1.5 makes, since it&rsquo;s worth 50% more: (FGM + 0.5 × 3PM) ÷ FGA. Going 2 for 4 on 3s gives the same eFG% (75%) as going 3 for 4 on 2s.' },
   { id: 'ts', term: 'True shooting % (TS%)', match: ['TS%'],
-    def: 'Shooting efficiency that counts 2s, 3s and free throws together: PTS ÷ (2 × (FGA + 0.44 × FTA)). It can go above 100% for a player who makes nearly every 3.' },
+    def: 'Shooting efficiency with 2s, 3s and free throws together: PTS ÷ (2 × (FGA + 0.44 × FTA)). It can go above 100% for a player who makes nearly every 3.' },
   { id: 'pps', term: 'Points per shot (PTS/shot)', match: ['PTS/shot'],
     def: 'Points from field goals ÷ field goal attempts (free throws left out). 1.00 is solid, 1.20+ is great.' },
   { id: 'ftr', term: 'Free throw rate (FT rate)', match: ['Free throw rate (FTA/FGA)', 'FT rate'],
     def: 'Free throw attempts ÷ field goal attempts: how often a team or player gets to the line. 0.40+ is a lot.' },
   { id: 'tpar', term: '3-point attempt rate (3PA rate)', match: ['3-point attempt rate (3PA/FGA)', '3PA rate'],
-    def: 'The share of shots that are 3s: 3PA ÷ FGA. Not good or bad by itself; it shows how a team or player plays.' },
+    def: 'The share of shots that are 3s: 3PA ÷ FGA. It shows how a team or player plays, not how well.' },
   { id: 'orebPct', term: 'Offensive rebound % (OREB%)', match: ['Offensive rebound %', 'OREB%'],
     def: 'Of our missed shots, the share we got back: our OREB ÷ (our OREB + their DREB). For a player, the share of those rebounds he grabbed while on the floor (estimated from his minutes).' },
   { id: 'drebPct', term: 'Defensive rebound % (DREB%)', match: ['Defensive rebound %', 'DREB%'],
     def: 'Of the other team&rsquo;s missed shots, the share we rebounded: our DREB ÷ (our DREB + their OREB). For a player, the share of those rebounds he grabbed while on the floor.' },
   { id: 'astFg', term: 'Assisted field goals (AST/FGM)', match: ['Assisted field goals (AST/FGM)'],
-    def: 'The share of made baskets that came off an assist. Higher means the ball is moving.' },
+    def: 'The share of made baskets that were assisted. Higher means the ball is moving.' },
   { id: 'astPct', term: 'Assist % (AST%), player', match: ['AST%'],
     def: 'Of the baskets his teammates made while he was on the floor, the share he assisted: AST ÷ (his floor share × team FGM − his FGM).' },
   { id: 'tovTeam', term: 'Turnovers (% of possessions)', match: ['Turnovers (% of possessions)', 'TO'],
@@ -7165,13 +7165,13 @@ const GLOSSARY = [
   { id: 'blkPct', term: 'Block % (BLK%)', match: ['BLK%'],
     def: 'Of the other team&rsquo;s 2-point attempts while he was on the floor, the share he blocked.' },
   { id: 'stocks', term: 'Stocks (STK)', match: ['Stocks (steals + blocks)', 'STK', 'STK/32', 'STK/100'],
-    def: 'Steals + blocks: defensive plays that take the ball away or stop a shot.' },
+    def: 'Steals + blocks.' },
   { id: 'usg', term: 'Usage % (USG%)', match: ['USG%', 'Usage'],
     def: 'The share of our plays a player finished (a shot, a free throw trip or a turnover) while he was on the floor. With 5 players an even share is 20%; 30%+ means the offense runs through him.' },
   { id: 'per32', term: 'Per 32 (/32)', match: [/\/32$/, 'per 32', 'Per 32 minutes', 'Points per 32 by half'],
     def: 'What a player would have over 32 minutes at his rate: stat × 32 ÷ minutes played. Shown only for 4:00 or more, since a few minutes make rates jump around.' },
   { id: 'per100', term: 'Per 100 possessions (/100)', match: [/\/100$/, 'Per 100 possessions', 'Possessions on the floor by player'],
-    def: 'What a player would have over 100 of our possessions on the floor. Like per 32, but it evens out fast and slow games. Team rows: per 100 of that team&rsquo;s own possessions (team PTS/100 = PPP × 100).' },
+    def: 'What a player would have over 100 of our possessions on the floor. Like per 32, but evens out fast and slow games. Team rows: per 100 of that team&rsquo;s own possessions (team PTS/100 = PPP × 100).' },
   { id: 'gmsc', term: 'Game Score (GmSc)', match: ['Game Score', 'GmSc/32', 'Game Score per 32 (GmSc/32)', 'Game Score per 32 by half'],
     def: 'One number for a player&rsquo;s whole game (John Hollinger): PTS + 0.4·FGM − 0.7·FGA − 0.4·(FTA − FTM) + 0.7·OREB + 0.3·DREB + STL + 0.7·AST + 0.7·BLK − 0.4·PF − TOV. About 10 is a good game, 15+ great, below 0 rough.' },
   { id: 'eff', term: 'Efficiency (EFF)', match: ['EFF'],
@@ -7181,7 +7181,7 @@ const GLOSSARY = [
   { id: 'change', term: 'Change (compare seasons)', match: ['Change'],
     def: 'The newer season minus the older one (Players tab, Compare seasons). Percentages show the difference: 40% to 45% is +5.0%. Green ▲ = better, red ▼ = worse, so fewer turnovers are green.' },
   { id: 'pm', term: 'Plus-minus (+/-)', match: ['+/-', '+/-/32', 'Player +/-', 'Plus-minus'],
-    def: 'The score margin while a player was on the floor: our points minus theirs. It depends a lot on who he played with.' },
+    def: 'The score margin while a player was on the floor: our points minus theirs. It depends a lot on his teammates.' },
   { id: 'zones', term: 'Shot clock zones (Early / Mid / Late / Last 5)', match: [/^(Early|Mid|Late|Last 5) \(/, 'No shot clock', 'Shot clock summary'],
     def: 'Seconds left on the shot clock when the possession ended: ' + ROLLUPS.slice(0, 3).map(([lo, hi, k]) => `${k} ${hi}–${lo}, `).join('') + 'Last 5 = 5–0. No shot clock = the game clock was under the shot clock, so it was off.' },
   { id: 'avgSecs', term: 'Seconds per possession', match: ['Avg seconds per possession', 'Sec/poss'],
@@ -7234,21 +7234,21 @@ const GLOSSARY = [
   { id: 'benchPts', term: '% of points (starters vs bench)', match: ['% of PTS', 'Bench vs starters (% of points)'],
     def: 'The share of our points scored by the top 5 in minutes, and by everyone else (the bench). From the box score.' },
   { id: 'bpm', term: 'Box Plus-Minus (BPM)', match: ['Box Plus-Minus (BPM)', 'BPM'],
-    def: 'Daniel Myers&rsquo; BPM 2.0 (Basketball-Reference): points per 100 possessions a player added compared with an average player, estimated from his box score stats, his role and how the team did with him on the floor. 0 = average, +5 = very good, −2 = bench level. The players add up to the team&rsquo;s net rating (no adjustment for the opponent&rsquo;s strength), so on the Advanced page the team&rsquo;s number is shown first and each player&rsquo;s as + or − from it. It means much more over a season than in one game.' },
+    def: 'Daniel Myers&rsquo; BPM 2.0 (Basketball-Reference): points per 100 possessions a player added compared with an average player, estimated from his box score stats, his role and how the team did with him on the floor. 0 = average, +5 = very good, −2 = bench level. The players add up to the team&rsquo;s net rating (no adjustment for the opponent&rsquo;s strength), so on the Advanced page the team&rsquo;s number is shown first and each player&rsquo;s as + or − from it. It means far more over a season than one game.' },
   { id: 'obpm', term: 'Offensive / Defensive BPM (OBPM, DBPM)', match: ['OBPM', 'DBPM'],
-    def: 'BPM split into offense and defense. OBPM is its own formula; DBPM = BPM − OBPM. The box score sees little of defense beyond steals, blocks and rebounds, so read DBPM as a rough guide.' },
+    def: 'BPM split into offense and defense. OBPM is its own formula; DBPM = BPM − OBPM. The box score sees little defense beyond steals, blocks and rebounds, so DBPM is a rough guide.' },
   { id: 'plays', term: 'Plays like (position estimate)', match: ['Plays like'],
-    def: 'The position his stats look like (PG, G, G/F, F, F/C, C), from his share of our rebounds, assists, steals, blocks and fouls while he was on the floor. BPM uses it to weight his stats.' },
+    def: 'The position his stats suggest (PG, G, G/F, F, F/C, C), from his share of our rebounds, assists, steals, blocks and fouls while he was on the floor. BPM uses it to weight his stats.' },
   { id: 'usgPbp', term: 'USG% (play-by-play)', match: ['USG% (exact)'],
     def: 'Of our plays finished while he was on the floor (a shot, 0.44 per free throw attempt, a turnover), the share he finished. Counted exactly from the play-by-play, not estimated from minutes.' },
   { id: 'chg', term: 'Charges taken (CHG)', match: ['CHG'],
     def: 'Times he stood his ground and drew an offensive foul. Each one is a turnover for the other team. From the play-by-play (the Stat Tracker, or a play-by-play CSV that logs charges).' },
   { id: 'prMin', term: 'Production by minute', match: ['Production by minute'],
-    def: 'How a player&rsquo;s production changes the longer he is on the floor, from the play-by-play. <b>Since check-in</b> = minutes since he last came in (it starts over each time he comes back in, and at halftime; a quarter break doesn&rsquo;t count as rest). <b>Played in the game</b> = his minutes so far that game. Each cell is his rate in that stretch (per minute on the floor) as a % of his own average, so 100% = his normal level, 85% = 15% below it. FG% and team +/- show the number itself. Green = better than his average, red = worse. A cell needs 3:00 on the floor over the season (1:00 in one game), and small samples still swing a lot.' },
+    def: 'How a player&rsquo;s production changes the longer he plays, from the play-by-play. <b>Since check-in</b> = minutes since he last came in (it starts over each time he comes back in, and at halftime; a quarter break doesn&rsquo;t count as rest). <b>Played in the game</b> = his minutes so far that game. Each cell is his rate in that stretch (per minute on the floor) as a % of his own average, so 100% = his normal level, 85% = 15% below it. FG% and team +/- show the number itself. Green = better than his average, red = worse. A cell needs 3:00 on the floor over the season (1:00 in one game), and small samples still swing a lot.' },
   { id: 'prDrop', term: 'Drops off', match: ['Drops off'],
     def: 'The first stretch of minutes, after his best one, where he is 15% or more below his own average (for turnovers: 15% or more above). &ldquo;&minus;20% at 4 min&rdquo; = from his 4th minute on the floor he produces 20% less than usual. &ldquo;Holds up&rdquo; = no stretch after his best falls that far.' },
   { id: 'luMin', term: 'Minutes together', match: ['Minutes together', 'Games together'],
-    def: 'How long these players were on the floor at the same time, from the play-by-play, over the games the filters pick. Read it first: under 5:00 is too small to trust, under 10:00 is still a small sample. A lineup that went 3 for 3 from deep in 2 minutes is luck until it keeps happening.' },
+    def: 'How long these players were on the floor at the same time, from the play-by-play, over the games the filters pick. Read it first: under 5:00 is too small to trust, under 10:00 is still a small sample. Going 3 for 3 from deep in 2 minutes is luck until it keeps happening.' },
   { id: 'luPreset', term: 'Preset lineups', match: ['Preset lineups', 'Pick a lineup'],
     def: 'The best 5-man lineup for one stat (3-point %, net rating, defense…) among the lineups that played at least the chosen time together (2:00 by default) and, for a % stat, took enough shots (for example 4+ three-point attempts for 3-point %). Ties go to the lineup with more minutes. Pick a lineup: choose 5 players for one exact lineup, or 2–4 to see every minute they shared the floor.' },
   { id: 'luReb', term: 'Rebound % (REB%)', match: ['Rebound % (REB%)'],
@@ -7266,12 +7266,12 @@ const GLOSSARY = [
   { id: 'rtChart', term: 'Rotation chart', match: ['Rotation chart'],
     def: 'A planned sub chart: a row per player, a box per minute, never more than 5 on the floor in a minute. Q1&ndash;Q4 show one quarter, Game the whole game. A colored box = that player is on the floor that minute; the color and the number in it are the position played (1&ndash;5): the player&rsquo;s usual one, or one picked for just those minutes (outlined in white). Starting positions split the players into 5 even groups by the stats&rsquo; position estimate, so every position has someone. Tap a box for that minute: who could swap in (from that minute for 1 minute, or longer up to the rest of that stint, never the minutes before), ranked by how much the expected game +/- changes; the position played; or take the player out. Tap an empty box: put the player in, or (5 already on) who to sit for that minute. Drag along a row to sub several minutes at once. Tap a name: usual position, starter (5 starters open Q1 and Q3 in Normal and Build for Me), out tonight, and that player&rsquo;s expected line. The setup line at the top: who&rsquo;s out, games (all season, last 5 or 10), Position lock (one 1, 2, 3, 4 and 5 every minute: Normal and Build for Me follow it, a change that would make two of a position is refused, and minutes that break it turn red), sort, and saved plans. A red number in On the floor: tap it to see what&rsquo;s wrong that minute. Normal fills it with how we usually play: each minute, the 5 who were on the floor most in that minute of these games. Build for Me fills it for the goal picked in the setup: each minute the best 5 for that goal among the players allowed on, taking a player out at the minute that player usually drops off (from the Production tab) or after 6 minutes in a row (4 for Balanced), keeping at least one 1 or 2 and no more than two 4s and 5s on the floor, and not subbing in the middle of a quarter unless it clearly helps. Striped = past that player&rsquo;s usual drop-off minute. Lineup +/- = the expected +/- for each stretch the same 5 stay on.' },
   { id: 'rtScore', term: 'Expected score (Rotation)', match: ['Expected score'],
-    def: 'What the chart is expected to produce, from these games&rsquo; play-by-play. Each minute = our possessions per minute (your pace) &times; the points per possession that group of 5 scored, and the same for theirs. A group with little time together is pulled toward how its 10 pairs did, a pair toward how its 2 players did, a player toward the team (about 20 possessions of each). Tired players (past their drop-off) pull it down a little. Minutes without exactly 5 are left out. vs Normal = this chart&rsquo;s +/- minus the Normal rotation&rsquo;s (shown once the chart differs from Normal). It only knows what happened in these games, so treat it as a guide.' },
+    def: 'What the chart is expected to produce, from these games&rsquo; play-by-play. Each minute = our possessions per minute (your pace) &times; the points per possession that group of 5 scored, and the same for theirs. A group with little time together is pulled toward how its 10 pairs did, a pair toward how its 2 players did, a player toward the team (about 20 possessions of each). Tired players (past their drop-off) pull it down a little. Minutes without exactly 5 are left out. vs Normal = this chart&rsquo;s +/- minus the Normal rotation&rsquo;s (shown once the chart differs from Normal). It only knows these games, so treat it as a guide.' },
   { id: 'rtLines', term: 'Expected player lines', match: ['Expected player lines'],
     def: 'Each player&rsquo;s own numbers per minute in these games, times the minutes the chart gives that player, adjusted for freshness: past their best minutes, production goes down as it did in these games (turnovers and fouls go up). Made-attempted shots are shown as expected makes-attempts. These come from each player, the Expected score from each group of 5, so the points needn&rsquo;t match exactly.' },
   // Compare tab
   { id: 'cmpOpinion', term: 'Stat opinion (Compare)', match: ['Stat opinion'],
-    def: 'A plain-language read of the two picked players, written by fixed rules from the numbers above (no AI, the same numbers always give the same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when he is clearly ahead (10% or more, or 3 points for TS% and TOV%). It then says whether the minutes and those leads point the same way. Facts only, not a lineup decision: defense away from the box score, matchups, effort and practice aren’t in it. Needs 10:00 or more each. Only accounts the owner allows see it.' }
+    def: 'A plain summary of the two picked players, written by fixed rules from the numbers above (no AI: same numbers, same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when he is clearly ahead (10% or more, or 3 points for TS% and TOV%). Then it says whether minutes and leads agree. Facts only, not a lineup decision: defense away from the box score, matchups, effort and practice aren’t in it. Needs 10:00 or more each. Only accounts the owner allows see it.' }
 ];
 if (!SC_ON) {
   for (const id of ['zones', 'avgSecs', 'late', 'lateTo']) GLOSSARY.splice(GLOSSARY.findIndex(e => e.id === id), 1);
@@ -9194,6 +9194,7 @@ $('boxFile').addEventListener('change', async e => {
   e.target.value = '';
   const g = gameByKey(HUB.key);
   if (!f || !g) return;
+  if (f.size > MAX_FILE) { toast('File is too large', 4000); return; }
   if (BOX_KIND === 'hudl') return importHudl(await f.text(), f.name);
   if ((gameBoxes(g)[BOX_KIND] || {}).tracked && !confirm('This game has stats from the Stat Tracker. Replace them with this file?')) return;
   try {
@@ -11646,8 +11647,8 @@ function lineupsHTML() {
     rest.games = team.games;
     const c = luCalc(u), cr = luCalc(rest), five = LU.pick.length === 5;
     const title = five ? 'This lineup' : `${LU.pick.map(k => escH(nm(k))).join(' + ')} together`;
-    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> together: too small to trust. Treat these numbers as a hint, not an answer.</div>`
-      : u.sec < LU_OK ? `<div class="luwarn mid"><b>${sMM(u.sec)}</b> together: a small sample. The numbers can still swing a lot.</div>`
+    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> together: too small to trust. Treat these numbers as a hint.</div>`
+      : u.sec < LU_OK ? `<div class="luwarn mid"><b>${sMM(u.sec)}</b> together: a small sample. Numbers can still swing a lot.</div>`
       : `<div class="luwarn ok"><b>${sMM(u.sec)}</b> together in ${c.games} game${c.games === 1 ? '' : 's'}: enough to start trusting, but keep watching.</div>`;
     pickedCard = card(five ? `${LU.pick.map(k => escH(nm(k))).join(' · ')}` : title, !u.sec && !c.poss
       ? `<p class="rpnote" style="margin:0">${five ? 'These 5 never played together' : 'These players never shared the floor'} in these games.</p>`
@@ -11659,7 +11660,7 @@ function lineupsHTML() {
   }
   return head + fbar + card('Pick a lineup', pickBody) + pickedCard + card('Preset lineups', presetBody)
     + '<p class="gnote">Lineups come from each game&rsquo;s plays in the Stat Tracker (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
-    + 'Short stretches swing wildly: always read the minutes together before the numbers.</p>';
+    + 'Short stretches swing wildly: check minutes together first.</p>';
 }
 function renderLineups() { const el = $('lView'); el.innerHTML = lineupsHTML(); tagGlossary(el); }
 function redrawLineups() { const el = $('lView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderLineups(); sc.scrollTop = y; }
@@ -11964,7 +11965,7 @@ function groupsHTML() {
     : '<p class="rpnote" style="margin:0">No pairs in this part of the game.</p>';
   return head + fbar + card('Pick 2 to 4 players', pickBody) + ctrl + res + card('Best pairs', pairsBody)
     + '<p class="gnote">Groupings come from each game&rsquo;s plays in the Stat Tracker (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
-    + 'Short stretches swing wildly: always read the possessions before the numbers.</p>';
+    + 'Short stretches swing wildly: check possessions first.</p>';
 }
 function renderGroups() { const el = $('gView'); el.innerHTML = groupsHTML(); tagGlossary(el); }
 function redrawGroups() { const el = $('gView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderGroups(); sc.scrollTop = y; }
@@ -15028,7 +15029,7 @@ function renderProfile() {   // the team cloud card; an owner also gets every ac
   if (DEMO) $('pfAccounts').innerHTML = SCHOOL.cloud ? '<div class="tmcard"><b>Accounts</b><br><small>In your real app the owner adds coaches here, gives each one a page, and picks who can see Scouting and Rotation.</small></div>' : '';
   else if (a && a.user.role === 'owner') teamAccountsScreen(); else $('pfAccounts').innerHTML = '';
   $('pfDemo').innerHTML = demoCard();
-  $('pfContact').innerHTML = SCHOOL.contact ? `<div class="tmcard"><b>Questions or problems?</b><br><small>Send a message to the person who makes this app.</small><div class="tmbtns">${contactBtn('')}</div></div>` : '';
+  $('pfContact').innerHTML = SCHOOL.contact ? `<div class="tmcard"><b>Questions or problems?</b><br><small>Message the app’s maker.</small><div class="tmbtns">${contactBtn('')}</div></div>` : '';
   renderInbox();
   $('pfSetup').innerHTML = !DEMO && SCHOOL.blank && (REPORT_STORE ? a && a.user.role === 'owner' : true)
     ? `<div class="tmcard"><b>${escH(DEFAULT_TEAMS.A)}</b> &middot; name, colors, league rules, coach pages, roster and schedule<div class="tmbtns"><button type="button" data-do="setup">Team Setup</button></div></div>` : '';
@@ -15453,6 +15454,7 @@ $('ciFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
+  if (f.size > MAX_FILE) { toast('File is too large', 4000); return; }
   try {
     if (CI.kind === 'pbp') { const p = parsePBP(await f.text(), f.name); CI.pbp = p; ciFromFile(p.opp, p.date); }    else { const b = parseBox(await f.text(), f.name); b.kind = 'final'; CI.final = b; ciFromFile(b.fileOpp, b.fileDate); }
   } catch (err) {
@@ -15565,7 +15567,7 @@ function openReportFromLink() {
     const check = parts.pop(), body = parts.join('.');
     if (parts.length < 2 || parts.length > 3 || linkCheck(body) !== check) {
       msgScreen('This link didn’t arrive in one piece',
-        'Part of the report link was cut off or changed on the way (this happens in some group texts and emails). ' +
+        'The report link was cut off or changed on the way (some group texts and emails do this). ' +
         'Ask for the report to be sent again, or scan the QR code on the iPad instead.');
       return false;
     }
@@ -15607,7 +15609,7 @@ async function openCloudReport(raw) {
   s = s.replace(/[^A-Za-z0-9_.\-]/g, '').replace(/^\.+|\.+$/g, '');
   const [id, key] = s.split('.');
   if (!id || !key || id.length !== 16 || key.length !== 22) {
-    msgScreen('This link didn’t arrive in one piece', 'Part of the report link was cut off or changed on the way. Ask for the report to be sent again, or scan the QR code on the iPad.');
+    msgScreen('This link didn’t arrive in one piece', 'The report link was cut off or changed on the way. Ask for the report to be sent again, or scan the QR code on the iPad.');
     return;
   }
   Object.assign(CLOUD, { id, key, ts: 0, opened: Date.now(), final: false });
