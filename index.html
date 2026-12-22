@@ -2179,6 +2179,7 @@ applyTheme();
     <div id="pfInbox"></div>   <!-- Contact Us messages (app admin only) -->
     <div id="pfSetup"></div>
     <div id="pfTeam"></div>   <!-- schedule + roster (owner) -->
+    <div id="pfBilling"></div>
     <div id="pfAccounts"></div>
     <div id="pfDemo"></div>
     <div id="pfContact"></div>
@@ -2236,7 +2237,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.22-1';
+const APP_VERSION = '2026.12.22-2';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -5933,7 +5934,7 @@ function demoSeed() {
     arch.unshift(g);
   }
   schedSet({ games, updated: Date.now() });
-  lsPut(TRK_ROSTER_KEY, DEMO_ROSTER.map(p => ({ no: p[0], name: p[1] })));
+  lsPut(TRK_ROSTER_KEY, DEMO_ROSTER.map((p, i) => ({ no: p[0], name: p[1], grad: seasonY() + 1 + i % 3 })));
   lsPut(ARCHIVE_KEY, arch);
   const next = games[DEMO_GAMES].opp, scout = (team, data) => { DEMO.scouts.set(scPath(team, scSeasonNow()), { team, season: scSeasonNow(), rev: 1, updated: Date.now() - 2 * 864e5, updated_by: 'demo', data: scData(data) }); };
   DEMO.scouts = new Map();
@@ -6065,7 +6066,7 @@ const SETUP_TOUR = [
     ['A stat with a dotted underline explains itself. Tap one.', '#report [data-r="gl"]', () => tourRep('summary')],
     ['Advanced: plus-minus, on/off, ratings and lineups. All of it comes from the plays and subs in the Stat Tracker.', '#report .rpcard|On the floor', () => tourRep('advanced')],
     ['Box Score: every player’s line, who was hot, and their numbers per 32 minutes. Theirs show too if the tracker followed them. By Player, the next page, shows one player at a time.', '#report .rpmenu', () => tourRep('players')],
-    ['Takeaways puts the game in plain sentences. Pick Rematch in this menu to see what happened the last time you played this team.', '#report .rpmenu', () => tourRep('takeaways')],
+    ['Takeaways puts the game in plain sentences. Pick Rematch in this menu to see what happened the last time you played this team, and how their players did against you.', '#report .rpmenu', () => tourRep('takeaways')],
     ['Looking for one number? Type it here, for example “points per”.', '#ssQ', () => tourRep('summary')]]],
   ['coach', 'A coach’s page', [
     ['Each coach has a page with only the numbers they care about, and they open it on their phone. Edit Page changes what’s on it. Edit Name changes what it’s called.', '#report .rphead', () => tourCoach()]], [
@@ -6134,7 +6135,7 @@ const SETUP_TOUR = [
     [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings. The demo season lives here too: to practice again, open the menu, tap Profile, then Open Demo Season.`, '#pfDemo .tmcard']], [
     ...(SCHOOL.contact ? [['Stuck, or found a problem? Contact Us sends a message to the person who makes this app. It’s on the sign-in page too, if you can’t get in.', '#pfContact .tmcard', null, 1]] : []),
     ['Paste your schedule or roster from MaxPreps, or change one line at a time. New games use both.', '#pfTeam .tmcard|Schedule'],
-    ['A new season starts by itself on July 1, or sooner with Start New Season. Then open Who’s Back? on the roster, just above, and untick the players who left.', '#pfTeam .tmcard|Season'],
+    ['A new season starts by itself on July 1, or sooner with Start New Season. Then open Who’s Back? on the roster, just above: graduated seniors are already unticked, and everyone else is back.', '#pfTeam .tmcard|Season'],
     ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and pick light or dark in Settings.', '#pfAccounts .tmcard'],
       ['Accounts: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ', give them their own page, and pick who can see Scouting and Rotation, and which tabs and pages a fan sees.' + (SCHOOL.emails ? ' Protect your own sign-in with Two-Step Sign-In, in the Team cloud card.' : '') + (SC_ON ? '' : ' No signal in the gym? Turn Sync Off is in the Team cloud card on this page.'), '#pfAccounts .tmcard']] : [])]]
 ];
@@ -6898,7 +6899,7 @@ function dataCheckHTML(g, bx, stX, title) {
    Earlier final games vs the same opponent (name matched loosely: case, spaces, "High School"/"HS" ignored).
    iPad 2 uses the games saved on it (Dashboard card + the Rematch report page). A signed-in coach's phone downloads
    them from the team cloud when the Rematch page opens (rematchLoad). Short links can't: the page says to sign in.
-   Opponent: team totals only (four factors, shot clock usage, runs, kills); top scorers are ours. */
+   Each game: their team totals only, top scorers are ours. Their players: theirMeetingsHTML (coaches and staff). */
 const REMATCH_MAX = 2;
 const oppKey = s => String(s || '').toLowerCase().replace(/\b(high school|hs|h\.s\.)\b/g, '').replace(/[^a-z0-9]/g, '');
 // An unnamed opponent ("Opponent") never matches, so unnamed games aren't all "rematches" of each other
@@ -6948,13 +6949,31 @@ function rematchGameHTML(p) {
   }
   return h;
 }
+/* Their players over these meetings, from each game's box.opp (Track their players). One school (the games are already
+   matched by oppKey), players matched by name. Coaches and staff only (user, 2026-12-22): never for fans. */
+function theirMeetingsHTML(games) {
+  if (fanNow()) return '';
+  const who = new Map(), KEYS = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'tov'];
+  for (const { box } of games) for (const p of ((box && box.opp) || []).filter(boxPlayed)) {   // newest game first, so name and number are the latest
+    const k = String(p.name || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || `#${p.no}`;
+    if (!who.has(k)) who.set(k, Object.assign({ name: p.name, no: p.no, gp: 0 }, ...KEYS.map(x => ({ [x]: 0 }))));
+    const t = who.get(k);
+    t.gp++; for (const x of KEYS) t[x] += n0(p[x]);
+  }
+  if (!who.size) return '';
+  const avg = (v, t) => (v / t.gp).toFixed(1);
+  return '<div class="rpnote" style="margin:.8em 0 .3em"><b>Their players against us</b></div><div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>GP</th><th>PTS/G</th><th>FG</th><th>3P</th><th>FT</th><th>REB/G</th><th>AST/G</th><th>TOV/G</th></tr></thead><tbody>'
+    + [...who.values()].sort((a, b) => b.pts / b.gp - a.pts / a.gp).map(t => `<tr><td>${t.no != null ? '#' + escH(t.no) + ' ' : ''}${escH(t.name)}</td><td>${t.gp}</td><td><b>${avg(t.pts, t)}</b></td><td>${t.fgm}-${t.fga}</td><td>${t.tpm}-${t.tpa}</td><td>${t.ftm}-${t.fta}</td>`
+      + `<td>${avg(t.oreb + t.dreb, t)}</td><td>${avg(t.ast, t)}</td><td>${avg(t.tov, t)}</td></tr>`).join('')
+    + '</tbody></table></div>';
+}
 // The card: every earlier meeting (newest first), or why there's none
 function rematchHTML(g, prevs) {
   const opp = escH(tn(g).B);
   if (!oppNamed(tn(g).B)) return '<div class="rpnote" style="margin:0">This game&rsquo;s opponent has no name, so there&rsquo;s no earlier meeting to show.</div>';
   if (!prevs.length) return `<div class="rpnote" style="margin:0">First meeting with ${opp} this season: no earlier final game against them is saved.</div>`;
   return prevs.map(rematchGameHTML).join('<hr class="rmsep">')
-    + '<p class="rpnote">Earlier final games against the same opponent, newest first. Their columns are team totals only.</p>';
+    + theirMeetingsHTML(prevs) + '<p class="rpnote">Earlier final games against the same opponent, newest first.</p>';
 }
 // iPad 2 Dashboard: the card under the import bar, only when there's an earlier meeting
 function rematchDash(g) {
@@ -7190,7 +7209,7 @@ const GLOSSARY = [
   { id: 'rematch', term: 'Rematch (last meeting)', match: [/^Last time vs /],
     def: 'The Rematch page shows our last one or two final games against this opponent: the score, the four factors (eFG%, turnover %, offensive rebound %, free throw rate) plus points per possession, '
       + 'how their offense used the shot clock (share of their possessions ending Early, Mid, Late and Last 5, and their points per possession in each), the biggest run and kills each way, and our top scorers. '
-      + 'Opponent: team totals only. On a phone it needs the team sign-in (it loads the earlier game from the team cloud).' },
+      + 'For coaches and staff, games tracked with Track their players also add their players&rsquo; totals and per-game averages over those meetings. On a phone it needs the team sign-in (it loads the earlier game from the team cloud).' },
   { id: 'drought', term: 'Scoring drought', match: ['Longest scoring drought'],
     def: 'The longest stretch of game time a team went without a point, and how many empty trips it had in that time.' },
   { id: 'starters', term: 'Starters', match: ['Starters', 'Top 5 in minutes', 'Minutes and rotation'],
@@ -9911,24 +9930,36 @@ function trkWhoChange(e) {
 // "23 Jordan Smith" per line -> [{ no, name }]
 // A pasted MaxPreps roster page works too: number, name ("Ana DiazClaimed profile") and "Jr.\tG\t5'9\"\t-" on lines of their own, or all on one line with tabs
 const ROSTER_INFO = /^((fr|so|jr|sr)\.?|(pg|sg|sf|pf|g|f|c|w)([\/, ]+(pg|sg|sf|pf|g|f|c|w))*)$/i;   // grade or position
+/* A player's class is kept as the year they graduate (`grad`), so it moves up by itself each season and
+   Who's Back? knows who has left. any team: four classes, Fr. to Sr. */
+const CLASSES = ['Fr.', 'So.', 'Jr.', 'Sr.'];
+const seasonY = () => Number(seasonNow().slice(0, 4));
+const classGrad = c => { const i = ['fr', 'so', 'jr', 'sr', 'grad'].indexOf(String(c).toLowerCase().replace('.', '')); return i < 0 ? null : seasonY() + 4 - i; };
+const classTxt = grad => !grad ? '' : grad <= seasonY() ? 'Grad' : CLASSES[seasonY() + 4 - grad] || '';
+const rosterLine = p => `${p.no == null ? '' : p.no + ' '}${p.name}${classTxt(p.grad) ? ` (${classTxt(p.grad)})` : ''}`;
 function rosterRows(txt) {
   const out = [];
+  const setClass = (p, c) => { const g = classGrad(c); if (p && g) p.grad = g; };
   let no = null;   // a number on its own line belongs to the next name
   for (const line of txt.split('\n')) {
     let x = line.replace(/claimed profile/i, '').trim();
-    if (/^(#|no\.?)?\s*(player|name|athlete)\s+(grade|pos|height|class|yr)/i.test(x) || /^(fr|so|jr|sr)\.(\s|$)/i.test(x)) continue;
+    if (/^(#|no\.?)?\s*(player|name|athlete)\s+(grade|pos|height|class|yr)/i.test(x) ) continue;
+    if (/^(fr|so|jr|sr)\.(\s|$)/i.test(x)) { setClass(out[out.length - 1], x.split(/\s/)[0]); continue; }   // MaxPreps: the class is under the name
     if (/^#?\d{1,3}$/.test(x)) { no = Number(x.replace('#', '')); continue; }
     const c = x.split('\t').map(s => s.trim());
-    if (c.length > 1) { if (ROSTER_INFO.test(c[0])) continue; x = /^#?\d{1,3}$/.test(c[0]) ? `${c[0]} ${c[1]}` : c[0]; }
-    const m = x.match(/^#?(\d{1,3})\s+(.+)$/), name = cleanTxt(m ? m[2] : x, 40);
+    const cls = c.slice(1).find(classGrad);
+    if (c.length > 1) { if (ROSTER_INFO.test(c[0])) { setClass(out[out.length - 1], c[0]); continue; } x = /^#?\d{1,3}$/.test(c[0]) ? `${c[0]} ${c[1]}` : c[0]; }
+    const m = x.match(/^#?(\d{1,3})\s+(.+)$/), rest = m ? m[2] : x;
+    const t = rest.match(/\s*\((fr|so|jr|sr|grad)\.?\)$/i), name = cleanTxt(t ? rest.slice(0, t.index) : rest, 40);
     if (!/\p{L}/u.test(name)) continue;
     out.push({ no: m ? Number(m[1]) : no, name });
+    setClass(out[out.length - 1], t ? t[1] : cls || '');
     no = null;
   }
   return out;
 }
 // The team's roster on this device as text, and saved from text (Profile and the setup steps). Returns how many players.
-const rosterText = () => (lsJSON(TRK_ROSTER_KEY, null) || []).map(p => `${p.no == null ? '' : p.no + ' '}${p.name}`).join('\n');
+const rosterText = () => (lsJSON(TRK_ROSTER_KEY, null) || []).map(rosterLine).join('\n');
 async function rosterSave(text) {
   const rows = rosterRows(text).filter(x => x.name);
   if (!rows.length) return 0;
@@ -9940,9 +9971,9 @@ async function rosterSave(text) {
 }
 function trkRosterText() {
   const st = TRK.st;
-  if (st.roster.length) return st.roster.map(p => `${p.no == null ? '' : p.no + ' '}${p.name}`).join('\n');
+  if (st.roster.length) return st.roster.map(rosterLine).join('\n');
   const last = TRK.cloudRoster || lsJSON(TRK_ROSTER_KEY, null);
-  if (Array.isArray(last)) return last.map(p => `${p.no == null ? '' : p.no + ' '}${cleanTxt(p.name, 40)}`).join('\n');
+  if (Array.isArray(last)) return last.map(p => rosterLine({ no: p.no, name: cleanTxt(p.name, 40), grad: Number(p.grad) })).join('\n');
   const g = gameList().map(x => x.g).filter(g => mainBox(g)).sort((a, b) => b.created - a.created)[0];   // else the newest box score's players
   return g ? mainBox(g).players.map(p => `${p.no == null ? '' : p.no + ' '}${p.name}`).join('\n') : '';
 }
@@ -13922,7 +13953,7 @@ function scVsHTML() {
   if (!E) return h + '<p class="gnote">Loading&hellip;</p>';
   if (!E.length) return h + `<p class="rpnote" style="margin:0">No final game against ${escH(SC.rec.team)} saved yet. Their numbers show here once we play them.</p>`;
   return h + (SC_ON ? `<p class="rpnote"><b>Their pace:</b> ${escH(scPaceTxt() || 'no shot clock data')}</p>` : '')
-    + E.slice(0, REMATCH_MAX).map(rematchGameHTML).join('<hr class="rmsep">') + '<p class="rpnote">Newest first. Their columns are team totals only.</p>';
+    + E.slice(0, REMATCH_MAX).map(rematchGameHTML).join('<hr class="rmsep">') + theirMeetingsHTML(E) + '<p class="rpnote">Newest first.</p>';
 }
 function scGoalsHTML() {
   const d = SC.rec.data, ed = canEditScout(), last = (SC.vs || []).find(e => e.box), C = last && scGameC(last);
@@ -14558,17 +14589,17 @@ async function seasonStartSave(b, back) {
 // The roster carries over by itself; this is the quick way to take out who left and add who's new
 function whosBackHTML() {
   const list = lsJSON(TRK_ROSTER_KEY, null) || [];
-  return !list.length ? '' : `<details${ROSTER_OLD ? ' open' : ''}><summary>Who&rsquo;s Back?</summary><p class="rpnote">Untick who left, fix numbers, add who&rsquo;s new, then save. Games already played keep everyone.</p>
-      <div class="scscroll"><table class="roster scedit"><thead><tr><th>Back</th><th>No.</th><th>Player</th></tr></thead><tbody id="pfBack">${list.map(p => `<tr data-name="${escAttr(p.name)}"><td><input type="checkbox" checked aria-label="${escAttr(p.name)} is back"></td>
-        <td><input data-k="no" value="${p.no == null ? '' : p.no}" size="3" maxlength="3" inputmode="numeric" aria-label="Number, ${escAttr(p.name)}"></td><td>${escH(p.name)}</td></tr>`).join('')}</tbody></table></div>
+  return !list.length ? '' : `<details${ROSTER_OLD ? ' open' : ''}><summary>Who&rsquo;s Back?</summary><p class="rpnote">Seniors who graduated are already unticked. Untick anyone else who left, fix numbers, add who&rsquo;s new, then save. Games already played keep everyone.</p>
+      <div class="scscroll"><table class="roster scedit"><thead><tr><th>Back</th><th>No.</th><th>Player</th><th>Class</th></tr></thead><tbody id="pfBack">${list.map(p => `<tr data-name="${escAttr(p.name)}" data-grad="${Number(p.grad) || ''}"><td><input type="checkbox"${classTxt(p.grad) === 'Grad' ? '' : ' checked'} aria-label="${escAttr(p.name)} is back"></td>
+        <td><input data-k="no" value="${p.no == null ? '' : p.no}" size="3" maxlength="3" inputmode="numeric" aria-label="Number, ${escAttr(p.name)}"></td><td>${escH(p.name)}</td><td>${classTxt(p.grad)}</td></tr>`).join('')}</tbody></table></div>
       <label class="scq">New players, one per line: number, then name<textarea id="pfNew" rows="4" autocapitalize="words" spellcheck="false" placeholder="24 Alex Rivera"></textarea></label>
       <div class="tmbtns"><button type="button" class="chref scsave" data-sc="whosback">Save Roster</button></div></details>`;
 }
 function whosBackText() {
-  const rows = [...$('pfBack').rows].filter(tr => tr.querySelector('[type="checkbox"]').checked).map(tr => [tr.querySelector('[data-k="no"]').value.trim(), tr.dataset.name]);
+  const rows = [...$('pfBack').rows].filter(tr => tr.querySelector('[type="checkbox"]').checked).map(tr => [tr.querySelector('[data-k="no"]').value.trim(), tr.dataset.name, Number(tr.dataset.grad)]);
   const bad = rows.find(([no]) => !/^\d{0,3}$/.test(no));
   if (bad) throw new Error(`${bad[1]}: “${bad[0]}” isn’t a number.`);
-  return rows.map(([no, name]) => `${no} ${name}`.trim()).join('\n') + '\n' + $('pfNew').value;
+  return rows.map(([no, name, grad]) => rosterLine({ no: no || null, name, grad })).join('\n') + '\n' + $('pfNew').value;
 }
 function teamCardHTML() {
   const games = schedGames(), nx = scNext(), np = (lsJSON(TRK_ROSTER_KEY, null) || []).length;
@@ -14584,7 +14615,7 @@ function teamCardHTML() {
       <div class="tmbtns"><button class="chref scsave" data-sc="sched">Save Schedule</button></div></details>
     ${SCHED && SCHED.updated_by ? `<p class="rpnote">Last changed by ${escH(SCHED.updated_by)}, ${scDay(SCHED.updated)}.</p>` : ''}</div>
   <div class="tmcard"><b>Roster</b> &middot; ${np ? `${np} player${np === 1 ? '' : 's'}${ROSTER_OLD ? ', from last season' : ''}` : 'no players yet'}
-    ${whosBackHTML()}<details><summary>Edit Roster</summary><label class="scq">Paste your MaxPreps roster page, or type one player per line: number, then name. The Stat Tracker starts new games with it, first 5 on the floor. Games already started keep theirs.
+    ${whosBackHTML()}<details><summary>Edit Roster</summary><label class="scq">Paste your MaxPreps roster page, or type one player per line: number, then name. Classes come in with a MaxPreps paste; to type one, add (Jr.) after the name. The Stat Tracker starts new games with it, first 5 on the floor. Games already started keep theirs.
       <textarea id="pfRoster" rows="12" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label>
       <div class="tmbtns"><button type="button" class="chref scsave" data-sc="roster">Save Roster</button></div></details></div>` + seasonCardHTML();
 }
@@ -14969,8 +15000,30 @@ function renderHub() {
   else if (HUB.tab === 'profile') renderProfile();
   else renderGames();
 }
+// Subscription (Stripe, on the bench: shows only once the team's Worker has its Stripe secrets, LAUNCH-STEPS.md 3h)
+function billingCard(b) {
+  if (!b || !b.on) return '';
+  const day = b.paidUntil ? new Date(b.paidUntil).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  const say = b.locked ? `<span class="tmwarn">${day ? `Ended ${day}.` : 'No payment yet.'} The team cloud is locked until it’s paid. Nothing is deleted.</span>`
+    : b.paidUntil > Date.now() ? `Paid through ${day}.` : `<span class="tmwarn">Ended ${day}. Renew soon, or the team cloud locks.</span>`;
+  // shortcut: a school billed by emailed invoice whose renewal is late would see Subscribe too: give them a key or invoices, not both
+  const buy = b.subscribe && !(b.paidUntil > Date.now()) ? '<div class="tmbtns"><button type="button" class="pri" data-sub>Subscribe (discount codes go here)</button></div>' : '';
+  return `<div class="tmcard"><b>Subscription</b><br><small>${say}</small>${buy}${/^https:\/\//.test(b.url) ? `<br><a class="tmlink" href="${escAttr(b.url)}" target="_blank" rel="noopener">Pay or manage billing</a>` : ''}</div>`;
+}
+async function renderBilling() {
+  const a = teamAuth();
+  let b = null;
+  if (!DEMO && REPORT_STORE && a && a.user.role === 'owner') try { b = await (await teamApi('/billing')).json(); } catch (e) { /* an older Worker, or no signal */ }
+  $('pfBilling').innerHTML = billingCard(b);
+}
+$('pfBilling').addEventListener('click', async e => {
+  if (!e.target.closest('[data-sub]')) return;
+  try { location.assign((await (await teamApi('/billing/checkout', { method: 'POST', json: { back: location.href.split(/[?#]/)[0] } })).json()).url); }
+  catch (x) { toast(x.message, 4500); }
+});
 function renderProfile() {   // the team cloud card; an owner also gets every account right here (no Accounts window)
   renderTeamNote();
+  renderBilling();
   const a = teamAuth();
   if (DEMO) $('pfAccounts').innerHTML = SCHOOL.cloud ? '<div class="tmcard"><b>Accounts</b><br><small>In your real app the owner adds coaches here, gives each one a page, and picks who can see Scouting and Rotation.</small></div>' : '';
   else if (a && a.user.role === 'owner') teamAccountsScreen(); else $('pfAccounts').innerHTML = '';
