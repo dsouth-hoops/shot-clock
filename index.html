@@ -12,6 +12,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Shot Clock</title>
+<!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
+     So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -31,7 +34,7 @@ if (/[?&]demo\b/.test(location.search)) (function () {
   var mem = { __fake: true, getItem: function (k) { k = String(k); return m.has(k) ? m.get(k) : null; }, setItem: function (k, v) { m.set(String(k), String(v)); },
     removeItem: function (k) { m.delete(String(k)); }, clear: function () { m.clear(); }, key: function (i) { return Array.from(m.keys())[i] || null; }, get length() { return m.size; } };
   // Back to the real app; step = the setup step to open there
-  var leave = function (step) { try { if (step) real.setItem('shotclock.setup', step); } catch (e) {} location.replace(location.pathname); };
+  var leave = function (step) { try { if (step) real.setItem('shotclock.setup', step); } catch (e) {} location.replace(location.origin + location.pathname); };
   try {
     ['shotclock.team', 'shotclock.theme'].forEach(function (k) { var v = real.getItem(k); if (v != null) mem.setItem(k, v); });
     Object.defineProperty(window, 'localStorage', { value: mem, configurable: true });
@@ -2208,7 +2211,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.21-3';
+const APP_VERSION = '2026.12.21-4';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -3636,7 +3639,8 @@ function statsRows(games, id, names) {
 
 /* ===================== Export: CSV ===================== */
 function toCSV(rows) {
-  const cell = v => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  // A name starting = + - @ would run as a formula in Excel: a ' in front keeps it text (numbers stay numbers)
+  const cell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s) && !/^[-+]?[\d.,:%]+$/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return '﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'; // BOM so Excel reads UTF-8
 }
 
@@ -4097,7 +4101,7 @@ function decodeSnapshot(text) {
   if (ver !== SNAP_VERSION && ver !== 2) throw new Error('This code is from a different version of the app. Update both iPads.');
   const created = rd.get(32) * 1000, snapTs = rd.get(32) * 1000, final = rd.get(1) === 1, period = rd.get(3);
   const gcRaw = rd.get(13), verified = rd.get(1) === 1;
-  const teams = { A: str(), B: str() };
+  const teams = { A: cleanTxt(str(), 40) || DEFAULT_TEAMS.A, B: cleanTxt(str(), 40) || DEFAULT_TEAMS.B };   // anyone can make a link: no HTML in the names
   const n = rd.get(10), records = [];
   for (let i = 0; i < n; i++) {
     const team = rd.get(1) ? 'B' : 'A', per = rd.get(3), outcome = SNAP_OUTS[rd.get(4)], s = rd.get(6), nsc = rd.get(1) === 1;
@@ -4639,7 +4643,10 @@ async function idsFor(t, secret) {
   const [a, b] = await Promise.all([hmac(secret, 'report-id:' + t), hmac(secret, 'report-key:' + t)]);
   return { id: b64url(a.slice(0, 12)), key: b64url(b.slice(0, 16)) };
 }
-const cloudIds = (g, secret) => idsFor(Math.floor(g.created / 1000), secret);
+// linkN: how many times this game's link was turned off (Turn Off This Link), so the next one is a different link.
+// shortcut: remembered on this device only; keep it in the game if two devices ever send the same game's reports
+const linkT = g => { const n = finishOf(g).linkN, t = Math.floor(g.created / 1000); return n ? `${t}:${n}` : t; };
+const cloudIds = (g, secret) => idsFor(linkT(g), secret);
 // Scrambles the X-Meta note kept with each report (the game's start time), so iPad 2 can rebuild every
 // report's key for Download all. Only the secret's holder can read it.
 const wrapKey = async secret => b64url((await hmac(secret, 'report-wrap')).slice(0, 16));
@@ -4662,7 +4669,7 @@ async function uploadReport(g, box, half) {
   // final: the final box score is in, so phones viewing the link stop checking every minute (openCloudReport)
   const final = !!gameBoxes(g).final && box === gameBoxes(g).final;
   const data = await sealReport(key, JSON.stringify({ v: 1, ts: Date.now(), final, body: reportBody(g, box, half) }));
-  const meta = await sealReport(await wrapKey(secret), JSON.stringify({ t: Math.floor(g.created / 1000) }));
+  const meta = await sealReport(await wrapKey(secret), JSON.stringify({ t: linkT(g) }));
   const res = await fetch(`${REPORT_STORE}/r/${id}?days=${STORE_DAYS}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + secret, 'X-Meta': meta }, body: data });
   if (res.status === 401) throw new Error('key');
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -4849,10 +4856,23 @@ async function teamApi(path, opts = {}) {
   try { res = await fetch(REPORT_STORE + path, { method: opts.method || 'GET', headers, body, cache: 'no-store' }); }
   catch (e) { throw new Error('Can’t reach the team cloud. Check the internet connection and try again.'); }
   if (res.ok || (res.status === 409 && opts.allow409)) return res;
-  let msg = `The team cloud answered with an error (${res.status}).`;
-  try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
+  let msg = `The team cloud answered with an error (${res.status}).`, need;
+  try { const j = await res.json(); if (j && j.error) { msg = j.error; need = j.need; } } catch (e) {}
   if (res.status === 401 && a) teamSignedOut(true);   // the pass expired, or the owner signed this account out
-  throw new Error(msg);
+  throw Object.assign(new Error(msg), { need });
+}
+// Sign in with what's typed in a form. An account with two-step sign-in: the form gets a code box, and they tap Sign In again
+async function teamLogin(f) {
+  try {
+    return await (await teamApi('/auth/login', { method: 'POST', noAuth: true,
+      json: { username: formVal(f, 'username').trim(), password: formVal(f, 'password'), code: formVal(f, 'code').trim(), device: teamDevice() } })).json();
+  } catch (e) {
+    if (e.need === 'code' && !f.querySelector('[name="code"]')) {
+      f.querySelector('[data-m="err"]').insertAdjacentHTML('beforebegin', '<label>Code from your authenticator app (lost your phone? Type the setup code, WRITE_KEY in Cloudflare)<input name="code" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false"></label>');
+      f.querySelector('[name="code"]').focus();
+    }
+    throw e;
+  }
 }
 // A window is open over the Games screen (editor, report, a team window...): don't change the list under it
 // pull: the Stat Tracker doesn't block taking iPad 1's possessions (it reads its game by id on every save)
@@ -5069,6 +5089,7 @@ async function teamCopyHere(id, opts = {}) {
   const { v: g, rev } = await teamGetPart(gamePath(id));
   if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) throw new Error('That cloud copy isn’t a shot clock game.');
   migrate(g); cleanImported(g);
+  if (!gameWorks(g)) throw new Error('That cloud copy is damaged, so it wasn’t added.');
   g.undo = [];
   if (!g.gameId) g.gameId = id;
   let boxes = g.boxes || {}, brev = 0;                    // g.boxes: games backed up before box scores had their own part
@@ -5176,7 +5197,7 @@ function renderTeamNote() {
     + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Sync Now</button>
         <button data-tm="sync">Turn Sync ${syncOff() ? 'On' : 'Off'}</button>` : ''}
         <button data-tm="games">Team Games</button>
-        <button data-tm="password">Change Password</button><button data-tm="signout">Sign Out</button></div>`;
+        <button data-tm="password">Change Password</button>${SCHOOL.emails && u.role === 'owner' ? '<button data-tm="twostep">Two-Step Sign-In</button>' : ''}<button data-tm="signout">Sign Out</button></div>`;
 }
 async function teamSignOut() {
   if (canBackup()) {
@@ -5198,6 +5219,7 @@ $('teamNote').addEventListener('click', async e => {
   if (what === 'games') return teamGamesScreen();
   if (what === 'accounts') return teamAccountsScreen();
   if (what === 'password') return teamPasswordScreen();
+  if (what === 'twostep') return teamTwoStepScreen();
   if (what === 'signout') return teamSignOut();
   if (what === 'keep') return teamKeepMine(id);
   if (what === 'leaveout') return teamLeaveOut(id);
@@ -5279,9 +5301,8 @@ function teamSignInScreen(setup) {
     err.textContent = setup ? 'Creating…' : 'Signing in…';
     go.disabled = true;
     try {
-      const res = await teamApi(setup ? '/auth/setup' : '/auth/login', { method: 'POST', noAuth: true,
-        json: { username, password, name: formVal(f, 'fullname'), email: formVal(f, 'email').trim(), secret: formVal(f, 'secret').trim(), device: teamDevice() } });
-      teamSignedIn(await res.json());
+      teamSignedIn(!setup ? await teamLogin(f) : await (await teamApi('/auth/setup', { method: 'POST', noAuth: true,
+        json: { username, password, name: formVal(f, 'fullname'), email: formVal(f, 'email').trim(), secret: formVal(f, 'secret').trim(), device: teamDevice() } })).json());
       d.remove();
     } catch (x) { err.textContent = x.message; go.disabled = false; }
   });
@@ -5311,7 +5332,9 @@ function teamForgotScreen(who, coded, note) {
     try {
       if (coded) {
         const res = await teamApi('/auth/reset', { method: 'POST', noAuth: true, json: { username, code: formVal(f, 'code'), password: formVal(f, 'password'), device: teamDevice() } });
-        teamSignedIn(await res.json());
+        const j = await res.json();
+        if (j.need) { teamSignInScreen(false); toast('Password saved. Sign in with it and the code from your authenticator app.', 6000); return; }
+        teamSignedIn(j);
         d.remove();
       } else {
         await teamApi('/auth/forgot', { method: 'POST', noAuth: true, json: { username } });
@@ -5343,6 +5366,46 @@ function teamPasswordScreen() {
     } catch (x) { err.textContent = x.message; }
   });
   f.querySelector('[name="old"]').focus();
+}
+// Two-step sign-in, for owners (on the bench with SCHOOL.emails): a code from an authenticator app after the password
+async function teamTwoStepScreen() {
+  let on;
+  try { on = (await (await teamApi('/auth/me')).json()).user.twostep; } catch (e) { toast(e.message, 4500); return; }
+  const name = teamAuth().user.username;
+  const d = teamWin(`<form>
+    <h2>Two-Step Sign-In</h2>
+    <div data-m="say">${on ? 'It&rsquo;s on. To turn it off, type your password and a code.' : 'After your password, sign-in also asks for a 6-digit code from an app on your phone (Apple Passwords, Google Authenticator). Someone who steals your password still can&rsquo;t get in.'}</div>
+    <input name="username" autocomplete="username" value="${escAttr(name)}" hidden>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    ${on ? '<label>Code (lost your phone? Type the setup code, WRITE_KEY in Cloudflare)<input name="code" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>' : ''}
+    <div class="tmerr" data-m="err" role="status" aria-live="polite" style="min-height:1.4em;margin-top:8px"></div>
+    <div class="tmbtns"><button type="button" data-tm="cancel">Cancel</button><button type="submit" class="pri">${on ? 'Turn Off' : 'Next'}</button></div>
+  </form>`, (what, b, dd) => { if (what === 'cancel') dd.remove(); });
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]'), go = f.querySelector('button[type="submit"]');
+  let scanned = false;
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    err.textContent = 'Checking…'; go.disabled = true;
+    try {
+      const j = await (await teamApi('/auth/2step', { method: 'POST', json: scanned ? { code: formVal(f, 'code') } : { off: on, password: formVal(f, 'password'), code: formVal(f, 'code') } })).json();
+      if (j.secret) {   // step 2: scan it, then prove it works before it's switched on
+        scanned = true;
+        const link = `otpauth://totp/${encodeURIComponent('Shot Clock')}:${encodeURIComponent(name)}?secret=${encodeURIComponent(j.secret)}&issuer=${encodeURIComponent('Shot Clock')}`;
+        f.querySelector('[name="password"]').closest('label').remove();
+        f.querySelector('[data-m="say"]').innerHTML = `Scan this with your phone&rsquo;s camera or authenticator app, then type the 6 digits it shows. Already on that phone? <a href="${escAttr(link)}" style="color:var(--south-text)">Add It Here</a>, or type this key into the app:
+          <div style="font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;margin:8px 0">${escH(j.secret)}</div>
+          <canvas role="img" aria-label="QR code for your authenticator app" style="width:220px;max-width:100%;display:block;margin:0 auto;image-rendering:pixelated"></canvas>
+          <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>`;
+        QR.draw(f.querySelector('canvas'), QR.encode(Array.from(new TextEncoder().encode(link)), 'L'), 8);
+        go.textContent = 'Turn On'; err.textContent = ''; go.disabled = false;
+        f.querySelector('[name="code"]').focus();
+        return;
+      }
+      d.remove();
+      toast(on ? 'Two-step sign-in is off.' : 'Two-step sign-in is on. Your other devices were signed out.', 4500);
+    } catch (x) { err.textContent = x.message; go.disabled = false; }
+  });
+  f.querySelector('[name="password"]').focus();
 }
 const TM_OPEN = new Set();   // usernames whose account dropdown is open
 async function teamAccountsScreen(note) {
@@ -5376,7 +5439,7 @@ async function teamAccountsScreen(note) {
       ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : u.role === 'fan' ? viewChecks(u.username, u.view) : editChecks(u.username, u.edit)}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New Password</button>
         <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch On' : 'Switch Off'}</button>
-        <button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div></details>`).join('');
+        ${u.twostep ? `<button data-tm="no2" data-u="${escAttr(u.username)}">Turn Off Two-Step</button>` : ''}<button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div></details>`).join('');
   const d = teamWin(`<h2>Team Accounts</h2>
     ${note ? `<div class="tmcard" style="margin:8px 0">${note}</div>` : ''}
     <div><small>Changing someone&rsquo;s role or password, or switching them off, signs them out everywhere.</small></div>
@@ -5409,6 +5472,9 @@ async function teamAccountsScreen(note) {
       } else if (what === 'off' || what === 'on') {
         if (what === 'off' && !confirm(`Switch off ${who}? They’re signed out and can’t sign in until you switch them back on.`)) return;
         await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { disabled: what === 'off' } });
+      } else if (what === 'no2') {
+        if (!confirm(`Turn off two-step sign-in for ${who}? Do this if they lost their phone. Their password alone signs them in until they turn it on again.`)) return;
+        await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { twostep: false } });
       } else if (what === 'del') {
         if (!confirm(`Delete the account ${who}? They’re signed out everywhere. Games they backed up stay in the cloud.`)) return;
         await teamApi('/users/' + encodeURIComponent(who), { method: 'DELETE' });
@@ -5597,6 +5663,7 @@ function teamSignedIn(j) {
   try { localStorage.removeItem(GUEST_KEY); } catch (e) {}   // signing out later comes back to page 1
   applyCoachPreset(j.user);
   COACH.meAt = Date.now();
+  loadLayouts(true).then(ch => { if (ch) teamRefresh(true); });   // goals and edit rights only come to a signed-in device
   TEAM.conflicts = {};
   toast(`Signed in as ${j.user.name}.${!['coach', 'fan'].includes(j.user.role) && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
   teamRefresh();
@@ -5644,8 +5711,7 @@ function startScreen() {
     if (!username || !password) { err.textContent = 'Fill in the username and password.'; return; }
     err.textContent = 'Signing in…'; go.disabled = true;
     try {
-      const res = await teamApi('/auth/login', { method: 'POST', noAuth: true, json: { username, password, device: teamDevice() } });
-      teamSignedIn(await res.json());
+      teamSignedIn(await teamLogin(f));
     } catch (x) { err.textContent = x.message; go.disabled = false; }
   });
   addPwEyes(d);
@@ -5932,7 +5998,7 @@ const SETUP_TOUR = [
     [SC_ON ? 'Where the numbers come from: the shot clock counts possessions, and the Stat Tracker makes the box score and the plays. When both are in, Coaches Report opens.'
       : 'Where the numbers come from: you track the game in the Stat Tracker, and it makes the possessions, the box score and the plays. Then Coaches Report opens.', '#crBar'],
     [`After the buzzer, work down this list.${SC_ON ? ' Data Check compares the shot clock with the Stat Tracker, so a missed tap shows up here.' : ''}`, '#dFinish .finish'],
-    ['Coaches Report asks how to send it: Send Link by text or email, a QR code to scan, or Send Recap, a short write-up of the game you can edit first.', '#crModal .crchoice', () => openCoachChoice(gameByKey('0')), 1],
+    ['Coaches Report asks how to send it: Send Link by text or email, a QR code to scan, or Send Recap, a short write-up of the game you can edit first.' + (SCHOOL.cloud ? ' If a short link reaches the wrong person, Turn Off This Link is here too.' : ''), '#crModal .crchoice', () => openCoachChoice(gameByKey('0')), 1],
     [`Take the numbers with you: Excel, CSV or a picture to post.${SC_ON ? ' Resume Game reopens a game you ended too soon.' : ''}`, '#dExp']]],
   ['poss', 'Possessions', [
     ['Every possession you tracked, newest first: who had the ball and how it ended.', '#pList']], [
@@ -6014,7 +6080,7 @@ const SETUP_TOUR = [
     ['Paste your schedule or roster from MaxPreps, or change one line at a time. New games use both.', '#pfTeam .tmcard|Schedule'],
     ['A new season starts by itself on July 1, or sooner with Start New Season. Then open Who’s back? on the roster, just above, and untick the players who left.', '#pfTeam .tmcard|Season'],
     ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and pick light or dark in Settings.', '#pfAccounts .tmcard'],
-      ['Accounts: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ', give them their own page, and pick who can see Scouting and Rotation.' + (SC_ON ? '' : ' No signal in the gym? Turn Sync Off is in the Team cloud card on this page.'), '#pfAccounts .tmcard']] : [])]]
+      ['Accounts: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ', give them their own page, and pick who can see Scouting and Rotation.' + (SCHOOL.emails ? ' Protect your own sign-in with Two-Step Sign-In, in the Team cloud card.' : '') + (SC_ON ? '' : ' No signal in the gym? Turn Sync Off is in the Team cloud card on this page.'), '#pfAccounts .tmcard']] : [])]]
 ];
 const tourStops = (n, quick, more) => (n < 3 ? quick.concat(more.filter(s => n > 1 && s[3])) : quick.concat(more));
 const tourCount = n => SETUP_TOUR.reduce((k, [, , quick, more]) => k + tourStops(n, quick, more).length, 0);
@@ -6061,9 +6127,9 @@ function demoBar(d, step) {
   SETUP.timer = setInterval(demoTick, 200);
   if (step === 'tour') tourGo(0); else demoTick();
 }
-const demoOpen = tour => { location.href = location.pathname + '?demo=' + (tour ? 'setup&tour=' + tour : '1'); };
+const demoOpen = tour => { location.href = location.origin + location.pathname + '?demo=' + (tour ? 'setup&tour=' + tour : '1'); };
 const demoCard = () => `<div class="tmcard"><b>Demo season</b> &middot; ${DEMO_GAMES} made-up games to practice with<br><small>Change charts, plan a rotation, open a scout or track a game. Nothing in it is saved, and it never mixes with your team&rsquo;s games.</small>
-  <div class="tmbtns"><button type="button" onclick="${DEMO ? 'DEMO.leave()' : 'demoOpen()'}">${DEMO ? 'Exit Demo' : 'Open Demo Season'}</button></div></div>`;
+  <div class="tmbtns"><button type="button" data-do="${DEMO ? 'demoLeave' : 'demo'}">${DEMO ? 'Exit Demo' : 'Open Demo Season'}</button></div></div>`;
 const SETUP_TAPS = ['pointerdown', 'mousedown', 'click'];
 // During practice only the setup bar and the glowing button take taps
 function setupGuard(e) {
@@ -10050,17 +10116,32 @@ function drawCloud() {
   el.innerHTML = {
     off: 'Coaches get a long link. Short links update after the game. <button data-c="pair">Set Up</button>',
     busy: 'Saving the report to the coaches&rsquo; link&hellip;',
-    ok: `✓ Coaches&rsquo; link is up to date (${kind} report). Anyone who already has this game&rsquo;s link sees this version when they open it.`,
+    ok: `✓ Coaches&rsquo; link is up to date (${kind} report). Anyone who already has this game&rsquo;s link sees this version when they open it. <button data-c="linkoff">Turn Off This Link</button>`,
+    cut: 'That link is turned off. <button data-c="retry">Make a New Link</button>',
     fail: 'Couldn&rsquo;t reach report storage (no internet?). QR and Send will use the long link instead. <button data-c="retry">Try Again</button>',
     badkey: 'This device&rsquo;s report secret no longer matches. QR and Send will use the long link. <button data-c="pair">Set Up Again</button>'
   }[s];
-  $('crModal').querySelectorAll('[data-c="qr"], [data-c="send"], [data-c="recap"]').forEach(b => { b.disabled = s === 'busy'; });
+  $('crModal').querySelectorAll('[data-c="qr"], [data-c="send"], [data-c="recap"]').forEach(b => { b.disabled = s === 'busy' || (s === 'cut' && b.dataset.c !== 'view'); });
+}
+// The link got to someone it shouldn't have: delete the stored report. The next link for this game is a new one
+async function cloudLinkOff() {
+  const c = CR, secret = storeSecret();
+  if (!confirm('Turn off this game’s report link? Nobody can open it any more, coaches included, until you send them the new one. A phone that already opened it keeps its saved copy.')) return;
+  c.cloud = 'busy'; drawCloud();
+  try {
+    const { id } = await cloudIds(c.g, secret), res = await fetch(`${REPORT_STORE}/r/${id}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + secret } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    finishMark(c.g, { linkN: (finishOf(c.g).linkN || 0) + 1 });
+    c.link = null; c.cloud = 'cut'; RSTORE.list = null; RSTORE.checked = 0;
+  } catch (e) { c.cloud = 'ok'; toast('Couldn’t turn the link off. Check the internet and try again.', 4500); }
+  if (CR === c) drawCloud();
 }
 $('crModal').addEventListener('click', e => {
   const b = e.target.closest('button[data-c]');
   if (!b && e.target.id !== 'crModal') return;
   if (b && b.dataset.c === 'pair') { pairScreen(prepareCloud); return; }
   if (b && b.dataset.c === 'retry') { prepareCloud(); return; }
+  if (b && b.dataset.c === 'linkoff') { cloudLinkOff(); return; }
   $('crModal').hidden = true;
   if (!b || !CR) return;
   const url = CR.link || reportLink(CR.g, CR.box, CR.half);
@@ -14398,7 +14479,7 @@ async function scAddSchool() {
 // The old app's export (scouting-data.json): one report per team and season
 async function scImport(file) {
   let j;
-  try { j = JSON.parse(await file.text()); } catch (e) { j = null; }
+  try { j = file.size > MAX_FILE ? null : JSON.parse(await file.text()); } catch (e) { j = null; }
   const reps = j && Array.isArray(j.reports) ? j.reports : null;
   if (!reps) { toast('That isn’t a scouting file (scouting-data.json).', 4500); return; }
   let done = 0, skipped = 0;
@@ -14597,14 +14678,16 @@ function renderProfile() {   // the team cloud card; an owner also gets every ac
   $('pfContact').innerHTML = SCHOOL.contact ? `<div class="tmcard"><b>Questions or problems?</b><br><small>Send a message to the person who makes this app.</small><div class="tmbtns">${contactBtn('')}</div></div>` : '';
   renderInbox();
   $('pfSetup').innerHTML = !DEMO && SCHOOL.blank && (REPORT_STORE ? a && a.user.role === 'owner' : true)
-    ? `<div class="tmcard"><b>${escH(DEFAULT_TEAMS.A)}</b> &middot; name, colors, league rules, coach pages, roster and schedule<div class="tmbtns"><button type="button" onclick="setupScreen('name', true)">Team Setup</button></div></div>` : '';
+    ? `<div class="tmcard"><b>${escH(DEFAULT_TEAMS.A)}</b> &middot; name, colors, league rules, coach pages, roster and schedule<div class="tmbtns"><button type="button" data-do="setup">Team Setup</button></div></div>` : '';
   renderTeamCard();
   PRICE_CLOUD.state = ''; renderPricing();   // fetch again each time Profile opens: another device may have changed prices
 }
 /* Contact Us (user, 2026-12-21): a form on Profile, the coach's Settings, sign-in and setup. Every team's copy sends it to the app
    admin's cloud (SCHOOL.contact), never the team's own; the admin reads it on Profile.
    shortcut: temporary, no email or alert when one arrives and no replying in the app; replace with real support before selling (PLAN.md §5u). */
-const contactBtn = (cls = 'tmlink') => (SCHOOL.contact ? `<button type="button" class="${cls}"${cls ? ' style="align-self:flex-start"' : ''} onclick="contactScreen()">Contact Us</button>` : '');
+const DO_TAPS = { demo: () => demoOpen(), demoLeave: () => DEMO.leave(), setup: () => setupScreen('name', true), contact: () => contactScreen(), inboxDelete: b => inboxDelete(+b.dataset.id) };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-do]'); if (b && DO_TAPS[b.dataset.do]) DO_TAPS[b.dataset.do](b); });
+const contactBtn = (cls = 'tmlink') => (SCHOOL.contact ? `<button type="button" class="${cls}"${cls ? ' style="align-self:flex-start"' : ''} data-do="contact">Contact Us</button>` : '');
 function contactScreen() {
   const a = teamAuth();
   const d = teamWin(`<form><h2>Contact Us</h2>
@@ -14642,7 +14725,7 @@ async function renderInbox() {   // app admin only: every team's messages, newes
     const list = (await (await teamApi('/contact')).json()).messages;
     html = card(` &middot; ${list.length || 'none'}` + list.map(m => `<div class="tmrow"><b>${escH(m.name)}</b>, ${escH(m.team)} &middot; ${new Date(m.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
       <div style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text">${escH(m.msg)}\n<small>Answer to: ${escH(m.reply)} &middot; app ${escH(m.app)}</small></div>
-      <div class="tmbtns"><button type="button" onclick="inboxDelete(${+m.id})">Delete</button></div></div>`).join(''));
+      <div class="tmbtns"><button type="button" data-do="inboxDelete" data-id="${+m.id}">Delete</button></div></div>`).join(''));
   } catch (e) { html = card(`<div class="tmerr">${escH(e.message)}</div>`); }
   if (n === inboxN) el.innerHTML = isAppAdmin(teamAuth()) ? html : '';
 }
@@ -14865,11 +14948,22 @@ async function shareGameFile(g) {
 }
 // Strip anything that could act as HTML from text that came from a file (names, notes, labels)
 const cleanTxt = (s, n) => String(s == null ? '' : s).replace(/[<>&"'`]/g, '').slice(0, n || 200);
+// The same for everything else in a game, however deep: no string can close a tag or an attribute (the log's quotes stay: it's never drawn as HTML)
+function cleanDeep(v, quotes) {
+  if (typeof v === 'string') return v.replace(quotes ? /[<>]/g : /[<>"`]/g, '');
+  if (Array.isArray(v)) return v.map(x => cleanDeep(x, quotes));
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => k !== '__proto__').map(([k, x]) => [cleanDeep(k), cleanDeep(x, quotes || k === 'audit')]));
+}
+// A broken game must fail here, not every time the Games list draws it
+function gameWorks(g) { try { computeStats(g, 'full'); verifyGame(g); gameSummary(g); teamSummary(g); return g.created > 0 && isFinite(g.created); } catch (e) { return false; } }
+const MAX_FILE = 5e6;   // a full game is about 0.2 MB
 function cleanImported(g) {
+  if (typeof g.sched !== 'string' || !SCHED_ID_RE.test(g.sched)) delete g.sched;   // the game on the schedule it's for
+  for (const k of Object.keys(g)) g[k] = cleanDeep(g[k], k === 'audit');
   g.teams = { A: cleanTxt(tn(g).A, 40) || DEFAULT_TEAMS.A, B: cleanTxt(tn(g).B, 40) || DEFAULT_TEAMS.B };
   if (!Object.prototype.hasOwnProperty.call(SITE_LBL, g.site)) delete g.site;
   if (g.playoff !== true) delete g.playoff;
-  if (typeof g.sched !== 'string' || !SCHED_ID_RE.test(g.sched)) delete g.sched;   // the game on the schedule it's for
   if (g.csvOnly !== true) delete g.csvOnly;   // a game imported from CSV files only (no possessions)
   for (const r of g.records) for (const k of Object.keys(r)) if (typeof r[k] === 'string') r[k] = cleanTxt(r[k]);
   if (!g.boxes || typeof g.boxes !== 'object') { delete g.boxes; return; }
@@ -14884,12 +14978,14 @@ function cleanImported(g) {
 }
 async function importGameFile(file) {
   let data;
+  if (file.size > MAX_FILE) { toast('That file is too big to be a game file.', 4000); return; }
   try { data = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t a shot clock game file.', 4000); return; }
   const g = data && data.kind === GAME_FILE_KIND ? data.game : data; // a bare game (older backup) works too
   if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) {
     toast('That file isn’t a shot clock game file. On iPad 1, use Share Game File.', 5000); return;
   }
-  migrate(g); cleanImported(g);
+  try { migrate(g); cleanImported(g); } catch (e) { g.created = 0; }
+  if (!gameWorks(g)) { toast('That game file is damaged, so it wasn’t added.', 5000); return; }
   g.undo = []; g.imported = { ts: Date.now(), app: cleanTxt(data.app, 20) };
   if (g.gameId === S.gameId) { toast('That game is already on this iPad (it’s the game on the clock).', 4000); return; }
   const arch = loadArchive(), i = arch.findIndex(x => x.gameId === g.gameId);
