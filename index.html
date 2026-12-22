@@ -752,6 +752,7 @@ applyTheme();
   .tmwin { background: var(--old-bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 20px; max-width: 620px; width: 100%;
     font-size: var(--fs-body); line-height: 1.4; max-height: 92vh; max-height: 92dvh; overflow-y: auto; user-select: text; -webkit-user-select: text; }
   .tmwin h2 { font-size: var(--fs-title); margin: 0 0 8px; }
+  .tmwin label[hidden] { display: none; }
   .tmwin label { display: block; margin-top: 10px; font-size: var(--fs-subhead); color: var(--old-text-soft); }
   .tmwin input, .tmwin select, #msgScreen textarea { width: 100%; margin-top: 4px; padding: 10px; font-size: var(--fs-body); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-control);
     user-select: text; -webkit-user-select: text; box-sizing: border-box; }
@@ -2237,7 +2238,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.22-3';
+const APP_VERSION = '2026.12.22-4';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -4887,7 +4888,28 @@ async function teamApi(path, opts = {}) {
   let msg = `The team cloud answered with an error (${res.status}).`, need;
   try { const j = await res.json(); if (j && j.error) { msg = j.error; need = j.need; } } catch (e) {}
   if (res.status === 401 && a) teamSignedOut(true);   // the pass expired, or the owner signed this account out
+  if (need === 'password') {   // changes to an owner account: ask, and send it again
+    const old = await askPassword(msg);
+    if (old) return teamApi(path, Object.assign({}, opts, { json: Object.assign({}, opts.json, { old }) }));
+    msg = 'Nothing changed: that needs your password.';
+  }
   throw Object.assign(new Error(msg), { need });
+}
+// Your own password, typed hidden. Resolves to '' on Cancel or Esc. A <dialog> sits above whatever window asked
+function askPassword(why) {
+  return new Promise(done => {
+    const d = document.createElement('dialog');
+    d.style.cssText = 'border:0;padding:0;background:transparent';
+    d.innerHTML = `<form class="tmwin"><p>${escH(why)}</p><label>Your password<input name="old" type="password" autocomplete="current-password"></label>
+      <div class="tmbtns"><button type="button">Cancel</button><button type="submit" class="pri">OK</button></div></form>`;
+    const end = v => { d.remove(); done(v); };
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); end(formVal(d, 'old')); });
+    d.querySelector('button[type="button"]').addEventListener('click', () => end(''));
+    d.addEventListener('cancel', () => end(''));
+    addPwEyes(d);
+    document.body.appendChild(d);
+    d.showModal();
+  });
 }
 // Sign in with what's typed in a form. An account with two-step sign-in: the form gets a code box, and they tap Sign In again
 async function teamLogin(f) {
@@ -5225,7 +5247,7 @@ function renderTeamNote() {
     + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Sync Now</button>
         <button data-tm="sync">Turn Sync ${syncOff() ? 'On' : 'Off'}</button>` : ''}
         <button data-tm="games">Team Games</button>
-        <button data-tm="password">Change Password</button>${SCHOOL.emails && u.role === 'owner' ? '<button data-tm="twostep">Two-Step Sign-In</button>' : ''}<button data-tm="signout">Sign Out</button></div>`;
+        <button data-tm="password">Change Password</button>${SCHOOL.emails && u.role === 'owner' ? '<button data-tm="twostep">Two-Step Sign-In</button>' : ''}<button data-tm="signout">Sign Out</button><button data-tm="delete">Delete Account</button></div>`;
 }
 async function teamSignOut() {
   if (canBackup()) {
@@ -5249,6 +5271,7 @@ $('teamNote').addEventListener('click', async e => {
   if (what === 'password') return teamPasswordScreen();
   if (what === 'twostep') return teamTwoStepScreen();
   if (what === 'signout') return teamSignOut();
+  if (what === 'delete') return teamDeleteScreen();
   if (what === 'keep') return teamKeepMine(id);
   if (what === 'leaveout') return teamLeaveOut(id);
   if (what === 'usecloud') {
@@ -5394,6 +5417,38 @@ function teamPasswordScreen() {
     } catch (x) { err.textContent = x.message; }
   });
   f.querySelector('[name="old"]').focus();
+}
+// Delete my own account (Worker /auth/delete). The only owner is asked again: the whole team's cloud goes with them
+function teamDeleteScreen() {
+  const d = teamWin(`<form>
+    <h2>Delete Your Account</h2>
+    <p>Your sign-in is removed from the team cloud. This can&rsquo;t be undone. Games saved on this device stay here.</p>
+    <input name="username" autocomplete="username" value="${escAttr(teamAuth().user.username)}" hidden>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <label data-m="code" hidden>Code<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+    <div class="tmerr" data-m="err" role="status" aria-live="polite" style="min-height:1.4em;margin-top:8px"></div>
+    <div class="tmbtns"><button type="button" data-tm="cancel">Cancel</button><button type="submit" class="pri">Delete Account</button></div>
+  </form>`, (what, b, dd) => { if (what === 'cancel') dd.remove(); });
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]'), go = f.querySelector('button[type="submit"]');
+  let team = false;
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    err.textContent = 'Deleting…'; go.disabled = true;
+    try {
+      await teamApi('/auth/delete', { method: 'POST', json: { password: formVal(f, 'password'), code: formVal(f, 'code'), team } });
+      d.remove();
+      // the cloud's copies are gone, so a new team cloud must not think these games were backed up
+      if (team) try { localStorage.removeItem(TSYNC_KEY); } catch (x) {}
+      teamSignedOut(false);
+      toast(team ? 'Your account and the team cloud were deleted.' : 'Your account was deleted.', 5000);
+    } catch (x) {
+      go.disabled = false;
+      if (x.need === 'team' && confirm(x.message + '\n\nDelete the team? This cannot be undone.')) { team = true; return f.requestSubmit(); }
+      if (x.need === 'code') f.querySelector('[data-m="code"]').hidden = false;
+      err.textContent = x.need === 'team' ? 'Nothing was deleted.' : x.message;
+    }
+  });
+  f.querySelector('[name="password"]').focus();
 }
 // Two-step sign-in, for owners (on the bench with SCHOOL.emails): a code from an authenticator app after the password
 async function teamTwoStepScreen() {
@@ -6136,7 +6191,7 @@ const SETUP_TOUR = [
     ...(SCHOOL.contact ? [['Stuck or found a problem? Contact Us messages the app’s maker. It’s on the sign-in page too.', '#pfContact .tmcard', null, 1]] : []),
     ['Paste your schedule or roster from MaxPreps, or change one line at a time. New games use both.', '#pfTeam .tmcard|Schedule'],
     ['A new season starts by itself on July 1, or sooner with Start New Season. Then open Who’s Back? on the roster, just above: graduated seniors are already unticked, and everyone else is back.', '#pfTeam .tmcard|Season'],
-    ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and pick light or dark in Settings.', '#pfAccounts .tmcard'],
+    ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and in Settings pick light or dark or delete their account.', '#pfAccounts .tmcard'],
       ['Accounts: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ', give them their own page, and pick who can see Scouting and Rotation, and which tabs and pages a fan sees.' + (SCHOOL.emails ? ' Protect your own sign-in with Two-Step Sign-In, in the Team cloud card.' : '') + (SC_ON ? '' : ' No signal in the gym? Turn Sync Off is in the Team cloud card on this page.'), '#pfAccounts .tmcard']] : [])]]
 ];
 const tourStops = (n, quick, more) => (n < 3 ? quick.concat(more.filter(s => n > 1 && s[3])) : quick.concat(more));
@@ -6707,10 +6762,11 @@ const THEME_KEY = 'shotclock.theme';
 const themePref = () => { try { return localStorage.getItem(THEME_KEY) || 'device'; } catch (e) { return 'device'; } };
 function settingsHTML() {
   const p = themePref();
+  const account = teamAuth() ? '<div class="tmwin"><h2>Your account</h2><div class="gnote">Remove your sign-in from the team cloud.</div><div class="tmbtns"><button data-c="delete">Delete Account</button></div></div>' : '';
   return `<div class="tmwin"><h2>Appearance</h2>
     <div class="seg" role="group" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['device', 'Device']].map(([v, l]) => `<button data-c="theme" data-v="${v}" aria-pressed="${p === v}" class="${p === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="gnote">Device follows this device&rsquo;s light or dark setting. Saved on this device only.${SC_ON ? ' The shot clock screen always stays dark.' : ''}</div></div>
-    ${SCHOOL.contact ? `<div class="tmwin"><h2>Questions or problems?</h2><div class="gnote">Message the app’s maker.</div><div class="tmbtns">${contactBtn('')}</div></div>` : ''}`;
+    ${SCHOOL.contact ? `<div class="tmwin"><h2>Questions or problems?</h2><div class="gnote">Message the app’s maker.</div><div class="tmbtns">${contactBtn('')}</div></div>` : ''}${account}`;
 }
 // Light/dark changed (Settings tab or the device setting): redraw what has colors read from the tokens (charts, SVGs)
 function onThemeChange() {
@@ -6735,6 +6791,7 @@ function coachClick(e) {
   else if (what === 'png' || what === 'print') coachSaveImage(b, what === 'print');
   else if (what === 'password') teamPasswordScreen();
   else if (what === 'signout') teamSignOut();
+  else if (what === 'delete') teamDeleteScreen();
 }
 // Save image: the open tab copied with its computed styles into an SVG <foreignObject>, drawn on a canvas, saved as a PNG.
 // Print: the same picture in #printImg, the only thing @media print shows (the dark page itself won't print well).
@@ -14019,9 +14076,8 @@ function scReviewHTML() {
 /* ---- quiz: multiple choice from the player packet (never staff notes). In the app, and on the no-sign-in link "#q=<token>" (results go to the owner) ---- */
 const scShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const scWrong = (list, a, n) => scShuffle([...new Set(list.map(x => String(x || '')).filter(x => x && x !== a))]).slice(0, n);   // up to n wrong answers
-// decoys: { answerKey: [other scouts' answers to that question] } from the Worker (link page); without them, this scout's other answers
-function scQuizCards(d, decoys) {
-  d = scData(d); decoys = decoys || {};
+function scQuizCards(d) {
+  d = scData(d);
   const out = [], add = (q, a, wrong, marks) => { a = String(a || ''); if (a && wrong.length) out.push({ q, a, opts: scShuffle([a, ...wrong]), marks: marks || null }); };
   const fixed = (q, m, v) => { if (v) add(q, m[v], Object.keys(m).filter(k => k && k !== v).map(k => m[k])); };   // hand: 2 choices; drives, guard, pace: 3
   const yn = (q, b) => add(q, b ? 'Yes' : 'No', [b ? 'No' : 'Yes']);
@@ -14042,8 +14098,8 @@ function scQuizCards(d, decoys) {
     if (x) add(`Key to win: ${x.label}?`, a, scWrong([0.75, 0.9, 1.15, 1.3].map(f => goalTargetTxt(x, rd(q.target * f))), a, 3));
   }
   const asked = scAsked().filter(([k]) => d.answers[k]);
-  // the owner's answer bank first, then other scouts' answers to the same question, then this scout's other answers
-  for (const [k, label, , sec] of asked) add(`${sec}: ${label}?`, d.answers[k], [...new Set([...scShuffle(d.bank[k] || []), ...scShuffle(decoys[k] || []), ...scShuffle(asked.map(([j]) => d.answers[j]))])].filter(v => v !== d.answers[k]).slice(0, 3));
+  // the owner's answer bank first, then this scout's other answers. Never another scout's: a quiz link is public
+  for (const [k, label, , sec] of asked) add(`${sec}: ${label}?`, d.answers[k], [...new Set([...scShuffle(d.bank[k] || []), ...scShuffle(asked.map(([j]) => d.answers[j]))])].filter(v => v !== d.answers[k]).slice(0, 3));
   const named = d.plays.filter(p => scCaption(p));
   for (const p of named.filter(p => p.marks.length)) add('Which play is this?', scCaption(p), scWrong(named.map(scCaption), scCaption(p), 3), p.marks);
   // play calls: the court -> what they yell, and what they yell -> which play (needs 2+ plays with a call)
@@ -14125,7 +14181,7 @@ async function openScoutQuiz(raw) {
   scCourts(page);
   page.addEventListener('click', e => { const b = e.target.closest('[data-sc="anim"]'); if (b) { const s = b.closest('figure').querySelector('svg.court'); scAnimate(s, scParseMarks(s.getAttribute('data-marks'))); } });
   document.title = `Quiz: ${j.team}`;
-  qzStart(scQuizCards(d, j.decoys), { team: j.team, token: t, draw: () => { box.innerHTML = qzHTML(); scCourts(box); } });
+  qzStart(scQuizCards(d), { team: j.team, token: t, draw: () => { box.innerHTML = qzHTML(); scCourts(box); } });
 }
 // Share the quiz (Scouting editors): one link per scout, turned off here
 async function scShareQuiz(off) {
