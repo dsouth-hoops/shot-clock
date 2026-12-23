@@ -1,7 +1,7 @@
 // Offline support: keeps a copy of the app on the device so it opens with no internet.
 // Cache first (instant, works offline), then quietly refresh the copy when online.
 // The app itself checks for a newer version and offers an "Update now" button.
-const CACHE = 'shotclock-v2';
+const CACHE = 'shotclock-v3';
 const FILES = ['./',   // not index.html: Cloudflare Pages redirects it to ./, and a saved redirect won't open
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
