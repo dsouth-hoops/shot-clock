@@ -14,7 +14,7 @@
 <title>Shot Clock</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-2zG6dm/D+ozB+WpqDXefvpHrrbcLRdsTPX8ZoCXLguk=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-+SKWtY6DBGtzERNaQTOvwA1RHFk2VF4AUn+o/keuLs4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-2zG6dm/D+ozB+WpqDXefvpHrrbcLRdsTPX8ZoCXLguk=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-Z133DBgbYENw+VvBzlKP4h7WudvqlYqDwBcoOXLYMkY='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -1388,6 +1388,7 @@ applyTheme();
   :is(#startScreen, #setupScreen) button:focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
   #setupScreen p { margin: 12px 0 0; font-size: var(--fs-subhead); color: var(--text-2); }
   #setupScreen .tmbtns button { flex: 1 1 0; }
+  #setupScreen .tmbtns[data-rsets] button { flex: 0 0 auto; }   /* saved rule names wrap, never squeeze */
   #setupScreen label[hidden] { display: none; }
   .sulist ul { list-style: none; margin: 4px 0; padding: 0; }
   .sulist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--hairline); color: var(--text); }
@@ -2561,7 +2562,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.23-3';
+const APP_VERSION = '2026.12.23-4';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -2620,8 +2621,8 @@ const RULE_MAX = { shot: [20, 60], reset: [10, 60], q: [4, 12], ot: [2, 10] };  
 const HALF_MAX = 20;
 // Team fouls that put the other team in the bonus, and the double bonus (0 = none), counted per period (bonusOf, trkFouls).
 // Left out = 5 and none with quarters, 7 and 10 with halves; a number that is the usual one isn't saved. Same in the Worker
-const BONUS_MAX = { bonus: [1, 20], dbl: [0, 20] };
-const bonusOf = r => Object.assign(r.periods === 2 ? { bonus: 7, dbl: 10 } : { bonus: 5, dbl: 0 }, 'bonus' in r && { bonus: r.bonus }, 'dbl' in r && { dbl: r.dbl });
+const BONUS_MAX = { bonus: [1, 20], dbl: [0, 20], out: [3, 8] };   // out: a player's fouls to foul out, 5 unless set
+const bonusOf = r => Object.assign(r.periods === 2 ? { bonus: 7, dbl: 10, out: 5 } : { bonus: 5, dbl: 0, out: 5 }, 'bonus' in r && { bonus: r.bonus }, 'dbl' in r && { dbl: r.dbl }, 'out' in r && { out: r.out });
 function rulesIn(v) {
   const o = {}, p = v && v.periods;
   if (p !== undefined && p !== 2 && p !== 4) return null;
@@ -2780,6 +2781,15 @@ function levelsFrom(text, old = [], renames = true) {
     return l && l.rules ? { id, name, rules: l.rules } : { id, name };
   });
 }
+// Rule sets a team named and saved, to fill the rule boxes again (+ New Rules). Up to 6; the Worker has the same limits
+function ruleSetsIn(v) {
+  const out = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    const name = teamName(x && x.name), rules = rulesIn(x && x.rules);
+    if (name && rules && out.length < 6 && !out.some(s => s.name === name)) out.push({ name, rules });
+  }
+  return out.length ? out : null;
+}
 function teamSetIn(v) {
   v = v && typeof v === 'object' ? v : {};
   const o = {}, c = v.coaches && typeof v.coaches === 'object' ? v.coaches : null;
@@ -2791,6 +2801,7 @@ function teamSetIn(v) {
   if (st.length) o.starts = Object.fromEntries(st);
   if (leaguesIn(v.leagues)) o.leagues = leaguesIn(v.leagues);
   if (levelsIn(v.levels)) o.levels = levelsIn(v.levels);
+  if (ruleSetsIn(v.ruleSets)) o.ruleSets = ruleSetsIn(v.ruleSets);
   if (c) { o.coaches = {}; for (const p of SCHOOL.pages) if (teamName(c[p.id])) o.coaches[p.id] = teamName(c[p.id]); }
   return o;
 }
@@ -2801,7 +2812,7 @@ if (DEMO && !DEMO.setup) {
   SCHOOL.leagues = [];   // demoSeed then makes its Demo League
   const made = ['Harper', 'Whitman', 'Sloan', 'Mercer', 'Dalton', 'Pruitt', 'Langley', 'Bishop'];
   SCHOOL.pages.forEach((p, i) => { p.name = 'Coach ' + made[i % made.length]; });
-  for (const k of ['name', 'coaches', 'leagues', 'levels']) delete TEAMSET[k];
+  for (const k of ['name', 'coaches', 'leagues', 'levels', 'ruleSets']) delete TEAMSET[k];
 }
 /* ---- Levels (PLAN.md §5z): g.level is the team a game belongs to, missing = id ''. The device remembers the one picked ---- */
 const LEVEL_KEY = 'shotclock.level';
@@ -2961,6 +2972,7 @@ function linkRulesReload(l) {   // l: decodeSnapshot's viewerMeta.halves
   return true;
 }
 const RULES = linkRules(rulesFor(rulesLevel()));
+const FOUL_OUT = bonusOf(RULES).out;
 // No shot clock: games are tracked in the Stat Tracker, and the clock screen and every shot clock and timing stat are hidden.
 // The copy decides first: a team setting can turn the shot clock off, never on in a copy that doesn't include it.
 const SC_ON = SCHOOL.shotClock && RULES.clock !== false;
@@ -6805,7 +6817,7 @@ function demoGame(created, opp, edge, seed, slump) {   // slump: #11 is off, so 
   const live = ms => { ts += ms; left -= ms; gone += ms / 1000; for (const i of st.on) { T[i].sec += ms / 1000; T[i].stint += ms / 1000; } };
   const dead = ms => { ts += ms; };
   const pick = (k, skip) => {   // one of the five on the floor, by tendency k (nobody fouls out)
-    const L = st.on.filter(i => i !== skip), w = L.map(i => (k === 13 && T[i].pf >= 4 ? 0.01 : R[i][k]));
+    const L = st.on.filter(i => i !== skip), w = L.map(i => (k === 13 && T[i].pf >= FOUL_OUT - 1 ? 0.01 : R[i][k]));
     let x = r() * w.reduce((a, b) => a + b, 0);
     return L[Math.max(0, w.findIndex(v => (x -= v) <= 0))];
   };
@@ -6833,7 +6845,7 @@ function demoGame(created, opp, edge, seed, slump) {   // slump: #11 is off, so 
   for (q = 1; ; q++) {
     st.q = q; left = periodLen(q);
     if (PERIODS === 2 ? q <= PERIODS : q % 2) fouls = [0, 0];   // halves: each half, overtime adds to the 2nd's
-    if (PERIODS === 2 || (q !== 2 && q !== 4)) for (let i = 0; i < 5; i++) if (!st.on.includes(i) && T[i].pf < 5) swap(st.on.find(x => x > 4), i);   // the starters open each half
+    if (PERIODS === 2 || (q !== 2 && q !== 4)) for (let i = 0; i < 5; i++) if (!st.on.includes(i) && T[i].pf < FOUL_OUT) swap(st.on.find(x => x > 4), i);   // the starters open each half
     if (q === HALF_P + 1) T.forEach(x => { x.stint = 0; });
     let team = (q + (seed & 1)) % 2, clock = SHOT_FULL;
     op('team', { team: T01[team] });
@@ -6922,7 +6934,7 @@ function demoGame(created, opp, edge, seed, slump) {   // slump: #11 is off, so 
     oon: [0, 1, 2, 3, 4], obench: [5, 6, 7] });
   const opf = Array(8).fill(0); let shooter = -1;
   for (const e of st.ev) if (e[2] === 1 && e[4] !== 'tm') {
-    do e[3] = Math.floor(or() * or() * 8); while ((e[4] === 'pf' && opf[e[3]] >= 4) || (e[4] === 'as' && e[3] === shooter));   // their starters never sit here, so none may foul out; no self-assists
+    do e[3] = Math.floor(or() * or() * 8); while ((e[4] === 'pf' && opf[e[3]] >= FOUL_OUT - 1) || (e[4] === 'as' && e[3] === shooter));   // their starters never sit here, so none may foul out; no self-assists
     if (e[4] === 'pf') opf[e[3]]++;
     if (e[4] === 'm2' || e[4] === 'm3') shooter = e[3];
   }
@@ -7159,7 +7171,7 @@ const SETUP_TOUR = [
       ['[QR] puts the stats on a second iPad: scan it with that iPad’s camera. Scan again for newer numbers. On a phone it’s in the [Menu].', '#bQR, #bMenu', () => tourClock()]] : []),
     ['Every game is kept here. Mark it home, away or playoffs, rename the opponent, open its Dashboard or delete it.', '#glist > *']]],
   ['profile', 'Profile', [
-    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings. The demo season lives here too: to practice again, or to learn one page at a time, open the menu, tap [Profile], then [Open Demo Season].`, '#pfDemo .tmcard']], [
+    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings, including your clock and foul rules (your real app can save them by name). The demo season lives here too: to practice again, or to learn one page at a time, open the menu, tap [Profile], then [Open Demo Season].`, '#pfDemo .tmcard']], [
     ...(SCHOOL.contact ? [['Stuck or found a problem? [Help] answers the usual questions, and [Contact Us] sends us a message. Both are on the sign-in page too. In your real app, [Learn the App] beside [Help] opens this demo.', '#pfContact .tmcard', null, 1]] : []),
     ['Paste your schedule or roster from MaxPreps and check the list before it saves, or change one line at a time. New games use both. [Import League], at the bottom, adds your league’s teams to Scouting.', '#pfTeam .tmcard|Schedule'],
     ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Who’s Back? and Positions] on the roster, just above: graduated seniors are already unticked. Set each player’s usual position there too.', '#pfTeam .tmcard|Season'],
@@ -7327,7 +7339,7 @@ function setupScreen(step, again) {
     colors: () => `<h2>Pick Your Colors</h2><p>Your color</p>${swatches('color', TEAMSET.color || SCHOOL.color)}
       <p>The opponent&rsquo;s color, so you can tell the two apart at a glance</p>${swatches('opp', TEAMSET.opp || SCHOOL.opp)}
       <div class="suprev"><span style="background:var(--south)">${escH(DEFAULT_TEAMS.A)}</span><span style="background:var(--opp)">Opponent</span></div><p data-m="cnote" role="status"></p>${btns()}`,
-    rules: () => `<h2>Set Your League&rsquo;s Rules</h2><p>They&rsquo;re used for every game, old ones too, so set them before your first one. ${SCHOOL.shotClock ? 'High school: choose your state. College: tap a button. Club: type your own. ' : ''}Not sure? Ask your athletic director or check your rule book.${levels().length ? ' A team that plays different rules can be set under Profile &gt; Teams in Your Program.' : ''}</p>
+    rules: () => `<h2>Set Your League&rsquo;s Rules</h2><p>They&rsquo;re used for every game, old ones too, so set them before your first one. ${SCHOOL.shotClock ? 'High school: choose your state. College: tap a button. Club: type your own. ' : ''}<b>+ New Rules</b> saves what’s typed under a name, to use again. Not sure? Ask your athletic director or check your rule book.${levels().length ? ' A team that plays different rules can be set under Profile &gt; Teams in Your Program.' : ''}</p>
       ${SCHOOL.shotClock ? `<label>State (high school)${stateSelect(TEAMSET.state)}</label><p data-statenote role="status">${escH(stateNote(TEAMSET.state))}</p>` : ''}
       ${SCHOOL.shotClock ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="r_clock" style="width:auto" ${(TEAMSET.rules || {}).clock === false ? '' : 'checked'}>We play with a shot clock</label>` : ''}
       ${rulesPickHTML((TEAMSET.rules || SCHOOL.rules).periods)}
@@ -7464,7 +7476,7 @@ async function setupNext() {
     }
     else if (step === 'rules') {
       const tick = f.querySelector('[name="r_clock"]');
-      const rules = rulesIn(Object.assign(Object.fromEntries(Object.keys({ ...RULE_MAX, ...BONUS_MAX }).map(k => [k, formVal(f, 'r_' + k)])), periodsSave(+f.querySelector('[data-periods]').value), tick && !tick.checked ? { clock: false } : {}));
+      const rules = rulesRead(f);
       if (!rules) throw new Error('The reset can’t be longer than the shot clock, and the double bonus must come after the bonus.');   // the form itself checks the limits
       if (gameOn() && JSON.stringify(rules) !== JSON.stringify(RULES)) throw new Error('A game is running on this device. End it first, then change the rules.');
       const st = f.querySelector('[name="state"]');
@@ -9265,8 +9277,8 @@ function reportHTML(g, box, standalone, pageId, half) {
     ? `<ul class="rpfl">${foulers.map(p => {
         const f = n0(p.pf), m = n0(p.min);
         // Foul pace: fouls per minute so far; time until the 5th foul if he keeps fouling at that rate
-        const pace = f >= 5 || !m || stateLabel(g) === 'Final' ? '' : `<small>${f} in ${mmss(m)} played · 5th foul in ${mmss(Math.round((5 - f) * m / f))} more at this pace</small>`;
-        return `<li><span>${pName(p)}${pace}</span><b class="${f >= 4 ? 'bad' : 'warn'}">${f >= 5 ? '5 · fouled out' : f + ' fouls'}</b></li>`;
+        const pace = f >= FOUL_OUT || !m || stateLabel(g) === 'Final' ? '' : `<small>${f} in ${mmss(m)} played · ${FOUL_OUT}${FOUL_OUT === 3 ? 'rd' : 'th'} foul in ${mmss(Math.round((FOUL_OUT - f) * m / f))} more at this pace</small>`;
+        return `<li><span>${pName(p)}${pace}</span><b class="${f >= FOUL_OUT - 1 ? 'bad' : 'warn'}">${f >= FOUL_OUT ? f + ' · fouled out' : f + ' fouls'}</b></li>`;
       }).join('')}</ul>`
     : '<div class="rpnote" style="margin:0">No one has 2 or more fouls.</div>') + '</div>';
 
@@ -9417,7 +9429,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       + `<div class="pvname">${pName(p)}</div><div class="rpnote" style="margin:2px 0 0">${mmss(p.min)} played${role ? ' · ' + role : ''}</div></div>`;
     h += card('Box score', [tile('PTS', n0(p.pts)), tile('REB', n0(p.oreb) + n0(p.dreb)), tile('OREB', n0(p.oreb)), tile('DREB', n0(p.dreb)),
       tile('AST', n0(p.ast)), tile('TOV', n0(p.tov)), tile('STL', n0(p.stl)), tile('BLK', n0(p.blk)),
-      tile('PF', n0(p.pf), n0(p.pf) >= 4 ? 'bad' : n0(p.pf) >= 2 ? 'warn' : ''), tile('+/-', signed(p.pm), gb(pm)),
+      tile('PF', n0(p.pf), n0(p.pf) >= FOUL_OUT - 1 ? 'bad' : n0(p.pf) >= 2 ? 'warn' : ''), tile('+/-', signed(p.pm), gb(pm)),
       tile('EFF', p.eff == null ? '—' : n0(p.eff)), tile('AST/TO', atoTxt(p) || '—')]);
     h += n0(p.fga) + n0(p.fta)
       ? card('Shooting', [tile('FG', mk(p.fgm, p.fga)), tile('2P', mk(n0(p.fgm) - n0(p.tpm), n0(p.fga) - n0(p.tpa))), tile('3P', mk(p.tpm, p.tpa)),
@@ -10397,7 +10409,7 @@ const TRK_ACTS = [['m1', 'FT', 'mk'], ['m2', '2PT', 'mk'], ['m3', '3PT', 'mk'], 
 const TRK_NAME = { m1: 'FT made', x1: 'FT missed', m2: '2PT made', x2: '2PT missed', m3: '3PT made', x3: '3PT missed', or: 'Off. rebound',
   dr: 'Def. rebound', as: 'Assist', st: 'Steal', bk: 'Block', to: 'Turnover', pf: 'Foul', ch: 'Charge taken', si: 'Sub in', so: 'Sub out', tm: 'Timeout' };
 const TRK_POPS = [['reb', 'After a miss: who got the rebound?'], ['ast', 'After a make: assisted by?'],
-  ['ft', 'After a foul: free throws'], ['stl', 'After a steal: count the other team’s turnover'], ['foul', PERIODS === 2 ? 'Foul trouble: 2 or 3 in the 1st half, 4 any time' : 'Foul trouble: 2 in Q1, 3 in Q2, 4 any time'],
+  ['ft', 'After a foul: free throws'], ['stl', 'After a steal: count the other team’s turnover'], ['foul', PERIODS === 2 ? `Foul trouble: 2 or 3 in the 1st half, ${FOUL_OUT - 1} any time` : `Foul trouble: 2 in Q1, 3 in Q2, ${FOUL_OUT - 1} any time`],
   ['kill', 'Kills: 3 stops in a row'], ['sub', 'Planned subs: each coach’s saved rotation']];
 /* Foul trouble message (user, 2026-12-21): 2nd foul in Q1, 3rd in Q2, 4th any time, 5th = fouled out. Fewest words ("3rd foul on 23"),
    shown 7 seconds. st = tracker state with this foul already in st.ev; t 0 us, 1 them; pi roster index (team fouls: none). '' = no message. */
@@ -10413,9 +10425,9 @@ function trkFoulMsg(st, t, pi, q) {
   const p = pi >= 0 && (t ? st.oroster || [] : st.roster)[pi];
   if (!p) return '';
   const n = st.ev.filter(e => e[2] === t && e[3] === pi && e[4] === 'pf').length;
-  if (!(n >= 4 || (PERIODS === 2 ? q === 1 && (n === 2 || n === 3) : (n === 2 && q === 1) || (n === 3 && q === 2)))) return '';
+  if (!(n >= FOUL_OUT - 1 || (PERIODS === 2 ? q === 1 && (n === 2 || n === 3) : (n === 2 && q === 1) || (n === 3 && q === 2)))) return '';
   const who = (t ? 'their ' : '') + (p.no == null || p.no === '' ? p.name : p.no);
-  return n >= 5 ? `${who} fouled out` : `${n}${['', '', 'nd', 'rd', 'th'][n]} foul on ${who}`;
+  return n >= FOUL_OUT ? `${who} fouled out` : `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} foul on ${who}`;
 }
 /* Kill message (user, 2026-12-22): a message when either team gets its 3rd stop in a row, same kill as the reports (gameFlow).
    An empty trip counts only once the other team has the ball (an O-board keeps the trip alive). evs = st.ev; g = the game. */
@@ -11316,7 +11328,7 @@ function trkRender() {
   const B = bonusOf(RULES), bonus = f => (B.dbl && f >= B.dbl ? 'DBL BONUS' : f >= B.bonus ? 'BONUS' : '');
   const tmBtn = t => { const n = Math.max(0, trkTosLeft(st, t)); return `<button class="tm" data-tk="tm" data-t="${t}" aria-label="Timeout, ${n} left">TIMEOUT<i>${'●'.repeat(n)}</i></button>`; };
   const num = i => `<span class="tkn">${st.roster[i].no == null ? '' : st.roster[i].no}</span>`;
-  const fouls = n => `<span class="tkf${n >= 4 ? ' f4' : n >= 3 ? ' f3' : ''}" aria-label="${n} fouls">${[1, 2, 3, 4, 5].map(k => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+  const fouls = n => `<span class="tkf${n >= FOUL_OUT - 1 ? ' f4' : n >= FOUL_OUT - 2 ? ' f3' : ''}" aria-label="${n} fouls">${Array.from({ length: FOUL_OUT }, (_, i) => i + 1).map(k => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
   const pl = (i, n) => { const x = P(i); return `<div class="tkpl${TRK.sel === i ? ' sel' : ''}" data-drag="p:${i}" data-drop="p:${i}" style="grid-column:${TRK_SLOTS[n][0]};grid-row:${TRK_SLOTS[n][1]}">${num(i)}`
     + `<div class="who"><b>${trkName(st.roster[i].name)}</b><small>${x.oreb + x.dreb} REB · ${x.ast} AST</small><div class="row">${fouls(x.pf)}${trkFmt(x.sec * 1000)}</div></div>`
     + `<div class="tkpts">${x.pts}<span>PTS</span></div><div class="tkdip" data-dip="${i}"></div></div>`; };
@@ -14003,8 +14015,8 @@ function subBoxes(plans, st) {
     const prev = d.c === d.qs ? on : subFive(plan, done[u] >= d.qs && done[u] < d.c ? done[u] : d.qs);
     const out = st.on.filter(i => prev.includes(key(i)) && !d.want.includes(key(i)));
     const need = d.want.filter(k => !prev.includes(k) && !on.includes(k)).map(k => ({ k, i: st.bench.find(i => key(i) === k) }));
-    const inn = need.filter(x => x.i != null && fouls(x.i) < 5).map(x => x.i).slice(0, out.length);
-    const no = need.filter(x => x.i == null || fouls(x.i) >= 5).map(x => `${plan.names[x.k]} ${x.i == null ? 'isn’t on the tracker roster' : 'fouled out'}`);
+    const inn = need.filter(x => x.i != null && fouls(x.i) < FOUL_OUT).map(x => x.i).slice(0, out.length);
+    const no = need.filter(x => x.i == null || fouls(x.i) >= FOUL_OUT).map(x => `${plan.names[x.k]} ${x.i == null ? 'isn’t on the tracker roster' : 'fouled out'}`);
     if (!out.length || !need.length) { done[u] = d.c; continue; }
     const sig = [...inn].sort().join() + '|' + [...out].sort().join() + '|' + no.join(), same = boxes.find(b => b.sig === sig);
     if (same) { same.users.push(u); same.cs.push(d.c); same.who.push(subCoach(plan)); }
@@ -14029,7 +14041,7 @@ function trkSubPaint() {
   if (!boxes.length) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'tkSub'; el.setAttribute('role', 'status'); $('trk').querySelector('.tkbench').before(el); }   // in the floor panel, above the bench: covers no button
   const first = i => { const n = TRK.st.roster[i].name, f = n.split(' ')[0]; return TRK.st.roster.filter(p => p.name.split(' ')[0] === f).length > 1 ? n : f; };
-  const line = (b, i, cls, sign) => `<b class="${cls}">${sign} ${escH(first(i))}${b.fouls(i) >= 4 ? ` <small>${b.fouls(i)} fouls</small>` : ''}</b>`;
+  const line = (b, i, cls, sign) => `<b class="${cls}">${sign} ${escH(first(i))}${b.fouls(i) >= FOUL_OUT - 1 ? ` <small>${b.fouls(i)} fouls</small>` : ''}</b>`;
   const html = boxes.map(b => `<div class="tksbox"><span>${escH(b.who.join(' & '))}</span><div>${b.inn.map(i => line(b, i, 'in', '+')).join('')}${b.out.map(i => line(b, i, 'out', '−')).join('')}</div>`
     + (b.no.length ? `<small>${escH(b.no.join(' · '))}</small>` : '')
     + `<p>${b.inn.length ? `<button class="tkbtn on" data-tk="subgo" data-u="${escAttr(b.users[0])}">Make Sub</button>` : ''}<button class="tkbtn" data-tk="subx" data-u="${escAttr(b.users[0])}">Skip</button></p></div>`).join('');
@@ -16902,12 +16914,44 @@ function renderProfile() {   // the team cloud card; an owner also gets every ac
    shortcut: temporary, no email or alert when one arrives and no replying in the app; replace with real support before selling (PLAN.md §5u). */
 // One team's rules on the Teams card: its own, or the school's
 const RULE_LABELS = [['shot', 'Shot clock (seconds)'], ['reset', 'Reset after an offensive rebound (seconds)'], ['q', 'Quarter (minutes)'], ['ot', 'Overtime (minutes)']];
-const BONUS_LABELS = [['bonus', 'Team fouls for the bonus'], ['dbl', 'Team fouls for the double bonus (0 = none)']];
+const BONUS_LABELS = [['bonus', 'Team fouls for the bonus'], ['dbl', 'Team fouls for the double bonus (0 = none)'], ['out', 'Player fouls to foul out']];
 // College rules, checked 2026-12-23 (NCAA/NFHS differences chart 2025-26; NJCAA follows NCAA). Redo each summer. Clubs type their own.
-const RULE_PRESETS = [['NCAA / NJCAA men', { periods: 2, shot: 30, reset: 20, q: 20, ot: 5, bonus: 7, dbl: 10 }],   // any team: a choice, not this copy's rules
-  ['NCAA / NJCAA women', { periods: 4, shot: 30, reset: 20, q: 10, ot: 5, bonus: 5, dbl: 0 }]];   // any team: a choice, not this copy's rules
+const RULE_PRESETS = [['NCAA / NJCAA men', { periods: 2, shot: 30, reset: 20, q: 20, ot: 5, bonus: 7, dbl: 10, out: 5 }],   // any team: a choice, not this copy's rules
+  ['NCAA / NJCAA women', { periods: 4, shot: 30, reset: 20, q: 10, ot: 5, bonus: 5, dbl: 0, out: 5 }]];   // any team: a choice, not this copy's rules
 const rulesPickHTML = p => `<label style="display:block">Halves or quarters <select class="sfsel" data-periods><option value="4">Quarters</option><option value="2"${p === 2 ? ' selected' : ''}>Halves</option></select></label>
-  ${SCHOOL.shotClock ? `<div class="tmbtns">${RULE_PRESETS.map(([t], n) => `<button type="button" data-do="preset" data-n="${n}">${t}</button>`).join('')}</div>` : ''}`;
+  <div class="tmbtns" data-rsets>${ruleSetsHTML()}</div>`;
+const ruleSetsHTML = () => (SCHOOL.shotClock ? RULE_PRESETS.map(([t], n) => `<button type="button" data-do="preset" data-n="${n}">${t}</button>`).join('') : '')
+  + (TEAMSET.ruleSets || []).map((s, n) => `<button type="button" data-do="preset" data-s="${n}">${escH(s.name)}</button><button type="button" data-do="delSet" data-s="${n}" aria-label="Delete ${escAttr(s.name)}">&times;</button>`).join('')
+  + '<button type="button" data-do="saveSet">+ New Rules</button>';
+// The rule boxes as typed (the setup form, names r_*, or one team's card), cleaned, or null
+function rulesRead(box) {
+  const at = k => box.querySelector(`[name="r_${k}"], [name="${k}"]`).value, tick = box.querySelector('[name="r_clock"], [name="clock"]');
+  return rulesIn(Object.assign(Object.fromEntries(Object.keys({ ...RULE_MAX, ...BONUS_MAX }).map(k => [k, at(k)])), periodsSave(+box.querySelector('[data-periods]').value), tick && !tick.checked ? { clock: false } : {}));
+}
+const RULES_BAD = 'Check the numbers: whole numbers in range, the reset no longer than the shot clock, and the double bonus after the bonus.';
+async function ruleSetsSave(list) {
+  const done = teamSetSave({ ruleSets: list.length ? list : null });
+  const redraw = () => document.querySelectorAll('[data-rsets]').forEach(d => { d.innerHTML = ruleSetsHTML(); });   // the typed boxes stay
+  redraw();
+  const bad = await done;
+  if (SETUP.saved) SETUP.saved = { ...SETUP.saved, ruleSets: TEAMSET.ruleSets };   // Cancel in setup keeps them
+  if (bad) { redraw(); toast('Not saved to the team cloud: ' + bad, 5000); } else toast('Saved.', 2000);
+}
+function ruleSetNew(b) {
+  const rules = rulesRead(b.closest('[data-lvr], form'));
+  if (!rules) return toast(RULES_BAD, 5000);
+  const name = teamName(prompt('Name these rules (for example: Summer league)'));
+  if (!name) return;
+  const list = [...(TEAMSET.ruleSets || [])], i = list.findIndex(s => s.name === name);
+  if (i < 0 && list.length >= 6) return toast('6 saved rules is the most. Delete one first.', 4000);
+  if (i >= 0 && !confirm(`Replace the rules saved as ${name}?`)) return;
+  list[i < 0 ? list.length : i] = { name, rules };
+  ruleSetsSave(list);
+}
+function ruleSetDelete(b) {
+  const s = (TEAMSET.ruleSets || [])[b.dataset.s];
+  if (s && confirm(`Delete the saved rules ${s.name}?`)) ruleSetsSave(TEAMSET.ruleSets.filter(x => x !== s));
+}
 // Quarters is only written down when this copy starts from halves
 const periodsSave = n => (n === 2 ? { periods: 2 } : SCHOOL.rules.periods === 2 ? { periods: 4 } : {});
 // The boxes follow the Halves / Quarters choice (box: the setup form, names r_*; or one team's card)
@@ -16917,15 +16961,16 @@ function rulesFormat(box, n) {
   q.parentNode.firstChild.textContent = n === 2 ? 'Half (minutes) ' : 'Quarter (minutes) ';
   q.max = n === 2 ? HALF_MAX : RULE_MAX.q[1];
   q.value = n === 2 ? Math.min(q.value * 2, HALF_MAX) : Math.max(RULE_MAX.q[0], Math.round(q.value / 2));   // the same game length
-  for (const [k, v] of Object.entries(bonusOf({ periods: n }))) at(k).value = v;
+  for (const k of ['bonus', 'dbl']) at(k).value = bonusOf({ periods: n })[k];
 }
 function rulesPreset(b) {
-  const box = b.closest('[data-lvr], form'), r = RULE_PRESETS[b.dataset.n][1];
-  box.querySelector('[data-periods]').value = r.periods;
-  rulesFormat(box, r.periods);
+  const box = b.closest('[data-lvr], form'), set = b.dataset.s != null ? (TEAMSET.ruleSets || [])[b.dataset.s].rules : RULE_PRESETS[b.dataset.n][1];
+  const r = { ...set, ...bonusOf(set) }, periods = r.periods || 4, on = r.clock !== false;
+  box.querySelector('[data-periods]').value = periods;
+  rulesFormat(box, periods);
   for (const k of [...Object.keys(RULE_MAX), ...Object.keys(BONUS_MAX)]) box.querySelector(`[name="r_${k}"], [name="${k}"]`).value = r[k];
   const tick = box.querySelector('[name="r_clock"], [name="clock"]'), st = box.querySelector('[name="state"]');
-  if (tick && !tick.checked) { tick.checked = true; tick.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (tick && tick.checked !== on) { tick.checked = on; tick.dispatchEvent(new Event('input', { bubbles: true })); }
   if (st) { st.value = ''; box.querySelector('[data-statenote]').textContent = ''; }   // the state list is high school's
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-periods]')) rulesFormat(e.target.closest('[data-lvr], form'), +e.target.value); });
@@ -16945,12 +16990,11 @@ async function stateSave(state) {
   if (!rulesReload()) { renderProfile(); toast(gameOn() ? 'Saved. It starts after this game.' : 'Saved.', 2500); }
 }
 function levelRulesTap(b, school) {
-  const box = b.closest('[data-lvr]'), tick = box.querySelector('[name="clock"]');
-  const rules = school ? null : rulesIn(Object.assign(Object.fromEntries(Object.keys({ ...RULE_MAX, ...BONUS_MAX }).map(k => [k, box.querySelector(`[name="${k}"]`).value])), periodsSave(+box.querySelector('[data-periods]').value), tick && !tick.checked ? { clock: false } : {}));
-  if (!school && !rules) return toast('Check the numbers: whole numbers in range, the reset no longer than the shot clock, and the double bonus after the bonus.', 5000);
+  const box = b.closest('[data-lvr]'), rules = school ? null : rulesRead(box);
+  if (!school && !rules) return toast(RULES_BAD, 5000);
   levelRulesSave(box.dataset.lvr, rules).then(bad => toast(bad || (gameOn() ? 'Saved. They start after this game.' : 'Saved.'), bad ? 5000 : 2500));
 }
-const DO_TAPS = { homeScout: b => { if (!(SC.view === 'edit' && SC.dirty) || confirm('Leave without saving your changes?')) scJump(b.dataset.team, b.dataset.kind === 'packet', b.dataset.kind === 'bench'); }, preset: b => rulesPreset(b), lvRules: b => levelRulesTap(b), lvSchool: b => levelRulesTap(b, true), help: () => helpScreen(), demo: () => demoOpen(), demoLeave: () => DEMO.leave(), setup: () => setupScreen('name', true), levels: () => levelsSave($('lvNames').value).then(bad => toast(bad || 'Saved.', bad ? 5000 : 2000)), contact: () => contactScreen(), inboxDelete: b => inboxDelete(+b.dataset.id) };
+const DO_TAPS = { homeScout: b => { if (!(SC.view === 'edit' && SC.dirty) || confirm('Leave without saving your changes?')) scJump(b.dataset.team, b.dataset.kind === 'packet', b.dataset.kind === 'bench'); }, preset: b => rulesPreset(b), saveSet: b => ruleSetNew(b), delSet: b => ruleSetDelete(b), lvRules: b => levelRulesTap(b), lvSchool: b => levelRulesTap(b, true), help: () => helpScreen(), demo: () => demoOpen(), demoLeave: () => DEMO.leave(), setup: () => setupScreen('name', true), levels: () => levelsSave($('lvNames').value).then(bad => toast(bad || 'Saved.', bad ? 5000 : 2000)), contact: () => contactScreen(), inboxDelete: b => inboxDelete(+b.dataset.id) };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-do]'); if (b && DO_TAPS[b.dataset.do]) DO_TAPS[b.dataset.do](b); });
 // A school code (from the coach) sends this device to that school's own copy
 const schoolSite = v => (typeof v === 'string' && /^https:\/\/[a-z0-9.-]+\/?$/i.test(v) ? v : '');
