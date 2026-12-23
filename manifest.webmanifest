@@ -1,11 +1,10 @@
 {
-  "name": "Shot Clock",
-  "short_name": "Shot Clock",
+  "name": "PaintTouch",
+  "short_name": "PaintTouch",
   "description": "Live 35-second shot clock tracking and stats for Denver South basketball.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
   "background_color": "#5b21b6",
   "theme_color": "#18181b",
   "icons": [

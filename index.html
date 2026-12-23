@@ -6,15 +6,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Shot Clock">
+<meta name="apple-mobile-web-app-title" content="PaintTouch">
 <meta name="theme-color" content="#141416">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Shot Clock</title>
+<title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-2zG6dm/D+ozB+WpqDXefvpHrrbcLRdsTPX8ZoCXLguk=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-+CakYuXErT3CbWFoBJdXhwPAs4c8peNTTiZTAy9SA8I='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-2zG6dm/D+ozB+WpqDXefvpHrrbcLRdsTPX8ZoCXLguk=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-k6Co9kKj6teYnGKndwHz5Ao67BeVno1oaa1b7b6reRc='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -219,7 +219,7 @@ applyTheme();
   .scnote { color: var(--old-text-2); font-size: var(--fs-subhead); margin: .2em 0 .7em; line-height: 1.45; }
   .sclist { display: flex; flex-direction: column; gap: 6px; margin-top: .4em; }
   .sclist button { text-align: left; font-size: var(--fs-callout); padding: .55em .8em; border-radius: var(--radius-control); background: var(--old-raised); border: 1px solid var(--old-line); }
-  .sclist button i { display: inline-block; width: 5px; height: 1em; border-radius: var(--radius-control); vertical-align: -2px; margin-right: .5em; }
+  .sclist button > i { display: inline-block; width: 5px; height: 1em; border-radius: var(--radius-control); vertical-align: -2px; margin-right: .5em; }
   #recon button { font-size: 1em; padding: .3em 1em; margin-left: .6em; }
   #recon { font-size: min(2.6vh, 1.9vw); background: rgba(0,0,0,.35); border: 2px solid var(--old-good); border-radius: var(--radius-card); padding: .5em 1em; text-align: center; line-height: 1.45; max-width: 100%; }
   #recon.bad { border-color: var(--old-bad); background: var(--danger-tint); }
@@ -882,7 +882,7 @@ applyTheme();
   .tmwin h2 { font-size: var(--fs-title); margin: 0 0 8px; }
   .tmwin label[hidden] { display: none; }
   .tmwin label { display: block; margin-top: 10px; font-size: var(--fs-subhead); color: var(--old-text-soft); }
-  .tmwin input, .tmwin select, #msgScreen textarea { width: 100%; margin-top: 4px; padding: 10px; font-size: var(--fs-body); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-control);
+  .tmwin input, .tmwin select, #msgScreen textarea { width: 100%; margin-top: 4px; padding: 10px; font-size: var(--fs-body); background: var(--raised); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--radius-control);
     user-select: text; -webkit-user-select: text; box-sizing: border-box; }
   #pfPricing input:not([type=checkbox]) { padding: 8px 10px; font-size: var(--fs-body); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-control); box-sizing: border-box; }
   #pfPricing label > input { display: block; width: 100%; margin-top: 4px; }
@@ -978,7 +978,7 @@ applyTheme();
   #update button { font-size: var(--fs-subhead); padding: .45em 1em; border-radius: var(--radius-control); min-height: 40px; }
   #updBtn { background: var(--on-accent); color: var(--success-fill); border-color: var(--on-accent); }
   #updLater { background: transparent; }
-  #toast { z-index: 20; position: fixed; left: 50%; bottom: 21vh; transform: translateX(-50%); background: var(--surface); color: var(--text); padding: .7em 1.2em; border-radius: var(--radius-card); font-size: min(3vh, 2.2vw); opacity: 0; pointer-events: none; transition: opacity .2s; width: max-content; max-width: 80vw; text-align: center; }
+  #toast { z-index: 20; position: fixed; left: 50%; bottom: 21vh; transform: translateX(-50%); background: var(--surface); color: var(--text); border: 1px solid var(--hairline); padding: .7em 1.2em; border-radius: var(--radius-card); font-size: min(3vh, 2.2vw); opacity: 0; pointer-events: none; transition: opacity .2s; width: max-content; max-width: 80vw; text-align: center; }
   #toast.show { opacity: 1; }
   #rotate { display: none; }
   @media (orientation: portrait) and (min-width: 601px) {
@@ -1145,7 +1145,7 @@ applyTheme();
   #scView .scsel { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-subhead); }
   #scView .scsearch { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px; font-size: var(--fs-callout); border-radius: var(--radius-control); border: 1px solid var(--hairline); background: var(--bg); color: var(--text); }
   #scView .sclist { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-  #scView .scrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; font: inherit; color: var(--text); background: var(--raised); border: 1px solid transparent; border-radius: var(--radius-card); cursor: pointer; }
+  #scView .scrow { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;padding: 10px 12px; text-align: left; font: inherit; color: var(--text); background: var(--raised); border: 1px solid transparent; border-radius: var(--radius-card); cursor: pointer; }
   #scView .scrow small { color: var(--text-2); font-size: var(--fs-footnote); }
   #scView .scrow.has { border-color: var(--south-text); }
   /* readiness meter (answers, roster, plays), schedule, keys as goals, next-game card on coach home */
@@ -1185,18 +1185,28 @@ applyTheme();
   .hmrow b { font-size: var(--fs-callout); font-weight: 600; }
   .hmrow small { color: var(--text-2); font-size: var(--fs-footnote); }
   .hmmore > summary { min-height: 44px; display: flex; align-items: center; color: var(--text-2); font-size: var(--fs-subhead); }
+  .hmmore > summary::after { content: '›'; margin-left: 8px; }
+  .hmmore[open] > summary::after { transform: rotate(90deg); }
   :is(#scView, #scQuizPage, #pfTeam) .scq { display: block; margin: 0 0 12px; color: var(--text-2); font-size: var(--fs-subhead); }
   :is(#scView, #scQuizPage, #pfTeam) .scq textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: 8px 10px; resize: vertical; }
   :is(#scView, #pfTeam) .scscroll { overflow-x: auto; margin: 8px 0; }
   :is(#scView, #pfTeam) table.scedit { border-collapse: collapse; font-size: var(--fs-subhead); }
   :is(#scView, #pfTeam) table.scedit th { color: var(--text-2); font-weight: 500; text-align: left; padding: 4px 6px; white-space: nowrap; }
   :is(#scView, #pfTeam) table.scedit td { padding: 3px 4px; vertical-align: top; }
-  :is(#scView, #pfTeam) table.scedit input:not([type=checkbox]), #scView table.scedit select, #scView table.scedit textarea, #scView fieldset.play input, #scView fieldset.play select, #scView fieldset.play textarea, #scView .scsel select {
+  :is(#scView, #pfTeam) table.scedit input:not([type=checkbox]), :is(#scView, #pfTeam) table.scedit select, #scView table.scedit textarea, #scView fieldset.play input, #scView fieldset.play select, #scView fieldset.play textarea, #scView .scsel select {
     font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: 4px 6px; }
-  #scView table.scedit input[name$="_num"] { width: 3.2em; }
-  #scView table.scedit input[name$="_name"] { width: 10em; }
+  #scView table.scedit input[name$="_num"] { width: 2.8em; }
+  #scView table.scedit input[name$="_name"] { width: 8em; }
   #scView table.scedit input[name$="_vs"] { width: 9em; }
-  #scView table.scedit textarea { width: 16em; resize: vertical; }
+  #scView table.scedit textarea { width: 7em; resize: vertical; }
+  #scView table.scedit th { padding: 4px 1px; font-size: var(--fs-footnote); white-space: normal; }   /* narrow enough that On report shows on an iPad */
+  #scView table.scedit td { padding: 3px 1px; }
+  #scView .sctog { display: none; }   /* phone only: rows fold to number and name */
+  @media (min-width: 601px) { #scView table.scedit:not(.matchups) tr > :last-child { position: sticky; right: 0; background: var(--surface); } }   /* Remove stays on screen when the roster is wider than the card */
+  #scView table.scedit select { padding: 4px 1px; }
+  #scView table.scedit .chlink { padding: 4px 0; }
+  #scView :is(.scq, .pnotes, table.scedit) textarea { field-sizing: content; min-height: 3.6em; }   /* grows with what's written */
+  #scView .scnotes .notebody small { display: block; }
   :is(#scView, #pfTeam) details summary { cursor: pointer; font-weight: 500; margin: 10px 0; }
   #scView .plays { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 14px; }
   #scView fieldset.play { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; border: 1px solid var(--hairline); border-radius: var(--radius-card); padding: 10px; min-width: 0; }
@@ -1272,8 +1282,10 @@ applyTheme();
   :is(#scView, #scQuizPage) .scqq { font-size: var(--fs-title); font-weight: 600; margin: 18px 0 10px; } :is(#scView, #scQuizPage) .scqa { font-size: var(--fs-body); white-space: pre-line; color: var(--south-text); margin: 0 0 10px; }
   .qzopts { display: grid; gap: 8px; margin: 10px 0; }
   .qzopt { text-align: left; padding: 12px 14px; font: inherit; font-size: var(--fs-callout); white-space: pre-line; color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
-  .qzopt.ok { background: var(--success-tint); border-color: var(--success); color: var(--text); } .qzopt.bad { background: var(--danger-tint); border-color: var(--danger); color: var(--text); }
-  .qzopt:disabled { opacity: 1; } .qzopt:disabled:not(.ok):not(.bad) { opacity: .6; }
+  :is(#scView, #scQuizPage) .qzopt.ok { background: var(--success-tint); border-color: var(--success); color: var(--text); } :is(#scView, #scQuizPage) .qzopt.bad { background: var(--danger-tint); border-color: var(--danger); color: var(--text); }   /* the id beats "#games button:disabled" */
+  .qzopt:disabled { opacity: 1; } :is(#scView, #scQuizPage) .qzopt:disabled:not(.ok):not(.bad) { opacity: .6; }
+  :is(#scView, #scQuizPage) .qzmiss dt { font-weight: 600; margin-top: 10px; } :is(#scView, #scQuizPage) .qzmiss dd { margin: 2px 0 0; white-space: pre-line; color: var(--text-2); }
+  :is(#scView, #scQuizPage) .scpaper .scanim { min-height: 40px; color: var(--paper-ink-2); }
   .qzres { font-weight: 600; margin: 4px 0; } .qzres.good { color: var(--success); } .qzres.bad, .rpnote.bad { color: var(--danger); }
   .qzname { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: var(--fs-body); color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: 10px; }
   .qzhard { margin: 4px 0 0; padding-left: 1.2em; }
@@ -1381,7 +1393,7 @@ applyTheme();
   :is(#startScreen, #setupScreen) .ssguest h2 { font-size: var(--fs-body); }
   :is(#startScreen, #setupScreen) .ssguest small { display: block; font-size: var(--fs-subhead); line-height: 20px; color: var(--text-2); }
   :is(#startScreen, #setupScreen) .ssguest .tmbtns { margin-top: 12px; }
-  :is(#startScreen, #setupScreen) .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: var(--fs-subhead); color: var(--text-2); text-decoration: none; border-radius: var(--radius-control);
+  :is(#startScreen, #setupScreen) .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: var(--fs-subhead); color: var(--south-text); text-decoration: none; border-radius: var(--radius-control);
     transition: color .15s cubic-bezier(.22,1,.36,1); }
   :is(#startScreen, #setupScreen) .tmlink:hover, #startScreen .tmlink:active { color: var(--text); }
   :is(#startScreen, #setupScreen) .copyright { font-size: var(--fs-caption); color: var(--text-3); text-align: left; }
@@ -1456,9 +1468,10 @@ applyTheme();
   .lvpills button.lvpill[aria-pressed="true"] { background: var(--south); border-color: var(--south); color: var(--on-accent); }
   .lvother { display: flex; gap: 8px; flex: 1 1 100%; } .lvother[hidden] { display: none; } .lvother input { flex: 1; min-width: 0; }
   .fielderr { display: block; margin-top: 4px; font-size: var(--fs-footnote); color: var(--old-bad-soft); }
-  input[aria-invalid="true"] { border-color: var(--old-bad-soft) !important; }
+  input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--old-bad-soft) !important; }
   .tmwin summary { padding: 10px 0; cursor: pointer; }   /* Help questions: room for a thumb */
   .suglow { scroll-margin: 8px; }
+  #coachHome .tabs.suglow { mask-image: none; }   /* the sideways-scroll fade would cut off the tour's outline */
   :is(#games, #report, #crModal, #coachHome) .suglow { outline: 3px solid var(--warning); outline-offset: 4px; border-radius: 8px; scroll-margin: 90px 0 16px; }
   #app .suglow, #trk .suglow { outline: 4px solid var(--warning); outline-offset: 2px; animation: suglow 1.2s ease-in-out infinite alternate; }
   @keyframes suglow { to { outline-color: #fff; } }
@@ -1917,7 +1930,57 @@ applyTheme();
   #scView .scbtns .chref[data-sc="del"] { color: var(--danger); }
   #scView .schead > .chref[data-sc="back"] { padding-left: 0; }
   #scView .schead > .chref:active, #scView .scbtns .chref:not(.scsave):active { opacity: .6; transform: none; }
+  @media (max-width: 600px) {   /* upright phone: Save on its own row; a roster or matchup row is a card, not a table row */
+    #scView .scbtns { width: 100%; column-gap: 12px; }
+    #scView .scbtns .scsave { flex: 1 1 100%; }
+    #scView table.scedit, #scView table.scedit tbody { display: block; }
+    #scView table.scedit thead { display: none; }
+    #scView table.scedit tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; padding: 12px 0; border-top: 1px solid var(--hairline); }
+    #scView table.scedit td { padding: 0; grid-column: span 2; color: var(--text-2); }
+    #scView table.scedit :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; }
+    #scView table.scedit:not(.matchups) td::before { display: block; margin-bottom: 2px; font-size: var(--fs-footnote); }
+    #scView table.scedit:not(.matchups) td:nth-child(1) { grid-column: span 1; }
+    #scView table.scedit:not(.matchups) td:nth-child(2) { grid-column: span 5; display: flex; align-items: center; gap: 8px; }
+    #scView .sctog { display: block; flex: none; min-width: 56px; min-height: 40px; color: var(--south-text); }
+    #scView table.scedit:not(.matchups) tr:not(.open) td:nth-child(n+3) { display: none; }
+    #scView table.scedit:not(.matchups) td:is(:nth-child(9), :nth-child(10)) { grid-column: 1 / -1; }
+    #scView table.scedit:not(.matchups) td:is(:nth-child(11), :nth-child(12)) { grid-column: span 3; align-self: center; }
+    #scView table.scedit:not(.matchups) td:is(:nth-child(3), :nth-child(7), :nth-child(8), :nth-child(11)) { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 6px; min-height: 40px; }
+    #scView table.scedit:not(.matchups) td:is(:nth-child(3), :nth-child(7), :nth-child(8), :nth-child(11))::before { margin: 0; font-size: var(--fs-subhead); }
+    #scView table.scedit:not(.matchups) td:nth-child(3)::before { content: "Starter"; }
+    #scView table.scedit:not(.matchups) td:nth-child(4)::before { content: "Hand"; }
+    #scView table.scedit:not(.matchups) td:nth-child(5)::before { content: "Drives"; }
+    #scView table.scedit:not(.matchups) td:nth-child(6)::before { content: "Guard him"; }
+    #scView table.scedit:not(.matchups) td:nth-child(7)::before { content: "Shooter"; }
+    #scView table.scedit:not(.matchups) td:nth-child(8)::before { content: "PBH"; }
+    #scView table.scedit:not(.matchups) td:nth-child(9)::before { content: "Guarded by"; }
+    #scView table.scedit:not(.matchups) td:nth-child(10)::before { content: "Notes"; }
+    #scView table.scedit:not(.matchups) td:nth-child(11)::before { content: "On report"; }
+    #scView table.scedit:not(.matchups) td:nth-child(12) { text-align: right; }
+    /* two empty rows are enough to scroll past on a phone; saving brings more */
+    #scView table.scedit:not(.matchups) tr:has([name$="_name"][value=""]) ~ tr:has([name$="_name"][value=""]) ~ tr:has([name$="_name"][value=""]) { display: none; }
+    #scView table.scedit.matchups td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; align-self: center; color: var(--text); }
+    #scView table.scedit.matchups td:nth-child(3) { grid-column: 4 / -1; grid-row: 1; }
+    #scView table.scedit.matchups td:nth-child(2) { grid-column: 1 / -1; }
+    /* the read-only sheet: answers under their question, names not squeezed to a word a line */
+    #scView .scpaper dl.scout, #scQuizPage .scpaper dl.scout { grid-template-columns: 1fr; gap: 2px; }
+    #scView .scpaper table.roster td:nth-child(2), #scQuizPage .scpaper table.roster td:nth-child(2) { min-width: 8em; }
+    #scView .scopts .scsel, #scView .scopts select { max-width: 100%; min-width: 0; }
+    /* Profile's Edit Games: one game is a card */
+    #pfTeam table.scedit:has(#scSchedRows), #pfTeam #scSchedRows { display: block; }
+    #pfTeam table.scedit:has(#scSchedRows) thead { display: none; }
+    #pfTeam #scSchedRows tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+    #pfTeam #scSchedRows td { padding: 0; }
+    #pfTeam #scSchedRows td:nth-child(3) { grid-column: 1 / -1; }
+    #pfTeam #scSchedRows td:last-child { text-align: right; }
+    #pfTeam #scSchedRows :is(input, select) { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; }
+  }
   #scView .scbtns { gap: 0 4px; margin-left: -8px; }
+  @media (max-width: 600px) {   /* after the line above: its -8px lines up the text buttons, not Save */
+    #scView .scbtns { width: calc(100% + 8px); }
+    #scView .scbtns .scsave, #scView > .tmbtns .scsave { flex: 1 1 100%; }
+    #scView .scbtns .scsave { margin-left: 8px; }
+  }
   /* ===================== Stat tracker (PLAN.md §5k) =====================
      Scoreboard bar on top, our 5 as cards on the left ("On the floor", no court drawing), one action panel on the right (the opponent
      bar on top of it, or under our 5 when their players are tracked); each bench right under its team, menu along the bottom. --tku = the team colour from the tracker's Settings. */
@@ -2560,13 +2623,13 @@ applyTheme();
   <button id="updBtn">Update Now</button><button id="updLater" aria-label="Later">Later</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="rotate">Turn the iPad to landscape</div>
+<div id="rotate">Turn the screen sideways</div>
 
 <script>
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.23-5';
+const APP_VERSION = '2026.12.23-6';
 // A design token's value from :root, for colors that must be real values (canvas, SVG saved as an image, other documents)
 const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const tokA = (n, a) => { const h = tok(n).replace('#', ''), v = h.length === 3 ? [...h].map(c => parseInt(c + c, 16)) : [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };   // a hex token with alpha
@@ -6418,7 +6481,7 @@ async function teamTwoStepScreen() {
       const j = await (await teamApi('/auth/2step', { method: 'POST', json: scanned ? { code: formVal(f, 'code') } : { off: on, password: formVal(f, 'password'), code: formVal(f, 'code') } })).json();
       if (j.secret) {   // step 2: scan it, then prove it works before it's switched on
         scanned = true;
-        const link = `otpauth://totp/${encodeURIComponent('Shot Clock')}:${encodeURIComponent(name)}?secret=${encodeURIComponent(j.secret)}&issuer=${encodeURIComponent('Shot Clock')}`;
+        const link = `otpauth://totp/${encodeURIComponent('PaintTouch')}:${encodeURIComponent(name)}?secret=${encodeURIComponent(j.secret)}&issuer=${encodeURIComponent('PaintTouch')}`;
         f.querySelector('[name="password"]').closest('label').remove();
         f.querySelector('[data-m="say"]').innerHTML = `Scan this with your phone&rsquo;s camera or authenticator app, then type the 6 digits it shows. Already on that phone? <a href="${escAttr(link)}" style="color:var(--south-text)">Add It Here</a>, or type this key into the app:
           <div style="font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;margin:8px 0">${escH(j.secret)}</div>
@@ -6986,7 +7049,7 @@ function demoSeed() {
         { t: 'cut', p: [200, 160, 160, 110, 120, 60] }, { t: 'pass', p: [250, 30, 130, 70] }] },
       { name: 'Horns', call: 'Horns', kind: 'ATO', for: '#23', notes: 'If #50 pops, stay home.', marks: [{ t: 'o', n: '1', x: 250, y: 330 }, { t: 'o', n: '4', x: 180, y: 200 }, { t: 'o', n: '5', x: 320, y: 200 },
         { t: 'dribble', p: [250, 330, 330, 260, 350, 180] }, { t: 'cut', p: [320, 200, 270, 130, 250, 80] }] }],
-    notes: [{ id: 'demo1', by: 'demo', name: 'Coach', at: Date.now() - 2 * 864e5, text: 'Watched two of their games. They tire in the 4th.' }],
+    notes: [{ id: 'demo1', by: 'demo', name: 'Coach', at: Date.now() - 2 * 864e5, body: 'Watched two of their games. They tire in the 4th.' }],
     goals: [{ id: 'g1', stat: 'orebPct', target: 0.30 }, { id: 'g2', stat: 'tov', target: 0.15 }],
     bank: { defense: ['Man, full-court press', '1-3-1 zone', 'Box and one'], offense: ['Motion, runs through the post', '4 out, 1 in'] } });
   scout(games[DEMO_GAMES + 1].opp, { pace: 'slow', answers: { keys: 'Be patient against the zone.', defense: '2-3 zone all game.' }, roster: [{ num: '12', name: 'Ira Stone', starter: true, shooter: true, guard: 'tight', show: true }] });
@@ -7158,7 +7221,7 @@ const SETUP_TOUR = [
   ['scout', 'Scouting', [
     ['Every opponent, next game first, with a bar for how much of the scout is filled in. A scout holds their roster, matchups, your notes and plays. From it you can print a packet, open a [Bench Card] or quiz your players.', '#scView .scsched', async () => { SC.dirty = false; SC.view = 'list'; if (!SC.list) await scLoadList(); renderScout(); }]], [
     ['You’ve played them before, so “Last time we played them” shows what the scout said next to what they really did.', '#scReview', tourScout],
-    ['Their roster. Paste it from MaxPreps, then fill in their hand, which way they drive and how to guard them. Matchups, just below, sets who guards whom.', '#scView form .rpcard|Roster', tourScout],
+    ['Their roster. Paste it from MaxPreps, then fill in their hand, which way they drive and how to guard them (on a phone, tap Edit next to a name). Matchups, just below, sets who guards whom.', '#scView form .rpcard|Roster', tourScout],
     ['The scouting questions. Start with three keys to win. Their offense, their defense and your game plan come after. Leave any of them empty.', '#scView form .rpcard|Overview', tourScout],
     ['Turn a key into a goal, and the report after the game tells you if you hit it.', '#scGoals', tourScout],
     ['Draw their plays: pick a tool, then drag on the court. Tap a number to place that player. Press [▶] to watch the play step by step.', '#scView fieldset.play', tourScout, 1],
@@ -7388,7 +7451,7 @@ function setupScreen(step, again) {
       <div class="tmbtns"><button type="button" data-su="back">Back</button><button type="button" data-su="skip">Skip</button></div>`,
     done: () => `<h2>${escH(DEFAULT_TEAMS.A)} is ready</h2><p>${REPORT_STORE ? (SETUP.made.length ? 'Your coaches can open this same address on their phones and sign in.' : 'Each coach needs a sign-in before they can open the app on their phone: add them on the Profile tab under Accounts.') : 'This copy has no team cloud yet, so there are no accounts and games stay on this device.'} To change your team later: menu, Profile, Team Setup. The demo season is there too.</p>${btns('Open the App')}`
   }[step]();
-  d.innerHTML = `<div class="homebox"><div><div class="homett">${step === 'welcome' ? 'Shot Clock' : escH(DEFAULT_TEAMS.A)}</div><div class="homesub">${step === 'welcome' ? APP_SUB : last ? 'Setup finished' : `Step ${i + 1} of ${steps.length - 1}`}</div></div>
+  d.innerHTML = `<div class="homebox"><div><div class="homett">${step === 'welcome' ? 'PaintTouch' : escH(DEFAULT_TEAMS.A)}</div><div class="homesub">${step === 'welcome' ? APP_SUB : last ? 'Setup finished' : `Step ${i + 1} of ${steps.length - 1}`}</div></div>
     <form class="tmwin" autocomplete="off">${body}</form>${contactBtn()}<div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div></div>`;
   addPwEyes(d);
   if (step === 'colors') setupColorNote();
@@ -7592,13 +7655,13 @@ function drawCoachHome() {
   const sst = COACH.seasonBusy ? `<div class="gnote">Downloading the team&rsquo;s final games&hellip; ${COACH.seasonProg || ''}</div>`
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
-    <div class="chhead"><div><div class="homett">Coaches</div><div class="homesub">Signed in as ${escH(a.user.name)}</div>${levelPick()}</div>
+    <div class="chhead"><div><div class="homett">${fanNow() ? escH(DEFAULT_TEAMS.A) : 'Coaches'}</div>${tab === 'games' ? '' : `<div class="homesub">Signed in as ${escH(a.user.name)}</div>`}${levelPick()}</div>
       <div class="chacts">${season && tab !== 'dev' ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change Password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign Out</button></div></div>
     <div class="tabs" role="tablist">${tb('games', 'Home')}${fanNow() ? FAN_TABS.filter(([t]) => canViewPage('tab-' + t)).map(([t, n]) => tb(t, n)).join('') : `${tb('season', 'Season')}${tb('players', 'Players')}${canSeeDevelopment() ? tb('dev', 'Development') : ''}${tb('endgame', 'Endgame')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${canSeeRotation() ? tb('rotation', 'Rotation') : ''}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${tab === 'settings' ? settingsHTML() : tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
-    : `${homeHTML()}${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : `<div class="gnote">No games with a box score yet${past ? ' this season' : ''}.</div>`) + past : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}
+    : homeHTML(`${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : `<div class="gnote">No games with a box score yet${past ? ' this season' : ''}.</div>`) + past : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}`) + `
     <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
       During a game this list and an open report update by themselves.</div>`}
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
@@ -7668,6 +7731,7 @@ function coachTourEnd() {
   clearInterval(COACH_TOUR_AT.timer); COACH_TOUR_AT.timer = 0;
   document.querySelectorAll('.suglow').forEach(x => x.classList.remove('suglow'));
   $('setupScreen').remove();
+  tabsShowOn($('coachHome'));   // the tour may have scrolled the tab bar away from the picked tab
 }
 /* Help: the usual questions, from the coach's Settings tab, Profile and the sign-in page. It replaces the tutorial (not updated any more). */
 function helpScreen() {
@@ -7686,7 +7750,7 @@ function helpScreen() {
     ['The Advanced page is empty', 'It needs the game’s play-by-play, from the Stat Tracker or an imported file.'],
     ['A number looks wrong', `A box score number is only as good as what was entered${SC_ON ? ', and the shot clock numbers depend on who ran the clock' : ''}. Tell your team’s owner which game, page and stat.`],
     ['A bar says “New version available”', 'Tap Update Now. It takes a second and keeps you signed in.'],
-    ...(DEMO ? [] : [['I want to learn more', 'Close this and tap Learn the App, next to Help on Profile or Settings. It opens the demo season, a practice copy with made-up games, where you can pick one page to learn. It shows staff pages too, and nothing in it is saved.']])];
+    ...(DEMO ? [] : [['I want to learn more', `Close this and tap ${$('startScreen') ? 'Open Demo Season' : 'Learn the App, next to Help on Profile or Settings'}. That opens the demo season, a practice copy with made-up games, where you can pick one page to learn. It shows staff pages too, and nothing in it is saved.`]])];
   const tour = a && ['coach', 'fan'].includes(a.user.role) && $('coachHome');
   teamWin(`<h2>Help</h2>${q.map(([t, x]) => `<details><summary>${t}</summary><p>${x}</p></details>`).join('')}
     ${contactBtn()}<div class="tmbtns">${tour ? '<button type="button" data-tm="tour">Show the Tour</button>' : ''}<button type="button" class="pri" data-tm="close">Close</button></div>`,
@@ -11759,7 +11823,7 @@ function reportImage() {
     ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].filter(k => k !== NSC_KEY || sr('A', k) || sr('B', k)).map(k =>
       [ROLL_LBL[k] || k, sr('A', k), sr('B', k)]),
     [P, 760, W - P]);
-  text(`Shot Clock app · made ${new Date().toLocaleString()}`, P, y, { size: 18, color: muted });
+  text(`PaintTouch app · made ${new Date().toLocaleString()}`, P, y, { size: 18, color: muted });
   y += 30;
   // crop to content
   const out = document.createElement('canvas'); out.width = W; out.height = y;
@@ -15617,7 +15681,7 @@ const scData = d => { d = Object.assign({ pace: '', answers: {}, roster: [], pla
   d.roster = d.roster.map(p => Object.assign({}, SC_BLANK, p)); d.plays = d.plays.map(p => Object.assign({}, SC_EMPTY_PLAY, p)); return d; };
 const scOnReport = p => p.show || p.starter;
 const scOurName = p => `#${p.num} ${p.name}`.trim();
-const scHow = p => [scShow(SC_GUARD, p.guard), p.drives && `drives ${SC_DRIVES[p.drives].toLowerCase()}`, p.hand && `${SC_HAND[p.hand].toLowerCase()}-handed`, p.shooter && 'shooter', p.pbh && 'PBH', p.note].filter(Boolean).join(', ');
+const scHow = p => [[scShow(SC_GUARD, p.guard), p.drives && `drives ${SC_DRIVES[p.drives].toLowerCase()}`, p.hand && `${SC_HAND[p.hand].toLowerCase()}-handed`, p.shooter && 'shooter', p.pbh && 'PBH'].filter(Boolean).join(', '), p.note].filter(Boolean).join(' · ');
 const scCaption = p => [p.kind && SC_KIND[p.kind], p.name].filter(Boolean).join(': ') + (p.for ? ` · for ${p.for}` : '') + (p.marks.some(m => 'o2' in m) ? ' · gray = option 2' : '');
 const scNumOnly = v => (v ? (/^#?\d+/.exec(v) || ['?'])[0] : '');   // "#3 Jones" -> "#3" for a packet printed without names
 const scDay = ts => (ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
@@ -15861,7 +15925,7 @@ function qzHTML() {
     const done = z.chosen != null, ok = done && c.opts[z.chosen] === c.a;
     return head + `<p class="scqq">${escH(c.q)}</p>${c.marks ? `<figure class="scpaper scqcourt">${scCourt(c.marks, c.q)}${scAnimBtn(c.marks)}</figure>` : ''}<div class="qzopts">`
       + c.opts.map((o, j) => `<button type="button" class="qzopt${done && o === c.a ? ' ok' : done && j === z.chosen ? ' bad' : ''}" data-qz="pick" data-j="${j}"${done ? ' disabled' : ''}>${escH(o)}</button>`).join('')
-      + `</div>${done ? `<p class="qzres ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}</p><div class="tmbtns"><button class="chref scsave" data-qz="next">${z.i + 1 < z.pick.length ? 'Next' : 'See my score'}</button></div>` : ''}</div>`;
+      + `</div>${done ? `<p class="qzres ${ok ? 'good' : 'bad'}">${ok ? '✓ Right' : '✗ Not quite'}</p><div class="tmbtns"><button class="chref scsave" data-qz="next">${z.i + 1 < z.pick.length ? 'Next' : 'See My Score'}</button></div>` : ''}</div>`;
   }
   const got = z.res.filter(x => x.ok).length, miss = z.res.filter(x => !x.ok);
   return head + `<p class="scqq">${z.name ? `${escH(z.name)}, you` : 'You'} got ${got} of ${z.res.length}.</p>`
@@ -16031,7 +16095,7 @@ function homeStats(G) {
   return `<div class="hmstats">${tile('Record', `${W}–${L}${n - W - L ? '–' + (n - W - L) : ''}`)}${tile('Points', (us / n).toFixed(1))}${tile('Allowed', (them / n).toFixed(1))}${tile('Margin', `${m > 0 ? '+' : ''}${m.toFixed(1)}`)}</div>`
     + `<div class="hmlast">Per game this season. Last game: ${last.pts[0] > last.pts[1] ? 'won' : last.pts[0] < last.pts[1] ? 'lost' : 'tied'} ${last.pts[0]}–${last.pts[1]} vs ${escH(last.opp)}</div>`;
 }
-function homeHTML() {
+function homeHTML(games = '') {   // games: the coach's or fan's list, above the stat tiles
   homePull();
   const a = teamAuth(), see = canSeeScout(), [n, ...later] = homeGames();
   const vs = x => `${x.away ? '@' : 'vs'} ${escH(x.opp)}${x.neutral ? ' (N)' : ''}`;
@@ -16048,7 +16112,7 @@ function homeHTML() {
         + `<b class="hmopp">${vs(n)}</b><div class="hmwhen">${escH(scWhen(n))}</div>`
         + (see && real(n) && ready(n) ? `<div class="hmscout"><small>Scouting report</small>${ready(n)}</div>` : '')
         + (see && real(n) ? `<div class="tmbtns hmbtns">${go('Open Scout', n.opp, '', 'pri')}${r && r.rev ? go('Bench Card', r.team, 'bench') + go('Player Packet', r.team, 'packet') : ''}</div>` : '') + '</div>')
-    + homeStats(homeScores())
+    + games + homeStats(homeScores())
     + (see && later.length ? `<div class="hmlist">${later.slice(0, 3).map(row).join('')}</div>${later.length > 3 ? `<details class="hmmore"${HOME.open ? ' open' : ''}><summary>${later.length - 3} more game${later.length === 4 ? '' : 's'}</summary><div class="hmlist">${later.slice(3).map(row).join('')}</div></details>` : ''}` : '')
     + '</div>';
 }
@@ -16586,7 +16650,7 @@ function scEditHTML() {
     <datalist id="scOurs">${SC.ours.map(p => `<option value="${escAttr(scOurName(p))}">`).join('')}</datalist>
     <div class="scscroll"><table class="roster scedit"><thead><tr>${SC_COLS}<th>On report</th><th><span class="vhide">Remove</span></th></tr></thead><tbody>${rows.map((p, i) => { const w = `row ${i + 1}`; return `<tr${scNewCls(scRowId(p))}>
       <td><input name="r${i}_num" value="${escAttr(p.num)}" maxlength="4" size="3" inputmode="numeric" aria-label="Number, ${w}"></td>
-      <td><input name="r${i}_name" value="${escAttr(p.name)}" maxlength="40" aria-label="Name, ${w}"></td>
+      <td><input name="r${i}_name" value="${escAttr(p.name)}" maxlength="40" aria-label="Name, ${w}"><button type="button" class="chlink sctog" data-sc="rowopen" aria-expanded="false" aria-label="Details, ${w}">Edit</button></td>
       <td><input type="checkbox" name="r${i}_start"${on(p.starter)} aria-label="Starter, ${w}"></td>
       <td>${scPick(`r${i}_hand`, SC_HAND, p.hand, `Hand, ${w}`)}</td><td>${scPick(`r${i}_drives`, SC_DRIVES, p.drives, `Drives, ${w}`)}</td><td>${scPick(`r${i}_guard`, SC_GUARD, p.guard, `Guard him, ${w}`)}</td>
       <td><input type="checkbox" name="r${i}_shoot"${on(p.shooter)} aria-label="Shooter, ${w}"></td><td><input type="checkbox" name="r${i}_pbh"${on(p.pbh)} aria-label="Primary ball handler, ${w}"></td>
@@ -16600,7 +16664,7 @@ function scEditHTML() {
   const mrows = r.map((p, i) => [p, i]).filter(([p]) => scOnReport(p));
   const ourOpts = v => { const names = SC.ours.map(scOurName); if (v && !names.includes(v)) names.unshift(v);
     return `<option value="">–</option>${names.map(n => `<option${n === v ? ' selected' : ''}>${escH(n)}</option>`).join('')}`; };
-  const match = `<div class="rpcard"><h3>Matchups</h3>${mrows.length ? `<div class="scscroll"><table class="roster scedit"><thead><tr><th>Their player</th><th>How</th><th>Guarded by</th></tr></thead><tbody>${mrows.map(([p, i]) =>
+  const match = `<div class="rpcard"><h3>Matchups</h3>${mrows.length ? `<div class="scscroll"><table class="roster scedit matchups"><thead><tr><th>Their player</th><th>How</th><th>Guarded by</th></tr></thead><tbody>${mrows.map(([p, i]) =>
       `<tr><td><b>${escH(scOurName(p))}</b>${p.starter ? ' <small class="note">starter</small>' : ''}</td><td class="note">${escH(scHow(p)) || '–'}</td>`
       + `<td><select data-mrow="${i}" aria-label="Guarded by, ${escAttr(scOurName(p))}">${ourOpts(p.vs)}</select></td></tr>`).join('')}</tbody></table></div>`
     : '<p class="rpnote" style="margin:0">Tick &ldquo;Starter&rdquo; or &ldquo;On report&rdquo; in the roster and Save: those players show here to match up.</p>'}
@@ -16777,6 +16841,7 @@ async function scClick(e) {
     if (f) { f.hidden = false; f.querySelector('input').focus(); }
     if (!$('scView').querySelector('fieldset.play[hidden]')) b.hidden = true;
   }
+  else if (w === 'rowopen') { const open = b.closest('tr').classList.toggle('open'); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Close' : 'Edit'; }
   else if (w === 'rowdel') {   // empties the row (dropped on save) and hides it
     const r = b.closest('tr');
     r.querySelectorAll('input,select,textarea').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
@@ -17035,14 +17100,26 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 document.addEventListener('click', e => { const tr = e.target.closest && !e.target.closest('button, a') && e.target.closest('.rowopen tr'), b = tr && tr.querySelector('.sopen'); if (b) b.click(); });
 // A school code (from the coach) sends this device to that school's own copy
 const schoolSite = v => (typeof v === 'string' && /^https:\/\/[a-z0-9.-]+\/?$/i.test(v) ? v : '');
-async function findSchool() {
-  const code = String(prompt('Your team code (ask your coach):') || '').trim();
-  if (!code) return;
-  if (!/^[a-z0-9]{4,12}$/i.test(code)) return toast('A team code is 4 to 12 letters and numbers.', 4000);
-  let site = '';
-  try { const res = await fetch(`${SCHOOL.contact}/school/${code}`); if (res.status === 404) return toast('No team has that code.', 4000); site = schoolSite((await res.json()).url); }
-  catch (e) { return toast('Couldn’t look it up. Check your connection.', 4000); }
-  if (site && confirm(`Go to ${site}?`)) location.href = site;
+function findSchool() {
+  const d = teamWin(`<form><h2>On a Different Team?</h2>
+    <label>Your team code (ask your coach)<input name="code" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <div class="tmerr" data-m="err" role="alert"></div>
+    <div class="tmbtns"><button type="button" data-tm="cancel">Cancel</button><button type="submit" class="pri">Find Team</button></div></form>`, () => d.remove());
+  const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]'), go = f.querySelector('[type="submit"]');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = formVal(f, 'code').trim();
+    if (!/^[a-z0-9]{4,12}$/i.test(code)) { err.textContent = 'A team code is 4 to 12 letters and numbers.'; return; }
+    err.textContent = 'Looking…'; go.disabled = true;
+    let site = '', none = 'No team has that code.';
+    try { const res = await fetch(`${SCHOOL.contact}/school/${code}`); if (res.status !== 404) site = schoolSite((await res.json()).url); }
+    catch (x) { none = 'Couldn’t look it up. Check your connection.'; }
+    if (!d.isConnected) return;   // cancelled meanwhile
+    if (!site) { err.textContent = none; go.disabled = false; return; }
+    d.remove();
+    if (confirm(`Go to ${site}?`)) location.href = site;
+  });
+  f.querySelector('input').focus();
 }
 const contactBtn = (cls = 'tmlink') => (SCHOOL.contact ? `<button type="button" class="${cls}"${cls ? ' style="align-self:flex-start"' : ''} data-do="contact">Contact Us</button>` : '');
 function contactScreen() {
