@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-voF10u/ZWx3MWhg/vcpdPq9yQbB4Z/puZ9Z3SpjzrKI='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-RbGEYaLE6BHI7FUWA2628cLa9P524I+MuoDq7lHndko='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -754,6 +754,7 @@ applyTheme();
   @media (max-width: 600px) { .prgt > span { width: 100%; } .prheat td.luname small { display: block; white-space: nowrap; } }   /* every label above its choices; a game's date on its own line */
   .prhow { font-size: var(--fs-subhead); color: var(--text); margin-top: 0; }
   .prheat td.luname .prsay { color: var(--text); }
+  .prheat td.luname br { display: none; }   /* each small line is its own block here: a <br> too left a blank line */
   .prkey span { display: inline-block; padding: 0 6px; border-radius: var(--radius-control); color: var(--text); }
   .prkey .up, .prbar i.up { background: color-mix(in srgb, var(--success) 45%, transparent); }
   .prkey .dn, .prbar i.dn { background: color-mix(in srgb, var(--danger) 45%, transparent); }
@@ -763,15 +764,21 @@ applyTheme();
   .prbar i { left: 12%; right: 12%; border-radius: 3px; }
   .prbar b { border-top: 2px dashed var(--text-2); }
   .prbar span { text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface); transform: translateY(-1px); font-size: var(--fs-caption); line-height: 1.3; white-space: nowrap; }
+  .proptb { display: none; }
   @media (max-width: 600px) {   /* phones: the control labels go, and each name sits above its minutes so all of them fit */
     .prctl { display: flex; flex-wrap: wrap; gap: 8px; } .prctl .prgt { margin: 0; } .prctl .prgt > span { display: none; } .prctl .prwide { width: 100%; }
-    .prctl .prgt:has(.prsel) { flex: 1; min-width: 0; } .prctl .prsel { width: 100%; min-width: 0; }   /* the stat shares a row with the chunks */
-    :is(#games, #coachHome) .prctl .prgt:not(.prwide) .prseg .sfchip { padding-left: .5em; padding-right: .5em; min-width: 44px; } .prctl .prsel { padding-left: .6em; }
+    .prctl .prgt:has(.prsel) { flex: 1; min-width: 0; } .prctl .prsel { width: 100%; min-width: 0; }   /* the stat shares a row with Options */
+    .proptb { display: inline-block; } .propt:not(.on) { display: none !important; } .prctl .propt { order: 1; }
+    .rpcard:has(> .prhow) { display: flex; flex-direction: column; } .rpcard > :is(.prhow, .prkey) { order: 1; margin: 8px 0 0; }   /* the explanation and color key go under the table */
+    .prctl .prsel { padding-left: .6em; }
     table.prfit, .prfit thead, .prfit tbody { display: block; }
     .prfit tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
     .prfit.prheat :is(th, td) { min-width: 0; padding-left: 0; padding-right: 0; font-size: var(--fs-caption); white-space: nowrap; }
     .prfit.prheat td.luname { grid-column: 1 / -1; position: static; white-space: normal; } .prfit.prheat td.luname small { display: inline; }
     .prfit.prheat thead th:first-child { display: none; }
+    .prfit.prheat td.luname br { display: inline; }   /* here they are inline */
+    .stbl.prfit.prheat :is(th, td:not(.luname)) { text-align: center; }   /* so neighbors don't touch */
+    .stbl.prfit.prvs.prheat :is(th, td:not(.luname)) { font-size: 11px; letter-spacing: -.03em; }   /* "+105%" fits a ninth of the screen */
   }
   /* Rotation tab (PLAN.md §5o): a box per minute, colored and numbered by the position played; tapping opens a sheet */
   #rotationView { margin-top: .6em; }
@@ -907,7 +914,7 @@ applyTheme();
     #lView .rcmp td.v small { display: inline-block; margin-left: .3em; white-space: nowrap; } }
   .lurow { cursor: pointer; }
   .stbl th.luhi, .stbl td.luhi { box-shadow: inset 2px 0 var(--text-2), inset -2px 0 var(--text-2); }
-  .rcmp tr.luhi td { box-shadow: inset 0 2px var(--text-2), inset 0 -2px var(--text-2); }
+  .rcmp tr.luhi { background: var(--tint); }   /* the picked stat, tinted like the picked lineup's row; lines around rounded cells read as empty boxes */
   .lurow td.luname small { display: block; }
   @media (max-width: 600px) { :is(#games, #chSeason) .gtags .seg button[data-gr="q"] { padding-left: 6px; padding-right: 6px; } :is(#games, #chSeason) .lurow td.luname { min-width: 7em; } }
   .stbl td.luname { white-space: normal; text-align: left; min-width: 8em; }
@@ -1021,7 +1028,7 @@ applyTheme();
   .tmcard label.tmchk input { width: 22px; height: 22px; flex: none; margin: 0; }
   #coachHome .tmwin { background: var(--surface); border-color: var(--hairline); }
   .tmbtns { display: flex; flex-wrap: wrap; gap: .5em; margin-top: .5em; }
-  .tmbtns button, .tmwin .tmbtns button { font-size: var(--fs-subhead); font-weight: 600; padding: .5em 1em; border-radius: var(--radius-control); background: var(--old-raised); border: 1px solid var(--old-line); color: var(--text); }
+  .tmbtns button, .tmwin .tmbtns button { font-size: var(--fs-subhead); font-weight: 600; padding: .5em 1em; border-radius: var(--radius-control); background: var(--south-tint); border: 1px solid var(--south-line); color: var(--south-text); }
   .tmbtns button.pri { background: var(--south); border-color: var(--south); color: var(--on-accent); }
   .tmbtns button.danger { background: transparent; color: var(--old-bad-soft); border-color: var(--old-bad-dark); }
   .tmwarn { color: var(--old-amber-line); } .tmerr { color: var(--old-bad-soft); }
@@ -1319,7 +1326,7 @@ applyTheme();
   #coachHome { background: var(--bg); color: var(--text); font-size: var(--fs-callout); line-height: 1.4; }
   /* ===================== Scouting tab (PLAN.md §5l): list + editor on the dark page; .scpaper = the packet, black on white like paper */
   #scoutView { margin-top: .6em; }
-  :is(#scView, #scQuizPage, #pfTeam) .chref { height: 40px; padding: 0 16px; font-size: var(--fs-subhead); font-weight: 500; color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+  :is(#scView, #scQuizPage, #pfTeam) .chref { height: 40px; padding: 0 16px; font-size: var(--fs-subhead); font-weight: 500; color: var(--south-text); background: var(--south-tint); border: 1px solid var(--south-line); border-radius: var(--radius-control); }
   :is(#scView, #scQuizPage, #pfTeam) .chref.scsave { background: var(--south); border-color: var(--south); color: var(--on-accent); }
   :is(#scView, #scQuizPage, #pfTeam) .chlink { padding: 4px 8px; font-size: var(--fs-subhead); color: var(--text-2); background: none; border: 0; }
   :is(#scView, #scQuizPage) .schead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -1539,8 +1546,8 @@ applyTheme();
   #coachHome .chhead { align-items: center; gap: 12px; }
   #coachHome .chacts { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   #coachHome .chacts button { transition: background-color .15s cubic-bezier(.22,1,.36,1), color .15s cubic-bezier(.22,1,.36,1); }
-  #coachHome .chref { height: 40px; min-height: 40px; padding: 0 16px; margin-right: 8px; font-size: var(--fs-subhead); font-weight: 500; color: var(--text);
-    background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); box-shadow: none; }
+  #coachHome .chref { height: 40px; min-height: 40px; padding: 0 16px; margin-right: 8px; font-size: var(--fs-subhead); font-weight: 500; color: var(--south-text);
+    background: var(--south-tint); border: 1px solid var(--south-line); border-radius: var(--radius-control); box-shadow: none; }
   #coachHome .chref:active { background: var(--raised-press); }
   #coachHome .chlink { min-height: 44px; padding: 0 8px; font-size: var(--fs-subhead); font-weight: 400; color: var(--text-2); background: none; border: 0; border-radius: var(--radius-control); }
   #coachHome .chlink:hover, #coachHome .chlink:active { color: var(--text); background: none; }
@@ -1603,15 +1610,14 @@ applyTheme();
   :is(#startScreen, #setupScreen) .tmerr { font-size: var(--fs-subhead); margin-top: 12px; }
   :is(#startScreen, #setupScreen) .tmerr:empty { display: none; }
   :is(#startScreen, #setupScreen) .tmbtns { margin-top: 20px; gap: 8px; }
-  :is(#startScreen, #setupScreen) .tmbtns button { height: 44px; padding: 0 20px; font-size: var(--fs-subhead); font-weight: 500; border-radius: var(--radius-control); color: var(--text);
-    background: var(--raised); border: 1px solid var(--hairline); box-shadow: none;
+  :is(#startScreen, #setupScreen) .tmbtns button { height: 44px; padding: 0 20px; font-size: var(--fs-subhead); font-weight: 500; border-radius: var(--radius-control); color: var(--south-text);
+    background: var(--south-tint); border: 1px solid var(--south-line); box-shadow: none;
     transition: background-color .15s cubic-bezier(.22,1,.36,1), transform .15s cubic-bezier(.22,1,.36,1); }
   :is(#startScreen, #setupScreen) .tmbtns button:active { transform: scale(.98); background: var(--raised-press); }
   :is(#startScreen, #setupScreen) .tmbtns button.pri { color: var(--on-accent); background: var(--south); border-color: var(--south); box-shadow: none; }
   :is(#startScreen, #setupScreen) .tmbtns button.pri:active { background: var(--south-press); }
   :is(#startScreen, #setupScreen) .tmbtns button:disabled { opacity: .6; }
   :is(#startScreen, #setupScreen) .ssguest { padding-top: 8px; }
-  :is(#startScreen, #setupScreen) .ssguest h2 { font-size: var(--fs-body); }
   :is(#startScreen, #setupScreen) .ssguest small { display: block; font-size: var(--fs-subhead); line-height: 20px; color: var(--text-2); }
   :is(#startScreen, #setupScreen) .ssguest .tmbtns { margin-top: 12px; }
   :is(#startScreen, #setupScreen) .tmlink { min-height: 44px; margin-top: 4px; padding: 0 8px; font-size: var(--fs-subhead); color: var(--south-text); text-decoration: none; border-radius: var(--radius-control);
@@ -1637,9 +1643,9 @@ applyTheme();
   .sulist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--hairline); color: var(--text); }
   .sulist li span { min-width: 0; overflow-wrap: anywhere; }
   .sulist li button { flex: none; width: 44px; height: 44px; padding: 0; background: none; border: 0; color: var(--text-2); }
-  #setupScreen .suhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 4px solid var(--south); padding-top: 16px; }
-  #setupScreen .suhead img { border-radius: 9px; }
-  #setupScreen .suhead > div { flex: 1; min-width: 0; }
+  :is(#startScreen, #setupScreen) .suhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 4px solid var(--south); padding-top: 16px; }
+  :is(#startScreen, #setupScreen) .suhead img { border-radius: 9px; }
+  :is(#startScreen, #setupScreen) .suhead > div { flex: 1; min-width: 0; }
   #setupScreen .subar { flex: 1 1 100%; width: 100%; height: 4px; margin-top: 8px; accent-color: var(--south); }
   @media (min-width: 700px) and (min-height: 600px) { #setupScreen:not(.suguide) > .homebox { max-width: 600px; margin-block: auto; } }
   #setupScreen summary { min-height: 44px; display: flex; align-items: center; margin-top: 8px; font-size: var(--fs-subhead); color: var(--south-text); cursor: pointer; }
@@ -1652,7 +1658,7 @@ applyTheme();
   .suready > button { display: flex; gap: 10px; width: 100%; min-height: 44px; align-items: center; padding: 0 4px; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; }
   .suready > button.on { color: var(--text-2); }
   .suready .tmbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .suready .tmbtns button { min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+  .suready .tmbtns button { min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--fs-subhead); color: var(--south-text); background: var(--south-tint); border: 1px solid var(--south-line); border-radius: var(--radius-control); }
   /* Practice and page tour: setup shrinks to a bar at the bottom and the real screens fit above it (--suh: its height) */
   body:has(#setupScreen[data-step="tour"]) :is([data-sc="schedprofile"], [data-g="dash"], [data-ch="ppage"], [data-do="setup"], [data-do="demoLeave"], [data-do="homeScout"]) { opacity: .4; }
   #setupScreen.suguide { inset: auto 0 0 0; z-index: 61; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--hairline); }
@@ -1742,7 +1748,8 @@ applyTheme();
   #setupScreen .tmcard { margin: 14px 0 0; } #setupScreen .tmcard pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; color: var(--text); user-select: text; -webkit-user-select: text; }
   #setupScreen .tmcard button { min-height: 44px; padding: 0 16px; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
   @media (max-width: 600px) {
-    :is(#startScreen, #setupScreen) .homett { font-size: var(--fs-large); }
+    #setupScreen .homett { font-size: var(--fs-large); }
+    #startScreen .homett { font-size: var(--fs-title); }   /* the team name on one line beside the logo */
   }
 
   /* ===================== Coaches Report: polish (unslop, 2026-12-06)
@@ -1799,6 +1806,8 @@ applyTheme();
     .stbl:is(.lu, .ptlu) :is(th, td) { flex: 1 1 0; border: 0; text-align: right; }
     .stbl:is(.lu, .ptlu) td:first-child { flex-basis: 100%; white-space: normal; text-align: left; padding-bottom: 0; }
     .stbl:is(.lu, .ptlu) th:first-child { display: none; }
+    .stbl.lu :is(th, td).luhi { box-shadow: none; }   /* stacked rows: the column outline broke into stray bars; the number stays bold */
+    .stbl.lu th.luhi { color: var(--text); }
     #report .tscroll > .stbl.tm .rpteam { max-width: 8em; }
     #report .tscroll > .stbl.tm .rptn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     /* narrower number columns, so a long stat label takes two lines, not four */
@@ -1941,10 +1950,11 @@ applyTheme();
     :is(.sopen, .glbtns button, .glback, .goaled, .rpx, .ssx, .tmlink, .crcloud button, .ssadd button, .chbtns button, .ptbl td button, .rpundo button, .sxl, #update button) { position: relative; }
     :is(.sopen, .glbtns button, .glback, .goaled, .rpx, .ssx, .tmlink, .crcloud button, .ssadd button, .chbtns button, .ptbl td button, .rpundo button, .sxl, #update button, .pweye, .chpop .chx)::after {
       content: ''; position: absolute; inset: -8px -4px; }
-    :is(#games, #chSeason, #report, #coachHome) :is(.sfchip, .sfn, .sfsel), .sfchip { min-height: 40px; }
+    :is(#games, #chSeason, #report, #coachHome) :is(.sfchip, .sfn, .sfsel), .sfchip { min-height: 44px; }
     .rp .gl, .gllink { position: relative; }
     .rp .gl::after, .gllink::after { content: ''; position: absolute; inset: -13px -4px; }   /* 44px to tap */
   }
+  @media (pointer: coarse) and (min-width: 601px) { tr.lurow { height: 44px; } }   /* lineup rows are tapped courtside; on a phone they're already two lines */
   /* One focus ring for keyboards on every screen (white over the clock's team colors) */
   :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--south-text); outline-offset: 2px; }
   #app :focus-visible { outline-color: var(--on-accent); }
@@ -2025,6 +2035,9 @@ applyTheme();
     background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: 0 12px; }
   #report .rpnav { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: var(--fs-title); line-height: 1; color: var(--south-text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
   #report .rpnav:disabled { opacity: .35; }
+  /* Profile tab: one readable column on iPad and desktop. The Me card: one filled button, the rest outlined */
+  #profileView { width: 100%; max-width: 640px; margin-inline: auto; }
+  #teamNote > .tmbtns button:not(.pri, .danger) { background: transparent; border-color: var(--hairline); color: var(--text-2); font-weight: 500; }
   /* Profile tab: the accounts editor drawn as part of the page, not a pop-up */
   #profileView .tmwin { max-width: none; max-height: none; overflow: visible; margin-top: 16px; background: var(--surface); border-color: var(--hairline); }
   /* Accounts: each login is a dropdown; the whole name bar opens it, the arrow shows the state */
@@ -2068,6 +2081,8 @@ applyTheme();
   .sfchip:disabled { opacity: .35; }
   .sfmore > .sfgrp { padding-left: 76px; }   /* wrapped choices line up under each other, not under the label */
   .sfmore > .sfgrp > span { width: 70px; min-width: 0; margin: 0 0 0 -76px; }
+  /* phone: the filter menus one under another, all the same width */
+  @media (max-width: 600px) { .sfbar .sfrow > .sfgrp { flex: 1 1 100%; flex-wrap: nowrap; } .sfbar .sfrow > .sfgrp > span { flex: none; width: 70px; margin: 0; } .sfbar .sfrow .sfsel { flex: 1; min-width: 0; max-width: none; } }
   .sglog td:nth-child(2) { min-width: 6em; max-width: 9em; white-space: normal; }   /* a long school name wraps instead of pushing the score off a phone */
   .sffoot { margin-top: 10px; }
   #report .rpcount { flex: none; font-size: var(--fs-footnote); color: var(--text-2); font-variant-numeric: tabular-nums; }
@@ -2216,6 +2231,9 @@ applyTheme();
   :is(#report, #games, #chSeason, #coachHome) .prseg .sfchip { padding: .4em .8em; font-size: var(--fs-subhead); font-weight: 500; color: var(--text); background: none; border: 0; border-radius: var(--radius-control); white-space: nowrap; }
   :is(#report, #games, #chSeason, #coachHome) .prseg .sfchip.on { background: var(--surface); font-weight: 600; box-shadow: 0 0 0 1px var(--hairline); }
   .sfbar .prseg, .gtags .prseg { flex-wrap: wrap; }   /* a long one wraps on a phone instead of running off it */
+  @media (max-width: 600px) {   /* Simple's four stats share one row */
+    .gtags .prseg[aria-label="Stat"] { display: flex; width: 100%; }
+    :is(#report, #games, #chSeason, #coachHome) .prseg[aria-label="Stat"] .sfchip { flex: 1 1 auto; min-width: 0; padding-left: .2em; padding-right: .2em; } }
   .prsel { min-height: 40px; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); }
   /* Scouting: one filled action (Save); back is a plain link; the other actions plain text buttons */
   #scView .schead > .chref[data-sc="back"], #scView .scbtns .chref:not(.scsave) { height: 44px; padding: 0 8px; font-weight: 500; color: var(--south-text); background: none; border: 0; }
@@ -3024,7 +3042,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.23-7';
+const APP_VERSION = '2026.12.24-1';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -4766,7 +4784,7 @@ async function handle(btn) {
     if (act_ === 'site') tapSite(S, arg); else tapPlayoff(S);
     save(); render(); return;
   }
-  if (act_ === 'games') { showGames(true); return; }  if (act_ === 'gcopen') { openKeypad(ts); return; }
+  if (act_ === 'games') { Object.assign(TRAIL, { at: '', list: [] }); HUB.fromClock = true; showGames(true); return; }  if (act_ === 'gcopen') { openKeypad(ts); return; }
   if (act_ === 'scset') { openShotKeypad(ts); return; }
   if (act_ === 'cloudsync') { setSync(syncOff()); return; }
   if (act_ === 'scorecheck') { openScoreCheck(); return; }
@@ -4876,6 +4894,8 @@ function goBack() {
   if ((shownEl($('setupScreen')) && !$('setupScreen').matches('.suguide')) || shownEl($('startScreen'))) return false;   // the demo's bar and a tour sit beside the tabs
   const coach = !!$('coachHome'), side = coach ? 'coach' : 'hub';
   if (!coach && $('games').hidden && gameOn()) { toast('Game still in progress'); return true; }   // the clock screen mid-game
+  // the Dashboard opened from the clock: Back returns to the clock
+  if (!coach && !$('games').hidden && SC_ON && HUB.fromClock && !TRAIL.list.length) { HUB.fromClock = false; showGames(false); return true; }
   if ((!coach && $('games').hidden) || !TRAIL.at.startsWith(side + ':') || !TRAIL.list.length) return false;
   const tab = TRAIL.list.pop();
   TRAIL.at = `${side}:${tab}`;
@@ -6724,6 +6744,8 @@ async function teamPutPart(path, text, base, summary) {
   return res.status === 409 ? { conflict: j } : { rev: j.rev };
 }
 const teamPut = (g, text, base) => teamPutPart(gamePath(g.gameId), text, base, teamSummary(g));
+// Who changed it, by name: the Worker sends by_name beside the username; your own save is named before the next fetch
+const byName = x => { const a = teamAuth(); return x.by_name || (a && a.user.username === x.updated_by ? a.user.name : x.updated_by) || ''; };
 const boxSummary = b => ({ half: b.half ? [n0(b.half.us.pts), n0(b.half.them.pts)] : null, final: b.final ? [n0(b.final.us.pts), n0(b.final.them.pts)] : null,
   live: !!(b.final || b.half || {}).live });   // live: the Stat Tracker's box so far, mid-game (trkLiveBoxes)
 async function teamGetPart(path) {
@@ -6982,12 +7004,12 @@ function renderTeamNote() {
       const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, mine = S.gameId === x.id;
       if (mine) continue;
       warn += `<div class="tmrow">&#9679; <b>Live:</b> ${escH(t.A)} ${s.sc ? s.sc[0] : ''}&ndash;${s.sc ? s.sc[1] : ''} ${escH(t.B)}
-        <small>(shot clock points) &middot; last sent ${clockTime(x.updated)} by ${escH(x.updated_by)}${x.brev ? ` &middot; box score in: ${x.bsummary && x.bsummary.final ? 'final' : 'halftime'}` : ' &middot; no box score yet'}</small></div>`;
+        <small>(shot clock points) &middot; last sent ${clockTime(x.updated)} by ${escH(byName(x))}${x.brev ? ` &middot; box score in: ${x.bsummary && x.bsummary.final ? 'final' : 'halftime'}` : ' &middot; no box score yet'}</small></div>`;
     }
     for (const [id, c] of Object.entries(TEAM.conflicts)) {
       const hit = gameList().find(x => x.g.gameId === id);
       if (!hit) continue;
-      const by = c.updated_by ? ` by ${escH(c.updated_by)}` : '', when = c.updated ? ` (${new Date(c.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` : '';
+      const by = c.updated_by ? ` by ${escH(byName(c))}` : '', when = c.updated ? ` (${new Date(c.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` : '';
       warn += `<div class="tmrow"><span class="tmwarn">${escH(teamLabel(hit.g))}</span> ${c.rev
           ? `was changed on another device${by}${when} since this device last backed it up. Which copy should the cloud keep?`
           : 'was deleted from the team cloud. Back it up again?'}
@@ -6999,7 +7021,7 @@ function renderTeamNote() {
     + (TEAM.err ? `<br><span class="tmerr">${escH(TEAM.err)}</span>` : '') + warn
     + `<div class="tmbtns">${canBackup() ? `<button class="pri" data-tm="backup" ${TEAM.busy ? 'disabled' : ''}>Sync Now</button>
         <button data-tm="sync">Turn Sync ${syncOff() ? 'On' : 'Off'}</button>` : ''}
-        <button data-tm="games">Team Games</button>
+        <button ${canBackup() ? '' : 'class="pri" '}data-tm="games">Team Games</button>
         <button data-tm="password">Change Password</button>${SCHOOL.emails && u.role === 'owner' ? '<button data-tm="twostep">Two-Step Sign-In</button>' : ''}<button data-tm="signout">Sign Out</button><button class="danger" data-tm="delete">Delete Account</button>${oauthList().map(p => `<button data-oauth="${p}" data-link>Link ${OAUTH_NAMES[p]}</button>`).join('')}</div>`
     + (oauthList().length ? '<small>Linking lets you sign in without the password. Changing your password unlinks.</small>' : '');
 }
@@ -7383,7 +7405,7 @@ async function teamAccountsScreen(note) {
         await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { password: pw } });
         return teamAccountsScreen(`<b>New password for ${escH(who)}:</b> ${escH(pw)} &middot; they were signed out and sign in again with it.`);
       } else if (what === 'name') {
-        const name = await askText(`Name for ${who} (what the staff see).`, (users.find(u => u.username === who) || {}).name || '');
+        const name = await askText(`Name for ${who} (what the staff see).`, (users.find(u => u.username === who) || {}).name || '', 'Save', 40);
         if (name == null || !name.trim()) return;
         await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { name: name.trim() } });
         const a = teamAuth();
@@ -7491,6 +7513,7 @@ async function teamAccountsScreen(note) {
     f.querySelectorAll('[data-notfan]').forEach(x => { x.hidden = fan || player; });
     f.querySelectorAll('[data-playeronly]').forEach(x => { x.hidden = !player; });
     f.querySelectorAll('[data-notplayer]').forEach(x => { x.hidden = player; });
+    err.textContent = '';   // 'Pick which player' no longer applies
     const acc = f.querySelector(`[data-acc="${e.target.value === 'tracker' ? 'view' : 'full'}"]`);   // coaches start on full, trackers on nothing extra
     acc.checked = true; acc.dispatchEvent(new Event('change'));
   });
@@ -7541,7 +7564,7 @@ async function teamGamesScreen() {
       else { where = 'This device&rsquo;s copy has changes that aren’t backed up yet.'; btn = `<button data-tm="get" data-id="${escAttr(x.id)}">Use the Cloud Copy Here</button>`; }
     }
     return `<div class="tmrow"><b>${escH(t.A)} vs ${escH(t.B)}</b> ${score ? `<b>${score}</b>` : ''} <small>${s.phase === 'final' ? 'Final' : 'Not finished'}
-      · ${fmtDate(x.created || s.created)}${x.bsummary && x.bsummary.final ? ' · final box score' : x.bsummary && x.bsummary.half ? ' · halftime box score' : s.final ? ' · box score' : ''}<br>Backed up ${when(x.updated)} by ${escH(x.updated_by)} · ${Math.max(1, Math.round(x.size / 1024))}&nbsp;KB</small>
+      · ${fmtDate(x.created || s.created)}${x.bsummary && x.bsummary.final ? ' · final box score' : x.bsummary && x.bsummary.half ? ' · halftime box score' : s.final ? ' · box score' : ''}<br>Backed up ${when(x.updated)} by ${escH(byName(x))} · ${Math.max(1, Math.round(x.size / 1024))}&nbsp;KB</small>
       ${where ? `<div><small>${where}</small></div>` : ''}
       <div class="tmbtns">${btn}${owner ? `<button class="danger" data-tm="del" data-id="${escAttr(x.id)}">Delete From Cloud</button>` : ''}</div></div>`;
   }).join('') || '<div class="tmrow">No games in the team cloud yet.</div>';
@@ -7708,7 +7731,7 @@ function startScreen() {
   const d = document.createElement('div');
   d.id = 'startScreen'; d.className = 'homescr';
   d.innerHTML = `<div class="homebox">
-    <div><img src="pt-icon-192.png" alt="PaintTouch" width="40" height="40" style="border-radius:9px;margin-bottom:12px"><div class="homett">${escH(startTitle())}</div><div class="homesub">${APP_SUB}</div></div>
+    <div class="suhead"><img src="pt-icon-192.png" alt="PaintTouch" width="40" height="40"><div><div class="homett">${escH(startTitle())}</div><div class="homesub">${APP_SUB}</div></div></div>
     <form class="tmwin">
       <h2>Sign In</h2>
       <label>Username<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -7720,11 +7743,11 @@ function startScreen() {
       ${SCHOOL.emails ? '' : '<button type="button" class="tmlink" data-h="recover">Owner locked out?</button>'}
       ${SCHOOL.findSchool && SCHOOL.contact ? '<button type="button" class="tmlink" data-h="find">On a different team?</button>' : ''}
     </form>
-    <div class="ssguest"><h2>No Account?</h2>
-      <div><small>Use the ${SC_ON ? 'shot clock' : 'Stat Tracker'} without an account. Your games are saved on this device, not in the team cloud. You can sign in later on the Profile tab.</small></div>
+    <div class="ssguest">
+      <div><small>No account? Games stay on this device.</small></div>
       <div class="tmbtns"><button type="button" data-h="guest">Continue as Guest</button></div></div>
-    <div class="ssguest"><h2>Just Looking?</h2>
-      <div><small>Try it with made-up games and players. No sign-in needed, and nothing is saved.</small></div>
+    <div class="ssguest">
+      <div><small>Just looking? Made-up games. Nothing is saved.</small></div>
       <div class="tmbtns"><button type="button" data-do="demo">Open Demo Season</button></div></div>
     <div class="sslinks">${SCHOOL.blank && TEAMSET.name ? '' : `<button type="button" class="tmlink" data-h="setup">${SCHOOL.blank ? 'New team? Set it up' : 'First time? Set up the owner account'}</button>`}
     <button type="button" class="tmlink" data-do="help">Help</button>
@@ -8168,7 +8191,7 @@ const SETUP_TOUR = [
   ['prod', 'Production', [
     ['Each player’s production by minute after check-in. Green beats their usual, red trails it. The line under a name shows what longer stints do.', '#xView .prheat']], [
     ['[Simple] shows the main stats, [Advanced] every stat. Tap a player for a bigger chart with their usual as a dashed line.', '#xView [data-pr="mode"]'],
-    ['[Since Check-In] starts over each time they come in. [Played in the Game] counts all their minutes so far.', '#xView [data-pr="clock"]', () => tourTap('#xView [data-pr="mode"][data-v="adv"]')]]],
+    ['[Since Check-In] starts over each time they come in. [Played in the Game] counts all their minutes so far.', '#xView [data-pr="clock"]', () => { tourTap('#xView [data-pr="mode"][data-v="adv"]'); if (RP_PHONE.matches && !PR.opts) tourTap('#xView [data-pr="opts"]'); }]]],
   ['charts', 'Charts', [
     ['Put any two stats on a chart. It starts with points on the x-axis and TS% on the y-axis. Pick your own.', '#chX', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }]], [
     ['One dot for each player. Tap a dot to see who it is. Top right is good at both.', '#cView .chwrap', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }],
@@ -8679,7 +8702,7 @@ function drawCoachHome() {
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">${escH(DEFAULT_TEAMS.A)}</div>${tab === 'games' ? '' : `<div class="homesub">Signed in as ${escH(a.user.name)}</div>`}${levelPick()}</div>
-      <div class="chacts">${season && tab !== 'dev' ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled aria-busy="true"' : ''}>Refresh</button></div></div>
+      <div class="chacts">${season && tab !== 'dev' && list.length ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled aria-busy="true"' : ''}>Refresh</button></div></div>
     <div class="tabs${open ? ' all' : ''}" role="tablist">${tb('games', 'Home')}${fanNow() ? [...FAN_TABS, ['dev', 'Development']].filter(([t]) => canViewPage('tab-' + t)).map(([t, n]) => tb(t, n)).join('') : `${tb('season', 'Season')}${tb('players', 'Players')}${canSeeDevelopment() ? tb('dev', 'Development') : ''}${tb('endgame', 'Endgame')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${locOn() ? tb('loc', 'Locations') : ''}${canSeeRotation() ? tb('rotation', 'Rotation') : ''}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}<button type="button" class="tmore" data-more aria-expanded="${open}">${open ? 'Less' : 'More'}</button></div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${tab === 'settings' ? settingsHTML() : tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
@@ -8833,7 +8856,8 @@ function coachSeasonPick() {
 async function coachSeasonLoad(picked) {
   if (COACH.seasonBusy || !COACH.list) return;
   const c = COACH.seasonCache || (COACH.seasonCache = lsJSON(COACH_SEASON_KEY, {}));
-  if (!COACH_SEASON) COACH_SEASON = coachSeasonGames(c);   // last copy first, while the new games download
+  const first = !COACH_SEASON;   // the tab was drawn as if this device held the games: draw it again
+  if (first) COACH_SEASON = coachSeasonGames(c);   // last copy first, while the new games download
   const list = COACH.list.filter(x => (x.summary || {}).phase === 'final');
   let changed = false;
   for (const id of Object.keys(c)) if (!list.some(x => x.id === id)) { delete c[id]; changed = true; }   // deleted games
@@ -8860,7 +8884,7 @@ async function coachSeasonLoad(picked) {
     if (!lsPut(COACH_SEASON_KEY, c) && !lsPut(COACH_SEASON_KEY, now)) try { localStorage.removeItem(COACH_SEASON_KEY); } catch (e) {}   // too big: only this season, else memory only
     COACH_SEASON = coachSeasonGames(c);
   }
-  if (picked) changed = true;   // draw again even if the download failed, so it doesn't stay on "Downloading"
+  if (picked || first) changed = true;   // draw again even if the download failed, so it doesn't stay on "Downloading"
   if (COACH.tab === 'season') { drawCoachHome(); if (changed || !$('sView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'players') { drawCoachHome(); if (changed || !$('yView').innerHTML) coachSeasonDraw(); }
   if (COACH.tab === 'dev') { drawCoachHome(); if (changed || !$('dvView').innerHTML) coachSeasonDraw(); }
@@ -9487,7 +9511,7 @@ const GLOSSARY = [
     def: 'Where a shot was taken, from the Locations tracker: at the rim (within 4 feet), paint, mid-range left or right, and corner, wing and top-of-the-key 3s. Points per shot = points scored there ÷ shots there; free throws aren’t counted.' },
   { id: 'locTagged', term: 'Points per tagged possession', match: ['Per tag', 'Tagged'],
     def: 'Points scored ÷ the shots and turnovers tagged with that action or coverage (a turnover counts as 0). Only tagged possessions count.' },
-  { id: 'avgSecs', term: 'Seconds per possession', match: ['Avg seconds per possession', 'Sec/poss'],
+  { id: 'avgSecs', term: 'Seconds per possession', match: ['Avg seconds per possession', 'Their avg seconds per possession', 'Sec/poss'],
     def: 'Average game time a possession took. Higher = slower, more patient pace.' },
   { id: 'late', term: 'Possessions ending late', match: ['Possessions ending late (14–0 left)'],
     def: 'The share of possessions that ended with 14 or fewer seconds on the shot clock. A high share for the opponent means our defense is making them work.' },
@@ -9551,7 +9575,7 @@ const GLOSSARY = [
   { id: 'chg', term: 'Charges taken (CHG)', match: ['CHG'],
     def: 'Times the player stood their ground and drew an offensive foul. Each one is a turnover for the other team. From the play-by-play (the Stat Tracker, or a play-by-play CSV that logs charges).' },
   { id: 'prMin', term: 'Production by Minute', match: ['Production by minute', 'Production by Minute'],
-    def: 'How a player&rsquo;s production changes the longer they play, from the play-by-play. <b>Since Check-In</b> = minutes since they last came in (it starts over each time they come back in, and at halftime' + (PERIODS === 2 ? '' : '; a quarter break doesn&rsquo;t count as rest') + '). <b>Played in the Game</b> = their minutes so far that game. Each number is their rate in that stretch; green = 15% or more above their usual, red = 15% or more below. <b>Simple</b> shows the main stats since check-in; <b>Advanced</b> adds every stat, minutes played in the game, chunk sizes, the gap from their average, and every game. Tap a player for a bigger chart.' },
+    def: 'How a player&rsquo;s production changes the longer they play, from the play-by-play. <b>Since Check-In</b> = minutes since they last came in (it starts over each time they come back in, and at halftime' + (PERIODS === 2 ? '' : '; a quarter break doesn&rsquo;t count as rest') + '). <b>Played in the Game</b> = their minutes so far that game. Each number is their rate in that stretch; green = 15% or more above their usual, red = 15% or more below. A number with under 3:00 behind it isn&rsquo;t colored. <b>Simple</b> shows the main stats since check-in; <b>Advanced</b> adds every stat, minutes played in the game, stretch lengths, the gap from their average, and every game. Tap a player for a bigger chart.' },
   { id: 'prDrop', term: 'Drops off', match: ['Drops off'],
     def: 'The first stretch of minutes, after their best one, where they are 15% or more below their own average (for turnovers: 15% or more above). &ldquo;&minus;20% at 4 min&rdquo; = from their 4th minute on the floor they produce 20% less than usual. &ldquo;Holds up&rdquo; = no stretch after their best falls that far.' },
   { id: 'luMin', term: 'Minutes together', match: ['Minutes together', 'Games together'],
@@ -9874,7 +9898,7 @@ function goalEditorHTML(page, g) {
         + '</li>'; }).join('')
       : '<li class="none">No goals yet.</li>';
     return `<h4>${escH(p.name)}${can ? '' : ' <small style="font-weight:400;opacity:.75">(view only)</small>'}</h4>`
-      + (x && x.updated_by ? `<div class="rpnote" style="margin:0">Last changed by ${escH(x.updated_by)}.</div>` : '') + `<ul class="goallist" style="margin-top:4px">${rows}</ul>`;
+      + (x && x.updated_by ? `<div class="rpnote" style="margin:0">Last changed by ${escH(byName(x))}.</div>` : '') + `<ul class="goallist" style="margin-top:4px">${rows}</ul>`;
   }).join('') || '<div class="rpnote">No goals yet.</div>';
   const d0 = eq && goalDef(eq.stat);
   const opts = ['Offense', 'Defense'].map(grp => `<optgroup label="${grp}">${GOAL_STATS.filter(d => d.grp === grp)
@@ -10706,7 +10730,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   if (ed) {
     const l = LAYOUTS.pages[pageKey(page.id)], cur = expandSections(secs);
     edit = `<div class="rpedit"><b>Editing ${escH(page.name)}.</b> Changes save right away, for everyone who opens this page.
-        <small>${l && l.updated_by ? `Last changed by ${escH(l.updated_by)}, ${new Date(l.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'This is the default page.'}
+        <small>${l && l.updated_by ? `Last changed by ${escH(byName(l))}, ${new Date(l.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'This is the default page.'}
         The score and foul trouble always show.</small>
         <div class="rpeditbtns"><button class="pri" data-r="add">+ Add a Stat</button>${canRenamePage(page) ? '<button data-r="rename">Edit Name</button>' : ''}<button data-r="goals">Goals${pageGoals(page.id).length ? ` (${pageGoals(page.id).length})` : ''}</button>${l ? '<button data-r="reset">Reset to Default</button>' : ''}</div></div>`;
     if (!body) body = '<div class="rpnote">Nothing on this page yet. Tap <b>+ Add a Stat</b>.</div>';
@@ -14250,7 +14274,7 @@ const LU_MINS = [120, 300, 600];                         // qualifying time toge
 const LU_SMALL = 300, LU_OK = 600;                       // under 5:00 = very small sample, under 10:00 = small
 const LU_CACHE = new Map();                              // pbpStats per play-by-play (filters redraw often)
 function luStats(p) {
-  const k = `${p.imported}|${p.fileName}|${p.ev.length}`;
+  const k = `${p.imported}|${p.date}|${p.game}|${p.fileName}|${p.ev.length}`;
   let s = LU_CACHE.get(k);
   if (!s) { if (LU_CACHE.size > 80) LU_CACHE.clear(); s = pbpStats(p); LU_CACHE.set(k, s); }
   return s;
@@ -14313,8 +14337,8 @@ const LU_PRESETS = [
   { id: 'net', row: 'Net rating', col: 'Net', name: 'Best net rating', k: 'net', hi: true, f: luNet, need: u => u.oPoss + u.dPoss >= 20, needTxt: '20+ possessions' },
   { id: 'tp', row: '3-pointers', col: '3P%', name: 'Best 3-point %', k: 'tp', hi: true, f: pct0, need: u => u.us.tpa >= 4, needTxt: '4+ three-point attempts' },
   { id: 'efg', row: 'eFG%', col: 'eFG%', name: 'Best shooting (eFG%)', k: 'efg', hi: true, f: pct0, need: u => u.us.fga >= 6, needTxt: '6+ shots' },
-  { id: 'ortg', row: 'Offensive rating (pts per 100 poss)', col: 'ORtg', name: 'Best offense (ORtg)', k: 'ortg', hi: true, f: luR1, need: u => u.oPoss >= 3, needTxt: '3+ of our possessions' },
-  { id: 'drtg', row: 'Defensive rating (pts allowed per 100 poss)', col: 'DRtg', name: 'Best defense (DRtg)', k: 'drtg', hi: false, f: luR1, need: u => u.dPoss >= 3, needTxt: '3+ of their possessions' },
+  { id: 'ortg', row: 'Offensive rating (pts per 100 poss)', col: 'ORtg', name: 'Best offense (ORtg)', k: 'ortg', hi: true, f: luR1, need: u => u.oPoss >= 10, needTxt: '10+ of our possessions' },
+  { id: 'drtg', row: 'Defensive rating (pts allowed per 100 poss)', col: 'DRtg', name: 'Best defense (DRtg)', k: 'drtg', hi: false, f: luR1, need: u => u.dPoss >= 10, needTxt: '10+ of their possessions' },
   { id: 'oEfg', row: 'Their eFG%', col: 'Opp eFG%', name: 'Best shot defense (their eFG%)', k: 'oEfg', hi: false, f: pct0, need: u => u.them.fga >= 6, needTxt: '6+ shots against' },
   { id: 'tov', row: 'Turnovers (% of possessions)', col: 'TOV%', name: 'Fewest turnovers (TOV%)', k: 'tov', hi: false, f: pct0, need: u => u.oPoss >= 5, needTxt: '5+ of our possessions' },
   { id: 'oTov', row: 'Turnovers forced (% of their possessions)', col: 'Opp TOV%', name: 'Forces the most turnovers', k: 'oTov', hi: true, f: pct0, need: u => u.dPoss >= 5, needTxt: '5+ of their possessions' },
@@ -14401,13 +14425,14 @@ function lineupsHTML() {
     const team = units.reduce((t, x) => luAdd(t, x), luBlank([])), rest = luAdd(luAdd(luBlank([]), team), u, -1);
     rest.games = team.games;
     const c = luCalc(u), cr = luCalc(rest), five = LU.pick.length === 5;
-    const title = five ? 'This lineup' : `${LU.pick.map(k => escH(nm(k))).join(' + ')} together`;
-    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> together is too little to trust. Treat these as a hint.</div>`
-      : u.sec < LU_OK ? `<div class="luwarn mid"><b>${sMM(u.sec)}</b> together: a small sample. Numbers can still swing a lot.</div>`
-      : `<div class="luwarn ok"><b>${sMM(u.sec)}</b> together in ${c.games} game${c.games === 1 ? '' : 's'}. That’s enough to start trusting, but keep watching.</div>`;
+    const tog = LU.pick.length === 1 ? 'on the floor' : 'together';   // one player isn't "together"
+    const title = five ? 'This lineup' : `${LU.pick.map(k => escH(nm(k))).join(' + ')} ${tog}`;
+    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> ${tog} is too little to trust. Treat these as a hint.</div>`
+      : u.sec < LU_OK ? `<div class="luwarn mid"><b>${sMM(u.sec)}</b> ${tog}: a small sample. Numbers can still swing a lot.</div>`
+      : `<div class="luwarn ok"><b>${sMM(u.sec)}</b> ${tog} in ${c.games} game${c.games === 1 ? '' : 's'}. That’s enough to start trusting, but keep watching.</div>`;
     pickedCard = card(five ? `${LU.pick.map(k => escH(nm(k))).join(' · ')}` : title, !u.sec && !c.poss
       ? `<p class="rpnote" style="margin:0">${five ? 'These 5 never played together' : 'These players never shared the floor'} in these games.</p>`
-      : warn + `<div class="rcmp"><table><thead><tr><th>${five ? 'This lineup' : 'Together'}</th><th></th><th>Rest of the time</th></tr></thead><tbody>`
+      : warn + `<div class="rcmp"><table><thead><tr><th>${five ? 'This lineup' : LU.pick.length === 1 ? 'On the floor' : 'Together'}</th><th></th><th>Rest of the time</th></tr></thead><tbody>`
         + LU_ROWS.map(([l, f]) => `<tr${pr && pr.row === l ? ' class="luhi"' : ''}><td class="v">${f(c, u)}</td><td class="l">${l}</td><td class="v">${f(cr, rest)}</td></tr>`).join('')
         + `</tbody></table></div><p class="rpnote">${five ? '' : `${inIt.length} different lineup${inIt.length === 1 ? '' : 's'} with ${LU.pick.length === 1 ? 'this player' : LU.pick.length === 2 ? 'both of them' : 'all of them'} on the floor. `}`
         + 'From the play-by-play: our stats and theirs while this group was on the floor. Rest of the time = every other minute of the same games. Ratings are per 100 possessions.'
@@ -14480,7 +14505,7 @@ const GR_OFF = ['m2', 'x2', 'm3', 'x3', 'm1', 'x1', 'or', 'as', 'to'], GR_DEF = 
 /* One play-by-play split into cells: one per (quarter, last 4:00 or not, lineup), each with its time, possessions (counted as
    pbpStats counts them), both teams' boxes and our players' own boxes (pl, by pbpNorm name). { cells, names } */
 function grCells(p) {
-  const key = `${p.imported}|${p.fileName}|${p.ev.length}`;
+  const key = `${p.imported}|${p.date}|${p.game}|${p.fileName}|${p.ev.length}`;
   let out = GR_CACHE.get(key);
   if (out) return out;
   const cells = new Map(), norm = p.players.map(pbpNorm), names = {};
@@ -14781,12 +14806,14 @@ $('gView').addEventListener('change', e => { if (sfApply(e.target.id, e.target.v
    'raw' = the number itself (per 32 minutes, FG%). Season tab (its own filters, PR_MIN_SEASON per cell; the Player filter,
    or a tapped player, opens big bars under his row, and in Advanced a row per game) and a game report page (section prodGame, one game, PR_MIN_GAME).
    Our players only. */
-const PR = { mode: lsJSON('shotclock.prMode', 'simple'), clock: 'stint', stat: 'gs', show: 'raw', chunk: 60, pick: 0, player: '' };   // pick = the chunk size tapped (0: 1 min, FG% 2 min)
-const PR_CHUNKS = [[60, '1 min'], [90, '90 sec'], [120, '2 min']];   // chunk sizes the coach can pick (seconds)
-// Bucket edges in seconds: every PR.chunk up to a quarter of the game (since check-in) or three quarters of it (played); the last bucket is open-ended
-const prEdges = clock => { const e = [], cap = (clock === 'stint' ? 1 : 3) * GAME_MIN * 15; for (let x = PR.chunk; x <= cap; x += PR.chunk) e.push(x); return e; };
+const PR = { mode: lsJSON('shotclock.prMode', 'simple'), clock: 'stint', stat: 'gs', show: 'raw', chunk: 60, pick: 0, player: '', opts: false };   // pick = the chunk size tapped (0: 1 min, FG% 2 min)
+const PR_CHUNKS = [[60, '1 min'], [90, '90 sec'], [120, '2 min']];   // stretch lengths the coach can pick (seconds)
+// Minutes played in the game run three times as long as since check-in: a phone gets 4x longer stretches, so they fit
+const prStep = clock => PR.chunk * (clock === 'game' && RP_PHONE.matches ? 4 : 1);
+// Bucket edges in seconds: every prStep up to a quarter of the game (since check-in) or three quarters of it (played); the last bucket is open-ended
+const prEdges = clock => { const e = [], cap = (clock === 'stint' ? 1 : 3) * GAME_MIN * 15; for (let x = prStep(clock); x <= cap; x += prStep(clock)) e.push(x); return e; };
 const prMin = sec => { const m = sec / 60; return Number.isInteger(m) ? String(m) : m.toFixed(1); };   // 90 s → "1.5"
-const PR_MIN_SEASON = 180, PR_MIN_GAME = 60, PR_DROP = -0.15;
+const PR_MIN_SEASON = 180, PR_MIN_GAME = 60, PR_MIN_ROW = 120, PR_SURE = 180, PR_DROP = -0.15;
 const prStart = (clock, k) => (k ? prMin(prEdges(clock)[k - 1]) : '0');   // a bucket's first minute
 const prLabels = clock => { const e = prEdges(clock); return [...e.map((s, k) => `${prStart(clock, k)}–${prMin(s)}`), `${prMin(e[e.length - 1])}+`]; };
 const prBucket = (clock, s) => { const e = prEdges(clock); let k = 0; while (k < e.length && s >= e[k]) k++; return k; };
@@ -14802,7 +14829,7 @@ const prCell = () => ({ sec: 0, box: pbpBox(), pf: 0, pa: 0 });
 const prAddCell = (d, c) => { d.sec += c.sec; d.pf += c.pf; d.pa += c.pa; for (const f in d.box) d.box[f] += c.box[f]; return d; };
 // One play-by-play: [{ name, key, sec, b: [cell per bucket] }] for every player in it (seconds credited as pbpStats does)
 function prodBuckets(p, clock) {
-  const key = `${clock}|${PR.chunk}|${p.imported}|${p.fileName}|${p.ev.length}`;
+  const key = `${clock}|${prStep(clock)}|${p.imported}|${p.date}|${p.game}|${p.fileName}|${p.ev.length}`;
   let out = PR_CACHE.get(key);
   if (out) return out;
   const stint = clock === 'stint', edges = [...prEdges(clock), Infinity];
@@ -14855,8 +14882,8 @@ function prRate(S, c) {
   if (S[3] === 'fg') return c.box.fga >= 3 ? c.box.fgm / c.box.fga : null;
   return c.sec > 0 ? (S[2](c.box, c.pf, c.pa) * 1920) / c.sec : null;
 }
-const prFmt = (S, v) => (S[3] === 'fg' ? pct0(v) : S[3] === 'pm' ? luSg(Math.round(v * 10) / 10) : v.toFixed(1));
-/* One player's row: avg = his rate over all of it; each cell { sec, v, d (vs average: a fraction in % mode, else in scale
+const prFmt = (S, v) => (S[3] === 'fg' ? pct0(v) : S[3] === 'pm' ? luSg(Math.round(v * 10) / 10) : v.toFixed(Math.abs(v) < 99.95 ? 1 : 0));   // 100+ drops the decimal to fit a phone's column
+/* One player's row: avg = his rate over all of it; each cell { sec, v, d (vs average: a fraction in pctMode, else in scale
    units), g (d with "lower is better" flipped: + = better) }; drop = the first bucket after his best that is 15%+ worse */
 function prCells(u, S, min, base) {   // base: whose average to compare with (his season, for one game's row)
   const avg = prRate(S, (base || u).b.reduce(prAddCell, prCell())), pctMode = S[3] === 'n' && avg > 0;
@@ -14869,17 +14896,19 @@ function prCells(u, S, min, base) {   // base: whose average to compare with (hi
   const shown = cells.map((c, k) => k).filter(k => cells[k].v != null);
   const best = shown.length > 1 ? shown.reduce((a, k) => (cells[k].g > cells[a].g ? k : a)) : null;
   const drop = best == null ? null : shown.find(k => k > best && cells[k].g <= PR_DROP);
-  return { avg, pctMode, cells, best, drop: drop == null ? null : drop };
+  // a % of a small usual reads as +944%: the whole row then shows the plain gap
+  const pct = pctMode && avg >= S[5] && shown.every(k => Math.abs(cells[k].d) <= 1);
+  return { avg, pctMode, pct, cells, best, drop: drop == null ? null : drop };
 }
 // A cell's value, and its gap from their average, as text
 const prTxt = (S, r, c) => (PR.show === 'raw' ? prFmt(S, c.v) : prGap(S, r, c));
 function prGap(S, r, c) {
-  if (r.pctMode) { const p = Math.round(c.d * 100); return `${p > 0 ? '+' : ''}${p}%`; }
-  const x = c.v - r.avg;   // no % to use (FG%, +/-, an average of 0 or below)
+  if (r.pct) { const p = Math.round(c.d * 100); return `${p > 0 ? '+' : ''}${p}%`; }
+  const x = c.v - r.avg;   // no % to use (FG%, +/-, or a usual too small for one)
   return S[3] === 'fg' ? `${x > 0 ? '+' : ''}${Math.round(x * 100)} pts` : luSg(Math.round(x * 10) / 10);
 }
-// 15% above their usual, about usual, or 15% below (for turnovers, fewer is above)
-const prKind = c => (c.g >= -PR_DROP ? 1 : c.g <= PR_DROP ? -1 : 0);
+// 15% above their usual, about usual, or 15% below (for turnovers, fewer is above). Under PR_SURE seconds it's noise: no color.
+const prKind = c => (c.sec < PR_SURE ? 0 : c.g >= -PR_DROP ? 1 : c.g <= PR_DROP ? -1 : 0);
 const prTint = c => (c.v == null || !prKind(c) ? '' : ` style="background:${tokA(prKind(c) > 0 ? '--success' : '--danger', 0.32)}"`);
 // The one sentence under a name
 function prSay(r, clock) {
@@ -14905,16 +14934,18 @@ const PR_SIMPLE = [['gs', 'Overall'], ['pts', 'Points'], ['reb', 'Rebounds'], ['
    Taps: data-pr (prClick). */
 function prodHTML(G, min, flat, focus) {
   const S = PR_STATS.find(s => s[0] === PR.stat) || PR_STATS[0], L = prLabels(PR.clock), raw = PR.show === 'raw', adv = PR.mode === 'adv';
-  const card = (h, body) => (flat ? `<h4>${h}</h4>${body}` : `<div class="rpcard"><h3>${h}</h3>${body}</div>`);
+  const opt = `propt${PR.opts ? ' on' : ''}`;   // phones: folded behind Options
+  const card = (h, body) => (flat ? body :   /* a report section already has the heading */ `<div class="rpcard"><h3>${h}</h3>${body}</div>`);
   const chip = (k, v, label) => `<button class="sfchip${String(PR[k]) === String(v) ? ' on' : ''}" data-pr="${k}" data-v="${v}">${label}</button>`;
   // 2-4 choices: a segmented control; the 8 stats: one dropdown (data-prsel, read by the change handlers)
   const seg = (k, name, opts) => `<div class="seg prseg" role="group" aria-label="${name}">${opts.map(([v, l]) => chip(k, v, l)).join('')}</div>`;
   const ctrl = (flat ? '' : '<div class="rpcard prctl">') + `<div class="gtags prgt prwide"><span>View</span>${seg('mode', 'View', [['simple', 'Simple'], ['adv', 'Advanced']])}</div>`
     + (!adv ? `<div class="gtags prgt prwide"><span>Stat</span>${seg('stat', 'Stat', PR_SIMPLE)}</div>`
-      : `<div class="gtags prgt prwide"><span>Minutes</span>${seg('clock', 'Minutes', [['stint', 'Since Check-In'], ['game', 'Played in the Game']])}</div>`
+      : `<div class="gtags prgt prwide ${opt}"><span>Minutes</span>${seg('clock', 'Minutes', [['stint', 'Since Check-In'], ['game', 'Played in the Game']])}</div>`
       + `<div class="gtags prgt"><span>Stat</span><select class="sfsel prsel" data-prsel="stat" aria-label="Stat">${PR_STATS.map(s => `<option value="${s[0]}"${PR.stat === s[0] ? ' selected' : ''}>${s[1]}</option>`).join('')}</select></div>`
-      + `<div class="gtags prgt"><span>Chunks</span>${seg('chunk', 'Chunks', PR_CHUNKS)}</div>`
-      + `<div class="gtags prgt prwide"><span>Numbers</span>${seg('show', 'Numbers', [['raw', 'Actual (per 32 Min)'], ['vs', 'vs Their Average']])}</div>`)
+      + `<button class="sfchip proptb${PR.opts ? ' on' : ''}" data-pr="opts" aria-expanded="${PR.opts}">Options</button>`
+      + `<div class="gtags prgt prwide ${opt}"><span>Stretch</span>${seg('chunk', 'Stretch', PR_CHUNKS.map(([v, l]) => [v, prStep(PR.clock) === PR.chunk ? l : `${prMin(v * prStep(PR.clock) / PR.chunk)} min`]))}</div>`
+      + `<div class="gtags prgt prwide ${opt}"><span>Numbers</span>${seg('show', 'Numbers', [['raw', 'Actual (per 32 Min)'], ['vs', 'vs Their Average']])}</div>`)
     + (flat ? '' : '</div>');
   let U = prodSum(G, PR.clock).filter(u => u.sec >= min).sort((a, b) => b.sec - a.sec);
   if (!U.length) return ctrl + card('Production by Minute', `<p class="rpnote" style="margin:0">No player has ${sMM(min)} on the floor yet.</p>`);
@@ -14925,8 +14956,8 @@ function prodHTML(G, min, flat, focus) {
   }
   const clockTxt = PR.clock === 'stint' ? 'since they checked in' : 'played so far in the game';
   const unit = S[3] === 'fg' ? 'FG%' : S[3] === 'pm' ? 'team +/- per 32 minutes' : S[0] === 'gs' ? 'a rating of everything they did (Game Score), per 32 minutes' : `${S[1]} per 32 minutes`;
-  const how = `<p class="rpnote prhow">How each player does the longer they stay in. Columns are minutes ${clockTxt}. Each number is ${raw ? unit : `how far from their own average (${unit})`}${S[4] ? '' : ': higher is better'}.</p>`
-    + `<p class="rpnote prkey"><span class="up">above usual</span> <span class="mid">usual</span> <span class="dn">below</span> &mdash; = not enough minutes. Tap a player for a bigger chart.</p>`;
+  const how = `<p class="rpnote prhow">How each player does the longer they stay in. Columns are minutes ${clockTxt}. Each number is ${raw ? unit : `how far from their own average (${unit})`}${S[4] ? '' : ': higher is better'}.</p>`;
+  const key = `<p class="rpnote prkey"><span class="up">better</span> <span class="mid">usual</span> <span class="dn">worse</span> &mdash; = not enough minutes. Under ${sMM(PR_SURE)} isn&rsquo;t colored. Tap a player for a bigger chart.</p>`;
   const cell = (r, c) => (c.v == null ? '<td>—</td>' : `<td${prTint(c)}>${prTxt(S, r, c)}</td>`);
   const rows = U.map(u => {
     const r = prCells(u, S, min), open = focus === u.key || (!focus && PR.player === u.key);
@@ -14937,16 +14968,17 @@ function prodHTML(G, min, flat, focus) {
     if (adv && !flat && G.length > 1) out += G.map(({ p, e }) => {   // every game, each against their average over all of them
       const gu = prodBuckets(p, PR.clock).find(x => x.key === u.key);
       if (!gu || !gu.sec) return '';
-      const gr = prCells(gu, S, PR_MIN_GAME, u);
+      const gr = prCells(gu, S, PR_MIN_ROW, u);
+      if (gr.cells.every(c => c.v == null)) return '';
       return `<tr class="prgame"><td class="luname">vs ${escH(tn(e.g).B)}<small> ${fmtDate(e.g.created)} · ${sMM(gu.sec)}</small></td>${gr.cells.map(c => cell(gr, c)).join('')}</tr>`;
     }).join('');
     return out;
   }).join('');
   const notes = !adv ? '' : `<p class="rpnote"><b>Reading the numbers:</b> ${raw ? 'the real numbers, per 32 minutes so short and long stretches compare.'
-      : 'the gap from their own average. When a % won’t work (their average is 0 or below, like some +/-), it’s the gap per 32 minutes.'}`
-    + ` A stretch needs ${sMM(min)} on the floor${S[3] === 'fg' ? ' and 3 shots' : ''}. Small samples swing a lot.</p>`
+      : 'the gap from their own average. When a % would mislead (a small average, or any swing past 100%), that row shows the gap per 32 minutes.'}`
+    + ` A stretch needs ${sMM(min)} on the floor${S[3] === 'fg' ? ' and 3 shots' : ''}${flat ? '' : `, ${sMM(PR_MIN_ROW)} in a single game’s row`}. Small samples swing a lot.</p>`
     + `<p class="rpnote"><b>Game Score</b> (John Hollinger) = PTS + 0.4&times;FGM &minus; 0.7&times;FGA &minus; 0.4&times;(FTA &minus; FTM) + 0.7&times;OREB + 0.3&times;DREB + STL + 0.7&times;AST + 0.7&times;BLK &minus; 0.4&times;PF &minus; TOV. In a full game, about 10 is good and 15+ is great.</p>`;
-  return ctrl + card('Production by Minute', gone + how + `<div class="tscroll"><table class="stbl prheat${L.length <= 10 ? ' prfit' : ''}" style="--n:${L.length}"><thead><tr><th>Player</th>${L.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` + notes);
+  return ctrl + card('Production by Minute', gone + (flat ? '' : how) + key + `<div class="tscroll"><table class="stbl prheat${L.length <= 10 ? ' prfit' : ''}${raw ? '' : ' prvs'}" style="--n:${L.length}"><thead><tr><th>Player</th>${L.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` + (flat ? how : '') /* a report folds it into one What's This? with the notes */ + notes);
 }
 const PR_MODE_KEY = 'shotclock.prMode';
 function prClick(b) {
@@ -14954,7 +14986,8 @@ function prClick(b) {
   if (k === 'mode') {
     PR.mode = v === 'adv' ? 'adv' : 'simple'; lsPut(PR_MODE_KEY, PR.mode);
     if (PR.mode === 'simple') Object.assign(PR, { clock: 'stint', show: 'raw', pick: 0, stat: PR_SIMPLE.some(s => s[0] === PR.stat) ? PR.stat : 'gs' });
-  } else if (k === 'clock') PR.clock = v === 'game' ? 'game' : 'stint';
+  } else if (k === 'opts') PR.opts = !PR.opts;
+  else if (k === 'clock') PR.clock = v === 'game' ? 'game' : 'stint';
   else if (k === 'stat') PR.stat = PR_STATS.some(s => s[0] === v) ? v : 'gs';
   else if (k === 'show') PR.show = v === 'vs' ? 'vs' : 'raw';
   else if (k === 'chunk') PR.pick = PR_CHUNKS.some(c => String(c[0]) === v) ? Number(v) : 0;
@@ -17557,7 +17590,7 @@ function schedKeep(games, old) {
   return out;
 }
 function schedSet(j, lv = curLevel()) {
-  const s = { games: schedIds(j.games), updated: j.updated || 0, updated_by: j.updated_by || '' };
+  const s = { games: schedIds(j.games), updated: j.updated || 0, updated_by: j.updated_by || '', by_name: j.by_name || '' };
   lsPut(lvKey(SCHED_KEY, lv), s);
   if (lv === curLevel()) SCHED = s;
 }
@@ -18290,7 +18323,7 @@ function scListHTML() {
   const last = t => schedGames().filter(x => x.date < today && oppKey(x.opp) === oppKey(t)).reduce((a, x) => (!a || x.date > a.date ? x : a), null);
   const me = teamAuth().user.username, fresh = r => { const s = r && r.rev && r.updated_by !== me && scSeenGet(r.team, r.season); return !!s && r.updated > s.at; };   // never opened here: no badge
   const row = t => { const r = scFind(t), nx = now && scNext(t), pl = now && !nx && last(t), g = nx || pl; return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}${fresh(r) ? ' <span class="scnewdot">New</span>' : ''}</b>`
-    + `${nx ? `<small>Next game ${escH(scWhen(nx) + scSoon(nx))} &middot; ${whereLbl(nx)}</small>` : pl ? `<small>Played ${escH(scWhen(pl))} &middot; ${whereLbl(pl)}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(r.updated_by)}` : ''}` : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
+    + `${nx ? `<small>Next game ${escH(scWhen(nx) + scSoon(nx))} &middot; ${whereLbl(nx)}</small>` : pl ? `<small>Played ${escH(scWhen(pl))} &middot; ${whereLbl(pl)}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(byName(r))}` : ''}` : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
   const known = new Set(leagueList().flatMap(([, l]) => l).map(t => t.toLowerCase())), opp = scOpponents();
   opp.forEach(t => known.add(t.toLowerCase()));
   // This season: a school with a game left is coming up (in date order); the rest are played, at the bottom. Each school shows once.
@@ -18408,7 +18441,7 @@ function teamCardHTML() {
       <textarea id="scSchedTxt" rows="10" placeholder="12/18 5:00p Lincoln Prep (CA)&#10;1/5 2:30p Central&#10;2/5 7:00p @ Northside">${escH(scSchedText(games))}</textarea></label>
       <div class="tmbtns"><button class="chref scsave" data-sc="sched">Save Schedule</button></div></details>
     ${eventsCardHTML()}
-    ${SCHED && SCHED.updated_by ? `<p class="rpnote">Last changed by ${escH(SCHED.updated_by)}, ${scDay(SCHED.updated)}.</p>` : ''}</div>
+    ${SCHED && SCHED.updated_by ? `<p class="rpnote">Last changed by ${escH(byName(SCHED))}, ${scDay(SCHED.updated)}.</p>` : ''}</div>
   <div class="tmcard"><b>Roster</b>${levelTag()} &middot; ${np ? `${np} player${np === 1 ? '' : 's'}${ROSTER_OLD ? ', from last season' : ''}` : 'no players yet'}
     ${htPosBox()}<details${ROSTER_OLD && np ? ' open' : ''}><summary>Edit Roster</summary>${whosBackHTML()}${np ? '<details><summary>Paste a new list instead</summary>' : ''}<label class="scq">Paste your MaxPreps roster page, or type one player per line: number, then name. Classes come in with a MaxPreps paste; to type one, add (Jr.) after the name. ${htPosOn() ? 'A usual position is (Pos 1) to (Pos 5) and a height is 6&#39;2&quot;, or set both in the table above.' : ''} The Stat Tracker starts new games with it, first 5 on the floor. Games already started keep theirs.
       <textarea id="pfRoster" rows="12" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label>
@@ -18523,7 +18556,7 @@ function scEditHTML() {
   const rec = SC.rec, d = rec.data, ed = canEditScout(), own = teamAuth().user.role === 'owner';
   const head = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; All Teams</button><h3>${escH(rec.team)} <small>${escH(rec.season)}</small></h3><div class="scbtns">
       <button class="chref" data-sc="packet">Print</button>${rec.rev ? '<button class="chref" data-sc="bench">Bench Card</button><button class="chref" data-sc="quiz">Quiz</button>' : ''}${ed && rec.rev ? '<button class="chref" data-sc="share">Share Quiz</button>' : ''}<details class="scmore"><summary>More</summary><div>${ed && rec.rev ? '<button class="chref" data-sc="shareoff">Turn Off Quiz Link</button>' : ''}<button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}</div></details>${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
-    <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(rec.updated_by)}` : ''}.` : 'Nothing saved for this team yet.'}
+    <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(byName(rec))}` : ''}.` : 'Nothing saved for this team yet.'}
       ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout. Ask the owner if you need to edit it.'}</p>${scNewNote()}</div>`;
   const notes = fanNow() ? '' : `<div class="rpcard"><h3>Staff Notes</h3><div class="scnotes">${scNotesHTML(d.notes, ed)}</div>${ed ? `<label class="scq">Add a note<textarea id="scNote" rows="3" maxlength="${SC_NOTE_MAX}" placeholder="If the first plan isn’t working, what do we change?"></textarea>${scStarter('If ___ isn’t working, we change to ___.')}</label>
     <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save Note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet, never the player one.</p></div>`;
@@ -18634,7 +18667,7 @@ async function scSave(change) {
   if (change) change(d);
   try {
     const res = await teamApi(scPath(rec.team, rec.season), { method: 'PUT', json: { rev: rec.rev, data: d }, allow409: true }), j = await res.json();
-    if (res.status === 409) { toast(`${j.updated_by || 'Someone'} saved this scout after you opened it, so yours didn’t save. Copy what you need, then tap Reload.`, 8000); return false; }
+    if (res.status === 409) { toast(`${byName(j) || 'Someone'} saved this scout after you opened it, so yours didn’t save. Copy what you need, then tap Reload.`, 8000); return false; }
     Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d) });
     scSeenMark(rec);   // my own save isn't "new" to me next time
     SC.dirty = false; SCK = {};   // reports read the keys again
