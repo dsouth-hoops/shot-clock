@@ -12,7 +12,7 @@ iPad can view the stats read-only by scanning a QR code (see below).
 | `index.html` | The whole app |
 | `manifest.webmanifest` | Lets the iPad install it to the home screen |
 | `sw.js` | Offline support: keeps a copy of the app on the device |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
+| `pt-icon-192.png`, `pt-icon-512.png`, `pt-touch-icon.png` | App icons |
 | `serve.py` | Local test server for the Mac (optional, not needed on the site) |
 
 All files go in the **top level** of the repository (not inside a folder).
