@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-23B3CrRU9ZFdLUEwJdT8xuaqZ4HM1Yda15wttRJnyZE=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-TMGtHNS/VeBK2eJzyZNwF0+boUUv+2ocIeQOP0m36a4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-Trea4eKaVOInjvxWDeT0lcjGOyMyMhOByLNrDxutICo='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -29,7 +29,7 @@ if (self !== top) (function () {
 // Demo season (?demo): a second copy of the app with made-up games, on throwaway storage in memory. Set up here, before anything reads
 // localStorage, so nothing in the demo can reach the team's real games: only the team's colors, rules and the theme are copied in.
 window.DEMO = null;
-if (true) (function () {   // TRIAL COPY ONLY, never merge into main: always the demo season, so it can't touch saved games
+if (/[?&]demo\b/.test(location.search)) (function () {
   var real = window.localStorage, m = new Map();
   var mem = { __fake: true, getItem: function (k) { k = String(k); return m.has(k) ? m.get(k) : null; }, setItem: function (k, v) { m.set(String(k), String(v)); },
     removeItem: function (k) { m.delete(String(k)); }, clear: function () { m.clear(); }, key: function (i) { return Array.from(m.keys())[i] || null; }, get length() { return m.size; } };
@@ -911,14 +911,6 @@ applyTheme();
   .chctl .chmore { display: none; }
   .chsvg { display: block; width: 100%; height: auto; border-radius: var(--radius-control); -webkit-user-select: none; user-select: none; }
   .chsvg :is(.chdot, .chhit) { cursor: pointer; }
-  /* 3-D: its buttons, and Explore = the chart's card over the whole screen */
-  .chbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .chbar .sfchip { min-width: 44px; min-height: 44px; }
-  .chfull { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0; overflow: auto; overscroll-behavior: contain; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); background: var(--bg); }
-  .chfull > .rpnote, .chfull > p { display: none; }
-  body:has(.chfull) #setupScreen.suguide { display: none; }   /* the demo season's bar sits above the whole app: it covered the chart */
-  .chfull .chsvg { touch-action: none; cursor: grab; }
-  .chfull .chwrap > .chpop { position: fixed; left: 8px; right: 8px; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-width: 420px; max-height: 55%; margin: 0 auto; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
   @media (max-width: 600px) {   /* phone: the drop-downs line up, one width */
     .chctl .sfgrp:has(> select) { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; } .chctl .sfgrp:has(> select) > span { min-width: 5.5em; }
     .chctl .sfgrp > .sfsel { flex: 1; min-width: 0; max-width: none; }
@@ -2366,7 +2358,6 @@ applyTheme();
   .chkv :is(th, td):first-child { padding-left: 0; }
   /* phone: the card sits under the chart inside the page card, so it's a section (hairline above), not a box in a box */
   @media (max-width: 600px) { :is(#games, #chSeason, #coachHome) .chpop { background: none; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; padding: 12px 0 0; } }
-  :is(#games, #chSeason, #coachHome) .chfull .chwrap > .chpop { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-card); padding: 12px; }   /* Explore: over the chart, so solid */
   /* Dashboard team numbers: one box-score line (label over number), not seven tiles */
   .kpis { gap: 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding: 6px 0; }
   :is(#games, #chSeason) .kpi, .kpi { display: flex; flex-direction: column-reverse; background: none; border: 0; border-radius: 0; padding: 2px 0; }
@@ -8432,8 +8423,8 @@ const SETUP_TOUR = [
   ['charts', 'Charts', [
     ['Put any two stats on a chart. It starts with points on the x-axis and TS% on the y-axis. Pick your own.', '#chX', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }]], [
     ['One dot for each player. Tap a dot to see who it is. Top right is good at both.', '#cView .chwrap', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }],
-    ['[Team (Each Game)] turns the dots into games. [Average Lines] split the chart in four, and [Trend Line] shows whether two stats go together.', '#cView [data-ch="mode"]', () => { tourPick('chZ', ''); tourChMore(); }],
-    ['[Z (depth)] adds a third stat and turns the chart 3-D. Tap [Explore in 3-D] to turn, zoom and move around it.', '#chZ', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); tourPick('chZ', 'ast'); }]]],
+    ['[Team (Each Game)] turns the dots into games. Use it to see what your wins have in common.', '#cView [data-ch="mode"]', tourChMore],
+    ['[Average Lines] split the chart in four. [Trend Line] shows whether the two stats go together. Try both.', '#cView [data-ch="avg"]', tourChMore]]],
   ['loc', 'Locations', [
     ['Shots and turnovers by zone. Green beats your average, red trails it. To mark them, tap + Track a Game, then Locations.', '#locView .loccourtbox']], [
     ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court.', '#locView .locacts'],
@@ -11705,7 +11696,7 @@ const SS_LIST = (() => {
   }
   add('Endgame: who gets the ball', 'endgame|end game|late game|clutch|crunch time|who gets the ball|last shot', null);
   list[list.length - 1].tab = 'endgame';
-  for (const [name, also, tab] of [['Compare', 'comparison|compare players', 'compare'], ['Charts', 'scatter|scatter plot|3d|3-d|z axis', 'charts'], ['Rotation', 'sub chart|subs', 'rotation'],
+  for (const [name, also, tab] of [['Compare', 'comparison|compare players', 'compare'], ['Charts', 'scatter|scatter plot', 'charts'], ['Rotation', 'sub chart|subs', 'rotation'],
     ['Development', 'dev|drills', 'dev'], ['Locations', 'location tracker|locations tab', 'loc'], ['Players', 'player|players tab', 'players'],
     ['Scouting', 'scout|scouting tab', 'scout'], ['Games', 'games tab|game list', 'games']]) {
     add(name, also, null);
@@ -17674,17 +17665,14 @@ async function locSettingsSave(b) {
    game = a dot per player in that game. Team mode: a dot per game (the opponent): our team stats and the opponent's
    team totals (never opponent players). Tap a dot: a card on the chart. Extras (each on/off): average lines, trend line
    with r, win/loss colors. Save image = a PNG of the chart (user OK'd, 2026-12-04; reports stay links-only).
-   A third stat (Z) is optional: with one picked the chart is a 3-D box (no average or trend lines), and Explore makes
-   it full screen to turn, tilt, zoom and pan (user, 2026-12-24).
    On the Dashboard screen and coach phones, like the Players tab. */
-const CH_AX = { px: 'pts', py: 'ts', pz: '', tx: 'ppp', ty: 'oppppp', tz: '' };   // the X, Y and Z stat ids ('' = no Z: a flat chart), kept apart for Player and Team mode; Players opens with PTS vs TS%, Team with PPP vs Opp PPP
+const CH_AX = { px: 'pts', py: 'ts', tx: 'ppp', ty: 'oppppp' };   // the X and Y stat ids, kept apart for Player and Team mode; Players opens with PTS vs TS%, Team with PPP vs Opp PPP
 const CH_EMPTY = Object.assign({ per: 'pg', player: '', game: '', sel: -1, avg: false, trend: false, wl: false }, CH_AX);
-const CH_VIEW = { turn: 35, tilt: 22, zoom: 1, dx: 0, dy: 0 };   // the 3-D camera: degrees, degrees, times, pixels
-const CH = Object.assign({ mode: 'player', min: 10, minOne: 0, minAtt: 0, more: false, explore: false, view: Object.assign({}, CH_VIEW) }, CH_EMPTY);   // more = the folded controls are open (phones)
+const CH = Object.assign({ mode: 'player', min: 10, minOne: 0, minAtt: 0, more: false }, CH_EMPTY);   // more = the folded controls are open (phones)
 const chDv = (a, b) => (b > 0 ? a / b : null);
 // The tries behind a shooting stat (null = not one), for Min. attempts
 const CH_TRIES = { fgPct: x => x.fga, twoPct: x => x.fga - x.tpa, tpPct: x => x.tpa, ftPct: x => x.fta, efg: x => x.fga, ts: x => x.fga, tpar: x => x.fga, ftr: x => x.fga, ptsShot: x => x.fga };
-const chAx = a => CH[(CH.mode === 'team' ? 't' : 'p') + a];   // a = 'x', 'y' or 'z'
+const chAx = a => CH[(CH.mode === 'team' ? 't' : 'p') + a];   // a = 'x' or 'y'
 // Player stats. k: 'n' a count (per game / total / per 32), 'm' minutes, 'r' a rate (the same either way). f: pct, dec, n
 const CH_PSTATS = [
   ['min', 'MIN', 'm', 'n', x => x.min / 60], ['pts', 'PTS', 'n', 'n', x => x.pts], ['reb', 'REB', 'n', 'n', x => x.oreb + x.dreb],
@@ -17774,65 +17762,40 @@ const chDom = vs => {
   return [lo >= 0 && l2 < 0 ? 0 : l2, hi + pad];
 };
 // Chart size in real pixels: the card's width (taller than wide on a phone), so the text stays readable
-const chSize = full => {
-  if (full) return [Math.round(Math.max(300, innerWidth - 16)), Math.round(innerHeight - (innerWidth < 600 ? 170 : 80))];   // Explore: the screen, less its buttons
+const chSize = () => {
   const cw = ($('cView') && $('cView').clientWidth) || 0, W = cw ? Math.round(Math.min(1400, Math.max(330, cw - 34))) : 720;
   return [W, W < 560 ? Math.round(W * 0.9) : Math.min(460, Math.round(W * 0.5))];   // width, height of the plot area (the title goes on top)
 };
 const chShort = d => d.l.replace(/ \(.*\)$/, '');   // "Pace (Possessions per 32 Min)" -> "Pace" for the title and the axes
 const CH_COL = { get dot() { return tok('--south'); }, W: tok('--success-fill'), get L() { return tok('--opp'); }, get T() { return tok('--text-3'); }, get trend() { return tok('--south-text'); }, get sel() { return tok('--text'); } };   // one purple; selected = a ring in the text color (getters follow the light/dark theme)
-// Break t at sep into lines of at most max characters
-const chWrap = (t, max, sep) => t.split(sep).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + sep + w).length <= max) ls[ls.length - 1] = l + sep + w; else ls.push(w); return ls; }, []);
-const chWL = () => [[`<circle cx="0" cy="-4" r="6" fill="${CH_COL.W}"/><text x="10" y="0">Win</text>`, 60], [`<rect x="-6" y="-10" width="12" height="12" rx="2" fill="${CH_COL.L}"/><text x="10" y="0">Loss</text>`, 64]];
-// Title, the line under it and the legend (leg: [svg, width]); top = where the plot can start
-function chHead(W, title, sub, leg) {
+// The chart (SVG). P: dots { x, y, lab, num (a jersey number in the dot), res }. Title, legend and axes are inside, so the
+// saved image has them too.
+function chSVG(P, dX, dY, per, title, sub, W, ph) {
+  const fit = CH.trend ? chFit(P) : null, wl = CH.wl && P.some(p => p.res);
+  const leg = [];   // [svg, width]
+  if (wl) leg.push([`<circle cx="0" cy="-4" r="6" fill="${CH_COL.W}"/><text x="10" y="0">Win</text>`, 60], [`<rect x="-6" y="-10" width="12" height="12" rx="2" fill="${CH_COL.L}"/><text x="10" y="0">Loss</text>`, 64]);
+  if (CH.avg) leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${tok('--text-2')}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="16" y="0">Average</text>`, 82]);
+  if (CH.trend) { const t = fit ? `Trend line · r = ${fit.r.toFixed(2)} (${chStrength(fit.r)})` : 'Trend line: needs 3+ dots';
+    leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${CH_COL.trend}" stroke-width="2"/><text x="16" y="0">${t}</text>`, 30 + t.length * 6.5]); }
   // Title and the line under it, wrapped to the chart's width (words for the title, at the · for the line under it)
+  const wrap = (t, max, sep) => t.split(sep).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + sep + w).length <= max) ls[ls.length - 1] = l + sep + w; else ls.push(w); return ls; }, []);
   const subMax = Math.floor((W - 32) / 6.6);
-  const tl = chWrap(title, Math.floor((W - 32) / 10.5), ' '), sl = chWrap(sub, subMax, ' · ').flatMap(l => chWrap(l, subMax, ' '));   // a very long name wraps too
+  const tl = wrap(title, Math.floor((W - 32) / 10.5), ' '), sl = wrap(sub, subMax, ' · ').flatMap(l => wrap(l, subMax, ' '));   // a very long name wraps too
   let hy = 26, head = '';
   tl.forEach(t => { head += `<text x="16" y="${hy}" font-size="19" font-weight="600" fill="${tok('--text')}">${escH(t)}</text>`; hy += 23; });
   hy -= 1;
   sl.forEach(t => { head += `<text x="16" y="${hy}" font-size="13" fill="${tok('--text-2')}">${escH(t)}</text>`; hy += 18; });
   let lx = 22, ly = hy + 8, legS = '';
   leg.forEach(([h, w]) => { if (lx > 22 && lx + w > W - 8) { lx = 22; ly += 20; } legS += `<g transform="translate(${lx},${ly})" font-size="13" fill="${tok('--text')}">${h}</g>`; lx += w + 14; });
-  return { s: head + legS, top: leg.length ? ly + 14 : hy + 2 };
-}
-// One dot at p.px, p.py: a jersey number in it, or a key number, or a plain dot (label = its name). A loss is a square, not just red
-function chDot(p, i, wl, keyNo, label) {
-  const x = p.px, y = p.py, fill = wl && p.res ? CH_COL[p.res] : CH_COL.dot;
-  const ring = i === CH.sel ? `stroke="${CH_COL.sel}" stroke-width="3"` : `stroke="${tok('--raised')}" stroke-width="2"`;
-  const mark = r => (wl && p.res === 'L' ? `<rect x="${x - r * 0.9}" y="${y - r * 0.9}" width="${r * 1.8}" height="${r * 1.8}" rx="${r / 4}" fill="${fill}" ${ring}/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${ring}/>`);
-  const inner = p.num != null ? `${mark(14)}<text x="${x}" y="${y + 4.5}" font-size="${String(p.num).length > 2 ? 10 : 13}" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${escH(String(p.num))}</text>`
-    : keyNo ? `${mark(9)}<text class="chn" x="${x}" y="${y + 3.5}" font-size="10" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${keyNo}</text>`
-    : `${mark(7)}${label || ''}`;
-  return `<g class="chdot" data-ch="dot" data-i="${i}">${inner}</g>`;
-}
-// The key for the numbered dots under the chart, part of the picture so a saved image has it too; grows the picture to fit
-function chKeyed(s, key, W, H) {
-  const kl = chWrap(key.join(' · '), Math.floor((W - 32) / 6.6), ' · ').filter(Boolean);
-  if (!kl.length) return s + '</svg>';
-  kl.forEach((t, i) => { s += `<text x="16" y="${H + 8 + i * 18}" font-size="12" fill="${tok('--text')}">${escH(t)}</text>`; });
-  const full = H + 10 + (kl.length - 1) * 18 + 8;
-  return s.replace(`viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"`, `viewBox="0 0 ${W} ${full}" width="${W}" height="${full}"`).replace(`<rect width="${W}" height="${H}"`, `<rect width="${W}" height="${full}"`) + '</svg>';
-}
-// The chart (SVG). P: dots { x, y, lab, num (a jersey number in the dot), res }. Title, legend and axes are inside, so the
-// saved image has them too.
-function chSVG(P, dX, dY, per, title, sub, W, ph) {
-  const fit = CH.trend ? chFit(P) : null, wl = CH.wl && P.some(p => p.res);
-  const leg = wl ? chWL() : [];
-  if (CH.avg) leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${tok('--text-2')}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="16" y="0">Average</text>`, 82]);
-  if (CH.trend) { const t = fit ? `Trend line · r = ${fit.r.toFixed(2)} (${chStrength(fit.r)})` : 'Trend line: needs 3+ dots';
-    leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${CH_COL.trend}" stroke-width="2"/><text x="16" y="0">${t}</text>`, 30 + t.length * 6.5]); }
-  const { s: head, top } = chHead(W, title, sub, leg);
   // Axis titles wrap too: a long stat name is never cut off
-  const xl = chWrap(chAxisName(dX, per) + ' →', Math.floor((W - 80) / 7.8), ' '), yl = chWrap(chAxisName(dY, per) + ' →', Math.floor((ph - 20) / 7.8), ' ');
-  const L = 64 + (yl.length - 1) * 17, R = W - 16, B = top + ph, H = B + 54 + (xl.length - 1) * 17;
+  const xl = wrap(chAxisName(dX, per) + ' →', Math.floor((W - 80) / 7.8), ' '), yl = wrap(chAxisName(dY, per) + ' →', Math.floor((ph - 20) / 7.8), ' ');
+  const top = leg.length ? ly + 14 : hy + 2, L = 64 + (yl.length - 1) * 17, R = W - 16, B = top + ph, H = B + 54 + (xl.length - 1) * 17;
   const [x0, x1] = chDom(P.map(p => p.x)), [y0, y1] = chDom(P.map(p => p.y));
   const sx = v => L + 14 + ((v - x0) / (x1 - x0)) * (R - L - 28), sy = v => B - 14 - ((v - y0) / (y1 - y0)) * (B - top - 28);   // 14 = a dot's radius: a zero doesn't cover the tick labels
   const tk = (f, v) => (f === 'pct' ? `${+(v * 100).toFixed(1)}%` : f === 'dec' ? v.toFixed(2) : String(+v.toFixed(2)));
   let s = `<svg class="chsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-title="${escAttr(title)}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, system-ui, 'Segoe UI', Roboto, sans-serif">`
     + `<rect width="${W}" height="${H}" fill="${tok('--raised')}"/>`
-    + head;
+    + head + legS;
   s += `<defs><clipPath id="chClip"><rect x="${L}" y="${top}" width="${R - L}" height="${B - top}"/></clipPath></defs>`;
   chTicks(x0, x1).forEach(v => { const x = sx(v); s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${B}" stroke="${tok('--hairline')}"/><text x="${x}" y="${B + 18}" font-size="12" fill="${tok('--text-2')}" text-anchor="middle">${tk(dX.f, v)}</text>`; });
   chTicks(y0, y1).forEach(v => { const y = sy(v); s += `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="${tok('--hairline')}"/><text x="${L - 8}" y="${y + 4}" font-size="12" fill="${tok('--text-2')}" text-anchor="end">${tk(dY.f, v)}</text>`; });
@@ -17880,85 +17843,22 @@ function chSVG(P, dX, dY, per, title, sub, W, ph) {
   });
   // bigger tap targets, all under the dots: one dot's target never covers the dot next to it
   order.forEach(i => { s += `<circle class="chhit" data-ch="dot" data-i="${i}" cx="${sx(P[i].x)}" cy="${sy(P[i].y)}" r="20" fill="transparent"/>`; });
-  order.forEach(i => { const p = P[i]; p.px = sx(p.x); p.py = sy(p.y); s += chDot(p, i, wl, keyNo[i], label[i]); });
-  return chKeyed(s, key.map((n, i) => `${i + 1} ${n}`), W, H);
-}
-// 3-D (a Z stat picked): the dots in a box, Y up, X and Z making the floor, seen from CH.view
-function chZoom(f, mx = 0, my = 0) {   // mx, my: the spot that stays put, from the chart's middle
-  const V = CH.view, z = Math.min(6, Math.max(0.6, V.zoom * f)), k = z / V.zoom;
-  V.dx = mx - (mx - V.dx) * k; V.dy = my - (my - V.dy) * k; V.zoom = z;
-}
-function chTurn(turn, tilt) { const V = CH.view; V.turn = (V.turn + turn) % 360; V.tilt = Math.min(80, Math.max(0, V.tilt + tilt)); }
-function ch3SVG(P, dims, per, title, sub, W, ph, full) {   // full: Explore, where ph is the whole height there is
-  const V = CH.view, wl = CH.wl && P.some(p => p.res);
-  const { s: head, top } = chHead(W, title, sub, wl ? chWL() : []);
-  const H = full ? Math.max(top + 240, ph) : top + Math.round(Math.max(ph + 30, Math.min(560, W * 0.8)));   // a box needs more height than a flat chart
-  const dom = ['x', 'y', 'z'].map(a => chDom(P.map(p => p[a])));
-  const th = V.turn * Math.PI / 180, ti = V.tilt * Math.PI / 180, sin = Math.sin(th), cos = Math.cos(th), sinT = Math.sin(ti), cosT = Math.cos(ti);
-  const k = Math.max(40, Math.min((W - 100) / 2.9, (H - top - 80) / 3)) * V.zoom, cx = W / 2 + V.dx, cy = (top + H) / 2 + V.dy;
-  const pr = (a, b, c) => { const rx = a * cos + c * sin, rz = c * cos - a * sin; return { x: cx + k * rx, y: cy - k * (b * cosT + rz * sinT), d: rz * cosT - b * sinT }; };   // d: how far back
-  const n = (v, i) => ((v - dom[i][0]) / (dom[i][1] - dom[i][0])) * 2 - 1;
-  const wa = sin > 0 ? -1 : 1, wc = cos >= 0 ? 1 : -1;   // the two back walls: x = wa, z = wc
-  const clip = full ? 'chClipF' : 'chClip3';
-  const line = (p, q, more = '') => `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${tok('--hairline')}" ${more}/>`;
-  const halo = `stroke="${tok('--raised')}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`;
-  const text = (x, y, t, anchor, more) => `<text x="${x}" y="${y}" text-anchor="${anchor}" ${halo} ${more}>${escH(t)}</text>`;
-  let s = `<svg class="chsvg ch3d" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-title="${escAttr(title)}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, system-ui, 'Segoe UI', Roboto, sans-serif">`
-    + `<rect width="${W}" height="${H}" fill="${tok('--raised')}"/>` + head
-    + `<defs><clipPath id="${clip}"><rect x="0" y="${top}" width="${W}" height="${H - top}"/></clipPath></defs><g clip-path="url(#${clip})">`;
-  const ticks = dom.map(([lo, hi]) => chTicks(lo, hi));
-  [-1, 1].forEach(e => { s += line(pr(e, -1, -1), pr(e, -1, 1)) + line(pr(-1, -1, e), pr(1, -1, e)); });   // the floor's edges
-  s += line(pr(wa, 1, -1), pr(wa, 1, 1)) + line(pr(-1, 1, wc), pr(1, 1, wc)) + [[wa, wc], [wa, -wc], [-wa, wc]].map(([a, c]) => line(pr(a, -1, c), pr(a, 1, c))).join('');
-  ticks[0].forEach(v => { const a = n(v, 0); s += line(pr(a, -1, -1), pr(a, -1, 1)) + line(pr(a, -1, wc), pr(a, 1, wc)); });
-  ticks[1].forEach(v => { const b = n(v, 1); s += line(pr(wa, b, -1), pr(wa, b, 1)) + line(pr(-1, b, wc), pr(1, b, wc)); });
-  ticks[2].forEach(v => { const c = n(v, 2); s += line(pr(-1, -1, c), pr(1, -1, c)) + line(pr(wa, -1, c), pr(wa, 1, c)); });
-  // Numbers along the two front floor edges (X and Z) and up the left-hand upright (Y); an edge seen end-on gets none
-  // out: m pixels off the edge a-b, square to it, away from the floor's middle. used: numbers already placed, so none print over another
-  const mid = pr(0, -1, 0), used = [], out = (p, a, b, m, half = 0) => {   // half: a title's half width, so a wide one clears a steep edge
-    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; let nx = (a.y - b.y) / l, ny = (b.x - a.x) / l;
-    if (nx * (p.x - mid.x) + ny * (p.y - mid.y) < 0) { nx = -nx; ny = -ny; }
-    const d = m + Math.abs(nx) * half;
-    return [p.x + nx * d, p.y + ny * d];
-  };
-  const tk = (f, v) => (f === 'pct' ? `${+(v * 100).toFixed(1)}%` : f === 'dec' ? v.toFixed(2) : String(+v.toFixed(2)));
-  const along = (i, at, m, fmt) => {
-    const a = at(-1), b = at(1), len = Math.hypot(a.x - b.x, a.y - b.y), step = Math.ceil(44 / (len / ticks[i].length || 1));
-    if (len > 60) ticks[i].forEach((v, j) => {
-      if (j % step) return;
-      const [x, y] = out(at(n(v, i)), a, b, m);
-      if (used.some(([u, w]) => Math.abs(u - x) < 30 && Math.abs(w - y) < 14)) return;
-      used.push([x, y]);
-      s += text(x, y + 4, tk(fmt, v), 'middle', `font-size="11" fill="${tok('--text-2')}"`);
-    });
-  };
-  const xAt = a => pr(a, -1, -wc), zAt = c => pr(-wa, -1, c);
-  along(0, xAt, 16, dims[0].f); along(2, zAt, 20, dims[2].f);
-  const up = [[wa, -wc], [-wa, wc]].sort((p, q) => pr(p[0], 0, p[1]).x - pr(q[0], 0, q[1]).x)[0], yAt = b => pr(up[0], b, up[1]);
-  ticks[1].forEach(v => { const p = yAt(n(v, 1)); s += text(p.x - 8, p.y + 4, tk(dims[1].f, v), 'end', `font-size="11" fill="${tok('--text-2')}"`); });
-  const axis = (x, y, t) => { const half = t.length * 3.6 + 4; return text(Math.min(W - half, Math.max(half, x)), Math.min(H - 6, Math.max(top + 14, y)), t, 'middle', `font-size="13" font-weight="600" fill="${tok('--text')}"`); };
-  const title2 = (at, t) => axis(...out(at(0), at(-1), at(1), 36, t.length * 3.6), t);
-  s += title2(xAt, chAxisName(dims[0], per) + ' →') + title2(zAt, chAxisName(dims[2], per) + ' ↗') + axis(yAt(1).x, yAt(1).y - 12, chAxisName(dims[1], per) + ' ↑');
-  // Far dots first, the tapped one last; each has a line down to the floor
-  P.forEach(p => { const a = n(p.x, 0), c = n(p.z, 2), q = pr(a, n(p.y, 1), c), f = pr(a, -1, c); p.px = q.x; p.py = q.y; p.depth = q.d; p.floor = f; });
-  const order = P.map((p, i) => i).sort((i, j) => (i === CH.sel ? 1 : j === CH.sel ? -1 : P[j].depth - P[i].depth));
-  order.forEach(i => { const p = P[i]; s += line(p.floor, { x: p.px, y: p.py }, `style="stroke:${tok('--text-3')}" stroke-width="1"`) + `<ellipse cx="${p.floor.x}" cy="${p.floor.y}" rx="4" ry="2" fill="${tok('--text-3')}"/>`; });
-  order.forEach(i => { s += `<circle class="chhit" data-ch="dot" data-i="${i}" cx="${P[i].px}" cy="${P[i].py}" r="20" fill="transparent"/>`; });
-  order.forEach(i => { s += chDot(P[i], i, wl, P[i].num == null ? i + 1 : 0); });
-  s += '</g>';
-  // Explore has no room for a key (tap a dot for its name)
-  return full ? s + '</svg>' : chKeyed(s, P.map((p, i) => (p.num == null ? `${i + 1} ${p.lab}` : '')).filter(Boolean), W, H);
-}
-// Moving in Explore draws only the picture again, from the dots already worked out
-let chLast = null, chFrame = 0;
-function chMoved() {
-  CH.sel = -1;
-  if (chFrame) return;
-  chFrame = requestAnimationFrame(() => {
-    chFrame = 0;
-    const svg = $('cView').querySelector('svg.ch3d'), pop = $('cView').querySelector('.chpop');
-    if (pop) pop.remove();
-    if (svg && chLast) svg.outerHTML = ch3SVG(...chLast);
+  order.forEach(i => {
+    const p = P[i], x = sx(p.x), y = sy(p.y), fill = wl && p.res ? CH_COL[p.res] : CH_COL.dot, on = i === CH.sel;
+    const ring = on ? `stroke="${CH_COL.sel}" stroke-width="3"` : `stroke="${tok('--raised')}" stroke-width="2"`;
+    const mark = r => (wl && p.res === 'L' ? `<rect x="${x - r * 0.9}" y="${y - r * 0.9}" width="${r * 1.8}" height="${r * 1.8}" rx="${r / 4}" fill="${fill}" ${ring}/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${ring}/>`);   // a loss is a square, not just red
+    p.px = x; p.py = y;
+    s += `<g class="chdot" data-ch="dot" data-i="${i}">`;
+    if (p.num != null) s += `${mark(14)}<text x="${x}" y="${y + 4.5}" font-size="${String(p.num).length > 2 ? 10 : 13}" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${escH(String(p.num))}</text>`;
+    else if (keyNo[i]) s += `${mark(9)}<text class="chn" x="${x}" y="${y + 3.5}" font-size="10" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${keyNo[i]}</text>`;
+    else s += `${mark(7)}${label[i] || ''}`;
+    s += '</g>';
   });
+  // The key for the numbered dots, part of the picture so a saved image has it too
+  const kl = wrap(key.map((n, i) => `${i + 1} ${n}`).join(' · '), Math.floor((W - 32) / 6.6), ' · ').filter(Boolean);
+  kl.forEach((t, i) => { s += `<text x="16" y="${H + 8 + i * 18}" font-size="12" fill="${tok('--text')}">${escH(t)}</text>`; });
+  if (kl.length) { const full = H + 10 + (kl.length - 1) * 18 + 8; s = s.replace(`viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"`, `viewBox="0 0 ${W} ${full}" width="${W}" height="${full}"`).replace(`<rect width="${W}" height="${H}"`, `<rect width="${W}" height="${full}"`); }
+  return s + '</svg>';
 }
 // Small labelled numbers for the card on the chart
 // two box-score lines (labels over numbers, the second from FG), not a grid of stat tiles
@@ -17986,8 +17886,7 @@ function chartsHTML() {
   if (CH.game && !BX.some(e => e.key === CH.game)) CH.game = '';
   const one = !team && (CH.player || CH.game), per = one && CH.per === 'tot' ? 'pg' : CH.per;
   const defs = team ? CH_TSTATS : !one && canViewPage('advanced') ? [...CH_PSTATS, ...CH_ADV] : CH_PSTATS, dX = defs.find(d => d.id === chAx('x')), dY = defs.find(d => d.id === chAx('y'));
-  const dZ = defs.find(d => d.id === chAx('z')), dims = [dX, dY, dZ].filter(Boolean);
-  const tries = team ? [] : dims.map(d => CH_TRIES[d.id]).filter(Boolean), few = x => tries.some(t => t(x) < CH.minAtt);
+  const tries = team ? [] : [dX, dY].map(d => d && CH_TRIES[d.id]).filter(Boolean), few = x => tries.some(t => t(x) < CH.minAtt);
   // ---- Controls ----
   const chip = (k, v, label, on) => `<button class="sfchip${on ? ' on' : ''}" data-ch="${k}" data-v="${v}">${label}</button>`;
   const opts = (sel, ph) => `<option value="">${ph}</option>` + [...new Set(defs.map(d => d.grp))].map(gr => `<optgroup label="${gr}">`
@@ -18000,70 +17899,66 @@ function chartsHTML() {
     + BX.slice().reverse().map(e => `<option value="${escAttr(e.key)}"${e.key === CH.game ? ' selected' : ''}>vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)}</option>`).join('') + '</select></div>';
   c += `<div class="sfgrp"><span>X (across)</span><select id="chX" class="sfsel${dX ? ' on' : ''}">${opts(chAx('x'), 'Pick a stat')}</select></div>`
     + `<div class="sfgrp"><span>Y (up)</span><select id="chY" class="sfsel${dY ? ' on' : ''}">${opts(chAx('y'), 'Pick a stat')}</select></div>`
-    + `<div class="sfgrp"><span>Z (depth)</span><select id="chZ" class="sfsel${dZ ? ' on' : ''}">${opts(chAx('z'), 'None (flat chart)')}</select></div>`
     + `<button class="sfchip chmore" data-ch="more" aria-expanded="${CH.more}">${CH.more ? 'Fewer Options' : 'More Options'}</button>`;
   if (!team) c += `<div class="sfgrp chfold"><span>Numbers</span>${segRow(chip('per', 'pg', 'Per Game', per === 'pg') + (one ? '' : chip('per', 'tot', 'Totals', per === 'tot')) + chip('per', 'p32', 'Per 32 Min', per === 'p32'))}</div>`
     + `<div class="sfgrp chfold"><label class="sfn${minV ? ' on' : ''}">Min. minutes <input type="number" id="chMin" min="0" max="9999" inputmode="numeric" value="${minV}"></label><span>${one ? 'in that game' : 'in all these games'}</span></div>`
     + (tries.length ? `<div class="sfgrp chfold"><label class="sfn${CH.minAtt ? ' on' : ''}">Min. attempts <input type="number" id="chAtt" min="0" max="9999" inputmode="numeric" value="${CH.minAtt}"></label><span>for the shooting stat</span></div>` : '');
-  const shows = (dZ ? '' : `${chip('avg', '', 'Average Lines', CH.avg)}${chip('trend', '', 'Trend Line', CH.trend)}<button class="sfchip" data-r="gl" data-gl="chTrend" aria-label="What the trend line and r mean">?</button>`)
-    + (team || CH.player ? chip('wl', '', 'Win/Loss Colors', CH.wl) : '');
-  c += (shows ? `<div class="sfgrp chfold"><span>Show</span>${shows}</div>` : '')
+  c += `<div class="sfgrp chfold"><span>Show</span>${chip('avg', '', 'Average Lines', CH.avg)}${chip('trend', '', 'Trend Line', CH.trend)}`
+    + `<button class="sfchip" data-r="gl" data-gl="chTrend" aria-label="What the trend line and r mean">?</button>`
+    + `${team || CH.player ? chip('wl', '', 'Win/Loss Colors', CH.wl) : ''}</div>`
     + `<div class="sfgrp chfold">${chip('save', '', '⤓ Save Image', false)}<button class="sfchip sfclear" data-ch="clear">Clear Chart</button></div></div>`;
   if (!dX || !dY) return head + fbar + c + note(`Pick a stat for the X axis (across) and the Y axis (up). ${team
     ? 'Each dot is one game, with the opponent&rsquo;s name: for example 3PA across and Pace up.'
     : 'Each dot is one player, with the jersey number. Pick a player to see a dot for each game, or pick a game to see everyone in it.'}`);
   // ---- The dots ----
-  let P = [], left = 0, title = [dY, dX, dZ].filter(Boolean).map(chShort).join(' vs '), sub = '';
-  const at = ([x, y, z]) => ({ x, y, z }), none = r => r.some(v => v == null || !isFinite(v));
+  let P = [], left = 0, title = `${chShort(dY)} vs ${chShort(dX)}`, sub = '';
   const filt = sfActive() && Object.keys(SF_EMPTY).some(k => k !== 'player' && SFILT[k] !== SF_EMPTY[k]) ? ' (filtered)' : '';
   if (team) {
     E.forEach(e => {
-      const r = dims.some(d => d.box) && !e.box ? null : dims.map(d => d.v(e));
-      if (!r || none(r)) { left++; return; }
-      P.push({ ...at(r), lab: tn(e.g).B, res: e.res, e });
+      const x = (dX.box || dY.box) && !e.box ? null : [dX.v(e), dY.v(e)];
+      if (!x || x[0] == null || x[1] == null || !isFinite(x[0]) || !isFinite(x[1])) { left++; return; }
+      P.push({ x: x[0], y: x[1], lab: tn(e.g).B, res: e.res, e });
     });
     sub = `${DEFAULT_TEAMS.A} · each dot = one game · ${E.length} game${E.length === 1 ? '' : 's'}${filt}`;
   } else if (CH.player) {
     const Pl = PL.find(x => sfPlayerKey(x) === CH.player);
     Pl.games.forEach(p => {
-      const e = BX[p.gi], x = Object.assign({}, sumSide([p])), r = dims.map(d => chVal(d, x, 1, per));
-      if (n0(p.min) < minV * 60 || few(x) || none(r)) { left++; return; }
-      P.push({ ...at(r), lab: tn(e.g).B, res: e.res, e, p, Pl });
+      const e = BX[p.gi], x = Object.assign({}, sumSide([p])), xv = chVal(dX, x, 1, per), yv = chVal(dY, x, 1, per);
+      if (n0(p.min) < minV * 60 || few(x) || xv == null || yv == null) { left++; return; }
+      P.push({ x: xv, y: yv, lab: tn(e.g).B, res: e.res, e, p, Pl });
     });
     sub = `${Pl.no != null ? '#' + Pl.no + ' ' : ''}${Pl.name} · each dot = one game played · ${Pl.gp} game${Pl.gp === 1 ? '' : 's'}${filt}`;
   } else if (CH.game) {
     const e = BX.find(y => y.key === CH.game);
     e.box.players.filter(boxPlayed).forEach(p => {
-      const x = sumSide([p]), r = dims.map(d => chVal(d, x, 1, per));
-      if (n0(p.min) < minV * 60 || few(x) || none(r)) { left++; return; }
-      P.push({ ...at(r), num: p.no != null && p.no !== '' ? p.no : p.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2), lab: p.name, e, p, Pl: sfFind(PL, sfPlayerKey(p)) });
+      const x = sumSide([p]), xv = chVal(dX, x, 1, per), yv = chVal(dY, x, 1, per);
+      if (n0(p.min) < minV * 60 || few(x) || xv == null || yv == null) { left++; return; }
+      P.push({ x: xv, y: yv, num: p.no != null && p.no !== '' ? p.no : p.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2), lab: p.name, e, p, Pl: sfFind(PL, sfPlayerKey(p)) });
     });
     sub = `vs ${tn(e.g).B} · ${fmtDate(e.g.created)} · ${e.res} ${e.pts[0]}–${e.pts[1]} · each dot = one player`;
   } else {
     if (!BX.length) return head + fbar + c + note(`None of these games has its final box score in yet. Player stats come from the final box score (End Game in the Stat Tracker).`);
-    const adv = dims.some(d => d.adv) ? new Map(seasonAdvanced(E).rows.filter(r => r.sec >= SEASON_MIN).map(r => [pbpNorm(r.name), r])) : new Map();
+    const adv = [dX, dY].some(d => d.adv) ? new Map(seasonAdvanced(E).rows.filter(r => r.sec >= SEASON_MIN).map(r => [pbpNorm(r.name), r])) : new Map();
     PL.forEach(Pl => {
-      const a = adv.get(pbpNorm(Pl.name)) || {}, x = Object.assign({}, Pl.tot, { ws: a.ws, ows: a.ows, dws: a.dws, rapm: a.rapm }), r = dims.map(d => chVal(d, x, Pl.gp, per));
-      if (x.min < minV * 60 || few(x) || none(r)) { left++; return; }
-      P.push({ ...at(r), num: Pl.no != null && Pl.no !== '' ? Pl.no : Pl.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2), lab: Pl.name, Pl });
+      const a = adv.get(pbpNorm(Pl.name)) || {}, x = Object.assign({}, Pl.tot, { ws: a.ws, ows: a.ows, dws: a.dws, rapm: a.rapm }), xv = chVal(dX, x, Pl.gp, per), yv = chVal(dY, x, Pl.gp, per);
+      if (x.min < minV * 60 || few(x) || xv == null || yv == null) { left++; return; }
+      P.push({ x: xv, y: yv, num: Pl.no != null && Pl.no !== '' ? Pl.no : Pl.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2), lab: Pl.name, Pl });
     });
     sub = `${DEFAULT_TEAMS.A} · each dot = one player · ${BX.length} game${BX.length === 1 ? '' : 's'} with a box score${filt}`;
   }
   if (CH.sel >= P.length) CH.sel = -1;
-  const why = team ? `game${left === 1 ? '' : 's'} left out (${dims.some(d => d.box) ? 'no final box score, or ' : ''}no number for a stat)`
+  const why = team ? `game${left === 1 ? '' : 's'} left out (${dX.box || dY.box ? 'no final box score, or ' : ''}no number for a stat)`
     : CH.player ? `game${left === 1 ? '' : 's'} left out (under the minimum minutes or attempts, or no number for a stat, like 3P% with no 3-point tries)`
     : `player${left === 1 ? '' : 's'} left out (under the minimum minutes or attempts, or no number for a stat, like 3P% with no 3-point tries)`;
   if (!P.length) return head + fbar + c + note(`No dots to show: every ${team || CH.player ? 'game' : 'player'} was left out (under the minimum minutes or attempts, or no number for one of the stats). Try another stat or lower the minimums.`);
   // ---- The card for the tapped dot ----
-  const full = !!dZ && CH.explore;
-  chLast = dZ ? [P, [dX, dY, dZ], per, title, sub, ...chSize(full), full] : null;
-  const svg = dZ ? ch3SVG(...chLast) : chSVG(P, dX, dY, per, title, sub, ...chSize());   // first: it notes where each dot landed
+  const svg = chSVG(P, dX, dY, per, title, sub, ...chSize());   // first: it notes where each dot landed
   let pop = '';
   const q = P[CH.sel];
   if (q) {
-    const vals = `<div class="chxy">${escH(chAxisName(dX, per))}: <b>${chFmt(dX.f, q.x)}</b><br>${escH(chAxisName(dY, per))}: <b>${chFmt(dY.f, q.y)}</b>${dZ ? `<br>${escH(chAxisName(dZ, per))}: <b>${chFmt(dZ.f, q.z)}</b>` : ''}</div>`;
+    const vals = `<div class="chxy">${escH(chAxisName(dX, per))}: <b>${chFmt(dX.f, q.x)}</b><br>${escH(chAxisName(dY, per))}: <b>${chFmt(dY.f, q.y)}</b></div>`;
     const pBtn = Pl => Pl ? `<button data-ch="ppage" data-v="${escAttr(sfPlayerKey(Pl))}">Player Page</button>` : '';
-    const shown = dims.filter(d => d.k !== 'n' || per === 'pg').map(chShort);   // totals or per 32 above aren't the table's numbers: keep those
+    const shown = [dX, dY].filter(d => d.k !== 'n' || per === 'pg').map(chShort);   // totals or per 32 above aren't the table's numbers: keep those
     let body;
     if (team) {
       const e = q.e, s = k => { const d = CH_TSTATS.find(y => y.id === k), v = e.box || !d.box ? d.v(e) : null; return chFmt(d.f, v); };
@@ -18084,13 +17979,11 @@ function chartsHTML() {
     }
     const near = P.map((p, i) => ({ p, i })).filter(o => o.p !== q && Math.hypot(o.p.px - q.px, o.p.py - q.py) < (q.num != null ? 20 : 11));   // dots stacked on this one
     if (near.length) body += `<div class="chbtns"><span>Also here:</span>${near.map(({ p, i }) => `<button data-ch="dot" data-i="${i}">${p.num != null ? '#' + escH(String(p.num)) : escH(p.lab) + (p.e ? ' · ' + fmtDate(p.e.g.created) : '')}</button>`).join('')}</div>`;
-    pop = `<div class="chpop ${q.px > chSize(full)[0] / 2 ? 'l' : 'r'}" role="dialog"><button class="chx" data-ch="unsel" aria-label="Close">✕</button>${body}</div>`;
+    const [x0, x1] = chDom(P.map(p => p.x)), xs = (q.x - x0) / (x1 - x0);   // the card goes on the other side from the dot
+    pop = `<div class="chpop ${xs > 0.5 ? 'l' : 'r'}" role="dialog"><button class="chx" data-ch="unsel" aria-label="Close">✕</button>${body}</div>`;
   }
-  const vb = (v, label, name) => `<button class="sfchip" data-ch="view" data-v="${v}" aria-label="${name}">${label}</button>`;
-  const bar = !dZ ? '' : `<div class="chbar">${full ? vb('left', '↺', 'Turn left') + vb('right', '↻', 'Turn right') + vb('up', '▲', 'Tilt up') + vb('down', '▼', 'Tilt down') + vb('in', '+', 'Zoom in') + vb('out', '−', 'Zoom out')
-    + vb('reset', 'Reset View', 'Reset view') + chip('save', '', '⤓ Save Image', false) + chip('explore', '', 'Done', true) : chip('explore', '', '⤢ Explore in 3-D', false)}</div>`;
-  const chart = `<div class="rpcard${full ? ' chfull' : ''}">${bar}<div class="chwrap">${svg}${pop}</div>`
-    + `<p class="rpnote">${left ? `${left} ${why}. ` : ''}Tap a dot for its numbers.${dZ ? ' To turn and zoom, tap Explore.' : ''}${team ? ' Opponents: team totals.' : CH.player ? '' : ' Dot number = jersey.'}`
+  const chart = `<div class="rpcard"><div class="chwrap">${svg}${pop}</div>`
+    + `<p class="rpnote">${left ? `${left} ${why}. ` : ''}Tap a dot for its numbers.${team ? ' Opponents: team totals.' : CH.player ? '' : ' Dot number = jersey.'}`
     + `${!team && !one && per !== 'tot' && dX.k !== 'r' ? ' Per game = games played.' : ''}</p></div>`;
   return head + fbar + c + chart + `<p class="gnote">Filters are shared with the Season tab${team ? '' : ' (not Player)'}.</p>`;
 }
@@ -18107,7 +18000,7 @@ function chGoPlayer(key, from = 'cView') {
 // Turning the iPad (or resizing the window) draws the chart again at its new width, so text and dots keep their size
 addEventListener('resize', () => {
   const svg = $('cView').querySelector('svg.chsvg');
-  if (svg && $('cView').clientWidth && (CH.explore || Number(svg.getAttribute('width')) !== chSize()[0])) redrawCharts();
+  if (svg && $('cView').clientWidth && Number(svg.getAttribute('width')) !== chSize()[0]) redrawCharts();
 });
 // Save image: the chart's SVG drawn onto a canvas at 2x, then a PNG (share sheet on iPad, a download elsewhere)
 async function chSaveImage() {
@@ -18137,7 +18030,6 @@ $('cView').addEventListener('click', e => {
     CH.sel = -1;
     return redrawCharts();
   }
-  if (e.target.closest('[data-c="open"], [data-g]')) { CH.explore = false; $('cView').querySelector('.chfull')?.classList.remove('chfull'); }   // leaving for the game
   const b = e.target.closest('[data-ch]');
   if (b) {
     const k = b.dataset.ch, v = b.dataset.v;
@@ -18147,16 +18039,9 @@ $('cView').addEventListener('click', e => {
     else if (k === 'per') CH.per = v;
     else if (k === 'more') CH.more = !CH.more;
     else if (k === 'avg' || k === 'trend' || k === 'wl') CH[k] = !CH[k];
-    else if (k === 'explore') { CH.explore = !CH.explore; CH.sel = -1; Object.assign(CH.view, { zoom: 1, dx: 0, dy: 0 }); }
-    else if (k === 'view') {
-      if (v === 'reset') Object.assign(CH.view, CH_VIEW);
-      else if (v === 'in' || v === 'out') chZoom(v === 'in' ? 1.3 : 1 / 1.3);
-      else chTurn(v === 'left' ? -20 : v === 'right' ? 20 : 0, v === 'up' ? 10 : v === 'down' ? -10 : 0);
-      CH.sel = -1;
-    }
-    else if (k === 'clear') Object.assign(CH, { explore: false, view: Object.assign({}, CH_VIEW) }, { per: 'pg', player: '', game: '', min: 10, minOne: 0, minAtt: 0, sel: -1, avg: false, trend: false, wl: false }, CH.mode === 'team' ? { tx: CH_AX.tx, ty: CH_AX.ty, tz: '' } : { px: CH_AX.px, py: CH_AX.py, pz: '' });   // back to the starting chart
+    else if (k === 'clear') Object.assign(CH, { per: 'pg', player: '', game: '', min: 10, minOne: 0, minAtt: 0, sel: -1, avg: false, trend: false, wl: false }, CH.mode === 'team' ? { tx: CH_AX.tx, ty: CH_AX.ty } : { px: CH_AX.px, py: CH_AX.py });   // back to the starting chart
     else if (k === 'save') return chSaveImage();
-    else if (k === 'ppage') { CH.explore = false; redrawCharts(); return chGoPlayer(v); }
+    else if (k === 'ppage') return chGoPlayer(v);
     else if (k === 'pick') Object.assign(CH, { player: v, game: '', sel: -1 });
     else if (k === 'gamepl') Object.assign(CH, { mode: 'player', game: v, player: '', sel: -1, px: CH.px || 'pts', py: CH.py || 'ts' });   // a chart, not "Pick a stat", after Clear Chart
     redrawCharts();
@@ -18171,7 +18056,7 @@ $('cView').addEventListener('click', e => {
 });
 $('cView').addEventListener('change', e => {
   const id = e.target.id, v = e.target.value, m = CH.mode === 'team' ? 't' : 'p';
-  if (id === 'chX' || id === 'chY' || id === 'chZ') CH[m + id.slice(2).toLowerCase()] = v;   // the other axis and the picks stay
+  if (id === 'chX' || id === 'chY') CH[m + id.slice(2).toLowerCase()] = v;   // the other axis and the picks stay
   else if (id === 'chPlayer') Object.assign(CH, { player: v, game: '' });
   else if (id === 'chGame') Object.assign(CH, { game: v, player: '' });
   else if (id === 'chMin') { const n = Math.min(9999, Math.max(0, Number(v) || 0)); if (CH.player || CH.game) CH.minOne = n; else CH.min = n; }
@@ -18181,40 +18066,6 @@ $('cView').addEventListener('change', e => {
   redrawCharts();
 });
 
-// Explore: one finger or the mouse turns and tilts, two fingers pinch and pan, the wheel zooms, Shift-drag pans
-const chPts = new Map();
-let chDragged = false;
-const chFromMid = (svg, x, y) => { const r = svg.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
-$('cView').addEventListener('pointerdown', e => {
-  if (!chPts.size) chDragged = false;
-  if (CH.explore && e.target.closest('svg.ch3d')) chPts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
-});
-$('cView').addEventListener('pointermove', e => {
-  const p = chPts.get(e.pointerId), svg = $('cView').querySelector('svg.ch3d');
-  if (!p || !svg) return;
-  if (!chDragged && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) return;   // a tap on a dot, not a drag
-  chDragged = true;
-  if (!$('cView').hasPointerCapture(e.pointerId)) $('cView').setPointerCapture(e.pointerId);
-  const mx = e.clientX - p.x, my = e.clientY - p.y, o = [...chPts].find(([id]) => id !== e.pointerId);
-  if (o) {   // two fingers
-    const q = o[1], was = Math.hypot(p.x - q.x, p.y - q.y), now = Math.hypot(e.clientX - q.x, e.clientY - q.y);
-    if (was > 0) chZoom(now / was, ...chFromMid(svg, (e.clientX + q.x) / 2, (e.clientY + q.y) / 2));
-    CH.view.dx += mx / 2; CH.view.dy += my / 2;
-  } else if (e.shiftKey || e.buttons & 6) { CH.view.dx += mx; CH.view.dy += my; }
-  else chTurn(mx * 0.5, my * 0.4);
-  p.x = e.clientX; p.y = e.clientY;
-  chMoved();
-});
-['pointerup', 'pointercancel'].forEach(t => $('cView').addEventListener(t, e => chPts.delete(e.pointerId)));
-$('cView').addEventListener('click', e => { if (chDragged) { chDragged = false; e.stopPropagation(); } }, true);   // the end of a drag is not a tap
-$('cView').addEventListener('wheel', e => {
-  const svg = CH.explore && e.target.closest('svg.ch3d');
-  if (!svg) return;
-  e.preventDefault();
-  chZoom(Math.exp(-e.deltaY * 0.0015), ...chFromMid(svg, e.clientX, e.clientY));
-  chMoved();
-}, { passive: false });
-addEventListener('keydown', e => { if (e.key === 'Escape' && CH.explore) { CH.explore = false; redrawCharts(); } });
 /* ===================== Scouting tab (from scouting-export, PLAN.md §5l) =====================
    One scouting report per opponent and season, kept in the team cloud (Worker /scouts). Only the owner and accounts ticked
    "Can see Scouting" / "Can edit Scouting" (edit list ids 'scout', 'scout-edit'); the Worker checks the same two.
