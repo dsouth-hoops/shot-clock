@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-LGXhenuCKl+3aqSfsnmpT8hZ8mXrnqWhhMQJUqaGosM='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-voF10u/ZWx3MWhg/vcpdPq9yQbB4Z/puZ9Z3SpjzrKI='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -2710,7 +2710,7 @@ applyTheme();
       <span id="period">Q1</span><span id="gcVal">8:00</span><small>tap to<br>set</small>
     </button>
     <button id="bGames" data-act="games">Dashboard</button>
-    <button id="bQR" data-act="qr" title="Show a QR code so the stats iPad can see the stats" aria-label="Show QR code for the stats iPad">QR</button>    <div class="spacer"></div>
+    <button id="bQR" data-act="qr" title="Show a QR code to send the stats to the other iPad" aria-label="Show QR code for the stats iPad">QR</button>    <div class="spacer"></div>
     <button id="bTools" data-act="tools" aria-haspopup="true" aria-expanded="false" aria-controls="toolsPanel">Tools &#9662;<small id="toolsLbl"></small></button>
     <button id="bDead" data-act="deadclock">Dead Clock</button>
     <button id="bTimeout" data-act="timeout">Timeout</button>
@@ -2984,7 +2984,7 @@ applyTheme();
         <li>The stats open read-only in Safari. Scan again later for an update.</li>
       </ol>
       <div class="qrinfo" id="qrInfo"></div>
-      <div class="qrpriv" id="qrPriv">The stats are inside the link and never uploaded. Only someone who scans this screen can see them.</div>
+      <div class="qrpriv" id="qrPriv">The stats live in the link and are never uploaded. Only someone who scans this screen can see them.</div>
       <button data-q="done" class="qrdone">Done</button>
     </div>
   </div>
@@ -2998,7 +2998,7 @@ applyTheme();
       <button data-c="qr">QR Code for a Phone<small>A coach scans it with the phone&rsquo;s Camera and the report opens on that phone.</small></button>
       <button data-c="view">View Here<small>Open the report on this device to read or pass around.</small></button>
       <button data-c="send" class="crsend">Send Link<small>Text, email or AirDrop the report to coaches. They tap the link to open it.</small></button>
-      <button data-c="recap">Send Recap<small>Score, key stats and the game&rsquo;s notables as a text, with the report link at the bottom.</small></button>
+      <button data-c="recap">Send Recap<small>A text with the score, key stats and highlights, plus the report link.</small></button>
     </div>
     <div class="edact"><button data-c="cancel">Cancel</button></div>
   </div>
@@ -3257,7 +3257,7 @@ function leagueParse(text) {
 }
 const leagueList = () => TEAMSET.leagues || SCHOOL.leagues;
 const leagueText = () => leagueList().map(([lg, l]) => `${lg}: ${l.join(', ')}`).join('\n');
-const LEAGUE_HINT = 'One league per line: its class and name, a colon, then the teams. Or copy three spreadsheet columns (team, league, class) and paste. Or paste a whole MaxPreps league standings page: it adds that league and keeps the others. Empty goes back to the app&rsquo;s own list, if it has one.';
+const LEAGUE_HINT = 'One league per line: its class and name, a colon, then the teams. Or copy three spreadsheet columns (team, league, class) and paste. Or paste a whole MaxPreps league standings page: it adds that league and keeps the others. Leave it empty to use the app’s own list, if it has one.';
 // Levels: the teams under one school (varsity, JV, girls...), [{ id, name }]; fewer than 2 = one team, no picker. Same limits in the Worker
 const LEVEL_ID_RE = /^[a-z0-9]{0,12}$/;
 function levelsIn(v) {
@@ -4223,7 +4223,7 @@ function load() {
 function resumeGame(key, ts) {
   if (key !== 'cur') {
     if (S.records.length && S.phase !== 'final') {
-      toast('The current game is still going. End it (or delete it) before resuming another game.', 4500);
+      toast('A game is still going. End or delete it before you resume another.', 4500);
       return false;
     }
     const arch = loadArchive(), i = Number(key), g = arch[i];
@@ -4456,7 +4456,7 @@ function loadArchive() {
 }
 function saveArchive(arch) {
   try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arch)); teamSoon(4000); return true; } // teamSoon: back up to the team cloud if signed in
-  catch (e) { toast('Storage is full. Export and delete older games on the Games screen first.', 5000); return false; }
+  catch (e) { toast('Storage is full. First export and delete old games on the Games tab.', 5000); return false; }
 }
 // Worth keeping when another game takes the clock: possessions, or a box score
 const keepGame = g => g.records.length > 0 || Object.keys(g.boxes || {}).length > 0;
@@ -4485,7 +4485,7 @@ function save() {
   } catch (e) {
     if (Date.now() - lastSaveWarn > 30000) {
       lastSaveWarn = Date.now();
-      toast('Could not save: this device’s storage for the app is full. Export and delete old games on the Games tab.', 6000);
+      toast('Couldn’t save: the app’s storage on this device is full. Export and delete old games on the Games tab.', 6000);
     }
   }
 }
@@ -5410,7 +5410,7 @@ function runScoreCheck() {
   if (bad) {
     // the last scoring (or free-throw) possessions, newest first: tap one to fix it
     const recent = S.records.filter(r => r.endTs != null && (recPoints(r) || hasFTs(r))).slice(-8).reverse();
-    html += `<div class="scnote">${recent.length ? 'Recent scoring, newest first. Tap one to fix it, or use Undo for a wrong tap just now.' : 'No scoring tracked yet, so there is nothing to fix here.'}</div><div class="sclist">`
+    html += `<div class="scnote">${recent.length ? 'Recent scoring, newest first. Tap one to fix it, or use Undo for a wrong tap just now.' : 'No scoring yet, so there’s nothing to fix.'}</div><div class="sclist">`
       + recent.map(r => `<button data-s="edit" data-n="${r.num}"><i style="background:${teamColor(r.team)}"></i>#${r.num} ${periodLabel(r.period || 1)} `
         + `${fmtGC(r.gameClockStartMs)} · ${escAttr(tn(S)[r.team])} · ${outLabel(S, r.outcome)}${r.andOne ? ' + And-1' : ''}`
         + `${hasFTs(r) ? ` (FT ${r.ftMade == null ? '?' : r.ftMade})` : ''} · +${recPoints(r)}</button>`).join('') + '</div>';
@@ -5682,12 +5682,12 @@ function openQR(ts) {
 const QR_IPAD2 = {
   title: 'Scan with the stats iPad',
   steps: ['Open the <b>Camera</b> app on the stats iPad.', 'Point it at this code and tap the link that appears.', 'The stats open read-only in Safari. Scan again later for an update.'],
-  priv: 'The stats are inside the link and never uploaded. Only someone who scans this screen can see them.'
+  priv: 'The stats live in the link and are never uploaded. Only someone who scans this screen can see them.'
 };
 const QR_PHONE = {
   title: 'Scan with a phone',
   steps: ['Open the phone&rsquo;s <b>Camera</b> app.', 'Point it at this code and tap the link that appears.', 'The report opens in the phone&rsquo;s browser (it needs a signal to load).'],
-  priv: 'The report, player names included, is inside the link itself and is never uploaded anywhere. Anyone who scans this code can see it, and it stays in that phone&rsquo;s browser history.'
+  priv: 'The whole report, with player names, lives in the link and is never uploaded. Anyone who scans this code can see it, and it stays in that phone’s browser history.'
 };
 const QR_PHONE_CLOUD = {
   title: 'Scan with a phone',
@@ -6184,7 +6184,7 @@ function decodeBox(text) {
     if (k === 'min') { const v = rd.get(12); return [k, v === 4095 ? null : v]; }
     const v = rd.get(10); return [k, v === 1023 ? null : v - 512];
   }));
-  if (rd.get(8) !== BOX_VERSION) throw new Error('This report is from a different version of the app.');
+  if (rd.get(8) !== BOX_VERSION) throw new Error('This report came from a different version of the app.');
   const us = line(), them = line(), n = rd.get(5), players = [];
   for (let i = 0; i < n; i++) {
     const no = rd.get(7), name = str().replace(/'/g, '’').replace(/[<>&"`]/g, '');
@@ -6288,7 +6288,7 @@ async function listStored() {
 async function refreshStoreList() {
   RSTORE.busy = true;
   try { RSTORE.list = await listStored(); RSTORE.err = ''; }
-  catch (e) { RSTORE.err = e.message === 'key' ? 'This device’s setup code no longer matches. Pair again from Coaches Report.' : ''; }
+  catch (e) { RSTORE.err = e.message === 'key' ? 'This device’s setup code stopped matching. Pair it again from Coaches Report.' : ''; }
   RSTORE.checked = Date.now(); RSTORE.busy = false;
   renderStoreNote();
 }
@@ -6303,7 +6303,7 @@ function renderStoreNote() {
   const day = s => new Date(s * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const msg = soon.length
     ? `<b>${soon.length} coaches&rsquo; report link${soon.length > 1 ? 's' : ''} will be deleted soon (first on ${day(Math.min(...soon.map(x => x.expires)))}).</b> Download them to keep a copy.`
-    : `Coaches&rsquo; report links are kept 6 months${RSTORE.list ? ` (${L.length} stored)` : ''}. You&rsquo;ll see a warning here a month before any is deleted.`;
+    : `Coaches&rsquo; report links are kept 6 months${RSTORE.list ? ` (${L.length} stored)` : ''}. We’ll warn you here a month before deleting any.`;
   const btn = RSTORE.file
     ? `<button data-g="storesave" class="gback" style="font-size:var(--fs-subhead);padding:.4em .9em">Save File (${RSTORE.file.n} report${RSTORE.file.n === 1 ? '' : 's'})</button>`
     : `<button data-g="storeget" class="gback" style="font-size:var(--fs-subhead);padding:.4em .9em" ${RSTORE.busy ? 'disabled' : ''}>${RSTORE.busy ? 'Working&hellip;' : 'Download all reports'}</button>`;
@@ -6339,8 +6339,8 @@ async function downloadAllReports() {
     const d = ms => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coaches Reports</title><style>body{font:16px -apple-system,system-ui,sans-serif;margin:16px;color:${tok('--paper-ink')}}td,th{padding:8px;border-bottom:1px solid ${tok('--paper-hair')};text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}a{color:${tok('--south')};font-weight:600}</style></head><body>
-<h1>Coaches Reports</h1><p>Saved ${escH(new Date().toLocaleString())}. ${rows.length} report${rows.length === 1 ? '' : 's'}. Each link holds the whole report inside it,
-so it keeps working after the online copy is deleted (it opens the shot clock app, so it needs a signal the first time). Includes player names: keep this file private.</p>
+<h1>Coaches Reports</h1><p>Saved ${escH(new Date().toLocaleString())}. ${rows.length} report${rows.length === 1 ? '' : 's'}. Each link holds the whole report,
+so it keeps working after the online copy is deleted (it opens the shot clock app, so you need a signal the first time). It has player names, so keep this file private.</p>
 <table><tr><th>Game</th><th>Score</th><th>Report</th><th>Online copy deleted</th></tr>
 ${rows.map(r => `<tr><td>${escH(r.teams.A)} vs ${escH(r.teams.B)}<br><small>${d(r.created)}</small></td><td>${r.us}–${r.them}</td>`
   + `<td><a href="${escH(r.link)}">Open report (${escH(r.state)})</a><br><small>saved ${escH(new Date(r.saved).toLocaleString())}</small></td>`
@@ -6349,7 +6349,7 @@ ${rows.map(r => `<tr><td>${escH(r.teams.A)} vs ${escH(r.teams.B)}<br><small>${d(
     const stamp = new Date().toISOString().slice(0, 10);
     RSTORE.file = { blob: new Blob([html], { type: 'text/html' }), name: `coaches-reports-${stamp}.html`, n: rows.length, bad };
   } catch (e) {
-    RSTORE.err = e.message === 'key' ? 'This device’s setup code no longer matches. Pair again from Coaches Report.' : 'Couldn’t reach report storage. Try again with a signal.';
+    RSTORE.err = e.message === 'key' ? 'This device’s setup code stopped matching. Pair it again from Coaches Report.' : 'Couldn’t reach report storage. Try again when you have a signal.';
   }
   RSTORE.busy = false;
   renderStoreNote();
@@ -6362,7 +6362,7 @@ function pairScreen(done) {
   d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px';
   d.innerHTML = `<form style="background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-card);padding:20px;max-width:520px;width:100%;font-size:var(--fs-body);line-height:1.4">
     <div style="font-size:var(--fs-title);font-weight:600;margin-bottom:8px">Set up short report links</div>
-    <div>Paste your team&rsquo;s setup code (it came with the app). It&rsquo;s saved only on this device. Do this once in the home-screen app, and once in Safari if you send reports from a scanned QR code.</div>
+    <div>Paste your team&rsquo;s setup code (it came with the app). It stays on this device. Do this once in the home-screen app. If you send reports from a scanned QR code, do it in Safari too.</div>
     <input type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Setup code"
       style="width:100%;margin-top:12px;padding:10px;font-size:var(--fs-body);user-select:text;-webkit-user-select:text;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-control)">
     <div data-m="err" style="color:var(--danger);min-height:1.4em;margin-top:6px"></div>
@@ -6384,7 +6384,7 @@ function pairScreen(done) {
     } catch (x) { err.textContent = 'Can’t reach report storage. Check the internet connection and try again.'; return; }
     try { localStorage.setItem(STORE_SECRET_KEY, secret); } catch (x) { err.textContent = 'This device wouldn’t save it (private browsing?).'; return; }
     d.remove();
-    toast('Paired. Coaches now get a short link that updates after the game.', 4000);
+    toast('Paired. Coaches get a short link that updates after the game.', 4000);
     if (done) done();
   });
   addPwEyes(d);
@@ -6469,7 +6469,7 @@ function teamDevice() {
 }
 async function teamApi(path, opts = {}) {
   if (DEMO) return demoApi(path, opts);
-  if (!REPORT_STORE) throw new Error('This copy of the app has no team cloud yet, so there are no accounts to sign in to.');
+  if (!REPORT_STORE) throw new Error('This copy has no team cloud yet, so there’s nothing to sign in to.');
   const a = opts.noAuth ? null : teamAuth(), headers = Object.assign({}, opts.headers);
   if (a) headers.Authorization = 'Bearer ' + a.token;
   let body = opts.body;
@@ -6478,7 +6478,7 @@ async function teamApi(path, opts = {}) {
   try { res = await fetch(REPORT_STORE + path, { method: opts.method || 'GET', headers, body, cache: 'no-store' }); }
   catch (e) { throw new Error('Can’t reach the team cloud. Check the internet connection and try again.'); }
   if (res.ok || (res.status === 409 && opts.allow409)) return res;
-  let msg = `The team cloud answered with an error (${res.status}).`, need;
+  let msg = `The team cloud returned an error (${res.status}).`, need;
   try { const j = await res.json(); if (j && j.error) { msg = j.error; need = j.need; } } catch (e) {}
   if (res.status === 401 && a) teamSignedOut(true);   // the pass expired, or the owner signed this account out
   if (need === 'password') {   // changes to an owner account: ask, and send it again
@@ -6693,7 +6693,7 @@ const clockTime = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', m
 function teamBadge(g, key) {
   if (!canBackup() || !teamGame(g)) return '';
   const s = teamState(g, lsJSON(TSYNC_KEY, {})), live = key !== 'cur' && teamLiveFor(g.gameId);
-  if (live && s === 'ok') return ` <span class="badge live" title="Updates itself from the tracker&rsquo;s iPad">Live sync &middot; ${clockTime(live.updated)}</span>`;
+  if (live && s === 'ok') return ` <span class="badge live" title="Updates from the tracker’s iPad">Live sync &middot; ${clockTime(live.updated)}</span>`;
   return s === 'ok' ? ' <span class="badge cl" title="A copy is in the team cloud">Backed up</span>'
     : s === 'conflict' ? ' <span class="badge clwarn" title="Changed on another device: see Team cloud above">Cloud: check</span>'
     : s === 'off' ? ' <span class="badge cloff" title="Deleted from the team cloud, so it isn&rsquo;t backed up">Not in cloud</span>'
@@ -6713,7 +6713,7 @@ function setSync(on) {
   if (!lsPut(SYNC_OFF_KEY, !on)) return toast('Couldn’t save that on this device.');
   clearTimeout(TEAM.timer); TEAM.timer = 0; TEAM.err = '';
   if (on && canBackup()) teamSoon(0);
-  toast(on ? 'Cloud sync is on.' : 'Cloud sync is off. Games are saved on this device until you turn it back on.', 4000);
+  toast(on ? 'Cloud sync is on.' : 'Cloud sync is off. Games stay on this device until you turn it on.', 4000);
   render(); renderTeamNote();
 }
 const gamePath = id => '/games/' + encodeURIComponent(id);
@@ -6937,7 +6937,7 @@ async function teamKeepMine(id) {
   if (!c || !hit) return;
   try {
     const text = backupText(hit.g), r = await teamPut(hit.g, text, c.rev || 0);
-    if (r.conflict) { TEAM.conflicts[id] = r.conflict; throw new Error('It changed again on the other device. Try once more.'); }
+    if (r.conflict) { TEAM.conflicts[id] = r.conflict; throw new Error('It changed again on the other device. Try again.'); }
     const sync = lsJSON(TSYNC_KEY, {});
     sync[id] = Object.assign({}, sync[id], { rev: r.rev, sig: gameSig(text), off: false });
     lsPut(TSYNC_KEY, sync);
@@ -6971,7 +6971,7 @@ function renderTeamNote() {
     const n = { ok: 0, todo: 0, off: 0, conflict: 0 };
     for (const { g } of gameList()) if (!g.practice && teamGame(g)) n[teamState(g, sync)]++;
     status = TEAM.busy ? 'Syncing&hellip;'
-      : n.todo ? `<span class="tmwarn">${n.todo} game${n.todo === 1 ? '' : 's'} not backed up yet${navigator.onLine || syncOff() ? '' : ' (no internet: it backs up when the signal is back)'}.</span>`
+      : n.todo ? `<span class="tmwarn">${n.todo} game${n.todo === 1 ? '' : 's'} not backed up yet${navigator.onLine || syncOff() ? '' : ' (no internet, so it backs up when the signal returns)'}.</span>`
       : n.conflict ? `<span class="tmwarn">${n.ok} game${n.ok === 1 ? '' : 's'} backed up; ${n.conflict} need${n.conflict === 1 ? 's' : ''} a choice below.</span>`
       : `&#10003; ${n.ok ? `All ${n.ok} game${n.ok === 1 ? '' : 's'} on this device ${n.ok === 1 ? 'is' : 'are'} backed up.` : 'Nothing to back up yet.'}`;
     if (syncOff()) status = `<span class="tmwarn">Cloud sync is off: nothing is sent or received until you turn it on or tap Sync Now.</span> ${status}`;
@@ -7084,7 +7084,7 @@ function teamSuggestPw() {
 function teamSignInScreen(setup) {
   const d = teamWin(`<form>
     <h2>${setup ? 'Create the Owner Account' : 'Sign In to the Team Cloud'}</h2>
-    <div>${setup ? 'Do this once, the first time. It needs your team&rsquo;s setup code (it came with the app). You become the owner and add the rest of the staff.'
+    <div>${setup ? 'You only do this once. Enter the setup code that came with the app. You become the owner and add your staff.'
                  : `${SCHOOL.blank && !TEAMSET.name ? 'Sign' : `${escH(DEFAULT_TEAMS.A)}: sign`} in with the username and password the owner gave you. Games stay on this device too.`}</div>
     ${setup ? `<label>Setup code<input name="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <label>Your name (what the staff see)<input name="fullname" autocomplete="name"></label>
@@ -7125,7 +7125,7 @@ function teamSignInScreen(setup) {
 // A locked-out owner: the setup code sets a new password. Never filled in from this device, unlike First time setup.
 function teamRecoverScreen(who) {
   const d = teamWin(`<form><h2>Owner Locked Out</h2>
-    <div>Owner accounts only: set a new password with your team&rsquo;s setup code. Everyone else: ask the owner.</div>
+    <div>Owners can set a new password with the team’s setup code. Everyone else, ask your owner.</div>
     <label>Setup code<input name="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
     <label>Owner&rsquo;s username<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${escAttr((who || '').trim())}" required></label>
     <label>New password (8 or more characters)<input name="password" type="password" autocomplete="new-password" required></label>
@@ -7150,7 +7150,7 @@ function teamRecoverScreen(who) {
 function teamForgotScreen(who, coded, note) {
   const d = teamWin(`<form>
     <h2>${coded ? 'Set a New Password' : 'Forgot Your Password?'}</h2>
-    <div>${coded ? note || 'Type the 8-digit code from the email. It works for 15 minutes.' : 'We&rsquo;ll email you a code to set a new one. No email on your account? Ask the owner to set a new password for you.'}</div>
+    <div>${coded ? note || 'Type the 8-digit code from the email. It works for 15 minutes.' : 'We’ll email you a code to set a new one. If your account has no email, ask your owner for a new password.'}</div>
     <label>Username or email<input name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${escAttr((who || '').trim())}" required></label>
     ${coded ? `<label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
       <label>New password (8 or more characters)<input name="password" type="password" autocomplete="new-password" required></label>` : ''}
@@ -7175,7 +7175,7 @@ function teamForgotScreen(who, coded, note) {
         d.remove();
       } else {
         await teamApi('/auth/forgot', { method: 'POST', noAuth: true, json: { username } });
-        if (d.isConnected) teamForgotScreen(username, true, 'If that account has an email, a code is on its way. It works for 15 minutes. Check your spam folder too. Nothing there? Ask the owner to set a new password for you.');
+        if (d.isConnected) teamForgotScreen(username, true, 'If that account has an email, a code is on its way and works for 15 minutes. Check spam too. If nothing comes, ask your owner for a new password.');
       }
     } catch (x) { err.textContent = x.message; go.disabled = false; }
   });
@@ -7245,7 +7245,7 @@ async function teamTwoStepScreen() {
   const name = teamAuth().user.username;
   const d = teamWin(`<form>
     <h2>Two-Step Sign-In</h2>
-    <div data-m="say">${on ? 'It&rsquo;s on. To turn it off, type your password and a code.' : 'After your password, sign-in also asks for a 6-digit code from an app on your phone (Apple Passwords, Google Authenticator). Someone who steals your password still can&rsquo;t get in.'}</div>
+    <div data-m="say">${on ? 'It&rsquo;s on. To turn it off, type your password and a code.' : 'After your password, sign-in also asks for a 6-digit code from an app on your phone (Apple Passwords, Google Authenticator). A stolen password alone won’t get anyone in.'}</div>
     <input name="username" autocomplete="username" value="${escAttr(name)}" hidden>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
     ${on ? '<label>Code (lost your phone? Type your team’s setup code)<input name="code" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>' : ''}
@@ -7306,7 +7306,7 @@ async function teamAccountsScreen(note) {
     if (!u) on.push(...FAN_NEW);   // a new fan starts with these
     return group(u === '*fans' ? 'Normal fans can see these tabs' : 'This fan can see these tabs', tabs.filter(usual)) + group('Report pages', pages.filter(usual))
       + `<details class="tmedit fanx"${[...tabs, ...pages, ...parts].some(x => extra(x) && on.includes(x[0])) ? ' open' : ''}><summary>Special access</summary>`
-      + '<div>These are coaching tools. Tick only what this fan needs.</div>'
+      + '<div>These are coaching tools, so tick only what this fan needs.</div>'
       + group('Tabs', tabs.filter(extra)) + group('Report pages', pages.filter(extra)) + group('Inside report pages', parts) + '</details>';
   };
   const playerChecks = (u, list) => {
@@ -7352,7 +7352,7 @@ async function teamAccountsScreen(note) {
         ${u.twostep ? `<button data-tm="no2" data-u="${escAttr(u.username)}">Turn Off Two-Step</button>` : ''}<button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div></details>`).join('');
   const d = teamWin(`<h2>Team Accounts</h2>
     ${note ? `<div class="tmcard" style="margin:8px 0">${note}</div>` : ''}
-    <div><small>Changing someone&rsquo;s role or password, or switching them off, signs them out everywhere.</small></div>
+    <div><small>Changing a role or password, or switching someone off, signs them out everywhere.</small></div>
     <div class="tmbtns"><button type="button" class="pri" data-tm="add">Add Someone</button></div>
     ${rows}
     ${normalFans.length ? `<div class="tmrow"><b>Normal fan view</b>${viewChecks('*fans', normalFans[0].view)}</div>` : ''}
@@ -7396,7 +7396,7 @@ async function teamAccountsScreen(note) {
         if (what === 'off' && !await askSure(`Switch off ${who}? They’re signed out and can’t sign in until you switch them back on.`, 'Switch Off')) return;
         await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { disabled: what === 'off' } });
       } else if (what === 'no2') {
-        if (!await askSure(`Turn off two-step sign-in for ${who}? Do this if they lost their phone. Their password alone signs them in until they turn it on again.`, 'Turn Off')) return;
+        if (!await askSure(`Turn off two-step sign-in for ${who}? Do this if they lost their phone. Until they turn it back on, their password is enough.`, 'Turn Off')) return;
         await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { twostep: false } });
       } else if (what === 'del') {
         if (!await askSure(`Delete the account ${who}? They’re signed out everywhere. Games they backed up stay in the cloud.`)) return;
@@ -7538,7 +7538,7 @@ async function teamGamesScreen() {
       const sig = gameSig(backupText(local));
       if (st && st.rev === x.rev && st.sig === sig) where = '&#10003; Same as this device.';
       else if (st && st.sig === sig) { where = 'The cloud copy is newer than this device&rsquo;s.'; btn = `<button class="pri" data-tm="get" data-id="${escAttr(x.id)}">Get the Newer Copy</button>`; }
-      else { where = 'This device&rsquo;s copy is different (changes not backed up yet).'; btn = `<button data-tm="get" data-id="${escAttr(x.id)}">Use the Cloud Copy Here</button>`; }
+      else { where = 'This device&rsquo;s copy has changes that aren’t backed up yet.'; btn = `<button data-tm="get" data-id="${escAttr(x.id)}">Use the Cloud Copy Here</button>`; }
     }
     return `<div class="tmrow"><b>${escH(t.A)} vs ${escH(t.B)}</b> ${score ? `<b>${score}</b>` : ''} <small>${s.phase === 'final' ? 'Final' : 'Not finished'}
       · ${fmtDate(x.created || s.created)}${x.bsummary && x.bsummary.final ? ' · final box score' : x.bsummary && x.bsummary.half ? ' · halftime box score' : s.final ? ' · box score' : ''}<br>Backed up ${when(x.updated)} by ${escH(x.updated_by)} · ${Math.max(1, Math.round(x.size / 1024))}&nbsp;KB</small>
@@ -7724,7 +7724,7 @@ function startScreen() {
       <div><small>Use the ${SC_ON ? 'shot clock' : 'Stat Tracker'} without an account. Your games are saved on this device, not in the team cloud. You can sign in later on the Profile tab.</small></div>
       <div class="tmbtns"><button type="button" data-h="guest">Continue as Guest</button></div></div>
     <div class="ssguest"><h2>Just Looking?</h2>
-      <div><small>Try the app with made-up games and players. No sign-in, and nothing is saved.</small></div>
+      <div><small>Try it with made-up games and players. No sign-in needed, and nothing is saved.</small></div>
       <div class="tmbtns"><button type="button" data-do="demo">Open Demo Season</button></div></div>
     <div class="sslinks">${SCHOOL.blank && TEAMSET.name ? '' : `<button type="button" class="tmlink" data-h="setup">${SCHOOL.blank ? 'New team? Set it up' : 'First time? Set up the owner account'}</button>`}
     <button type="button" class="tmlink" data-do="help">Help</button>
@@ -8002,7 +8002,7 @@ async function demoApi(path, opts) {
     return J(old || { team, season, rev: 0, data: {} });
   }
   if (/^\/(layouts|goals)\//.test(path) || (path === '/settings' && opts.json.playersSee)) return J({ ok: true });
-  throw new Error('That needs your real team, so it’s off in the demo season.');
+  throw new Error('That’s off in the demo. It needs your real team.');
 }
 
 /* ---- Setup (blank copies only): the steps a new team goes through the first time, and "Team Setup" on the Profile tab later.
@@ -8045,25 +8045,25 @@ async function readyTap(k) {
 /* Practice on the real clock and Stat Tracker: [what to say, the button to tap, is it done?]. Only that button works. */
 const SETUP_DO = {
   clock: [
-    [() => `Let’s track a few practice possessions. Nothing here is saved. ${DEFAULT_TEAMS.A} wins the tip: tap ${DEFAULT_TEAMS.A}.`, '#choices [data-act="team"][data-arg="A"]', () => S.records.length > 0],
+    [() => `Let’s practice a few possessions. Nothing is saved. ${DEFAULT_TEAMS.A} wins the tip: tap ${DEFAULT_TEAMS.A}.`, '#choices [data-act="team"][data-arg="A"]', () => S.records.length > 0],
     [() => `Both clocks are running. ${DEFAULT_TEAMS.A} scores a two: tap 2PT Made.`, '#results [data-arg="made2"]', () => S.records.length > 1],
-    [() => 'The other team’s shot clock started by itself. There was a pass on that basket: tap Assisted.', '#prompt [data-act="assist"][data-arg="1"]', () => S.records[0].assisted != null],
+    [() => 'Their shot clock started on its own. That basket came off a pass, so tap Assisted.', '#prompt [data-act="assist"][data-arg="1"]', () => S.records[0].assisted != null],
     [() => 'The opponent misses a three: tap 3PT Missed.', '#results [data-arg="miss3"]', () => !!S.pending || S.records.length > 2],
     [() => `Who got the rebound? ${DEFAULT_TEAMS.A} did: tap Defensive Rebound.`, '#choices [data-act="reb"][data-arg="def"]', () => S.records.length > 2],
     [() => 'The whistle blows: tap the big shot clock to stop both clocks.', '#shot', () => S.openPause != null],
-    [() => 'Both clocks are stopped. The ball is back in play: tap the big clock again to restart them. The Restart Clock button at the top does the same.', '#shot', () => S.openPause == null],
-    [() => `${DEFAULT_TEAMS.A} is fouled on a shot: tap Shooting Foul. For a foul that wasn’t on a shot but gives free throws, it’s Foul (Bonus).`, '#results [data-arg="foul"]', () => S.records[2].outcome === 'foul'],
+    [() => 'The ball’s back in play. Tap the big clock again to restart, or use Restart Clock at the top.', '#shot', () => S.openPause == null],
+    [() => `${DEFAULT_TEAMS.A} is fouled on a shot: tap Shooting Foul. If a foul away from the shot gives free throws, that’s Foul (Bonus).`, '#results [data-arg="foul"]', () => S.records[2].outcome === 'foul'],
     [() => 'Both free throws go in: tap 2.', '#fprompt [data-act="ft"][data-arg="2"]', () => S.records[2].ftMade != null],
-    [() => 'The opponent has the ball next: tap Opponent. That starts the clocks again.', '#choices [data-act="team"][data-arg="B"]', () => S.records.length > 3],
+    [() => 'Now the opponent has the ball. Tap Opponent to start play again.', '#choices [data-act="team"][data-arg="B"]', () => S.records.length > 3],
     [() => 'Your coach calls a timeout: tap Timeout.', '#bTimeout', () => S.tPrompt != null || S.pauses.some(p => p.reason === 'timeout')],
     [() => `Who called it? Tap ${DEFAULT_TEAMS.A}.`, '#tprompt [data-act="tteam"][data-arg="A"]', () => S.tPrompt == null],
     [() => 'The timeout is over: tap Timeout again to restart the clocks.', '#bTimeout', () => S.openPause == null],
     [() => 'The opponent loses the ball: tap Turnover.', '#results [data-arg="to"]', () => !!S.pending || S.records.length > 4],
     [() => `${DEFAULT_TEAMS.A} stole it, so play never stopped: tap Live Ball.`, '#choices [data-act="toc"][data-arg="live"]', () => S.records.length > 4],
     [() => `The buzzer sounds: tap End ${PER_WORD}, then End. On a phone it’s in the Menu.`, '#bEndQ, #bMenu, #mEndQ', () => S.period > 1],
-    [() => `Tapped the wrong thing? Undo takes back your last tap, even End ${PER_WORD}. Try it.`, '#bUndo', () => S.period < 2]],
+    [() => `Undo takes back your last tap, even End ${PER_WORD}. Try it.`, '#bUndo', () => S.period < 2]],
   tracker: [
-    [() => 'This is the Stat Tracker: every player’s stats, on a second iPad or a phone held sideways. Tap ▶ to start its clock.', '.go', () => !!TRK.st.run],
+    [() => 'The Stat Tracker records every player’s stats on a second iPad or a sideways phone. Tap ▶ to start its clock.', '.go', () => !!TRK.st.run],
     [() => 'One of your players hits a three: tap the green 3PT.', '[data-drag="a:m3"]', () => TRK.act === 'm3' || TRK.st.ev.length > 0],
     [() => 'Now tap who made it.', '.tkgrid [data-drag^="p:"]', () => TRK.st.ev.length > 0],
     [() => 'Tap who passed it, or Skip if nobody did.', '.tkpop [data-tk="pop"]', () => !TRK.pop],
@@ -8073,7 +8073,7 @@ const SETUP_DO = {
     [() => 'Time for a sub: tap a player on the floor.', '.tkgrid [data-drag^="p:"]', () => TRK.sel != null || TRK.st.ev.some(e => e[4] === 'si')],
     [() => 'Then tap the bench player going in.', '.tkbench [data-drag^="p:"]', () => TRK.st.ev.some(e => e[4] === 'si')],
     [() => 'Your player steals the ball: tap STL.', '[data-drag="a:st"]', () => TRK.act === 'st' || TRK.st.ev.some(e => e[4] === 'st')],
-    [() => 'Tap who stole it. The opponent’s turnover is counted for you.', '.tkgrid [data-drag^="p:"]', () => TRK.st.ev.some(e => e[4] === 'st')],
+    [() => 'Tap who stole it. Their turnover counts automatically.', '.tkgrid [data-drag^="p:"]', () => TRK.st.ev.some(e => e[4] === 'st')],
     [() => 'The opponent fouls your shooter: tap Foul.', '[data-drag="a:pf"]', () => TRK.act === 'pf' || TRK.st.ev.some(e => e[4] === 'pf')],
     [() => 'Tap who fouled: the opponent.', '[data-drag="o"]', () => TRK.st.ev.some(e => e[4] === 'pf')],
     [() => 'Two free throws: tap 2.', '.tkpop [data-tk="pop"][data-i="1"]', () => !TRK.pop || TRK.pop.title !== 'Free throws?'],
@@ -8081,12 +8081,12 @@ const SETUP_DO = {
     [() => 'The first one goes in: tap Made.', '.tkpop [data-tk="pop"][data-i="0"]', () => !TRK.pop || !TRK.pop.title.startsWith('Free throw 1')],
     [() => 'So does the second: tap Made again.', '.tkpop [data-tk="pop"][data-i="0"]', () => !TRK.pop],
     [() => 'The whistle blows: tap ❚❚ to stop the clock.', '.go', () => !TRK.st.run],
-    [() => 'Your coach calls a timeout: tap TIMEOUT under your team’s name. The dots are how many are left. If the clock is running, this stops it too.', '[data-tk="tm"][data-t="0"]', () => TRK.st.ev.some(e => e[4] === 'tm')],
-    [() => 'At halftime, tap Halftime. That makes the box score the coaches’ report needs.', '[data-tk="half"]', () => !!gameBoxes(S).half && !gameBoxes(S).half.live]]
+    [() => 'Your coach calls a timeout. Tap TIMEOUT under your team’s name. It stops the clock. The dots show how many are left.', '[data-tk="tm"][data-t="0"]', () => TRK.st.ev.some(e => e[4] === 'tm')],
+    [() => 'At halftime, tap Halftime. That saves the box score for the coaches’ report.', '[data-tk="half"]', () => !!gameBoxes(S).half && !gameBoxes(S).half.live]]
 };
 const SETUP_DID = {
-  clock: `That’s the shot clock. After the last ${PER_WORD.toLowerCase()}, tap End Game. If the gym’s shot clock shows a different number, Set Shot Clock matches it: it’s under Tools, or Menu on a phone. To fix an older possession, tap it in the row above the result buttons.`,
-  tracker: `That’s the Stat Tracker. With the clock stopped, tap the time to match the scoreboard, or the ${PER_WORD.toLowerCase()} to start the next one. When the game is over, tap End Game to save the final box score. Undo and Plays fix mistakes.`
+  clock: `That’s the shot clock. After the last ${PER_WORD.toLowerCase()}, tap End Game. If the gym’s clock shows a different number, fix it with Set Shot Clock under Tools (Menu on a phone). To fix an old possession, tap it above the result buttons.`,
+  tracker: `That’s the Stat Tracker. With the clock stopped, tap the time to match the scoreboard, or the ${PER_WORD.toLowerCase()} to start the next one. End Game saves the final box score. Fix mistakes with Undo or Plays.`
 };
 /* The page tour, in the demo season: every tab in the menu (test.html checks none is missing), the report and a coach's page.
    [tab, name, first stops, more stops]. The Quick tour is the first stop of each TOUR_QUICK tab; Learn one page is all of that
@@ -8108,107 +8108,107 @@ const tourClock = tools => { showGames(false); if (tools) (tourFind('#bTools') ?
 const tourPoss = () => { HUB.tab = 'poss'; renderHub(); };
 const SETUP_TOUR = [
   ['home', 'Home', [
-    ['The app opens here: your next game and its countdown, the season record and scoring, and how far along each scout is. [Pre-Game Sheet], one page on the next game, opens after the tour. The games are made up, from the demo season.', '#homeView .hm']], []],
+    ['Home shows your next game with a countdown, your record, scoring and how far along each scout is. [Pre-Game Sheet] is one page on the next game. It opens after the tour. These games are made up.', '#homeView .hm']], []],
   ['dash', 'Dashboard', [
-    [`One game at a glance: points per possession, shooting${SC_ON ? ', and how each team does early and late in the shot clock' : ', turnovers and steals'}. This game is made up, from the demo season. Pick another one here.`, '#dGame']], [
-    [`The full game${PERIODS === 2 ? ' or a half' : ', a half or one quarter'}. Everything on the page follows what you pick. Try a few.`, '#dashView .seg'],
+    [`One game at a glance: points per possession, shooting${SC_ON ? ', and how each team does early and late in the shot clock' : ', turnovers and steals'}. Pick another game here.`, '#dGame']], [
+    [`The full game${PERIODS === 2 ? ' or a half' : ', a half or one quarter'}. The whole page follows your pick. Try a few.`, '#dashView .seg'],
     [SC_ON ? 'The shot clock counts possessions. The Stat Tracker makes the box score and plays. With both in, [Coaches Report] opens.'
       : 'You track the game in the Stat Tracker. It makes the possessions, box score and plays. Then [Coaches Report] opens.', '#crBar'],
-    [`After the buzzer, work down this list.${SC_ON ? ' [Data Check] compares the shot clock with the Stat Tracker, so a missed tap shows up here.' : ''}`, '#dFinish .finish'],
-    ['Coaches Report asks how to send it: a QR code, [Send Link] or [Send Recap], a short write-up you can edit. [View Here] opens the report on this device.', '#crModal .crchoice', () => openCoachChoice(gameByKey('0'))],
-    [`Take the numbers with you: tap [More] for Excel, CSV or a picture.${SC_ON ? ' [Resume Game] reopens a game you ended too soon. [Clear Shot Clock Data] throws out a game you only partly tracked and keeps its box score.' : ''} [Download MaxPreps File] joins the list once a game has a final box score.`, '#dExp'],
-    ['[More], then [View Possessions]: every possession you tracked, newest first, with who had the ball and how it ended.', '#pList > *', () => tourPoss()],
-    SC_ON ? ['Tapped the wrong button during the game? [Edit] fixes the result or the free throws, or adds a note. Every stat updates. Try one, then [Cancel].', '#pList [data-g="edit"]', () => tourPoss()]
-      : ['Tapped the wrong button during the game? Open the game in the Stat Tracker and tap [Plays] to fix it. Every stat updates.', '#pList > *', () => tourPoss()]]],
+    [`After the game, work down this list.${SC_ON ? ' [Data Check] compares the shot clock with the Stat Tracker, so a missed tap shows up here.' : ''}`, '#dFinish .finish'],
+    ['Send the report as a QR code, [Send Link] or [Send Recap] (a short write-up you can edit). [View Here] opens it on this device.', '#crModal .crchoice', () => openCoachChoice(gameByKey('0'))],
+    [`[More] exports to Excel, CSV or a picture.${SC_ON ? ' [Resume Game] reopens a game you ended too soon. [Clear Shot Clock Data] throws out a game you only partly tracked and keeps its box score.' : ''} [Download MaxPreps File] shows up once there’s a final box score.`, '#dExp'],
+    ['Tap [More], then [View Possessions], to see every possession, newest first, with who had it and how it ended.', '#pList > *', () => tourPoss()],
+    SC_ON ? ['If you tapped wrong in the game, [Edit] fixes the result or free throws. You can add a note too, and the stats update. Try one, then [Cancel].', '#pList [data-g="edit"]', () => tourPoss()]
+      : ['If you tapped wrong in the game, open it in the Stat Tracker and tap [Plays]. The stats update.', '#pList > *', () => tourPoss()]]],
   ['report', 'Coaches Report', [
-    ['What your coaches read at halftime and after the game. This is Summary, the two-minute version. Jump to a Section skips down it; What’s This? explains a card.', '#report .rphead', () => tourRep('summary')]], [
-    ['Every page is one tap away: the team’s pages, plus one for each coach.', '#report [data-r="page"][data-p="summary"]', () => tourRep(null)],
+    ['Your coaches read this at halftime and after the game. Summary is the two-minute version. Jump to a Section skips ahead. What’s This? explains a card.', '#report .rphead', () => tourRep('summary')]], [
+    ['One tap to any page: the team’s, or a coach’s.', '#report [data-r="page"][data-p="summary"]', () => tourRep(null)],
     ['A stat with a dotted underline explains itself. Tap one.', '#report [data-r="gl"]', () => tourRep('summary')],
-    ['Advanced: plus-minus, on/off, ratings and lineups. All of it comes from the plays and subs in the Stat Tracker.', '#report .rpcard|On the Floor', () => tourRep('advanced')],
-    ['Box Score: every player’s line, who was hot, and their numbers per 32 minutes. Theirs show too if the tracker followed them. By Player, the next page, shows one player at a time.', '#report .rpmenu', () => tourRep('players')],
-    ['Takeaways puts the game in plain sentences. Pick [Rematch] in this menu to see what happened the last time you played this team, and how their players did against you.', '#report .rpmenu', () => tourRep('takeaways')],
+    ['Advanced: plus-minus, on/off, ratings and lineups, all from the Stat Tracker’s plays and subs.', '#report .rpcard|On the Floor', () => tourRep('advanced')],
+    ['Box Score: every player’s line, who was hot, and per-32 numbers. Their players show too if you tracked them. The next page, By Player, shows one at a time.', '#report .rpmenu', () => tourRep('players')],
+    ['Takeaways sums up the game in plain sentences. [Rematch], in this menu, shows your last game against this team and how their players did.', '#report .rpmenu', () => tourRep('takeaways')],
     ['Type a stat here, like “points per”.', '#ssQ', () => tourRep('summary')]]],
   ['coach', 'A coach’s page', [
-    ['Each coach has a page with only their numbers, opened on their phone. [Edit Page] changes what’s on it and what it’s called.', '#report .rphead', () => tourCoach()]], [
-    ['[Edit Page] is open now. Tap [+ Add a Stat] and pick one, or move and remove what’s there.', '#report .rpedit', () => tourCoach(true)],
-    ['Goals: set a target, like a turnover rate of 15% or less. The page shows whether you hit it, every game.', '#report .rpedit [data-r="goals"]', () => tourCoach(true)]]],
+    ['Each coach gets a page with just their numbers, on their phone. [Edit Page] changes its stats and name.', '#report .rphead', () => tourCoach()]], [
+    ['Now you’re editing. Tap [+ Add a Stat], or move and remove what’s there.', '#report .rpedit', () => tourCoach(true)],
+    ['Goals: set a target, like turnover rate 15% or less. Every game shows if you hit it.', '#report .rpedit [data-r="goals"]', () => tourCoach(true)]]],
   ['season', 'Season', [
-    ['All your finished games together: your averages next to your opponents’, every player, and who’s trending up. The row of names above jumps to each part.', '#sView .rpcard|Team Season']], [
-    ['Narrow it down under [Filter]: last 5 games or one opponent, and under [More] only losses, clutch games or away games. Pick a player for the team’s numbers in the games they played, with a link to their own. Try [Losses], then [Save This View] to get it back in one tap. Every season page has this.', '#sView [data-sf="res"]', () => { document.querySelectorAll('#sView .sfbox, #sView .sfmore').forEach(d => { d.open = true; }); }],
-    ['Pace and Ratings: points per 100 possessions, so a fast game and a slow one compare fairly.', '#sView .rpcard|Pace and Ratings'],
+    ['All your finished games together: you against your opponents, every player, and who’s trending up. The row above jumps to each part.', '#sView .rpcard|Team Season']], [
+    ['Use [Filter] for the last 5 games or one opponent, and [More] under it for losses, clutch or away games. Pick a player to see how the team did in their games, with a link to their own numbers. Try [Losses], then [Save This View]. Every season page has this.', '#sView [data-sf="res"]', () => { document.querySelectorAll('#sView .sfbox, #sView .sfmore').forEach(d => { d.open = true; }); }],
+    ['Pace and Ratings: points per 100 possessions, so fast and slow games compare fairly.', '#sView .rpcard|Pace and Ratings'],
     [`Which ${PERIODS === 2 ? 'halves' : 'quarters'} you win and lose, over the whole season.`, `#sView .rpcard|${BY_PER}`],
     ['Every game, with its score. Tap a game to go to its Dashboard.', '#sView .rpcard|Game Log'],
-    ['Every player’s averages. The tables below it have their shooting, their numbers per 32 minutes and their role on the team.', '#sView .rpcard|Players: Per Game'],
+    ['Every player’s averages. Their shooting, per-32 numbers and roles are below.', '#sView .rpcard|Players: Per Game'],
     ['Advanced: on/off, ratings and BPM. At the bottom, win shares (how many wins each player is worth) and RAPM, plus-minus that accounts for teammates.', '#sView .rpcard|Advanced: Players'],
-    ['Trends: is it getting better or worse, game by game?', '#sView .rpcard|Trends']]],
+    ['Trends: better or worse, game by game.', '#sView .rpcard|Trends']]],
   ['players', 'Players', [
-    ['One player over the whole season. Tap anyone.', '#yView [data-y="pick"]', () => { PT.player = ''; renderPlayersTab(); }]], [
+    ['One player’s season. Tap anyone.', '#yView [data-y="pick"]', () => { PT.player = ''; renderPlayersTab(); }]], [
     ['Their averages, shooting, roles and ratings. [Share Summary] sends it to them.', '#yView .pvhead', tourPlayer],
     ['Every game they played, newest first. The star marks their best.', '#yView .rpcard|Game Log', tourPlayer]]],
   ['dev', 'Development', [
-    ['Who to work with this week, most urgent first, with what was and what is now. Tap anyone.', '#dvView #dvWeek', () => { DEV.player = ''; renderDevelopment(); }]], [
-    ['What changed, in plain words, and drills for it. Tap a bar for that game. Tap [Log Practice] to log it. Try it: this is only the demo.', '#dvView .dvflag', tourDev],
+    ['Who needs work this week, most urgent first, with what was and what is now. Tap anyone.', '#dvView #dvWeek', () => { DEV.player = ''; renderDevelopment(); }]], [
+    ['What changed and drills for it. Tap a bar to open that game. Try [Log Practice]; it’s only the demo.', '#dvView .dvflag', tourDev],
     ['Past sessions, each marked Cleared or Still there.', '#dvView #dvSessions', tourDev],
-    ['[By Problem] puts everyone with the same trouble together: run one drill for the group and save it for all of them.', '#dvView .dvgroup', () => { Object.assign(DEV, { view: 'problem', player: '' }); renderDevelopment(); }],
+    ['[By Problem] groups players with the same issue. Run one drill and log it for all of them.', '#dvView .dvgroup', () => { Object.assign(DEV, { view: 'problem', player: '' }); renderDevelopment(); }],
     ['The drill bank: a starting drill for each problem. [Edit] or [Delete] them and add your coaches’ own.', '#dvView #dvBank', () => { DEV.player = ''; DEV.view = ''; DEV.bank = true; renderDevelopment(); }]]],
   ['endgame', 'Endgame', [
     [`Who gets the ball late: our players ranked on their ${PERIODS === 2 ? '2nd half' : '4th quarter'} and overtime plays.`, '#eView .rphead']], [
     ['Pick time left and score. Go to names one player for each need; the lists are ordered by Expect. Grey late numbers are too few to tell.', '#egPick']]],
   ['compare', 'Compare', [
     ['Two or more players side by side. Two are picked already. Add a third.', '#mView .rpcard|Pick 2', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]], [
-    ['Stat opinion says who’s ahead, and where it’s too close to call.', '#mView .rpcard|Stat Opinion', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]]],
+    ['Stat Opinion picks who’s ahead, and tells you when it’s too close to call.', '#mView .rpcard|Stat Opinion', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]]],
   ['lineups', 'Lineups', [
     ['Which five play best together. Tap five names to see how that group did.', '#lView .rpcard|Pick a Lineup']], [
-    ['Or start with a question: best net rating, best shooting, fewest turnovers. Try one.', '#lView [data-lu="preset"]'],
-    [`The answer: the five, their minutes, and both teams’ points while they were on.${SC_ON ? ' Down the list, how long possessions took with them on.' : ''} Read the minutes first. A few minutes together is mostly luck.`, '#lView .lutop', () => { if (!tourFind('#lView .lutop')) luPreset(LU_PRESETS[0].id); }]]],
+    ['Or start with a question, like best shooting or fewest turnovers.', '#lView [data-lu="preset"]'],
+    [`The answer: the five, their minutes, and both teams’ points while they were on.${SC_ON ? ' Down the list, how long possessions took with them on.' : ''} Check the minutes first. A few minutes is mostly luck.`, '#lView .lutop', () => { if (!tourFind('#lView .lutop')) luPreset(LU_PRESETS[0].id); }]]],
   ['groups', 'Groupings', [
-    ['The same idea for two to four players who share the floor. Pick any of them.', '#gView .rpcard|Pick 2']], [
+    ['Same thing for 2 to 4 players. Pick any.', '#gView .rpcard|Pick 2']], [
     ['Your best pairs, ranked. Tap one to open it.', '#gView .rpcard|Best Pairs'],
-    ['Together against apart: is the team better with both of them on, or with one resting?', '#gView .rpcard|Together', () => { if (!tourFind('#gView .rpcard|Together')) tourTap('#gView [data-gr="pair"]'); }]]],
+    ['Together vs. apart: better with both on, or one resting?', '#gView .rpcard|Together', () => { if (!tourFind('#gView .rpcard|Together')) tourTap('#gView [data-gr="pair"]'); }]]],
   ['prod', 'Production', [
-    ['What each player gives you, minute by minute after they check in. Green is above their usual, red is below. The line under each name says what happens the longer they play.', '#xView .prheat']], [
+    ['Each player’s production by minute after check-in. Green beats their usual, red trails it. The line under a name shows what longer stints do.', '#xView .prheat']], [
     ['[Simple] shows the main stats, [Advanced] every stat. Tap a player for a bigger chart with their usual as a dashed line.', '#xView [data-pr="mode"]'],
     ['[Since Check-In] starts over each time they come in. [Played in the Game] counts all their minutes so far.', '#xView [data-pr="clock"]', () => tourTap('#xView [data-pr="mode"][data-v="adv"]')]]],
   ['charts', 'Charts', [
-    ['Any two stats on one chart. This one starts with points across and shooting (TS%) up. Pick two of your own.', '#chX', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }]], [
+    ['Put any two stats on a chart. It starts with points on the x-axis and TS% on the y-axis. Pick your own.', '#chX', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }]], [
     ['One dot for each player. Tap a dot to see who it is. Top right is good at both.', '#cView .chwrap', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); }],
     ['[Team (Each Game)] turns the dots into games. Use it to see what your wins have in common.', '#cView [data-ch="mode"]', tourChMore],
     ['[Average Lines] split the chart in four. [Trend Line] shows whether the two stats go together. Try both.', '#cView [data-ch="avg"]', tourChMore]]],
   ['loc', 'Locations', [
-    ['Where your shots and turnovers happen, zone by zone: green zones score better than your average, red ones worse. Someone marks them with + Track a Game, then Locations.', '#locView .loccourtbox']], [
+    ['Shots and turnovers by zone. Green beats your average, red trails it. To mark them, tap + Track a Game, then Locations.', '#locView .loccourtbox']], [
     ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court.', '#locView .locacts'],
     ['Tap a spot on the court for that zone’s shots. Above it, switch teams or Zones and Every shot, or pick one game or player.', '#locView [data-ltcourt]']]],
   ['rotation', 'Rotation', [
-    ['Plan who’s on the floor, minute by minute, and see the score to expect. It opens on who usually plays when.', '#rView .rtgrid']], [
-    ['Tap any box to sub someone in, best choice first. Drag along a row to change several minutes. A position changed here stays in this plan. Try it: this is only the demo.', '#rView .rtgrid'],
+    ['Plan subs minute by minute and see the expected score. It starts with your usual rotation.', '#rView .rtgrid']], [
+    ['Tap a box to sub someone in. The best choice is listed first. Drag along a row to change several minutes. Position changes stay in this plan. Try it; it’s only the demo.', '#rView .rtgrid'],
     ['The score you’d expect from this plan, and what your changes gain or cost against your normal rotation. Expected player lines, just below, has each player’s points, rebounds and more.', '#rView .rpcard|Expected Score'],
     ['[Build for Me] fills the whole chart from the stats. [Undo] takes it back.', '#rView [data-rt="build"]'],
     ['Pick the game and tap [Save]. In that game the Stat Tracker shows each sub when the clock gets there, under your name. Other coaches can save their own: both show, side by side.', '#rView .rtsubs'],
-    ['Who’s out tonight, which games to learn from, and your saved plans are here.', '#rView [data-rt="sheet"]']]],
+    ['Set who’s out, pick which games to learn from and find your saved plans here.', '#rView [data-rt="sheet"]']]],
   ['scout', 'Scouting', [
-    ['Every opponent, next game first, with a bar for how much of the scout is filled in. A scout holds their roster, matchups, your notes and plays. From it you can print a packet, open a [Bench Card] or quiz your players.', '#scView .scgrp', async () => { SC.dirty = false; SC.view = 'list'; if (!SC.list) await scLoadList(); renderScout(); }]], [
-    ['You’ve played them before, so “Last time we played them” shows what the scout said next to what they really did.', '#scReview', tourScout],
+    ['Every opponent, next game first, with scout progress. A scout holds their roster, matchups, notes and plays. Print a packet, open a [Bench Card] or quiz your players.', '#scView .scgrp', async () => { SC.dirty = false; SC.view = 'list'; if (!SC.list) await scLoadList(); renderScout(); }]], [
+    ['You’ve played them before. “Last time we played them” compares what the scout said with what they did.', '#scReview', tourScout],
     ['Their roster. Paste it from MaxPreps, then fill in their hand, which way they drive and how to guard them (tap Edit next to a name). Matchups, just below, sets who guards whom.', '#scView form .rpcard|Roster', tourScout],
-    ['The scouting questions. Start with three keys to win. Their offense, their defense and your game plan come after. Leave any of them empty. Rather fill in blanks? Turn that on under Profile.', '#scView form .rpcard|Overview', tourScout],
-    ['Turn a key into a goal, and the report after the game tells you if you hit it.', '#scGoals', tourScout],
+    ['Start with three keys to win, then their offense, their defense and your game plan. Skip any. If you’d rather fill in blanks, turn that on in Profile.', '#scView form .rpcard|Overview', tourScout],
+    ['Make a key a goal, and the postgame report says if you hit it.', '#scGoals', tourScout],
     ['Draw their plays: pick a tool, then drag on the court. Tap a number to place that player. Press [▶] to watch the play step by step.', '#scView fieldset.play', tourScout],
     ['Staff Notes: every coach can add one, with their name and the date on it.', '#scView .rpcard|Staff Notes', tourScout],
     ['[Bench Card]: the scout on one screen, big enough to read during a timeout.', '#scView .rpcard', () => tourScoutView('bench')],
     ['[Quiz]: your players answer questions made from the scout. [Share Quiz] sends them a link, and you see who got what.', '#scView .rpcard', () => tourScoutView('quiz')],
     ['[Print Packet]: one page per team, for players or for staff. This is what it looks like.', '#scPaper', () => tourScoutView('print')]]],
   ['games', 'Games', [
-    [SC_ON ? 'Game day starts here. Tap [+ Track a Game], pick [Shot Clock] or [Stat Tracker], then the game. If the opponent is on your schedule, it’s already filled in.' : 'Game day starts here. Tap [+ Track a Game] to open the Stat Tracker. If the opponent is on your schedule, it’s already filled in.', '#gamesView [data-g="newgame"]', () => { SC.view = 'list'; SC.dirty = false; }]], [
-    [SC_ON ? 'A second iPad can join: [+ Track a Game], [Shot Clock] or [Stat Tracker], then tap the game under Already started. Reports, Lineups and Rotation all come from it.' : 'A game that’s already started is listed first under [+ Track a Game]: tap it to pick it up. Reports, Lineups and Rotation all come from it.', '#gamesView [data-g="newgame"]'],
+    [SC_ON ? 'On game day, tap [+ Track a Game], pick [Shot Clock] or [Stat Tracker], then the game. Scheduled opponents are filled in.' : 'On game day, tap [+ Track a Game] to open the Stat Tracker. Scheduled opponents are filled in.', '#gamesView [data-g="newgame"]', () => { SC.view = 'list'; SC.dirty = false; }]], [
+    [SC_ON ? 'A second iPad joins the same way: pick the game under Already started. Reports, Lineups and Rotation use it.' : 'To pick up a game already started, tap [+ Track a Game]. It’s listed first. Reports, Lineups and Rotation use it.', '#gamesView [data-g="newgame"]'],
     [`Inside the Stat Tracker, [Box score] is live: every player, by ${PERIODS === 2 ? 'half' : 'quarter or half'}, while the game goes on. [Plays] lists every play so you can fix one. [Roster] puts your usual 5 starters on top and has Different number today.`, '#trk .tkcard', () => tourTrk('box')],
-    ['[Settings]: turn off questions and the foul or kill messages you don’t need, set the timeouts per game, track the opponent’s players too, or see when a player’s production usually drops.', '#trk .tkcard', () => tourTrk('set')],
+    ['[Settings]: turn off questions and foul or kill alerts, set timeouts, track their players, or see when a player’s production usually drops.', '#trk .tkcard', () => tourTrk('set')],
     ...(SC_ON ? [['Shot clock tools. [Simple Mode] has fewer buttons. [Set Shot Clock] matches the gym’s clock. [Score Check] compares your score with the scoreboard. [Auto Shot Clock] off means you start it yourself after a basket.' + (SCHOOL.cloud ? ' No signal in the gym? Turn [Cloud Sync] off, and back on after.' : ''), '#toolsPanel, #menuPanel', () => tourClock(true)],
       ['[QR] puts the stats on a second iPad: scan it with that iPad’s camera. Scan again for newer numbers. On a phone it’s in the [Menu].', '#bQR, #bMenu', () => tourClock()]] : []),
-    ['Every game is kept here. Mark it home, away or playoffs, rename the opponent, open its Dashboard or delete it.', '#glist > *']]],
+    ['Every game is saved here. You can mark it home, away or playoffs, rename the opponent, open its Dashboard or delete it.', '#glist > *']]],
   ['profile', 'Profile', [
-    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings, including your clock and foul rules (your real app can save them by name). The demo season lives here too: to practice again, or to learn one page at a time, open the menu, tap [Profile], [Help & Data], then [Open Demo Season].`, '#pfDemo .tmcard', () => profSec('help')]], [
-    ...(SCHOOL.contact ? [['Stuck or found a problem? [Help] answers the usual questions, and [Contact Us] sends us a message. Both are on the sign-in page too. In your real app, [Learn the App] beside [Help] opens this demo. Above, [Export Everything] saves one file with all of your team’s data.', '#pfContact .tmcard', () => profSec('help')]] : []),
-    ['Paste your schedule or roster from MaxPreps and check the list before it saves, or change one line at a time. New games use both. [Import League], further down, adds your league’s teams to Scouting. Name a tournament or summer event on its games, and [Events] sets whether it counts toward the season.', '#pfTeam .tmcard|Schedule', () => profSec('team')],
-    ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Edit Roster] on the roster, just above: graduated seniors are already unticked. Set each player’s height and usual position there too, or switch [Height and position] off: with it on, the Stat Tracker suggests a sub when someone fouls out. [Starters], under Edit Roster, sets who starts in the Tracker, Rotation and Scouting. If a family asks, [Remove a Player], lower down, erases one player’s name.', '#pfTeam .tmcard|Season', () => profSec('team')],
+    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings, including clock and foul rules (your real app can save them by name). The demo lives here too. To practice again or learn one page, open the menu and tap [Profile], [Help & Data], then [Open Demo Season].`, '#pfDemo .tmcard', () => profSec('help')]], [
+    ...(SCHOOL.contact ? [['If you get stuck or find a problem, [Help] answers common questions and [Contact Us] sends us a message. Both are also on the sign-in page. In your real app, [Learn the App] beside [Help] opens this demo. Above, [Export Everything] saves one file with all of your team’s data.', '#pfContact .tmcard', () => profSec('help')]] : []),
+    ['Paste your schedule or roster from MaxPreps, then check it before it saves. You can also edit one line at a time. [Import League], further down, adds your league’s teams to Scouting. Name a tournament or summer event on its games, and [Events] sets whether it counts toward the season.', '#pfTeam .tmcard|Schedule', () => profSec('team')],
+    ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Edit Roster] on the roster, just above: graduated seniors are already unticked. Set each player’s height and usual position there too, or switch [Height and position] off: with it on, the Stat Tracker suggests a sub when someone fouls out. [Starters], under Edit Roster, sets who starts in the Tracker, Rotation and Scouting. If a family asks, [Remove a Player] erases that player’s name. It’s further down the page.', '#pfTeam .tmcard|Season', () => profSec('team')],
     ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and in Settings pick light or dark or delete their account.', '#pfAccounts .tmwin', () => profSec('people')],
       ['Accounts, under [People]: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ' and give them their own page. Coaches start on [Full staff] and every team: tap a name to change it to [Assistant], [View only] or [Custom]. Fans and players are [Normal] (one shared view) or [Custom]. [Change Name] fixes a typo. These accounts are made up: tap anything.' + (SCHOOL.emails ? ' Protect your own sign-in with [Two-Step Sign-In], under [Me].' : '') + (SC_ON ? '' : ' No signal in the gym? [Turn Sync Off] is under [Me].'), '#pfAccounts .tmacct', () => profSec('people')],
       ['Players can sign in too: add one with the Player role and pick their name from your roster. They see their own stats and the team’s, never each other’s. This box sets what else they see, unless you set that player to [Custom].', '#pfAccounts .psee', () => profSec('people')]] : [])]]
@@ -8256,8 +8256,8 @@ function demoBar(d, step) {
   d.classList.add('suguide');
   d.innerHTML = step === 'tour' ? `<form autocomplete="off"><div aria-live="polite"><small data-m="head"></small><p data-m="say"></p><button type="button" class="sumore" data-su="moretext" hidden>More</button></div><div class="tmbtns"><button type="button" data-su="end">End Tour</button><button type="button" data-su="back">Back</button>
       <button type="submit" class="pri">Next</button></div></form>`
-    : `<form autocomplete="off"><div><small>Demo season</small><p>${DEMO.did ? 'That’s the tour. Look around as long as you like, or take another one: nothing here is saved.'
-      : 'Made-up games and players. Tap anything, or take a tour: nothing here is saved.'}</p>
+    : `<form autocomplete="off"><div><small>Demo season</small><p>${DEMO.did ? 'That’s the tour. Look around, or take another. Nothing here is saved.'
+      : 'The games and players are made up. Tap anything or take a tour. Nothing is saved.'}</p>
       <label>Or learn one page <select name="topic"><option value="">Pick a page</option>${tourTopics().map(([t, name, n]) => `<option value="${t}">${escH(name)} (${n})</option>`).join('')}</select></label></div><div class="tmbtns"><button type="button" data-su="tour" ${DEMO.did ? '' : 'class="pri"'}>Quick Tour <small>${setupTour().length} stops</small></button>
       <button type="submit" ${DEMO.did ? 'class="pri"' : ''}>Exit Demo</button></div></form>`;
   clearInterval(SETUP.timer);
@@ -8326,7 +8326,7 @@ function setupGuide() {
   on.forEach((x, i) => { if (!x.classList.contains('suglow')) { x.classList.add('suglow'); if (!i) SETUP.show = true; } });
   const head = `Practice: ${step === 'clock' ? 'shot clock' : 'Stat Tracker'}${now ? `, ${SETUP.n + 1} of ${l.length}` : ''}`;
   const upright = now && step === 'tracker' && [...document.querySelectorAll('#trk .tkturn')].some(x => x.getClientRects().length);
-  const say = upright ? 'Practice needs the screen sideways. Or tap Stop and do it later.' : now ? now[0]() : SETUP.short ? 'Those are the basics. Keep Going has the rest, or tap Done.' : SETUP_DID[step];
+  const say = upright ? 'Practice needs the screen sideways. Or tap Stop and do it later.' : now ? now[0]() : SETUP.short ? 'That’s the basics. Tap Keep Going for the rest, or Done.' : SETUP_DID[step];
   const ready = !now;
   if (q('say').textContent !== say) { q('head').textContent = head; q('say').textContent = say; }
   d.querySelector('button[type="submit"]').hidden = !ready;
@@ -8377,9 +8377,9 @@ function setupScreen(step, again) {
     `<button type="button" data-su="pick" data-k="${k}" data-c="${c}" aria-label="${n}" title="${n}" aria-pressed="${c === cur}" style="background:${c}"></button>`).join('')}
     <label class="suown">Your own<input type="color" name="${k}" value="${cur}"></label></div>`;
   const body = {
-    welcome: () => `<h2>Set Up Your Team</h2><p>Track the ${SC_ON ? 'shot clock' : 'game'} and every player’s stats.</p><p>Give your coaches a report at halftime and after the game.</p><p>Setup takes about 5 minutes, and you can change any of it later on the Profile tab.</p>
+    welcome: () => `<h2>Set Up Your Team</h2><p>Track the ${SC_ON ? 'shot clock' : 'game'} and every player’s stats.</p><p>Coaches get a report at halftime and after the game.</p><p>It takes about 5 minutes. You can change anything later in Profile.</p>
       <div class="tmbtns"><button type="submit" class="pri">Get Started</button></div>
-      ${REPORT_STORE ? '<button type="button" class="tmlink" data-su="signin">My team is already set up. Sign in</button>' : ''}`,
+      ${REPORT_STORE ? '<button type="button" class="tmlink" data-su="signin">My team’s already set up. Sign in</button>' : ''}`,
     team: () => { const c = TEAMSET.color || SCHOOL.color; let o = TEAMSET.opp || SCHOOL.opp;
       if (colorsClose(c, o)) setupOpp(c);
       o = TEAMSET.opp || SCHOOL.opp;
@@ -8389,7 +8389,7 @@ function setupScreen(step, again) {
       <details><summary>Change the opponent&rsquo;s color</summary>${swatches('opp', o)}</details>
       <p>How your clock will look</p><div class="suprev"><span style="background:var(--south)">${escH(TEAMSET.name || 'Your team')}</span><span style="background:var(--opp)">Opponent</span></div><p data-m="cnote" role="status"></p>
       <details ${levelsText() ? 'open' : ''}><summary>JV or other teams (optional)</summary>${levelPills('name="tlevels"')}<p>${LEVEL_HINT}</p></details>${btns()}`; },
-    rules: () => `<h2>Set Your League&rsquo;s Rules</h2><p>Used for every game, old ones too, so set them before your first one.</p>${SCHOOL.shotClock ? '<p>High school: choose your state. College: tap a button. Club: type your own numbers.</p>' : ''}
+    rules: () => `<h2>Set Your League&rsquo;s Rules</h2><p>These apply to every game, past ones too. Set them before your first.</p>${SCHOOL.shotClock ? '<p>High school: pick your state. College: tap a button. Club: enter your own.</p>' : ''}
       ${SCHOOL.shotClock ? `<label>State (high school)${stateSelect(TEAMSET.state)}</label><p data-statenote role="status">${escH(stateNote(TEAMSET.state))}</p>` : ''}
       ${SCHOOL.shotClock ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="r_clock" style="width:auto" ${(TEAMSET.rules || {}).clock === false ? '' : 'checked'}>We play with a shot clock</label>` : ''}
       ${rulesPickHTML((TEAMSET.rules || SCHOOL.rules).periods)}
@@ -8398,7 +8398,7 @@ function setupScreen(step, again) {
         `<label class="surule" ${/shot|reset/.test(k) && (!SCHOOL.shotClock || (TEAMSET.rules || {}).clock === false) ? 'hidden' : ''}>${l}<input name="r_${k}" type="number" inputmode="numeric" step="1" min="${RULE_MAX[k][0]}" max="${k === 'q' && (TEAMSET.rules || SCHOOL.rules).periods === 2 ? HALF_MAX : RULE_MAX[k][1]}" required value="${(TEAMSET.rules || SCHOOL.rules)[k]}"></label>`).join('')}
       <h3>Fouls</h3>
       ${BONUS_LABELS.map(([k, l]) => `<label class="surule">${l}<input name="r_${k}" type="number" inputmode="numeric" step="1" min="${BONUS_MAX[k][0]}" max="${BONUS_MAX[k][1]}" required value="${bonusOf(TEAMSET.rules || SCHOOL.rules)[k]}"></label>`).join('')}
-      <p>Not sure? Check your rule book or ask your athletic director. <b>+ New Rules</b> saves these numbers under a name.${levels().length ? ' A team with different rules can be set later under Profile &gt; Teams in Your Program.' : ''}</p>${btns()}`,
+      <p>If you’re not sure, check the rule book or ask your AD. <b>+ New Rules</b> saves these numbers under a name.${levels().length ? ' A team with different rules can be set later under Profile &gt; Teams in Your Program.' : ''}</p>${btns()}`,
     account: () => teamAuth() ? `<h2>Your Account</h2><p>You&rsquo;re signed in as <b>${escH(teamAuth().user.name)}</b>. Tap Next to save your team to the cloud.</p>${btns()}`
       : `<h2>Create Your Account</h2><p>You&rsquo;re the owner: you add the other coaches and choose what they see.</p>
       <label>Your name<input name="fullname" autocomplete="name" maxlength="40"></label>
@@ -8408,7 +8408,7 @@ function setupScreen(step, again) {
       <label>Setup code (it came with the app)<input name="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>${agreeBox()}${btns('Create Account')}`,
     staff: () => {
       const a = setupAccounts() && teamAuth();
-      if (!a) return `<h2>Name Your Coaches</h2><p>Each coach gets their own page in the game report. Leave a line empty to leave that page out.</p>
+      if (!a) return `<h2>Name Your Coaches</h2><p>Each coach gets a report page. Leave a line blank to skip it.</p>
         ${SCHOOL.pages.map((p, n) => `<label ${n > 2 && !p.sections ? 'hidden' : ''}>Page ${n + 1}<input name="c_${p.id}" value="${p.sections && !(p.name === p.name0 && /^Coach \d+$/.test(p.name)) ? escAttr(p.name) : ''}" maxlength="40" autocapitalize="words" autocomplete="off" placeholder="Coach ${n + 1}"></label>`).join('')}
         <button type="button" class="tmlink" data-su="more">+ Add Another Coach</button>${btns('Done', SETUP.again ? '' : 'Later')}`;
       if (!SETUP.rows) SETUP.rows = [{ me: true, name: a.user.name, role: 'coach' }, setupRow()];
@@ -8425,11 +8425,11 @@ function setupScreen(step, again) {
         <button type="button" class="tmlink" data-su="rmrow" data-n="${n}">Remove</button>${x.err ? `<div class="tmerr">${escH(x.err)}</div>` : ''}</fieldset>`).join('')}
       <button type="button" class="tmlink" data-su="addrow">+ Add Someone</button>${SETUP.rows.some(x => x.role === 'fan') ? `<div class="sufan">Fans can see these tabs: ${FAN_TABS.filter(([t]) => FAN_USUAL.includes('tab-' + t)).map(([t, l]) => `<label class="tmchk"><input type="checkbox" data-fan="tab-${t}" ${(SETUP.fanTabs || ['tab-season', 'tab-players']).includes('tab-' + t) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}${SETUP.rows.some(x => x.role === 'player') || SETUP.made.some(x => x.role === 'player') ? playersSeeBox() : ''}${SETUP.rows.some(x => !x.me) ? btns('Create Accounts', 'Later') : btns('Done')}`;
     },
-    trackers: () => `<h2>Add Location Tracking?</h2><p>You already have ${SC_ON ? 'the Stat Tracker and the Shot Clock' : 'the Stat Tracker'}. Locations is optional. Each tracker is one person on one device.</p>${trackGuideHTML(true)}
-      <label class="htpos"><input type="checkbox" name="loc"${locOn() ? ' checked' : ''}> Use Location tracking<small>Unticked, it stays hidden. You can change this later on the Profile tab.</small></label>${btns()}`,
-    roster: () => `<h2>Add Your Roster</h2><p>Copy your MaxPreps roster page and paste it here, or type one player per line: number, then name. To give a player a usual position for Rotation, add (Pos 1) to (Pos 5) after the name. You can skip this and add it later.</p>
+    trackers: () => `<h2>Add Location Tracking?</h2><p>Locations is optional. Each tracker takes one person on one device.</p>${trackGuideHTML(true)}
+      <label class="htpos"><input type="checkbox" name="loc"${locOn() ? ' checked' : ''}> Use Location tracking<small>If it’s off, it stays hidden. You can change this later in Profile.</small></label>${btns()}`,
+    roster: () => `<h2>Add Your Roster</h2><p>Paste your MaxPreps roster page, or type one player per line: number, then name. For Rotation, add (Pos 1) to (Pos 5) after a name. You can do this later.</p>
       <label>Players<textarea name="roster" rows="10" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label><p>Tap your starters (up to 5).</p><div data-starters>${starterPills(rosterRows(rosterText()).filter(p => p.name), teamStarters())}</div>${htPosBox()}${btns('', true)}`,
-    schedule: () => `<h2>Add Your Schedule</h2><p>Copy your whole MaxPreps schedule page and paste it here, or type one game per line. @ means away, (Neutral) at the end means a neutral site. Tournaments and summer ball can be named as events later, on the Profile tab. You can skip this and add it later.</p>
+    schedule: () => `<h2>Add Your Schedule</h2><p>Paste your MaxPreps schedule page, or type one game per line. @ is away; end with (Neutral) for a neutral site. Name tournaments and summer ball later in Profile. You can do this later.</p>
       <label>Games<textarea name="schedule" rows="10" autocapitalize="words" spellcheck="false" placeholder="12/18 5:00p Central&#10;1/5 7:00p @ Northside">${escH(scSchedText(schedGames()))}</textarea></label>
       <details><summary>Add Your League (optional)</summary><label>${LEAGUE_HINT}<textarea name="leagues" rows="6" spellcheck="false" placeholder="5A · Metro League: Lincoln, Central, Northside">${escH(leagueText())}</textarea></label></details>${btns('', true)}`
   }[step]();
@@ -8722,11 +8722,11 @@ function tabsShowOn(root) {
    points at what their account shows, so it needs no made-up data. [what to say, what to outline (first one on screen)] */
 const COACH_TOUR_KEY = 'shotclock.coachTour';
 const COACH_TOUR = [
-  ['Put the app on your home screen so it opens like any other. iPhone: in Safari tap [Share], then [Add to Home Screen]. Android: in Chrome tap [⋮], then [Add to Home screen].', ''],
-  ['[Home] has your next game and, under it, your team’s games. A game shows up once its first box score is in, and updates by itself while it’s being played.', '[data-t="games"]'],
-  ['Open a game’s report here. In it, tap a stat with a dotted underline to see what it means, or type a stat or player in the search box.', '.chact button'],
-  ['The other tabs add up your games. You see the ones your account can open. On a phone, [More] shows them all.', '.tabs'],
-  ['[Settings] has [Help], which answers the usual questions and can show you this again, and [Learn the App], a practice copy with made-up games.', '[data-t="settings"]']];
+  ['Add it to your home screen. iPhone: in Safari tap [Share], then [Add to Home Screen]. Android: in Chrome tap [⋮], then [Add to Home screen].', ''],
+  ['[Home] has your next game and your team’s games. A game appears with its first box score and updates live.', '[data-t="games"]'],
+  ['Open a game’s report here. Tap a dotted stat for its meaning, or search a stat or player.', '.chact button'],
+  ['The other tabs total your games. On a phone, [More] shows them all.', '.tabs'],
+  ['[Settings] has [Help] (common questions, and this tour again) and [Learn the App], a practice copy.', '[data-t="settings"]']];
 const COACH_TOUR_AT = { n: 0, timer: 0 };
 function coachTour() {
   if (!$('coachHome') || $('setupScreen')) return;
@@ -8775,24 +8775,24 @@ function helpScreen() {
   const a = teamAuth(), cloud = !!REPORT_STORE || !!DEMO;
   const q = [
     ['Put it on your home screen', 'iPhone: open the app in Safari, tap Share, then Add to Home Screen. Android: in Chrome tap ⋮, then Add to Home screen.'],
-    ['What does a stat mean?', 'In a report, tap any stat with a dotted underline.'],
-    ...(playerNow() ? [['What can I see?', 'Your own stats, your team’s numbers, the schedule and the coaches’ goals. Your coaches decide whether you also see anything else.'],
-      ['My stats are missing', 'Stats come from a game’s final box score. If a game you played in shows nothing for you, ask your team’s owner to check which player your account is.']] : []),
-    ['A report page is long', 'Jump to a Section, at the top of the long pages, takes you to a part. What’s This? under a card explains its numbers, and on a phone All Columns shows the rest of a table.'],
+    ['What does a stat mean?', 'Tap any dotted-underlined stat in a report.'],
+    ...(playerNow() ? [['What can I see?', 'You can see your stats, team numbers, the schedule and coaches’ goals. Your coaches can add more.'],
+      ['My stats are missing', 'Stats come from final box scores. If you played and see nothing, ask your owner to check which player your account is.']] : []),
+    ['A report page is long', 'Jump to a Section skips ahead. What’s This? explains a card. On phones, All Columns shows the full table.'],
     ['When is the next game?', 'Home shows it, with a countdown. The owner keeps the schedule on the Profile tab.'],
     ...(fanNow() ? [] : [['Getting ready for a game', 'Tap Pre-Game Sheet on Home: notes, the last meeting, the last 5 games, team goals and who’s hot.']]),
     ...(cloud ? [
-      ['I forgot my password', SCHOOL.emails ? 'Tap Forgot password? on the sign-in page.' : 'Ask your team’s owner to set a new one. If you are the owner, tap Owner locked out? on the sign-in page and use your team’s setup code.'],
+      ['I forgot my password', SCHOOL.emails ? 'Tap Forgot password? on the sign-in page.' : 'Ask your owner for a new one. Owners: tap Owner locked out? on the sign-in page and use your setup code.'],
       ['A game isn’t in the list', 'It shows up once its first box score is in. Wait a minute, then tap Refresh.'],
       ...(levels().length ? [['Where is the JV or varsity game?', 'Pick the team at the top. The games list and season numbers show only the team picked.']] : []),
       ['The report is locked until the final box score', 'Once the 2nd half starts, it opens by itself when the final box score is in.'],
-      ['No signal in the gym', 'A coach’s phone keeps the last two reports it opened, so those still open.'],
+      ['No signal in the gym', 'Your phone keeps the last two reports you opened.'],
       ['Someone texted me a report link', 'It opens without signing in. The Advanced page and coaches’ goals need the signed-in app.']] : []),
-    ...((a ? a.user.role === 'owner' : !REPORT_STORE) ? [['A family wants their player’s name removed', 'Profile, then Remove a Player. It erases the name and number from every season; scores and team totals stay. It can’t be undone.']] : []),
+    ...((a ? a.user.role === 'owner' : !REPORT_STORE) ? [['A family wants their player’s name removed', 'Profile, then Remove a Player. It erases their name and number from every season. Scores and team totals stay. You can’t undo it.']] : []),
     ...(playerNow() ? [] : [['The Advanced page is empty', 'It needs the game’s play-by-play, from the Stat Tracker or an imported file.']]),
-    ['A number looks wrong', `A box score number is only as good as what was entered${SC_ON ? ', and the shot clock numbers depend on who ran the clock' : ''}. Tell your team’s owner which game, page and stat.`],
+    ['A number looks wrong', `Numbers are only as good as what was entered${SC_ON ? ' and how the clock was run' : ''}. Tell your owner the game, page and stat.`],
     ['A bar says “New version available”', 'Tap Update Now. It takes a second and keeps you signed in.'],
-    ...(DEMO ? [] : [['I want to learn more', `Close this and tap ${$('startScreen') ? 'Open Demo Season' : 'Learn the App, next to Help on Profile or Settings'}. That opens the demo season, a practice copy with made-up games, where you can pick one page to learn. It shows staff pages too, and nothing in it is saved.`]])];
+    ...(DEMO ? [] : [['I want to learn more', `Close this and tap ${$('startScreen') ? 'Open Demo Season' : 'Learn the App, next to Help on Profile or Settings'}. It’s a practice copy with made-up games, staff pages included. Nothing is saved.`]])];
   const tour = a && ['coach', 'fan', 'player'].includes(a.user.role) && $('coachHome');
   teamWin(`<h2>Help</h2>${q.map(([t, x]) => `<details><summary>${t}</summary><p>${x}</p></details>`).join('')}
     <details><summary>What does each tracker get us?</summary>${trackGuideHTML()}</details>
@@ -9226,7 +9226,7 @@ function rematchGameHTML(p) {
   } else {
     const tr = T => (T.total.chains ? pct0(T.total.to / T.total.chains) : '—');
     h += tbl(line('Points per possession', ppp(st.A.total.pts, st.A), ppp(st.B.total.pts, st.B)) + line('Turnovers (% of possessions)', tr(st.A), tr(st.B)))
-      + '<p class="rpnote">No final box score for that game, so shooting and rebounding aren&rsquo;t here.</p>';
+      + '<p class="rpnote">That game has no final box score, so there’s no shooting or rebounding.</p>';
   }
   // Their offense by the shot clock: share of their possessions and points per possession in each part of the clock
   const rolls = st.B.rollups.filter(r => r.key !== NSC_KEY), nB = rolls.reduce((s, r) => s + r.b.poss, 0);
@@ -9267,8 +9267,8 @@ function theirMeetingsHTML(games) {
 // The card: every earlier meeting (newest first), or why there's none
 function rematchHTML(g, prevs) {
   const opp = escH(tn(g).B);
-  if (!oppNamed(tn(g).B)) return '<div class="rpnote" style="margin:0">This game&rsquo;s opponent has no name, so there&rsquo;s no earlier meeting to show.</div>';
-  if (!prevs.length) return `<div class="rpnote" style="margin:0">First meeting with ${opp} this season: no earlier final game against them is saved.</div>`;
+  if (!oppNamed(tn(g).B)) return '<div class="rpnote" style="margin:0">This opponent has no name, so we can’t find an earlier meeting.</div>';
+  if (!prevs.length) return `<div class="rpnote" style="margin:0">First meeting with ${opp} this season. No earlier final game against them is saved.</div>`;
   return prevs.map(rematchGameHTML).join('<hr class="rmsep">')
     + theirMeetingsHTML(prevs) + '<p class="rpnote">Earlier final games against the same opponent, newest first.</p>';
 }
@@ -9315,7 +9315,7 @@ async function rematchLoad(curId) {
 function rematchBlock(g) {
   if (!RP.standalone) return rematchHTML(g, rematchLocal(g));
   const id = RP.back && COACH.open && COACH.open.id;
-  if (!id) return '<div class="rpnote" style="margin:0">The last meeting with this opponent shows in the team app: sign in on the Coaches page to see it.</div>';
+  if (!id) return '<div class="rpnote" style="margin:0">To see the last meeting with this opponent, sign in to the team app on the Coaches page.</div>';
   if (RM.for !== id || !RM.state) { setTimeout(() => rematchLoad(id), 0); return '<div class="rpnote" style="margin:0">Loading the last meeting&hellip;</div>'; }
   if (RM.state === 'busy') return '<div class="rpnote" style="margin:0">Loading the last meeting&hellip;</div>';
   if (RM.state === 'fail') return '<div class="rpnote" style="margin:0">Couldn&rsquo;t load the last meeting (no signal?). Tap <b>Refresh</b> on the games list and open the report again.</div>';
@@ -9434,19 +9434,19 @@ const HEAT_ROWS = [...TEAM_ROWS, 'pppEarly', 'pppMid', 'pppLate', 'pppLast5', 's
    lists them all. Add an entry here when a new stat goes in. ---- */
 const GLOSSARY = [
   { id: 'poss', term: 'Possessions (Poss)', match: ['Possessions', 'Poss'],
-    def: 'One trip down the floor. It ends with a made or missed shot the other team rebounds, a turnover, or free throws. An offensive rebound keeps the same possession. Counted by the shot clock app. In Per 100 tables, a player&rsquo;s Poss is our possessions while they were on the floor, estimated from their minutes.' },
+    def: 'One trip down the floor. It ends with a made or missed shot the other team rebounds, a turnover, or free throws. An offensive rebound keeps the same possession. The shot clock app counts them. In Per 100 tables, a player&rsquo;s Poss is our possessions while they were on the floor, estimated from their minutes.' },
   { id: 'ppp', term: 'Points per possession (PPP)', match: ['Points per possession', 'PPP', /^PPP, /],
     def: 'Points ÷ possessions. The cleanest measure of scoring, since pace doesn&rsquo;t change it. Around 1.00 is average for high school; 1.20+ is very good.' },
   { id: 'efg', term: 'Effective field goal % (eFG%)', match: ['eFG%'],
-    def: 'Field goal % with a made 3 counted as 1.5 makes, since it&rsquo;s worth 50% more: (FGM + 0.5 × 3PM) ÷ FGA. Going 2 for 4 on 3s gives the same eFG% (75%) as going 3 for 4 on 2s.' },
+    def: 'Field goal % where a made 3 counts as 1.5 makes, since it’s worth 50% more: (FGM + 0.5 × 3PM) ÷ FGA. Going 2 for 4 on 3s gives the same eFG% (75%) as going 3 for 4 on 2s.' },
   { id: 'ts', term: 'True shooting % (TS%)', match: ['TS%'],
-    def: 'Shooting efficiency with 2s, 3s and free throws together: PTS ÷ (2 × (FGA + 0.44 × FTA)). It can go above 100% for a player who makes nearly every 3.' },
+    def: 'Shooting efficiency across 2s, 3s and free throws: PTS ÷ (2 × (FGA + 0.44 × FTA)). It can go above 100% for a player who makes nearly every 3.' },
   { id: 'pps', term: 'Points per shot (PTS/shot)', match: ['PTS/shot'],
     def: 'Points from field goals ÷ field goal attempts (free throws left out). 1.00 is solid, 1.20+ is great.' },
   { id: 'ftr', term: 'Free throw rate (FT rate)', match: ['Free throw rate (FTA/FGA)', 'FT rate'],
     def: 'Free throw attempts ÷ field goal attempts: how often a team or player gets to the line. 0.40+ is a lot.' },
   { id: 'tpar', term: '3-point attempt rate (3PA rate)', match: ['3-point attempt rate (3PA/FGA)', '3PA rate'],
-    def: 'The share of shots that are 3s: 3PA ÷ FGA. It shows how a team or player plays, not how well.' },
+    def: 'The share of shots that are 3s: 3PA ÷ FGA. It shows style, not how well they shoot.' },
   { id: 'orebPct', term: 'Offensive rebound % (OREB%)', match: ['Offensive rebound %', 'OREB%'],
     def: 'Of our missed shots, the share we got back: our OREB ÷ (our OREB + their DREB). For a player, the share of those rebounds they grabbed while on the floor (estimated from their minutes).' },
   { id: 'drebPct', term: 'Defensive rebound % (DREB%)', match: ['Defensive rebound %', 'DREB%'],
@@ -9480,13 +9480,13 @@ const GLOSSARY = [
   { id: 'change', term: 'Change (compare seasons)', match: ['Change'],
     def: 'The newer season minus the older one (Players tab, Compare seasons). Percentages show the difference: 40% to 45% is +5.0%. Green ▲ = better, red ▼ = worse, so fewer turnovers are green.' },
   { id: 'pm', term: 'Plus-minus (+/-)', match: ['+/-', '+/-/32', 'Player +/-', 'Plus-minus'],
-    def: 'The score margin while a player was on the floor: our points minus theirs. It depends a lot on their teammates.' },
+    def: 'Our points minus theirs while a player was on the floor. Teammates affect it a lot.' },
   { id: 'zones', term: 'Shot clock zones (Early / Mid / Late / Last 5)', match: [/^(Early|Mid|Late|Last 5) \(/, 'No shot clock', 'Shot clock summary', 'Shot Clock Summary'],
     def: 'Seconds left on the shot clock when the possession ended: ' + ROLLUPS.slice(0, 3).map(([lo, hi, k]) => `${k} ${hi}–${lo}, `).join('') + 'Last 5 = 5–0. No shot clock = the game clock was under the shot clock, so it was off.' },
   { id: 'locZones', term: 'Shot zones', match: ['Zone', 'Points per shot'],
     def: 'Where a shot was taken, from the Locations tracker: at the rim (within 4 feet), paint, mid-range left or right, and corner, wing and top-of-the-key 3s. Points per shot = points scored there ÷ shots there; free throws aren’t counted.' },
   { id: 'locTagged', term: 'Points per tagged possession', match: ['Per tag', 'Tagged'],
-    def: 'Points scored ÷ the shots and turnovers tagged with that action or coverage (a turnover counts as 0). Only what was tagged, not every possession.' },
+    def: 'Points scored ÷ the shots and turnovers tagged with that action or coverage (a turnover counts as 0). Only tagged possessions count.' },
   { id: 'avgSecs', term: 'Seconds per possession', match: ['Avg seconds per possession', 'Sec/poss'],
     def: 'Average game time a possession took. Higher = slower, more patient pace.' },
   { id: 'late', term: 'Possessions ending late', match: ['Possessions ending late (14–0 left)'],
@@ -9494,7 +9494,7 @@ const GLOSSARY = [
   { id: 'lateTo', term: 'Turnover rate when late', match: ['Turnover rate when late (14–0)'],
     def: 'Of the possessions that reached 14 or fewer seconds on the shot clock, the share that ended in a turnover.' },
   { id: 'scp', term: 'Second-chance points (estimate)', match: ['Second-chance points (estimate)'],
-    def: 'Points on possessions that started with an offensive rebound, from the shot clock app. An estimate, since the box score export doesn&rsquo;t include them.' },
+    def: 'Points on possessions that started with an offensive rebound, from the shot clock app. It’s an estimate, because the box score export leaves them out.' },
   { id: 'ato', term: 'After-timeout plays (ATO)', match: ['After-timeout PPP', 'After-timeout turnover rate'],
     def: 'The first trip down the floor after a team calls its own timeout and has the ball: the play drawn up in the huddle. A timeout called during a possession counts that possession; an offensive rebound keeps the same trip. PPP = points per trip, turnover rate = share of those trips ending in a turnover. The opponent&rsquo;s column is our defense after their timeouts. A timeout with no team marked on the shot clock iPad isn&rsquo;t counted.' },
   { id: 'goals', term: 'Goals', match: ['Goals', 'Season goals', 'Season Goals'],
@@ -9504,7 +9504,7 @@ const GLOSSARY = [
   { id: 'run', term: 'Scoring run', match: ['Biggest run', 'Runs of 8+ points', 'Runs of 8+ Points'],
     def: 'Points in a row by one team before the other team scores, from the shot clock app&rsquo;s possessions.' },
   { id: 'margin', term: 'Score margin chart', match: ['Score margin', 'Score Margin'],
-    def: 'Our lead or deficit over the whole game, after every score: above the line we led, below it we trailed. Tap it for the score at that moment. From the shot clock app&rsquo;s points, so the end can differ a little from the box score.' },
+    def: 'Our lead or deficit over the whole game, after every score: above the line we led, below it we trailed. Tap it for the score at that moment. It uses the shot clock app’s points, so the end can differ a little from the box score.' },
   { id: 'hot', term: 'Who’s Hot', match: [/^Who.s hot/, 'Hot or cold vs their season'],
     def: 'Players whose Game Score per 32 minutes this game is 5 or more above (hot) or below (cold) their own rate in our other games with a final box score. Needs 4:00 this game, and 2 earlier games with 8:00 in all.' },
   { id: 'minPace', term: 'Minutes on pace', match: [/^Minutes on pace/, 'On pace for'],
@@ -9555,7 +9555,7 @@ const GLOSSARY = [
   { id: 'prDrop', term: 'Drops off', match: ['Drops off'],
     def: 'The first stretch of minutes, after their best one, where they are 15% or more below their own average (for turnovers: 15% or more above). &ldquo;&minus;20% at 4 min&rdquo; = from their 4th minute on the floor they produce 20% less than usual. &ldquo;Holds up&rdquo; = no stretch after their best falls that far.' },
   { id: 'luMin', term: 'Minutes together', match: ['Minutes together', 'Games together'],
-    def: 'How long these players were on the floor at the same time, from the play-by-play, over the games the filters pick. Read it first: under 5:00 is too small to trust, under 10:00 is still a small sample. Going 3 for 3 from deep in 2 minutes is luck until it keeps happening.' },
+    def: 'How long these players were on the floor at the same time, from the play-by-play, over the games the filters pick. Check this first: under 5:00 is too little to trust, and under 10:00 is still small. Going 3 for 3 from deep in 2 minutes is luck until it keeps happening.' },
   { id: 'luPreset', term: 'Preset Lineups', match: ['Preset lineups', 'Preset Lineups'],
     def: 'The best 5-player lineup for one stat (3-point %, net rating, defense…) among the lineups that played at least the chosen time together (5:00 unless you pick another) and had enough of a sample for that stat (for example 20+ possessions for net rating, or 4+ three-point attempts for 3-point %). Ties go to the lineup with more minutes. Pick a lineup: choose 5 players for one exact lineup, or 2–4 to see every minute they shared the floor.' },
   { id: 'luReb', term: 'Rebound % (REB%)', match: ['Rebound % (REB%)'],
@@ -9565,7 +9565,7 @@ const GLOSSARY = [
   { id: 'grGroup', term: 'Groupings (together, without, alone)', match: ['Together vs apart', 'Together vs Apart', 'Who is missing', 'Who Is Missing', 'Player stats in this group', 'Player Stats in This Group'],
     def: 'From the play-by-play, for 2 to 4 players you pick. Together = every minute all of them were on the floor. Who is missing lists every other way they split up: who of your picked players was on the floor, with the others sitting and whoever else filling the five. Counts are per 100 possessions (ours for offense, theirs for defense) or per 32 minutes, so stretches of different lengths compare fairly. Better together or worse together says how much the whole group beat or trailed that line. Small sample = under 20 possessions either way; those are shown in gray.' },
   { id: 'grPairs', term: 'Best Pairs', match: ['Best pairs', 'Best Pairs'],
-    def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. Only pairs with 20+ of our possessions and 20+ of theirs together are ranked (until one has, the pairs with the most minutes are shown instead).' },
+    def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. A pair needs 20+ of our possessions and 20+ of theirs together to be ranked. Until one does, you see the pairs with the most minutes.' },
   // Charts tab
   { id: 'chTrend', term: 'Trend line and r (Charts)', match: ['Trend line'],
     def: 'The straight line that best fits the dots (least squares). r says how closely the two stats move together, from −1 to +1: + = when one goes up the other tends to go up, − = the other tends to go down, near 0 = no real link. Under 0.2 (either way) no real link, 0.2–0.4 weak, 0.4–0.7 moderate, 0.7+ strong. It shows the stats go together, not that one causes the other, and with few dots it swings a lot. Average lines: dashed lines at the average across and the average up; they split the chart into four corners (above/below average on each stat).' },
@@ -9586,7 +9586,7 @@ const GLOSSARY = [
     def: `Each player&rsquo;s own plays in the last minutes of the ${PERIODS === 2 ? '2nd half' : '4th quarter'} and overtime, from the play-by-play. <b>To change what counts as late</b>, use the Time left and Score buttons at the top of the Endgame tab. A late sample is tiny, so Expect blends it with the player&rsquo;s rate over all their plays, as if 5 more tries at that rate. Each list shows the top 3 by Expect, and Go to names the first. Grey late numbers are under 5 tries, too few to tell on their own. Needs at least one late try, and 5 or more all game, to be ranked. Turnovers are out of the plays a player finished: shots, 0.44 per free throw attempt, and turnovers.` },
   // Compare tab
   { id: 'cmpOpinion', term: 'Stat opinion (Compare)', match: ['Stat opinion', 'Stat Opinion'],
-    def: 'A plain summary of the two picked players, written by fixed rules from the numbers above (no AI: same numbers, same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when they are clearly ahead (10% or more, or 3 points for TS% and TOV%). Then it says whether minutes and leads agree. Facts only, not a lineup decision: defense away from the box score, matchups, effort and practice aren’t in it. Needs 10:00 or more each. Only accounts the owner allows see it.' }
+    def: 'A plain summary of the two picked players, written by fixed rules from the numbers above (no AI: same numbers, same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when they are clearly ahead (10% or more, or 3 points for TS% and TOV%). Then it says whether minutes and leads agree. These are facts, not a lineup call. It can’t see matchups, effort, practice or defense that misses the box score. Needs 10:00 or more each. Only accounts the owner allows see it.' }
 ];
 if (!SC_ON) {
   for (const id of ['zones', 'avgSecs', 'late', 'lateTo']) GLOSSARY.splice(GLOSSARY.findIndex(e => e.id === id), 1);
@@ -9886,7 +9886,7 @@ function goalEditorHTML(page, g) {
   const kind = d0 ? d0.kind : 'dec';
   return `<div class="rpadd" data-r="goalsclose"><div class="rpaddcard"><div class="rphead" style="margin:0"><div class="rptitle" style="font-size:var(--fs-body)">Goals</div>
       <div class="rpbtns"><button class="rpclose" data-r="goalsclose">Done</button></div></div>
-      <div class="rpnote" style="margin:6px 0 0">Every coach&rsquo;s goals. Each one shows at the top of its own page and on the Goals page, for everyone who opens them.
+      <div class="rpnote" style="margin:6px 0 0">Every coach&rsquo;s goals. Everyone sees each goal at the top of its page and on the Goals page.
         You can change the goals on pages you may edit.</div>
       ${groups}
       <h4>${eq ? 'Change This Goal' : 'Add a Goal'}</h4>
@@ -10008,7 +10008,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   const top = tk.filter(x => x.score >= 0.5).sort((a, b) => b.score - a.score).slice(0, 3);
   const takeaways = top.length
     ? `<ul class="rptk">${top.map(x => `<li><span class="tkm ${x.good ? 'good' : 'bad'}">${x.good ? '▲' : '▼'}</span><span>${x.html}</span></li>`).join('')}</ul>`
-    : '<div class="rpnote" style="margin:0">No big gaps between the teams yet.</div>';
+    : '<div class="rpnote" style="margin:0">No big gaps yet.</div>';
 
   // Shot clock summary: possessions, PPP and eFG% by seconds left when the possession ended (shot clock app)
   const cell = b => { const m = metrics(b, true); return `<b>${b.poss}</b> poss<small>${dec2(m.ppp)} PPP · ${pct0(m.efg)} eFG</small>`; };
@@ -10212,7 +10212,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   const hotBlock = !(secs.includes('hot') || secs.some(s => /^c_hot_/.test(s))) ? '' : (() => {
     if (!rateList.length) return rateNone;
     const base = playerSeasonBase(g.gameId, g.created);
-    if (!base.size) return '<div class="rpnote" style="margin:0">Season averages come from our other games with a final box score: none on this device yet.'
+    if (!base.size) return '<div class="rpnote" style="margin:0">Season averages need other games with a final box score. This device has none yet.'
       + (standalone ? ' Opened from the coaches&rsquo; app, they download the first time a report is opened.' : '') + '</div>';
     const rows = rateList.map(p => {
       const s = base.get(baseKey(p.no, p.name, box.players.map(x => x.name))), ok = s && s.gp >= 2 && s.min >= 480;
@@ -10267,7 +10267,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     ? qTable('A') + qTable('B')
       + '<p class="rpnote">From the shot clock app. Poss = possessions (an offensive rebound keeps the same possession). PPP = points per possession; '
       + 'green/red = better/worse than the other team that ' + PER_WORD.toLowerCase() + '. ' + (SC_ON ? 'Sec/poss = average seconds of game time per possession (higher = slower pace). ' : '')
-      + (g.simple ? 'Simple Mode: free throws aren&rsquo;t counted in points. ' : '') + '</p>'
+      + (g.simple ? 'Simple Mode: points don’t include free throws. ' : '') + '</p>'
     : '<div class="rpnote" style="margin:0">No possessions yet.</div>';
 
   // Player box (All Stats). post: also EFF and AST/TO (Players page)
@@ -10337,12 +10337,12 @@ function reportHTML(g, box, standalone, pageId, half) {
     + '<p class="rpnote">Gap = shot clock minus box score. A gap means one tracker missed or mis-tapped something: '
     + 'check that possession on the shot clock iPad (Dashboard, More, View Possessions, then Edit), or fix the play in the Stat Tracker (Plays). '
     + 'Steals: the shot clock counts every live-ball turnover as a steal. '
-    + (g.simple ? 'This game was tracked in Simple Mode, so free throws made and assists weren’t tracked on the shot clock.' : '') + '</p>';
+    + (g.simple ? 'This game used Simple Mode, so the shot clock didn’t track made free throws or assists.' : '') + '</p>';
 
   // Game flow and Kills (shot clock app possession log)
   const fl = gameFlow(g);
-  const flowNote = fl.unknownFT ? `<p class="rpnote">${fl.simple ? 'Simple Mode: free throws aren&rsquo;t counted, so' : 'Some free throw trips have no &ldquo;made&rdquo; count, so'} `
-    + 'those trips are left out of runs and kill streaks.</p>' : '';
+  const flowNote = fl.unknownFT ? `<p class="rpnote">${fl.simple ? 'Simple Mode doesn’t count free throws, so' : 'Some free throw trips have no &ldquo;made&rdquo; count, so'} `
+    + 'runs and kill streaks skip those trips.</p>' : '';
   const bestRun = t => fl.runs.filter(x => x.team === t).sort((a, b) => b.pts - a.pts)[0];
   const runTxt = x => (x ? `<b>${x.pts}–0</b><small>${x.start === x.end ? periodLabel(x.end.p) + ' ' + fmtGC(x.end.endMs) : `${periodLabel(x.start.p)} ${fmtGC(x.start.endMs)} → ${periodLabel(x.end.p)} ${fmtGC(x.end.endMs)}`}</small>` : '—');
   const leadTxt = t => (fl.lead[t].n ? `<b>${fl.lead[t].n}</b><small>${fl.lead[t].score}, ${fl.lead[t].at}</small>` : '<b>0</b><small>never led</small>');
@@ -10410,7 +10410,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       + `<span><i style="background:${SC_COLORS.B}"></i>${escH(names.B)} ahead (below)</span></div>`
       + `<div class="schart" style="max-width:560px">${svg}<div class="schtip" hidden></div></div>`
       + `<p class="rpnote">Our lead (above the line) or how far behind we were (below), after every score. Tap the chart for the score at that moment. `
-      + `From the shot clock app&rsquo;s points, so the end can differ a little from the box score.</p>` + flowNote;
+      + `It uses the shot clock app’s points, so the end can differ a little from the box score.</p>` + flowNote;
   })();
 
   // Goals: this page's at the top of the page; every page's on the Goals page
@@ -10443,8 +10443,8 @@ function reportHTML(g, box, standalone, pageId, half) {
   // Box score first (final), possessions and seconds per possession from the shot clock app
   const pbp = gameBoxes(g).pbp, fbx = gameBoxes(g).final;
   const adv = pbp ? pbpStats(pbp, { us: fbx ? fbx.us : null, them: fbx ? fbx.them : null, poss: [A.poss, B.poss], secs: [A.avgSecs, B.avgSecs] }) : null;
-  const advWait = `<div class="rpnote" style="margin:0">Advanced stats appear here once the game has a play-by-play. The Stat Tracker makes it as you track.`
-    + `${standalone ? ' Report links don&rsquo;t carry them: sign in to the team app to see them.' : ''}</div>`;
+  const advWait = `<div class="rpnote" style="margin:0">Advanced stats show up once the game has a play-by-play. The Stat Tracker makes one as you track.`
+    + `${standalone ? ' Report links don’t include them. Sign in to the team app to see them.' : ''}</div>`;
   const sgn1 = v => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1));
   const gb = v => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
   const lastOf = n => { const w = n.split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x)); return w[w.length - 1] || n; };
@@ -10485,9 +10485,9 @@ function reportHTML(g, box, standalone, pageId, half) {
       + bs.map(x => `<tr><td>${advName(x.name)}</td><td class="${gb(x.rel.bpm)}"><b>${sgn1(x.rel.bpm)}</b></td><td>${sgn1(x.rel.obpm)}</td><td>${sgn1(x.rel.dbpm)}</td>`
         + `<td>${posName(x.pos)}</td><td>${mmss(Math.round(x.sec))}</td></tr>`).join('')
       + `</tbody></table></div><p class="rpnote">BPM 2.0: points per 100 possessions a player added, from their box score stats. The first row is the team: `
-      + `how far above an average high school team (100 points per 100 possessions each way) we played (five players added together), with no adjustment for the opponent&rsquo;s strength. `
-      + `Each player&rsquo;s number is how far above (+) or below (−) the team&rsquo;s average player they were, so a blowout doesn&rsquo;t hide who drove it. `
-      + `One game is noisy. Players with 4:00 or more.</p>` : null;
+      + `how far above an average high school team (100 points per 100 possessions each way) we played (five players added together), not adjusted for how good the opponent was. `
+      + `Each player&rsquo;s number is how far above (+) or below (−) the team&rsquo;s average player they were, so you can see who drove it, even in a blowout. `
+      + `One game is a small sample. Players with 4:00 or more.</p>` : null;
     const ls = adv.L.filter(l => l.oPoss + l.dPoss >= 6 && l.ids.length === 5).sort((x, y) => y.oPoss + y.dPoss - (x.oPoss + x.dPoss)).slice(0, 10);
     advLineups = ls.length ? `<div class="tscroll"><table class="stbl lu"><thead><tr><th>Lineup</th><th>MIN</th><th>Poss</th><th>ORtg</th><th>DRtg</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
       + ls.map(l => `<tr><td>${l.ids.map(i => lastName(pbp.players[i])).join(' · ')}</td><td>${mmss(Math.round(l.sec))}</td><td>${l.oPoss + l.dPoss}</td>`
@@ -10536,7 +10536,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     rotation: ['Minutes and Rotation', rotationBlock],
     halfRates: ['1st Half vs 2nd Half Rates', halfRatesBlock],
     byQuarter: [BY_PER, byQuarterBlock],
-    glossary: ['What the Stats Mean', '<p class="rpnote" style="margin-top:0">On any page, tap a stat with a dotted underline to see its meaning. '
+    glossary: ['What the Stats Mean', '<p class="rpnote" style="margin-top:0">Tap any dotted-underlined stat to see what it means. '
       + 'Points, rebounds, assists, makes and attempts aren&rsquo;t listed.</p><dl class="gldl">'
       + [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term)).map(e => `<div id="gl-${e.id}"><dt>${e.term}</dt><dd>${e.def}</dd></div>`).join('') + '</dl>'],
     playersPost: [stateLabel(g) === 'Final' ? 'Our Players (Full Game)' : 'Our Players', playersTable(box, true)
@@ -11539,9 +11539,9 @@ function reportGate(g) {
   const bx = gameBoxes(g);
   if (bx.final) return '';
   const second = g.phase === 'final' || (g.viewerMeta && g.viewerMeta.final) || g.records.some(r => (r.period || 1) > HALF_P);
-  if (second && !bx.half) return 'The Coaches Report opens once the game has a final box score: tap End Game in the Stat Tracker.';
-  if (second) return 'The Coaches Report opens again once the game has a final box score: tap End Game in the Stat Tracker (the halftime report already sent stays as it is).';
-  return bx.half ? '' : 'The Coaches Report opens once the game has a box score: track it in the Stat Tracker.';
+  if (second && !bx.half) return 'The Coaches Report needs a final box score. Tap End Game in the Stat Tracker.';
+  if (second) return 'The Coaches Report reopens once there’s a final box score (tap End Game in the Stat Tracker). The halftime report you sent doesn’t change.';
+  return bx.half ? '' : 'The Coaches Report needs a box score. Track the game in the Stat Tracker.';
 }
 function renderCoachBar(g) {
   const el = $('crBar');
@@ -12184,7 +12184,7 @@ function trkClick(e) {
     const file = `MaxPreps ${cleanTxt(tn(TRK.g).B, 30).replace(/["'()\\/:*?<>|]/g, '')} ${new Date(TRK.g.created).toISOString().slice(0, 10)}.txt`;
     const send = () => deliver(new Blob([maxprepsTxt(box)], { type: 'text/plain' }), file);
     if (!noNo.length) return send();
-    return askSure(`No jersey number for ${noNo.join(', ')}: MaxPreps matches players by number, so they’re left out. Add numbers under Roster first, or go on without them?`, 'Go On').then(ok => ok && send());
+    return askSure(`No jersey number for ${noNo.join(', ')}: MaxPreps matches players by number, so they’re left out. Add numbers under Roster first, or continue without them?`, 'Go On').then(ok => ok && send());
   }
   if (w === 'go') return trkGo();
   if (w === 'subx' || w === 'subgo') {
@@ -12265,7 +12265,7 @@ function trkClick(e) {
     return trkStoreBox('half').then(ok => { if (ok && !S.practice) toast('Halftime box score saved: the halftime Coaches Report is ready.', 3500); if (TRK) trkRender(); });
   } else if (w === 'end') {
     if (!st.ev.length) return toast('No plays yet.');
-    return askSure('End the game and save the final box score? You can fix plays and tap End Game again later.', 'End Game').then(async ok => {
+    return askSure('End the game and save the final box score? You can still fix plays and tap End Game again.', 'End Game').then(async ok => {
       if (!ok || !TRK) return;
       if (st.run) { st.ms = trkMs(st); st.run = null; }
       trkSave();
@@ -12280,12 +12280,12 @@ function trkClick(e) {
   else if (w === 'rsave' || w === 'rpaste') {
     if (w === 'rpaste' && !trkPaste(b)) return;
     const paste = [...$('trk').querySelectorAll('.tkpaste textarea')].find(x => x.value.trim());
-    if (w === 'rsave' && paste) { paste.parentNode.open = true; return toast('Tap Check List under Paste a List first, or clear that box.', 4000); }
+    if (w === 'rsave' && paste) { paste.parentNode.open = true; return toast('First tap Check List under Paste a List, or clear the box.', 4000); }
     const all = trkRowsRead($('tkRoster')), rows = all.filter(Boolean);
-    if (st.ev.length && all.slice(0, st.roster.length).filter(Boolean).length < st.roster.length) return toast('Players can’t be removed once plays are in. Add or rename only.', 4000);
+    if (st.ev.length && all.slice(0, st.roster.length).filter(Boolean).length < st.roster.length) return toast('Once plays are in, you can add or rename players but not remove them.', 4000);
     if (rows.length < 5) return toast('Enter at least 5 players.');
     const oall = st.opl && $('tkORoster') ? trkRowsRead($('tkORoster')) : null, orows = oall && oall.filter(Boolean), olock = trkOppLock(st);
-    if (oall && olock && oall.slice(0, st.oroster.length).filter(Boolean).length < st.oroster.length) return toast('Their players can’t be removed once they have plays. Add or rename only.', 4000);
+    if (oall && olock && oall.slice(0, st.oroster.length).filter(Boolean).length < st.oroster.length) return toast('Once their players have plays, you can add or rename them but not remove them.', 4000);
     const was = st.roster.length;
     st.roster = rows;
     st.today = Object.fromEntries([...$('trk').querySelectorAll('.tktoday input')].map(x => [x.dataset.name, x.value.replace(/\D/g, '')]).filter(x => x[1]));
@@ -12537,7 +12537,7 @@ function trkModal() {
       + '<h4 style="margin:16px 0 6px">Opponent</h4><div class="tkseg">'
       + `<button class="tkbtn${st.opl ? '' : ' on'}" data-tk="opl" data-v="0">Team Only</button><button class="tkbtn${st.opl ? ' on' : ''}" data-tk="opl" data-v="1">Track Their Players</button></div>`
       + (st.opl ? `<p style="margin:10px 0 0"><button class="tkbtn ok" data-tk="oroster">${escH(tn(TRK.g).B)} roster (names and numbers) ›</button></p>` : '')
-      + '<p style="color:var(--text-2);margin:6px 0 10px">For this game. Their players stay on this iPad: reports and the team cloud get their team totals only.</p><div class="tksw">'
+      + '<p style="color:var(--text-2);margin:6px 0 10px">For this game. Their players stay on this iPad. Reports and the team cloud get only their team totals.</p><div class="tksw">'
       + TRK_COLS.concat(['#52525b']).map(c => `<button data-tk="ocol" data-c="${c}" class="${c === trkCol('ocol') ? 'on' : ''}" style="background:${c}" aria-label="Opponent color ${c}"></button>`).join('')
       + `<input type="color" id="tkOCol" value="${trkCol('ocol')}" aria-label="Any opponent color"></div>`
       + '<h4 style="margin:16px 0 6px">Production Dip</h4><div class="tkseg">'
@@ -12845,7 +12845,7 @@ function drawCloud() {
   el.className = 'crcloud' + (s === 'ok' ? ' ok' : s === 'fail' || s === 'badkey' ? ' bad' : '');
   el.hidden = s === 'off' && !REPORT_STORE;   // demo, or no team cloud: nothing to set up
   el.innerHTML = {
-    off: 'Report links are long right now. Set up short links: they&rsquo;re easier to text, and if you fix a stat, opening Coaches Report again updates the link you sent. <button data-c="pair">Set Up</button>',
+    off: 'Your report links are long. Set up short links. They’re easier to text, and if you fix a stat, reopening Coaches Report updates the link you sent. <button data-c="pair">Set Up</button>',
     busy: 'Saving the report to the coaches&rsquo; link&hellip;',
     ok: `✓ Coaches&rsquo; link is up to date (${kind} report). Anyone who already has this game&rsquo;s link sees this version when they open it. <button data-c="linkoff">Turn Off This Link</button>`,
     cut: 'That link is turned off. <button data-c="retry">Make a New Link</button>',
@@ -12857,7 +12857,7 @@ function drawCloud() {
 // The link got to someone it shouldn't have: delete the stored report. The next link for this game is a new one
 async function cloudLinkOff() {
   const c = CR, secret = storeSecret();
-  if (!await askSure('Turn off this game’s report link? Nobody can open it any more, coaches included, until you send them the new one. A phone that already opened it keeps its saved copy.', 'Turn Off')) return;
+  if (!await askSure('Turn off this game’s report link? Nobody can open it, coaches included, until you send a new one. Phones that already opened it keep their copy.', 'Turn Off')) return;
   c.cloud = 'busy'; drawCloud();
   try {
     const { id } = await cloudIds(c.g, secret), res = await fetch(`${REPORT_STORE}/r/${id}`, { method: 'DELETE', headers: { Authorization: storeAuth() } });
@@ -13699,7 +13699,7 @@ function seasonHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), names = { A: DEFAULT_TEAMS.A, B: 'Opponents' }, cloud = !!COACH_SEASON;
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
     ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. A game shows here once it&rsquo;s finished.')
-    : 'No finished games on this device yet. Track a game and it shows here once it&rsquo;s final.')
+    : 'No finished games on this device yet. Once you track one to the end, it shows here.')
     + '</div></div>';
   const E = seasonFilter(ALL), fbar = seasonFilterBar(ALL);
   if (!E.length) return `<div class="rphead"><div><div class="rptitle">Season</div><div class="rpsub">${escH(names.A)} · 0 of ${ALL.length} final games</div></div></div>`
@@ -13999,7 +13999,7 @@ function seasonHTML() {
   return scWords(HEAD
     + fbar + own + `<nav class="scjump" aria-label="Jump to">${jumps}</nav>` + body
     + `<div class="rpcard">${gloss}</div>`
-    + (cloud ? '<p class="rpnote">Season numbers combine every final game in the team cloud. ' : '<p class="rpnote">Season numbers combine every final game saved on this device (imported game files and games tracked here). ')
+    + (cloud ? '<p class="rpnote">Season numbers combine every final game in the team cloud. ' : '<p class="rpnote">Season numbers add up every final game on this device, imported or tracked here. ')
     + 'Tap a stat with a dotted underline to see what it means.</p>');
 }
 /* Season Excel sheets: the same games and rules as the Season tab (final games; player numbers only from games with a
@@ -14402,9 +14402,9 @@ function lineupsHTML() {
     rest.games = team.games;
     const c = luCalc(u), cr = luCalc(rest), five = LU.pick.length === 5;
     const title = five ? 'This lineup' : `${LU.pick.map(k => escH(nm(k))).join(' + ')} together`;
-    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> together: too small to trust. Treat these numbers as a hint.</div>`
+    const warn = !u.sec ? '' : u.sec < LU_SMALL ? `<div class="luwarn lo">Only <b>${sMM(u.sec)}</b> together is too little to trust. Treat these as a hint.</div>`
       : u.sec < LU_OK ? `<div class="luwarn mid"><b>${sMM(u.sec)}</b> together: a small sample. Numbers can still swing a lot.</div>`
-      : `<div class="luwarn ok"><b>${sMM(u.sec)}</b> together in ${c.games} game${c.games === 1 ? '' : 's'}: enough to start trusting, but keep watching.</div>`;
+      : `<div class="luwarn ok"><b>${sMM(u.sec)}</b> together in ${c.games} game${c.games === 1 ? '' : 's'}. That’s enough to start trusting, but keep watching.</div>`;
     pickedCard = card(five ? `${LU.pick.map(k => escH(nm(k))).join(' · ')}` : title, !u.sec && !c.poss
       ? `<p class="rpnote" style="margin:0">${five ? 'These 5 never played together' : 'These players never shared the floor'} in these games.</p>`
       : warn + `<div class="rcmp"><table><thead><tr><th>${five ? 'This lineup' : 'Together'}</th><th></th><th>Rest of the time</th></tr></thead><tbody>`
@@ -14681,7 +14681,7 @@ function groupsHTML() {
     if (!T.sec && !T.oPoss && !T.dPoss) res = card(title, `<p class="rpnote" style="margin:0">These players never shared the floor${GR.q === 'full' ? '' : ' in this part of the game'} in these games.</p>`);
     else {
       const tc = luCalc(T);
-      const warn = grSmall(T) ? `<div class="luwarn mid">Together only <b>${T.oPoss} + ${T.dPoss}</b> possessions (${sMM(T.sec)}): a small sample. Treat the numbers as a hint.</div>`
+      const warn = grSmall(T) ? `<div class="luwarn mid">Together only <b>${T.oPoss} + ${T.dPoss}</b> possessions (${sMM(T.sec)}) is a small sample. Treat these as a hint.</div>`
         : `<div class="luwarn ok"><b>${sMM(T.sec)}</b> together, ${T.oPoss} + ${T.dPoss} possessions in ${T.games.size} game${T.games.size === 1 ? '' : 's'}.</div>`;
       // Who is missing: every split, grouped by how many sit, one number each; tap up to two to compare stat by stat.
       // Splits with too little time are tucked behind a button (a picked one stays)
@@ -14925,7 +14925,7 @@ function prodHTML(G, min, flat, focus) {
   }
   const clockTxt = PR.clock === 'stint' ? 'since they checked in' : 'played so far in the game';
   const unit = S[3] === 'fg' ? 'FG%' : S[3] === 'pm' ? 'team +/- per 32 minutes' : S[0] === 'gs' ? 'a rating of everything they did (Game Score), per 32 minutes' : `${S[1]} per 32 minutes`;
-  const how = `<p class="rpnote prhow">How each player does the longer they are on the floor. Columns are minutes ${clockTxt}. Each number is ${raw ? unit : `how far from their own average (${unit})`}${S[4] ? '' : ': higher is better'}.</p>`
+  const how = `<p class="rpnote prhow">How each player does the longer they stay in. Columns are minutes ${clockTxt}. Each number is ${raw ? unit : `how far from their own average (${unit})`}${S[4] ? '' : ': higher is better'}.</p>`
     + `<p class="rpnote prkey"><span class="up">above usual</span> <span class="mid">usual</span> <span class="dn">below</span> &mdash; = not enough minutes. Tap a player for a bigger chart.</p>`;
   const cell = (r, c) => (c.v == null ? '<td>—</td>' : `<td${prTint(c)}>${prTxt(S, r, c)}</td>`);
   const rows = U.map(u => {
@@ -14943,7 +14943,7 @@ function prodHTML(G, min, flat, focus) {
     return out;
   }).join('');
   const notes = !adv ? '' : `<p class="rpnote"><b>Reading the numbers:</b> ${raw ? 'the real numbers, per 32 minutes so short and long stretches compare.'
-      : 'the gap from their own average. Where a % can&rsquo;t be used (their average is 0 or below, +/-) it is the gap per 32 minutes.'}`
+      : 'the gap from their own average. When a % won’t work (their average is 0 or below, like some +/-), it’s the gap per 32 minutes.'}`
     + ` A stretch needs ${sMM(min)} on the floor${S[3] === 'fg' ? ' and 3 shots' : ''}. Small samples swing a lot.</p>`
     + `<p class="rpnote"><b>Game Score</b> (John Hollinger) = PTS + 0.4&times;FGM &minus; 0.7&times;FGA &minus; 0.4&times;(FTA &minus; FTM) + 0.7&times;OREB + 0.3&times;DREB + STL + 0.7&times;AST + 0.7&times;BLK &minus; 0.4&times;PF &minus; TOV. In a full game, about 10 is good and 15+ is great.</p>`;
   return ctrl + card('Production by Minute', gone + how + `<div class="tscroll"><table class="stbl prheat${L.length <= 10 ? ' prfit' : ''}" style="--n:${L.length}"><thead><tr><th>Player</th>${L.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` + notes);
@@ -15605,7 +15605,7 @@ function rotationHTML() {
     badNote = say.length ? `<p class="rpnote rtwarn"><b>${rtWhere(m)}:</b> ${say.join('; ')}.</p>` : '';
   }
   const missing = RT.lock ? [1, 2, 3, 4, 5].filter(x => !D.list.some(p => !RT.out.includes(p.key) && RT.pos[p.key] === x)) : [];
-  const lockNote = !RT.lock ? '' : missing.length ? `<p class="rpnote rtwarn">Position lock: nobody is set as a ${missing.join(' or ')}. Tap a player&rsquo;s name to set a usual position.</p>`
+  const lockNote = !RT.lock ? '' : missing.length ? `<p class="rpnote rtwarn">Position lock: nobody is set as a ${missing.join(' or ')}. Tap a player’s name to set their usual position.</p>`
     : cols.some(posBad) ? '<p class="rpnote rtwarn">Position lock: the red minutes have two players at the same position. Tap Normal or Build for Me, or swap them.</p>' : '';
   const pms = S.runs.map(r => ({ key: r.key, from: Math.max(a, r.from), to: Math.min(b, r.to) })).filter(r => r.to > r.from).map(r => {
     const t = S.sum(r.from, r.to), pm = t.pf - t.pa;
@@ -15667,7 +15667,7 @@ function rotationHTML() {
     const plans = rtPlans(), names = Object.keys(plans).sort();
     sheet = shead('', '')
       + `<div class="rtshl">Who&rsquo;s out tonight?</div><div class="gtags">${D.list.map(p => chip('out', escAttr(p.key), (RT.out.includes(p.key) ? '&#10005; ' : '') + escH(p.name), RT.out.includes(p.key))).join('')}</div>`
-      + '<p class="rpnote" style="margin:4px 0 0">A player ruled out leaves the chart and can&rsquo;t be put in. Tap the name again to bring the player back.</p>'
+      + '<p class="rpnote" style="margin:4px 0 0">Ruled-out players leave the chart. Tap the name again to bring one back.</p>'
       + `<div class="rtshl">Games</div><div class="seg prseg">${[[0, 'All Season'], [5, 'Last 5'], [10, 'Last 10']].map(([n, l]) => chip('games', n, l, RT.games === n)).join('')}</div>`
       + `<div class="rtshl">Build for Me aims for</div><select class="sfsel" data-rtsel="goal" aria-label="Goal for Build for Me">${RT_GOALS.map(([g, l]) => `<option value="${g}"${RT.goal === g ? ' selected' : ''}>${l}</option>`).join('')}</select>`
       + `<div class="rtshl">Position lock</div><div class="seg prseg">${chip('lock', '0', 'Off: any mix', !RT.lock)}${chip('lock', '1', 'On: one of each 1&ndash;5', RT.lock)}</div>`
@@ -15686,7 +15686,7 @@ function rotationHTML() {
     + (PERIODS === 2 ? '' : S.q.map((t, i) => tr(`Q${i + 1}`, t, S0.q[i])).join('')) + tr('1st Half', S.h[0], S0.h[0], true) + tr('2nd Half', S.h[1], S0.h[1], true) + tr('Game', S.g, S0.g, true) + '</tbody></table></div>'
     + `<p class="rpnote">${same ? 'This is your <b>Normal</b> rotation (how you have played in these games). Change it and a <b>vs Normal</b> column shows what each change gains or costs.' : '<b>vs Normal</b> = this chart&rsquo;s +/- minus your Normal rotation&rsquo;s. Green = better than how you usually play.'}</p>`
     + (S.g.skip ? `<p class="rpnote" style="color:var(--danger)">${S.g.skip} minute${S.g.skip === 1 ? '' : 's'} without exactly 5 on the floor ${S.g.skip === 1 ? 'is' : 'are'} left out of the score.</p>` : '')
-    + `<p class="rpnote">Each minute: ${n1(60 * D.pace)} possessions each (your pace in these games) × the points per possession that group of 5 scored and allowed. A group with little time together leans on how its pairs did, and a pair on how each player did. Tired players (past their drop-off) pull it down a little.</p></div>`;
+    + `<p class="rpnote">Each minute: ${n1(60 * D.pace)} possessions each (your pace in these games) × the points per possession that group of 5 scored and allowed. If a group hasn’t played much together, we lean on its pairs, then on each player. Tired players (past their drop-off) lower it a little.</p></div>`;
   const li = 0;   // the player lines are always the whole game
   const pl = D.list.map(p => ({ p, L: S.line[p.key][li] })).filter(x => x.L.min > 0), tot = { min: 0, box: pbpBox() };
   pl.forEach(x => { tot.min += x.L.min; for (const f in tot.box) tot.box[f] += x.L.box[f]; });
@@ -15702,7 +15702,7 @@ function rotationHTML() {
     + `<p class="rpnote">Whole game: each player&rsquo;s own rates per minute in these games, times how fresh the player is that minute. These lines come from each player, the score above from each group of 5, so the points needn&rsquo;t match exactly.${same ? '' : ' The small colored number under MIN, PTS and GmSc = the change from your Normal rotation.'}</p></div>`;
   const help = '<div class="rpcard"><h3>How to Use This Tab</h3><ol class="rthelp"><li><b>Set up.</b> Tap the line at the top: who&rsquo;s out tonight, which games to learn from, Position lock, sort, and saved plans.</li><li><b>Start.</b> The chart opens on your <b>Normal</b> rotation: who usually plays each minute. Or tap <b>Build for Me</b> for one built from the stats. Tap a name to make that player a starter: 5 starters open ${RT_OPEN}.</li><li><b>Change a minute.</b> Tap a box. You&rsquo;ll see who could swap in, best first, with what each changes in the expected game; or change the position played; or take the player out. Drag along a row to sub several minutes at once.</li><li><b>Read it.</b> The bar over the chart shows the expected game and <b>vs Normal</b> (what your changes gain or cost) as you go; a dot marks each box changed from Normal. <b>Undo</b> is in the bar.</li><li><b>Save.</b> In the setup: type a name and tap <b>Save</b>. Plans stay on this device.</li><li><b>Use it in the game.</b> At the top, pick the game and tap <b>Save</b>: the Stat Tracker shows each sub when the clock gets there, under your name.</li></ol><p class="rpnote">The number in a box = the position played that minute. Striped boxes = past the player&rsquo;s usual drop-off. Differences under about 0.5 are too close to call.</p></div>';
   return head + rtSubsCard() + ctrl + chart + team + players + help + sheetHTML
-    + '<p class="gnote">From each game&rsquo;s plays in the Stat Tracker. A plan, not a promise: it only knows what happened in these games. Plans are kept on this device.</p>';
+    + '<p class="gnote">Built from each game’s plays in the Stat Tracker, so it only knows what happened in these games. Plans stay on this device.</p>';
 }
 function renderRotation() {
   const el = $('rView'); el.innerHTML = rotationHTML(); tagGlossary(el);
@@ -15759,7 +15759,7 @@ $('rView').addEventListener('click', e => {
       } else if (k === 'infor' && RT.grid[c]) { RT.grid[c][SH.m] = false; RT.cpos[c][SH.m] = 0; RT.grid[p][SH.m] = true; }
       if (!RT.smsg) RT.sheet = null;
     }
-    else if (SH && SH.k && k === 'ppos') { const y = Number(b.dataset.v); if (posOK(y)) RT.pos[SH.k] = RT.own[SH.k] = y; RT.smsg = 'Position changed for this plan only, not on the roster. Build for Me uses it the next time you tap it.'; }
+    else if (SH && SH.k && k === 'ppos') { const y = Number(b.dataset.v); if (posOK(y)) RT.pos[SH.k] = RT.own[SH.k] = y; RT.smsg = 'Position changed for this plan only. The roster stays the same. Build for Me will use it next time.'; }
     else if (SH && SH.k && k === 'pst') {   // Starter: at most 5; Normal and Build for Me open each half with them once there are 5
       const p = SH.k, was = RT.starters.includes(p);
       RT.starters = RT.starters.filter(x => x !== p); RT.stSet = true;
@@ -15772,7 +15772,7 @@ $('rView').addEventListener('click', e => {
       RT.out = RT.out.filter(x => x !== p);
       if (!was && RT.grid[p]) {
         RT.out.push(p); RT.starters = RT.starters.filter(x => x !== p); RT.grid[p] = RT.grid[p].map(() => false); if (RT.cpos[p]) RT.cpos[p] = RT.cpos[p].map(() => 0);
-        RT.note = 'Ruled out: that player&rsquo;s minutes are cleared. Tap Normal or Build for Me to fill them.';
+        RT.note = 'Ruled out and minutes cleared. Tap Normal or Build for Me to fill them.';
       }
     }
     else if (k === 'games') { RT.games = [5, 10].includes(Number(b.dataset.v)) ? Number(b.dataset.v) : 0; RT.rebuild = 'normal'; RT.note = RT.games ? `Normal now comes from your last ${RT.games} games.` : 'Normal now comes from the whole season.'; }
@@ -15833,7 +15833,7 @@ document.addEventListener('pointerup', e => {
   if (!RT_PAINT || e.pointerId !== RT_PAINT.id) return;
   const P = RT_PAINT; RT_PAINT = null;
   if (!P.moved) return rtOpenMin(P.k, P.m);   // a tap
-  RT.warn = P.full ? 'Only 5 can be on the floor at once: take someone out of that minute first.'
+  RT.warn = P.full ? 'Only 5 can be on the floor. Take someone out of that minute first.'
     : P.dup ? `Position lock: there&rsquo;s already a ${P.dup} on the floor then. Take that player out first, or turn Position lock off.` : '';
   if (RT_HIST[RT_HIST.length - 1] === rtSnap()) RT_HIST.pop();   // nothing changed: nothing to undo
   redrawRotation();
@@ -15893,7 +15893,7 @@ function playersTabHTML() {
   const PL = seasonPlayers(BX).sort((a, b) => (a.no == null || !(Number(a.no) >= 0) ? 999 : Number(a.no)) - (b.no == null || !(Number(b.no) >= 0) ? 999 : Number(b.no)) || a.name.localeCompare(b.name));
   if (!PL.length) return head + fbar + note(`None of these games has its final box score in yet. Player stats come from the final box score (End Game in the Stat Tracker).`);
   const P = playerNow() ? PL.find(x => isMine(x.name)) : sfFind(PL, PT.player);
-  if (!P && playerNow()) return head + fbar + note('None of these games has stats for you. If that looks wrong, ask the owner to check which player your account is.');
+  if (!P && playerNow()) return head + fbar + note('These games have no stats for you. If that’s wrong, ask your owner to check which player your account is.');
   if (P) PT.player = sfPlayerKey(P);   // his number this season
   // ---- No player picked (or he didn't play in these games): a button per player ----
   if (!P) {
@@ -16011,7 +16011,7 @@ function playersTabHTML() {
     if (ls.length) h += `<div class="rpcard"><h4>Lineups (5 on the Floor)</h4><div class="tscroll"><table class="stbl ptlu"><thead><tr><th>With</th><th>MIN</th><th>Poss</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
       + ls.map(u => { const c = luCalc(u); return `<tr><td>${u.ks.filter(k => k !== me).map(k => escH(nm(k))).join(' · ')}</td><td>${sMM(u.sec)}</td>`
         + `<td>${u.oPoss + u.dPoss}</td><td class="${gb(c.net)}"><b>${luSg(c.net == null ? null : Math.round(c.net * 10) / 10)}</b></td><td class="${gb(c.pm)}">${luSg(c.pm)}</td></tr>`; }).join('')
-      + '</tbody></table></div><p class="rpnote">Most-used groups of 5 with this player in these games (the other four shown). Small samples swing a lot. Every lineup: the Lineups tab.</p></div>';
+      + '</tbody></table></div><p class="rpnote">Most-used groups of 5 with this player in these games (the other four shown). Small samples swing a lot. See every lineup on the Lineups tab.</p></div>';
   }
   // ---- Game log (newest first) ----
   h += `<div class="rpcard"><h3>Game Log</h3><div class="tscroll"><table class="stbl ptlog rowopen"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>Start</th>`
@@ -16328,7 +16328,7 @@ function developmentHTML() {
       + drills.filter(e => e.flag === f.id).map(e => `<div class="dvses">${devDrillHTML(e)}${devMayDelete(e) ? `<span><button class="tmlink" data-dv="edit" data-v="${e.id}">Edit</button><button class="tmlink" data-dv="del" data-v="${e.id}">Delete</button></span>` : ''}</div>`).join('')).join('')}
     <div class="dvadd"><label>Works on${devFlagSelect('data-dvnote="dFlag"', DEV.draft.dFlag)}</label><label>Drill name<input type="text" maxlength="60" data-dvnote="dName" value="${escAttr(DEV.draft.dName || '')}"></label>
       <label>How it runs (optional)<textarea rows="3" maxlength="400" data-dvnote="dHow" placeholder="Players, rule, score">${escH(DEV.draft.dHow || '')}</textarea></label><button class="dvbtn" data-dv="drill">${DEV.draft.dEdit ? 'Save Drill' : 'Add Drill'}</button>${DEV.draft.dEdit ? '<button class="tmlink" data-dv="noedit">Cancel</button>' : ''}</div></details>`;
-  if (!rows.length) return head + note(COACH_SEASON && COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : `No finished game with a final box score this season yet. Flags start once a player has ${DEV_RECENT + DEV_BASE} games.`) + bank;
+  if (!rows.length) return head + note(COACH_SEASON && COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : `No finished game with a final box score this season yet. Players get flags after ${DEV_RECENT + DEV_BASE} games.`) + bank;
   const side = (flagged.length ? `<div class="rpcard" id="dvWeek"><h3>This Week</h3><p class="dvsum">${flagged.length} player${flagged.length === 1 ? ' needs' : 's need'} work${done ? ` · ${done} worked on in the last 7 days` : ''} · numbers are the last ${DEV_RECENT} games${flagged.some(r => r.flags[0].wasLbl === 'role average') ? ' · role average is what the team’s other guards, or bigs, average' : ''}</p>${flagged.map(item).join('')}</div>`
       : note(rows.some(r => r.ready) ? 'Nobody is flagged this week.' : `Flags start once a player has ${DEV_RECENT + DEV_BASE} games this season.`))
     + quiet('On track', clear) + quiet('Not enough games yet', early, r => `${r.gp}/${DEV_RECENT + DEV_BASE}`) + bank;
@@ -16517,11 +16517,11 @@ function cmpOpinion(P, S) {
     ? `<b>The minutes match the numbers:</b> ${nm[more]} plays more and leads in more per-minute stats (${lead[top].length} to ${lead[1 - top].length}).`
     : `<b>The minutes and the numbers point different ways:</b> ${nm[top]} plays less but leads in more per-minute stats (${lead[top].length} to ${lead[1 - top].length}).`);
   else if (Math.abs(dm) < 120 && top >= 0) out.push(`With about the same minutes, ${nm[top]} leads in more per-minute stats (${lead[top].length} to ${lead[1 - top].length}).`);
-  if (a.net != null && b.net != null) out.push(`With them on the floor (play-by-play games): the team was ${luSg(Math.round(a.net * 10) / 10)} per 100 possessions with ${nm[0]}, ${luSg(Math.round(b.net * 10) / 10)} with ${nm[1]}. That depends on the other four players too.`);
+  if (a.net != null && b.net != null) out.push(`With them on the floor (play-by-play games): the team was ${luSg(Math.round(a.net * 10) / 10)} per 100 possessions with ${nm[0]}, ${luSg(Math.round(b.net * 10) / 10)} with ${nm[1]}. The other four players affect that too.`);
   const pos = v => (v == null ? null : ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)]);
-  if (pos(a.pos) && pos(b.pos) && Math.abs(a.pos - b.pos) >= 1.5) out.push(`Different roles (plays like ${pos(a.pos)} vs ${pos(b.pos)}): rebounds, assists and blocks aren&rsquo;t like for like.`);
+  if (pos(a.pos) && pos(b.pos) && Math.abs(a.pos - b.pos) >= 1.5) out.push(`Different roles (plays like ${pos(a.pos)} vs ${pos(b.pos)}): so don’t compare rebounds, assists and blocks directly.`);
   out.push(`Sample: ${a.gp} and ${b.gp} game${b.gp === 1 ? '' : 's'}. A few games can swing per-minute numbers a lot.`);
-  return `<ul>${out.map(li).join('')}</ul><p class="rpnote">Facts from the numbers above, by fixed rules, not a lineup decision: defense away from the box score, matchups, effort and practice aren&rsquo;t in it.</p>`;
+  return `<ul>${out.map(li).join('')}</ul><p class="rpnote">These come from the numbers above by fixed rules. They’re facts, not a lineup call: matchups, effort, practice and off-the-box-score defense aren’t included.</p>`;
 }
 function compareHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON, note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
@@ -16791,7 +16791,7 @@ const locGames = () => (COACH_SEASON ? COACH_SEASON.map(x => ({ g: x.g, key: x.i
 function locationsHTML() {
   const G = locGames(), head = sub => `<div class="rphead"><div><div class="rptitle">Locations</div><div class="rpsub">${sub}</div></div></div>`;
   if (!G.length) return head(escH(DEFAULT_TEAMS.A)) + `<div class="rpcard"><p><b>No game has location tracking yet.</b></p><p class="rpnote">To start: ${VIEW || COACH_SEASON
-    ? 'the person tracking picks Locations under + Track a Game on their own device.' : 'tap + Track a Game, then Locations. Tap the court where each shot or turnover happens.'}</p></div>`;
+    ? 'whoever’s tracking taps + Track a Game, then Locations, on their own device.' : 'tap + Track a Game, then Locations. Tap the court where each shot or turnover happens.'}</p></div>`;
   if (LT.game !== 'season' && LT.game !== 'all' && !G.some(x => x.g.gameId === LT.game)) LT.game = 'season';
   const games = G.filter(x => (LT.game === 'all' ? true : LT.game === 'season' ? inSeason(x.g, seasonNow()) : x.g.gameId === LT.game));
   const all = games.flatMap(x => locShots(x.g)), side = all.filter(r => String(r.t) === LT.t);
@@ -16952,7 +16952,7 @@ function locAskSpot(title, done) {
 /* ---- Profile > Team Setup: the tick, the 3-point line and the two lists ---- */
 const locList = t => [...new Set(String(t).split(',').map(v => cleanTxt(v, 30).trim()).filter(Boolean))].slice(0, 12);
 const locSettingsHTML = () => `<div class="tmcard" id="pfLoc"><b>Locations</b>
-  <label class="htpos"><input type="checkbox" id="pfLocOn"${locOn() ? ' checked' : ''}> Location tracking<small>A third way to track: tap the court where shots and turnovers happen. Off hides it.</small></label>
+  <label class="htpos"><input type="checkbox" id="pfLocOn"${locOn() ? ' checked' : ''}> Location tracking<small>A third tracker: tap the court for each shot and turnover. Turn it off to hide it.</small></label>
   <label class="scq">3-point line<select id="pfArc"><option value="hs">High school</option><option value="col"${locCollege() ? ' selected' : ''}>College</option></select></label>
   <label class="scq">Actions, separated by commas<input id="pfActs" value="${escAttr(locActs().join(', '))}"></label>
   <label class="scq">Our coverages, separated by commas<input id="pfCovs" value="${escAttr(locCovs().join(', '))}"></label>
@@ -17617,7 +17617,7 @@ function scGoalsHTML() {
     return `<li><span><b>${escH(x.label)}</b> ${goalTargetTxt(x, q.target)}${r && r.v != null ? ` <small class="${r.hit ? 'good' : 'bad'}">${r.hit ? '✓' : '✗'} last time ${goalNum(x.kind, r.v)}, ${r.txt}</small>` : ''}</span>`
       + `${ed ? `<button type="button" class="rpx" data-sc="goalrm" data-id="${escAttr(q.id)}" aria-label="Remove ${escAttr(x.label)}">✕</button>` : ''}</li>`;
   }).join('');
-  return `<div class="scgoalbox"><b>Keys as goals</b> <small class="note">numbers we can check: the game report marks each ✓ or ✗ after we play them</small>`
+  return `<div class="scgoalbox"><b>Keys as goals</b> <small class="note">numbers we can check. After we play them, the report marks each ✓ or ✗</small>`
     + (rows ? `<ul class="goallist">${rows}</ul>` : '<p class="rpnote" style="margin:6px 0 0">None yet.</p>')
     + (C && rows ? `<p class="rpnote" style="margin:6px 0 0">&ldquo;Last time&rdquo; = ${fmtDate(last.g.created)}, ${last.res} ${last.pts[0]}&ndash;${last.pts[1]}.</p>` : '')
     + (ed && list.length < 10 ? `<div class="goalform"><select id="scGoalStat" aria-label="Goal stat">${opts}</select>`
@@ -18209,7 +18209,7 @@ function scBenchHTML() {
       + `<div class="bplays">${shown.map(p => `<div class="bplay"><span class="bbig">${escH(p.call ? `“${p.call}”` : p.name || 'Play')}</span><small>${escH(scCaption(p))}</small>`
       + `${p.marks.length ? `<figure class="scpaper scqcourt">${scCourt(p.marks, scCaption(p) || p.call)}${scAnimBtn(p.marks)}</figure>` : ''}${p.notes ? `<small>${escH(p.notes)}</small>` : ''}</div>`).join('')}</div>` : '')
     + (!nums.length && !d.answers.keys && !ppl.length && !d.plays.length ? '<p class="rpnote">Nothing on this scout yet: add keys, players on report or plays, then Save.</p>' : '')
-    + '<p class="rpnote">Never staff notes. Open it before the game: it stays on screen while the app is open.</p></div>';
+    + '<p class="rpnote">No staff notes. Open it before the game and it stays up while the app is open.</p></div>';
 }
 const scAnimBtn = marks => (marks.some(m => !SC_SPOT.has(m.t)) ? '<button type="button" class="chlink scanim" data-sc="anim">&#9654; Step Through</button>' : '');
 function scNotesHTML(notes, del) {
@@ -18331,7 +18331,7 @@ async function renderTeamCard() {
     const [a, b] = await Promise.all([SC.list ? schedLoad() : scLoadList(), rosterLoad()]);   // the scouts too: their schools' spelling
     if (n !== teamCardN) return;
     if (!canEditTeam()) { el.innerHTML = ''; return; }
-    if (!a || !b) { el.innerHTML = '<div class="tmcard"><b>Schedule and Roster</b><br>Can&rsquo;t reach the team cloud, so these can&rsquo;t be changed right now. Games on this device&rsquo;s copy of the schedule can still be picked.<div class="tmbtns"><button type="button" data-sc="teamagain">Try Again</button></div></div>'; return; }
+    if (!a || !b) { el.innerHTML = '<div class="tmcard"><b>Schedule and Roster</b><br>Can&rsquo;t reach the team cloud, so you can’t change these right now. You can still pick games from this device’s copy of the schedule.<div class="tmbtns"><button type="button" data-sc="teamagain">Try Again</button></div></div>'; return; }
   }
   el.innerHTML = teamCardHTML();
 }
@@ -18344,7 +18344,7 @@ async function rosterLoad() {
 function seasonCardHTML() {
   const now = seasonNow(), y = Number(now.slice(0, 4)), day = d => fmtDate(new Date(d + 'T12:00').getTime());
   return `<div class="tmcard"><b>Season</b> &middot; ${now}, since ${day(seasonStart(y))}
-    <br><small>A game&rsquo;s date decides its season, and the next one starts by itself on July 1. To start it sooner (summer league, a season that ended early), tap Start New Season on its first day.</small>
+    <br><small>A game’s date decides its season, and a new one starts on July 1. To start early (summer league, or a short season), tap Start New Season on its first day.</small>
     <div class="tmbtns"><button type="button" class="chref" data-sc="newseason">Start New Season</button>${(TEAMSET.starts || {})[y] ? '<button type="button" class="chref" data-sc="julyseason">Back to July 1</button>' : ''}</div></div>`;
 }
 // Start New Season: this year's season starts today. Back to July 1: takes that away again.
@@ -18367,7 +18367,7 @@ async function seasonStartSave(b, back) {
 // The roster carries over by itself; this is the quick way to take out who left and add who's new
 function whosBackHTML() {
   const list = lsJSON(lvKey(TRK_ROSTER_KEY), null) || [];
-  return !list.length ? '' : `<p class="rpnote">Seniors who graduated are already unticked. Untick anyone else who left, fix numbers, add who&rsquo;s new, then save. Games already played keep everyone.${htPosOn() ? ' Height is like 6&#39;2. Position is each player&rsquo;s usual one, 1 (point guard) to 5 (center): every coach&rsquo;s Rotation starts from it.' : ''}</p>
+  return !list.length ? '' : `<p class="rpnote">Seniors who graduated are already unticked. Untick anyone else who left, fix numbers, add new players and save. Past games keep everyone.${htPosOn() ? ' Height is like 6&#39;2. Position is each player&rsquo;s usual one, 1 (point guard) to 5 (center): every coach&rsquo;s Rotation starts from it.' : ''}</p>
       <div class="scscroll"><table class="roster scedit"><thead><tr><th>Back</th><th>No.</th><th>Player</th><th>Class</th>${htPosOn() ? '<th>Height</th><th>Pos</th>' : ''}</tr></thead><tbody id="pfBack">${list.map(p => `<tr data-name="${escAttr(p.name)}" data-grad="${Number(p.grad) || ''}"><td><input type="checkbox"${classTxt(p.grad) === 'Grad' ? '' : ' checked'} aria-label="${escAttr(p.name)} is back"></td>
         <td><input data-k="no" value="${p.no == null ? '' : p.no}" size="3" maxlength="3" inputmode="numeric" aria-label="Number, ${escAttr(p.name)}"></td><td>${escH(p.name)}</td><td>${classTxt(p.grad)}</td>${!htPosOn() ? '' : `<td><input data-k="ht" value="${p.ht ? escAttr(htTxt(p.ht)) : ''}" size="4" maxlength="6" aria-label="Height, ${escAttr(p.name)}"></td>
         <td><select class="sfsel" data-k="pos" aria-label="Usual position, ${escAttr(p.name)}">${[0, 1, 2, 3, 4, 5].map(v => `<option value="${v}"${v === (p.pos || 0) ? ' selected' : ''}>${v || '–'}</option>`).join('')}</select></td>`}</tr>`).join('')}</tbody></table></div>
@@ -18388,7 +18388,7 @@ function whosBackText() {
   return rows.map(([no, name, grad, pos, ht]) => rosterLine({ no: no || null, name, grad, pos, ht })).join('\n') + '\n' + $('pfNew').value;
 }
 // The height and position switch (Profile and the setup roster step)
-const htPosBox = () => `<label class="htpos"><input type="checkbox" name="htpos" data-sc="htpos"${htPosOn() ? ' checked' : ''}> Height and position<small>Adds both to your roster, so the Stat Tracker can suggest a sub when someone fouls out.</small></label>`;
+const htPosBox = () => `<label class="htpos"><input type="checkbox" name="htpos" data-sc="htpos"${htPosOn() ? ' checked' : ''}> Height and position<small>Saves both to your roster. The Stat Tracker can then suggest a sub when someone fouls out.</small></label>`;
 async function htPosSave(box) {
   const bad = await teamSetSave({ htPos: box.checked });
   if (bad) toast('Not saved: ' + bad, 4500);
@@ -18417,7 +18417,7 @@ function teamCardHTML() {
 // Which events count toward the season (all do until unticked)
 function eventsCardHTML() {
   const names = evNames();
-  return !names.length ? '' : `<details id="pfEvents"><summary>Events (${names.length})</summary><p class="rpnote">Untick an event, like summer ball, to keep its games out of season stats. They stay on Games, and the Event filter still shows them.</p>
+  return !names.length ? '' : `<details id="pfEvents"><summary>Events (${names.length})</summary><p class="rpnote">Untick an event, like summer ball, to keep its games out of season stats. They stay on Games, and you can still find them with the Event filter.</p>
     ${names.map(n => `<label class="htpos"><input type="checkbox" data-sc="evcount" data-ev="${escAttr(evKey(n))}"${evOff({ event: n }) ? '' : ' checked'}> ${escH(n)} counts toward the season</label>`).join('')}</details>`;
 }
 async function evCountSave(box) {
@@ -18524,9 +18524,9 @@ function scEditHTML() {
   const head = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; All Teams</button><h3>${escH(rec.team)} <small>${escH(rec.season)}</small></h3><div class="scbtns">
       <button class="chref" data-sc="packet">Print</button>${rec.rev ? '<button class="chref" data-sc="bench">Bench Card</button><button class="chref" data-sc="quiz">Quiz</button>' : ''}${ed && rec.rev ? '<button class="chref" data-sc="share">Share Quiz</button>' : ''}<details class="scmore"><summary>More</summary><div>${ed && rec.rev ? '<button class="chref" data-sc="shareoff">Turn Off Quiz Link</button>' : ''}<button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}</div></details>${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
     <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(rec.updated_by)}` : ''}.` : 'Nothing saved for this team yet.'}
-      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout; the owner can let you edit it.'}</p>${scNewNote()}</div>`;
+      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout. Ask the owner if you need to edit it.'}</p>${scNewNote()}</div>`;
   const notes = fanNow() ? '' : `<div class="rpcard"><h3>Staff Notes</h3><div class="scnotes">${scNotesHTML(d.notes, ed)}</div>${ed ? `<label class="scq">Add a note<textarea id="scNote" rows="3" maxlength="${SC_NOTE_MAX}" placeholder="If the first plan isn’t working, what do we change?"></textarea>${scStarter('If ___ isn’t working, we change to ___.')}</label>
-    <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save Note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet only, never the player packet.</p></div>`;
+    <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save Note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet, never the player one.</p></div>`;
   const vs = (own && rec.rev ? `<div class="rpcard" id="scResults">${SC.res ? scResultsHTML(SC.res) : '<h3>Quiz Results</h3><p class="gnote">Loading&hellip;</p>'}</div>` : '')
     + (rec.team.toLowerCase() === DEFAULT_TEAMS.A.toLowerCase() ? '' : `<div class="rpcard" id="scReview">${scReviewHTML()}</div><div class="rpcard" id="scVs">${scVsHTML()}</div>`);
   if (!ed) return head + vs + `<div class="scpaper scread">${scSheetSection(rec.team, d, false, true, new Set())}</div>` + notes;
@@ -18563,7 +18563,7 @@ function scEditHTML() {
       + `<textarea name="bank_${k}" rows="3" maxlength="2400" placeholder="Sit on the strong hand, stay down on fakes&#10;Go under, make them shoot it">${escH((d.bank[k] || []).join('\n'))}</textarea></label></details>` : '')
     + (k === 'keys' ? `<div id="scGoals">${scGoalsHTML()}</div>` : '')).join('')}</div>`).join('');
   const shown = Math.max(SC_MIN_SHOWN, d.plays.length);
-  const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0 0 10px">Pick a tool, then drag on the court to draw. Tap a number to place that player (tap again somewhere else to move them). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player getting the ball. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print at the end of the packet, three across.</p>
+  const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0 0 10px">Pick a tool, then drag on the court to draw. Tap a number to place that player (tap again somewhere else to move them). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player getting the ball. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print three across at the end of the packet.</p>
     <div class="plays">${Array.from({ length: SC_PLAYS }, (_, i) => { const p = d.plays[i] || SC_EMPTY_PLAY, n = `play ${i + 1}`; return `<fieldset${scNewCls(scPlayId(p, i), 'play')}${i < shown ? '' : ' hidden'}><legend>Play ${i + 1}</legend>
       <label>Name <input name="p${i}_name" value="${escAttr(p.name)}" maxlength="40" placeholder="Box 1" aria-label="Name, ${n}"></label>
       <label>They call it <input name="p${i}_call" value="${escAttr(p.call)}" maxlength="30" size="9" placeholder="Fist" aria-label="What they call it, ${n}"></label>
@@ -18586,7 +18586,7 @@ function scPacketHTML() {
     <div class="scopts"><label class="scsel">Report <select id="scKind"><option value="player">Player: roster, matchups, questions, plays</option><option value="staff"${pk.kind === 'staff' ? ' selected' : ''}>Staff: the player report plus staff notes</option></select></label>
       <label class="tmchk"><input type="checkbox" id="scNames"${pk.names ? '' : ' checked'}>Hide player names (numbers only)</label></div>
     <h4>Teams (one page each)</h4><div class="scpick">${recs.length ? recs.map(r => `<label><input type="checkbox" data-pkteam value="${escAttr(r.team)}"${pk.teams.includes(r.team) ? ' checked' : ''}>${escH(r.team)}</label>`).join('') : '<span class="rpnote">No scouts saved for this season yet.</span>'}</div>
-    <details${blank.size ? ' open' : ''}><summary>Empty boxes to print (${blank.size} picked)</summary><p class="rpnote">Boxes with something written in them always print. Pick empty ones to print as space to write in.</p>
+    <details${blank.size ? ' open' : ''}><summary>Empty boxes to print (${blank.size} picked)</summary><p class="rpnote">Filled boxes always print. Pick any empty ones you want printed as writing space.</p>
       <div class="scpick">${[...SC_EXTRAS, ...scAsked()].map(([k, l]) => `<label><input type="checkbox" data-pkblank value="${k}"${blank.has(k) ? ' checked' : ''}>${escH(l)}</label>`).join('')}</div></details>
     <p class="rpnote">One page per team. The player packet never shows staff notes. A home-screen app on iPhone can&rsquo;t print: open the app in Safari to print.</p></div>`;
   const sheets = loading ? '<p>Loading&hellip;</p>' : pk.teams.map(t => SC.cache[scKey(t, SC.season)]).filter(Boolean)
@@ -18634,13 +18634,13 @@ async function scSave(change) {
   if (change) change(d);
   try {
     const res = await teamApi(scPath(rec.team, rec.season), { method: 'PUT', json: { rev: rec.rev, data: d }, allow409: true }), j = await res.json();
-    if (res.status === 409) { toast(`${j.updated_by || 'Someone'} saved this scout after you opened it, so yours wasn’t saved. Copy what you need, then tap Reload.`, 8000); return false; }
+    if (res.status === 409) { toast(`${j.updated_by || 'Someone'} saved this scout after you opened it, so yours didn’t save. Copy what you need, then tap Reload.`, 8000); return false; }
     Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d) });
     scSeenMark(rec);   // my own save isn't "new" to me next time
     SC.dirty = false; SCK = {};   // reports read the keys again
     await scLoadList();
     scRedraw();
-    toast(f && Object.values(f).some(v => String(v).includes('___')) ? 'Saved. Sentences with ___ left in them weren’t kept.' : 'Saved.', 3500);
+    toast(f && Object.values(f).some(v => String(v).includes('___')) ? 'Saved. We dropped sentences that still had ___.' : 'Saved.', 3500);
     return true;
   } catch (e) { toast(e.message, 4500); return false; }
 }
@@ -18774,7 +18774,7 @@ function renderPossessions() {
         + `<td style="text-align:left">${outLabel(g, r.outcome)}${isSteal(r) ? ' (steal)' : ''}${r.andOne ? ' + And-1' : ''}${r.edited ? ' ✎' : ''}</td>`
         + `<td>${r.assisted == null ? '' : r.assisted ? 'Yes' : 'No'}</td><td>${hasFTs(r) ? (r.ftMade == null ? '?' : r.ftMade) : ''}</td>`
         + `<td>${START_LBL[r.startType] || escH(String(r.startType).replace(/_/g, ' '))}</td><td class="note">${r.notes || ''}</td></tr>`;
-    }).join('') + '</tbody></table></div><p class="gnote">' + (csvGame(g) ? 'Made from the Stat Tracker&rsquo;s plays. To fix one, open this game in the Stat Tracker and tap Plays.</p>'
+    }).join('') + '</tbody></table></div><p class="gnote">' + (csvGame(g) ? 'Made from the Stat Tracker&rsquo;s plays. To fix a play, open the game in the Stat Tracker and tap Plays.</p>'
     : '✎ = edited. Every edit is kept in the Pauses &amp; Log export. Timing (who had the ball, when) can only be changed with Undo during the game.</p>');
 }
 
@@ -18926,7 +18926,7 @@ function rulesRead(box) {
   const at = k => box.querySelector(`[name="r_${k}"], [name="${k}"]`).value, tick = box.querySelector('[name="r_clock"], [name="clock"]');
   return rulesIn(Object.assign(Object.fromEntries(Object.keys({ ...RULE_MAX, ...BONUS_MAX }).map(k => [k, at(k)])), periodsSave(+box.querySelector('[data-periods]').value), tick && !tick.checked ? { clock: false } : {}));
 }
-const RULES_BAD = 'Check the numbers: whole numbers in range, the reset no longer than the shot clock, and the double bonus after the bonus.';
+const RULES_BAD = 'Check the numbers. Use whole numbers in range, keep the reset no longer than the shot clock, and put the double bonus after the bonus.';
 async function ruleSetsSave(list) {
   const done = teamSetSave({ ruleSets: list.length ? list : null });
   const redraw = () => document.querySelectorAll('[data-rsets]').forEach(d => { d.innerHTML = ruleSetsHTML(); });   // the typed boxes stay
@@ -18941,7 +18941,7 @@ async function ruleSetNew(b) {
   const name = teamName(await askText('Name these rules (for example: Summer league)'));
   if (!name) return;
   const list = [...(TEAMSET.ruleSets || [])], i = list.findIndex(s => s.name === name);
-  if (i < 0 && list.length >= 6) return toast('6 saved rules is the most. Delete one first.', 4000);
+  if (i < 0 && list.length >= 6) return toast('You can save 6 rule sets. Delete one first.', 4000);
   if (i >= 0 && !await askSure(`Replace the rules saved as ${name}?`, 'Replace')) return;
   list[i < 0 ? list.length : i] = { name, rules };
   ruleSetsSave(list);
@@ -19023,7 +19023,7 @@ const contactBtn = (cls = 'tmlink') => (SCHOOL.contact ? `<button type="button" 
 function contactScreen() {
   const a = teamAuth();
   const d = teamWin(`<form><h2>Contact Us</h2>
-    <div>This goes to the person who makes the app, with your team&rsquo;s name and the app version. Please leave out passwords and anything private about a player.</div>
+    <div>This goes to the app’s maker with your team’s name and the app version. Leave out passwords and private details about players.</div>
     <label>Message<textarea name="msg" rows="6" maxlength="2000" style="font-family:inherit" required></textarea></label>
     <label>Your name<input name="who" maxlength="60" autocomplete="name" value="${escAttr(a ? a.user.name : '')}" required></label>
     <label>Email or phone, so we can answer<input name="reply" maxlength="100" autocapitalize="off" required></label>
@@ -19107,7 +19107,7 @@ async function removePlayer() {
     if (!here.changed && !(f && (f.games || f.lists || f.sessions || f.quizzes))) return toast(`Nothing saved has the name ${name}. Check the spelling.`, 4500);
     const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
     const where = f ? [n(f.games, 'game'), n(f.sessions, 'practice session'), n(f.quizzes, 'quiz result')].join(', ') + ' in the team cloud' : `${n(here.games, 'game')} on this device`;
-    if (!await askSure(`Remove ${name}? Found in ${where}. Their name and number are erased everywhere the app saves them, and their plays stay in the team’s numbers as “${one.label}”.${cloud ? ' All short report links are turned off, and their player account is deleted.' : ''} This can’t be undone.`, 'Remove Player')) return;
+    if (!await askSure(`Remove ${name}? Found in ${where}. The app erases their name and number everywhere. Their plays stay in the team’s numbers as “${one.label}”.${cloud ? ' All short report links are turned off, and their player account is deleted.' : ''} This can’t be undone.`, 'Remove Player')) return;
     const done = cloud ? await ask(false) : null;
     await sweepDevice([one]);
     if (!cloud && !DEMO) lsPut(REMOVED_KEY, [...had, one]);
@@ -19119,11 +19119,11 @@ async function removePlayer() {
   finally { removing = false; }
 }
 let dataN = 0;
-const REMOVE_CARD = '<div class="tmcard"><b>Remove a Player</b><br><small>For a family that asks: erases one player’s name and number from every season. Scores and team totals stay.</small><div class="tmbtns"><button type="button" data-do="removePlayer">Remove a Player</button></div></div>';
+const REMOVE_CARD = '<div class="tmcard"><b>Remove a Player</b><br><small>If a family asks, this erases one player’s name and number from every season. Scores and team totals stay.</small><div class="tmbtns"><button type="button" data-do="removePlayer">Remove a Player</button></div></div>';
 async function renderData() {
   const el = $('pfData'), n = ++dataN, a = teamAuth();
   if (!DEMO && REPORT_STORE && !(a && a.user.role === 'owner')) { el.innerHTML = ''; return; }
-  const card = t => `<div class="tmcard"><b>Your Data</b><br><small>One file with every game, box score, roster, schedule, scouting report and setting, for your records or if you ever stop using the app.</small><div class="tmbtns"><button type="button" data-do="exportAll">Export Everything</button></div>${t}</div>`;
+  const card = t => `<div class="tmcard"><b>Your Data</b><br><small>One file with every game, box score, roster, schedule, scouting report and setting, for your records, or in case you stop using the app.</small><div class="tmbtns"><button type="button" data-do="exportAll">Export Everything</button></div>${t}</div>`;
   el.innerHTML = card('') + REMOVE_CARD;
   if (DEMO || !REPORT_STORE) return;
   let days, at, failed;
@@ -19150,7 +19150,7 @@ async function exportAll() {
   let all;
   try { all = await exportData(); } catch (e) { return toast('Not exported: ' + e.message, 5000); }   // never half a file
   // a fresh tap: Safari may refuse to open the share sheet after the wait
-  if (await askSure(`The file is ready. It has your whole team’s data, so keep it somewhere private.`, 'Save File'))
+  if (await askSure(`The file is ready. It holds all your team’s data, so keep it private.`, 'Save File'))
     deliver(new Blob([JSON.stringify(all)], { type: 'application/json' }), `${DEFAULT_TEAMS.A.replace(/[^\w-]+/g, '-')}-everything-${all.at.slice(0, 10)}.json`);
 }
 async function backupNow() {
@@ -19166,7 +19166,7 @@ async function restoreDay() {
   catch (e) { return toast(e.message, 5000); }
   restoreForget();
   teamSignedOut();
-  toast('Restored. Sign in again: this device then takes the restored copies.', 7000);
+  toast('Restored. Sign in again to load the restored copies.', 7000);
 }
 // This device's sync notes: the restored cloud copies now win over its own, and games deleted here come back
 function restoreForget() {
@@ -19308,7 +19308,7 @@ $('games').addEventListener('click', async e => {
     const g = gameByKey(HUB.key), box = gameBoxes(g).final;
     if (!box) return;
     const noNo = box.players.filter(p => p.no == null && boxPlayed(p)).map(p => p.name);
-    if (noNo.length && !await askSure(`No jersey number for ${noNo.join(', ')}: MaxPreps matches players by number, so they’re left out. Go on without them?`, 'Go On')) return;
+    if (noNo.length && !await askSure(`No jersey number for ${noNo.join(', ')}: MaxPreps matches players by number, so they’ll be left out. Continue?`, 'Go On')) return;
     return deliver(new Blob([maxprepsTxt(box)], { type: 'text/plain' }), `MaxPreps ${cleanTxt(tn(g).B, 30).replace(/["'()\\/:*?<>|]/g, '')} ${new Date(g.created).toISOString().slice(0, 10)}.txt`);
   }
   if (what === 'tracker') return openTracker(gameByKey(HUB.key));
@@ -19603,7 +19603,7 @@ function setOppScore(key) {
 async function clearShotData(key) {
   let g = gameByKey(key), box = g && gameBoxes(g).final;
   if (!box) return;
-  if (!await askSure(`Clear the shot clock data for ${tn(g).A} vs ${tn(g).B}? Every possession and pause tracked for this game is removed. The box score stays. This cannot be undone.`, 'Clear')) return;
+  if (!await askSure(`Clear the shot clock data for ${tn(g).A} vs ${tn(g).B}? This removes every tracked possession and pause. The box score stays. You can’t undo it.`, 'Clear')) return;
   if (key !== 'cur') {   // the list may have moved while the question was up
     const at = loadArchive().findIndex(x => x.gameId === g.gameId);
     if (at < 0) return;
@@ -19747,7 +19747,7 @@ function openReportFromLink() {
     const check = parts.pop(), body = parts.join('.');
     if (parts.length < 2 || parts.length > 3 || linkCheck(body) !== check) {
       msgScreen('This link didn’t arrive in one piece',
-        'The report link was cut off or changed on the way (some group texts and emails do this). ' +
+        'The report link got cut off or changed on the way. Some group texts and emails do that. ' +
         'Ask for the report to be sent again, or scan the QR code on the iPad instead.');
       return false;
     }
@@ -19826,7 +19826,7 @@ async function refreshCloudReport(first) {
   if (!data) data = saved;
   if (!data) {
     if (first) msgScreen(status === 404 ? 'This report isn’t available' : 'Can’t load the report',
-      status === 404 ? 'It may have expired or been switched off. Ask for a new link.' : 'Check the phone’s signal and open the link again.');
+      status === 404 ? 'It may be expired or turned off. Ask for a new link.' : 'Check the phone’s signal and open the link again.');
     return;
   }
   let p;
