@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-yQ2ciu6OEJbjJtEMXpkGU+nsb2smB4YE4gAH5ZG1g3E='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-IhZk4dnfL15EDUFzacuyA7G4atE4QwS76ho8djtIWxE='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -348,6 +348,16 @@ applyTheme();
   .locwrap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; align-items: start; }
   .loctab tr.locfew td, .loctab tr.locfew th { color: var(--text-2); font-weight: 400; }
   .loctab tr.loctot { font-weight: 600; }
+  .locsegs .seg button { min-height: 44px; }
+  .loccourtbox { max-width: 560px; margin: 0 auto; }
+  .loccourtbox svg { width: 100%; }
+  .locwrap.locduo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .locacts h4:first-child { margin-top: 0; }
+  .locacts button { display: grid; grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 3em 3em; gap: 8px; align-items: center; width: 100%; min-height: 44px; text-align: left; background: transparent; color: inherit; border: 0; border-radius: var(--radius-control); padding: 0 8px; }
+  .locacts button[aria-pressed="true"] { background: var(--hairline); font-weight: 600; }
+  .locacts i b { display: block; height: 14px; border-radius: 3px; }
+  .locacts .locfewact { color: var(--text-2); }
+  @media (max-width: 700px) { .locwrap.locduo { grid-template-columns: minmax(0, 1fr); } }
   .loctab th, .loctab td { white-space: nowrap; }
   .locwrap > div { min-width: 0; }
   @media (max-width: 700px) { .locwrap { grid-template-columns: minmax(0, 1fr); } }
@@ -929,11 +939,16 @@ applyTheme();
   #pfPricing input:not([type=checkbox]) { padding: 8px 10px; font-size: var(--fs-body); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-control); box-sizing: border-box; }
   #pfPricing label > input { display: block; width: 100%; margin-top: 4px; }
   #pfPricing input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: none; }
+  #pfNav { margin: 0 0 1.2em; }
+  #profileView[data-sec="me"] > [data-s]:not([data-s="me"]), #profileView[data-sec="people"] > [data-s]:not([data-s="people"]),
+  #profileView[data-sec="team"] > [data-s]:not([data-s="team"]), #profileView[data-sec="help"] > [data-s]:not([data-s="help"]) { display: none; }
+  .tmabout { display: block; opacity: .75; }
   /* Team accounts: which report pages an account may edit */
   .tmedit { margin-top: 10px; font-size: var(--fs-subhead); color: var(--old-text-soft); }
+  .fanx summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
   .tmedit .tmchks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
   .tmwin .tmedit label.tmchk { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-  .tmwin .tmedit input[type="checkbox"] { width: 20px; height: 20px; margin: 0; padding: 0; }
+  .tmwin .tmedit :is(input[type="checkbox"], input[type="radio"]) { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; padding: 0; }
   /* Show / Hide on password boxes (addPwEyes) */
   .pwwrap { position: relative; display: block; }
   .pwwrap input { padding-right: 76px !important; }
@@ -2729,16 +2744,17 @@ applyTheme();
     <p class="gnote copyright">&copy; 2026 Parker Kalstein. All rights reserved.</p>
   </div>
   <div id="profileView">   <!-- Profile tab (Parker, 2026-12-07): the team cloud card, and for the owner every account inline -->
-    <div class="tmcard" id="teamNote" hidden></div>
-    <div id="pfInbox"></div>   <!-- Contact Us messages (app admin only) -->
-    <div id="pfSetup"></div>
-    <div id="pfTeam"></div>   <!-- schedule + roster (owner) -->
-    <div id="pfBilling"></div>
-    <div id="pfAccounts"></div>
-    <div id="pfData"></div>
-    <div id="pfDemo"></div>
-    <div id="pfContact"></div>
-    <div id="pfPricing"></div>
+    <div class="tmbtns" id="pfNav" aria-label="Profile sections"><button type="button" data-pf="me">Me</button><button type="button" data-pf="people">People</button><button type="button" data-pf="team">Team</button><button type="button" data-pf="help">Help &amp; data</button></div>
+    <div class="tmcard" id="teamNote" data-s="me" hidden></div>
+    <div id="pfInbox" data-s="help"></div>   <!-- Contact Us messages (app admin only) -->
+    <div id="pfSetup" data-s="team"></div>
+    <div id="pfTeam" data-s="team"></div>   <!-- schedule + roster (owner) -->
+    <div id="pfBilling" data-s="team"></div>
+    <div id="pfAccounts" data-s="people"></div>
+    <div id="pfData" data-s="help"></div>
+    <div id="pfDemo" data-s="help"></div>
+    <div id="pfContact" data-s="help"></div>
+    <div id="pfPricing" data-s="help"></div>
   </div>
 </section>
 <div id="qrModal" hidden>
@@ -2792,7 +2808,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.23-6';
+const APP_VERSION = '2026.12.23-7';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -3067,6 +3083,8 @@ function teamSetIn(v) {
   const off = Array.isArray(v.offEvents) ? [...new Set(v.offEvents.filter(x => typeof x === 'string').map(evKey).filter(Boolean))].slice(0, 60) : [];
   if (off.length) o.offEvents = off;
   if (typeof v.loc === 'boolean') o.loc = v.loc;   // location tracking; missing = on
+  const ps = v.playersSee;   // what player accounts see past their own numbers
+  if (ps && typeof ps === 'object') o.playersSee = { mates: ['box', 'leaders'].includes(ps.mates) ? ps.mates : '', scout: ps.scout === true, dev: ps.dev === true };
   if (v.arc === 'hs' || v.arc === 'col') o.arc = v.arc;
   for (const k of ['locActs', 'locCovs']) { const l = Array.isArray(v[k]) ? v[k].map(teamName).filter(Boolean).slice(0, 12) : []; if (l.length) o[k] = l; }
   const st = Object.entries(v.starts && typeof v.starts === 'object' ? v.starts : {}).filter(([y, d]) => /^\d{4}$/.test(y) && /^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(y));
@@ -5343,7 +5361,7 @@ function boxDiff(a, b) {
   const oh = new Map((b.opp || []).map(p => [key(p), p]));
   return { players: a.players.map(p => Object.assign({ no: p.no, name: p.name }, sub(p, hp.get(key(p))))),
            opp: a.opp && b.opp ? a.opp.map(p => Object.assign({ no: p.no, name: p.name }, sub(p, oh.get(key(p))))) : undefined,
-           us: sub(a.us, b.us), them: sub(a.them, b.them), fileName: '', kind: 'h2' };
+           us: sub(a.us, b.us), them: sub(a.them, b.them), fileName: '', kind: 'h2', teamSec: a.teamSec ? a.teamSec - (b.teamSec || 0) : 0 };
 }
 const boxPlayed = p => n0(p.min) > 0 || BOX_F.some(k => k !== 'min' && k !== 'pm' && p[k]);
 /* Which number wins (rule set 2026-12-02): a stat that is both in the shot clock app and in an imported Basketball Stats
@@ -6027,8 +6045,14 @@ function msgScreen(title, text, link) {
 var TEAM = { busy: false, last: 0, err: '', timer: 0, due: 0, again: false, conflicts: {}, cloud: null, live: [], moved: {} };   // var: save/saveArchive may call teamSoon before this line runs
 const TEAM_KEY = 'shotclock.signin', TSYNC_KEY = 'shotclock.cloudSync';  // the pass; per game { rev, sig, brev, bsig, off, removed, pulled }
 const LIVE_POLL_MS = 30000, LIVE_MS = 3600000, JOIN_MS = 12 * LIVE_MS, ADD_DAYS = 7;   // JOIN_MS: how long after its last send another device's game is offered
-const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach', fan: 'Fan' };
-const ROLE_HELP = { tracker: 'Tracker: backs up games', coach: 'Coach: sees games', fan: 'Fan: sees the report pages picked', owner: 'Owner: everything + accounts' };
+const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach', fan: 'Fan', player: 'Player' };
+// The owner's one switch for every player account (team setting playersSee), on Team Accounts and in setup
+const playersSeeBox = () => { const p = playersSee(); return `<div class="tmedit psee">What players see, besides their own stats and the team&rsquo;s (all player accounts):
+  <label>Teammates<select data-ps="mates">${[['', 'Nothing'], ['box', 'Box scores'], ['leaders', 'Box scores and leaders']].map(([v, t]) => `<option value="${v}" ${p.mates === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  <div class="tmchks">${[['scout', 'Scouting (read only)'], ['dev', 'Their own Development page']].map(([k, t]) => `<label class="tmchk"><input type="checkbox" data-ps="${k}" ${p[k] ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`; };
+const playersSeeSave = el => teamSetSave({ playersSee: Object.assign({}, playersSee(), { [el.dataset.ps]: el.type === 'checkbox' ? el.checked : el.value }) })
+  .then(bad => toast(bad || 'Saved what players can see.', 3500));
+const ROLE_HELP = { tracker: 'Tracker: backs up games', coach: 'Coach: sees games', fan: 'Fan: sees the report pages picked', player: 'Player: their own stats', owner: 'Owner: everything + accounts' };
 const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const teamAuth = () => { if (DEMO) return DEMO_AUTH; const a = lsJSON(TEAM_KEY, null); return a && a.token && a.user ? a : null; };
@@ -6150,6 +6174,7 @@ const teamUIBusy = pull => !!document.getElementById('msgScreen') || ['editor', 
 function teamRefresh(changed) {
   renderTeamNote();
   if ($('games').hidden || teamUIBusy()) return;
+  if (HUB.tab === 'profile') profSec();
   if (HUB.tab === 'games') renderGames();
   else if (HUB.tab === 'profile') {   // signed out: no accounts list; an owner just signed in: show it (not refetched on every sync)
     const own = teamAuth() && teamAuth().user.role === 'owner';
@@ -6185,6 +6210,7 @@ function teamSummary(g) {
 /* One game on two devices (F24b). teamGame: goes to the cloud, from the moment it's made. */
 const teamGame = g => g.records.length > 0 || csvGame(g) || (g.audit || []).some(a => a.action === 'new_game' || a.action === 'clock_takeover');
 const hasClock = g => g.records.some(r => !r.noShotClock);   // possessions tapped on a shot clock (not estimated from plays)
+const boxSec = b => b.teamSec || b.players.reduce((t, p) => t + n0(p.min), 0);
 const gameDay = (ts, opp) => `${scToday(new Date(ts))}|${oppKey(opp)}`;
 // Is this cloud game (its summary s) the one g is? The same scheduled game, else the same team, day and opponent
 function sameGame(g, x) {
@@ -6470,7 +6496,7 @@ async function teamPull(sync) {
 }
 async function teamSync(manual) {
   const a = teamAuth();
-  if (!a || DEMO || VIEW || a.user.role === 'coach' || a.user.role === 'fan') return;   // coach and fan accounts don't sync (yet: stage 3)
+  if (!a || DEMO || VIEW || ['coach', 'fan', 'player'].includes(a.user.role)) return;   // coach and fan accounts don't sync (yet: stage 3)
   if (TEAM.busy) { TEAM.again = true; if (manual) toast('Already syncing…'); return; }
   TEAM.busy = true; TEAM.err = '';
   renderTeamNote();
@@ -6863,8 +6889,13 @@ async function teamAccountsScreen(note) {
   catch (e) { toast(e.message, 4500); return; }
   const me = teamAuth().user.username, host = !$('games').hidden && HUB.tab === 'profile' ? $('pfAccounts') : null;
   const when = ts => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not signed in');
-  const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'fan', 'owner'].map(r =>
+  const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'fan', 'player', 'owner'].map(r =>
     `<option value="${r}" ${r === sel ? 'selected' : ''}>${ROLE_HELP[r]}</option>`).join('')}</select>`;
+  const rosters = await Promise.all((levels().length ? levels() : [{ id: '', name: '' }]).map(async l => ({ l, list: await teamApi('/roster' + lvPath(l.id)).then(r => r.json()).then(j => j.roster || []).catch(() => []) })));
+  // A player account is one roster name; picking it also sets their team
+  const playerSel = (u, name, lvs) => `<select ${u ? `data-player="${escAttr(u)}"` : 'name="player"'}><option value="">${rosters.some(x => x.list.length) ? 'Pick the player' : 'Add your roster first'}</option>${rosters.map(x => {
+    const opts = x.list.map(q => `<option value="${escAttr(x.l.id + '|' + q.name)}" ${name && pbpNorm(q.name) === pbpNorm(name) && (!lvs || lvs.includes(x.l.id)) ? 'selected' : ''}>${q.no == null ? '' : '#' + escH(q.no) + ' '}${escH(q.name)}</option>`).join('');
+    return levels().length ? `<optgroup label="${escAttr(x.l.name)}">${opts}</optgroup>` : opts; }).join('')}</select>`;
   // Stage 3 4b: the report page a coach's phone opens on ('' = the coach picks)
   const pageSel = (u, sel) => `<select ${u ? `data-page="${escAttr(u)}"` : 'name="page"'}><option value="">Their choice</option>${coachPresetPages().map(p =>
     `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select>`;
@@ -6873,29 +6904,41 @@ async function teamAccountsScreen(note) {
     const on = u ? fanList(list) : [];
     const group = (title, items) => `<div class="tmedit">${title}:<div class="tmchks">${items.map(([v, t]) =>
       `<label class="tmchk"><input type="checkbox" ${u ? `data-view="${escAttr(u)}"` : 'name="view"'} value="${v}" ${on.includes(v) ? 'checked' : ''}>${escH(t)}</label>`).join('')}</div></div>`;
-    return group('Fan can see these tabs', FAN_TABS.map(([t, n]) => ['tab-' + t, n]))
-      + group('Report pages', coachPresetPages().map(p => [p.id, p.name]))
-      + group('Inside report pages', FAN_PARTS.map(([k, n]) => ['sec-' + k, n]));
+    const tabs = FAN_TABS.map(([t, n]) => ['tab-' + t, n]), pages = coachPresetPages().map(p => [p.id, p.name]);
+    const usual = ([v]) => FAN_USUAL.includes(v), extra = x => !usual(x), parts = FAN_PARTS.map(([k, n]) => ['sec-' + k, n]);
+    if (!u) on.push('tab-season', 'tab-players');   // a new fan starts with these
+    return group('Fans can see these tabs', tabs.filter(usual)) + group('Report pages', pages.filter(usual))
+      + `<details class="tmedit fanx"${[...tabs, ...pages, ...parts].some(x => extra(x) && on.includes(x[0])) ? ' open' : ''}><summary>Special access</summary>`
+      + '<div>These are coaching tools. Tick only what this fan needs.</div>'
+      + group('Tabs', tabs.filter(extra)) + group('Report pages', pages.filter(extra)) + group('Inside report pages', parts) + '</details>';
   };
-  // Report pages each account may edit (Edit page in the Coaches Report). None by default; the owner edits every page.
-  const editChecks = (u, list) => `<div class="tmedit">Can edit these report pages${u ? '' : ' (none is fine)'}:<div class="tmchks">${editablePages().map(p =>
-    `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${p.id}" ${(list || []).includes(p.id) ? 'checked' : ''}>${escH(p.name)}</label>`).join('')}</div>`
-    // Stat opinion (Compare tab) rides in the same list: the Worker keeps any page-like id, so no Worker change
-    + `<div class="tmchks"><label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="opinion" ${(list || []).includes('opinion') ? 'checked' : ''}>Can see Stat opinion (Compare tab)</label></div>`
-    // Scouting tab: same list; the Worker checks these two before sending or saving a scout. Rotation tab: same list, the app only
-    + `<div class="tmchks">${[['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting'], ['rotation', 'Can see Rotation'], ['development', 'Can see Development']].map(([v, t]) =>
-      `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${v}" ${(list || []).includes(v) ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`;
+  // What a coach or tracker may see and edit: a level, with the boxes behind Custom. Saved as the account's edit list
+  const editChecks = (u, list) => {
+    const lv = accessOf(list), box = (v, t) => `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${v}" ${(list || []).includes(v) ? 'checked' : ''}>${escH(t)}</label>`;
+    return `<div class="tmedit">Access:<div class="tmchks">${Object.entries(ACCESS).map(([k, [t]]) =>
+      `<label class="tmchk"><input type="radio" name="acc-${escAttr(u)}" data-acc="${k}" data-u="${escAttr(u)}" ${k === lv ? 'checked' : ''}>${t}</label>`).join('')}</div>
+      <small data-accsay>${ACCESS[lv][1]}</small>
+      <div data-custom ${lv === 'custom' ? '' : 'hidden'}><div class="tmedit">Can edit these report pages:<div class="tmchks">${editablePages().map(p => box(p.id, p.name)).join('')}</div></div>
+      <div class="tmchks">${[['opinion', 'Can see Stat opinion (Compare tab)'], ['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting'], ['rotation', 'Can see Rotation'], ['development', 'Can see Development']].map(([v, t]) => box(v, t)).join('')}</div></div></div>`;
+  };
   // Which teams the account may use (none ticked isn't allowed; all ticked = every team, new ones too)
   const teamChecks = (u, list) => (levels().length ? `<div class="tmedit">Teams:<div class="tmchks">${levels().map(l =>
     `<label class="tmchk"><input type="checkbox" ${u ? `data-lvl="${escAttr(u)}"` : 'name="lvl"'} value="${escAttr(l.id)}" ${!Array.isArray(list) || list.includes(l.id) ? 'checked' : ''}>${escH(l.name)}</label>`).join('')}</div></div>` : '');
   // each login is a dropdown: the name bar (or its arrow) opens it; TM_OPEN keeps the open ones open across re-renders
-  const rows = users.map(u => `<details class="tmrow tmacct" data-acct="${escAttr(u.username)}" ${TM_OPEN.has(u.username) ? 'open' : ''}><summary><span><b>${escH(u.name)}</b> <small>${escH(u.username)}${u.username === me ? ' (you)' : ''}${u.disabled ? ' · <span class="tmerr">switched off</span>' : ''}</small></span></summary>
-    <div class="tmacctbody"><small>Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
+  const fans = users.filter(u => u.role === 'fan');
+  const fansDiffer = new Set(fans.map(u => fanList(u.view).filter(v => v !== 'v2').sort().join())).size > 1;
+  const fanView = () => ['v2', ...(fans.length ? fanList(fans[0].view).filter(v => v !== 'v2') : ['tab-season', 'tab-players'])];
+  const about = u => [ROLE_LABEL[u.role],
+    u.role === 'coach' || u.role === 'tracker' ? ACCESS[accessOf(u.edit)][0] : u.role === 'player' ? u.player : '',
+    u.role !== 'owner' && levels().length ? levels().filter(l => !Array.isArray(u.levels) || u.levels.includes(l.id)).map(l => l.name).join(', ') : ''].filter(Boolean).map(escH).join(' &middot; ');
+  const rows = users.map(u => `<details class="tmrow tmacct" data-acct="${escAttr(u.username)}" ${TM_OPEN.has(u.username) ? 'open' : ''}><summary><span><b>${escH(u.name)}</b>${u.username === me ? ' <small>(you)</small>' : ''}${u.disabled ? ' <small class="tmerr">switched off</small>' : ''}<small class="tmabout">${about(u)}</small></span></summary>
+    <div class="tmacctbody"><small>${escH(u.username)} &middot; Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}</small>
       ${SCHOOL.emails ? `<div><small>${u.email ? escH(u.email) : 'No email, so Forgot Password can&rsquo;t help this account.'}</small> <button type="button" class="tmlink" style="margin-top:0" data-tm="email" data-u="${escAttr(u.username)}">${u.email ? 'Change Email' : 'Add Email'}</button></div>` : ''}
       ${u.username === me || u.locked ? `<div><small>${ROLE_HELP[u.role]}${u.locked ? ' &middot; App admin: protected' : ''}</small></div>` : `${roleSel(u.username, u.role)}
       ${u.role === 'coach' ? `<label>Report opens on${pageSel(u.username, u.page || '')}</label>` : ''}
-      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : u.role === 'fan' ? viewChecks(u.username, u.view) : editChecks(u.username, u.edit)}
-      ${u.role === 'owner' ? '' : teamChecks(u.username, u.levels)}
+      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : u.role === 'fan' ? '<div><small>Sees what every fan sees (set below).</small></div>' : u.role === 'player' ? '' : editChecks(u.username, u.edit)}
+      <label ${u.role === 'player' ? '' : 'hidden'} data-pick="${escAttr(u.username)}">Which player${playerSel(u.username, u.player, u.levels)}</label>
+      ${u.role === 'owner' || u.role === 'player' ? '' : teamChecks(u.username, u.levels)}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New Password</button>
         <button data-tm="${u.disabled ? 'on' : 'off'}" data-u="${escAttr(u.username)}">${u.disabled ? 'Switch On' : 'Switch Off'}</button>
         ${u.twostep ? `<button data-tm="no2" data-u="${escAttr(u.username)}">Turn Off Two-Step</button>` : ''}<button class="danger" data-tm="del" data-u="${escAttr(u.username)}">Delete</button></div>`}</div></details>`).join('');
@@ -6903,15 +6946,18 @@ async function teamAccountsScreen(note) {
     ${note ? `<div class="tmcard" style="margin:8px 0">${note}</div>` : ''}
     <div><small>Changing someone&rsquo;s role or password, or switching them off, signs them out everywhere.</small></div>
     ${rows}
+    ${fans.length ? `<div class="tmrow"><b>All fan accounts</b>${fansDiffer ? '<div><small>Your fan accounts differ now. Changing a box makes them all match.</small></div>' : ''}${viewChecks('*fans', fans[0].view)}</div>` : ''}
+    <div class="tmrow">${playersSeeBox()}</div>
     <form class="tmrow" autocomplete="off"><h2 style="margin-top:6px">Add Someone</h2>
       <label>Name<input name="fullname" placeholder="Coach Smith"></label>
       <label>Username (lower case, no spaces)<input name="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="smith"></label>
       ${SCHOOL.emails ? '<label>Email (to get back in if they forget the password)<input name="email" type="email" autocomplete="off" required></label>' : ''}
       <label>Role${roleSel('', 'coach')}</label>
-      <label>Report opens on (coaches)${pageSel('', '')}</label>
-      <div data-notfan>${editChecks('', [])}</div>
-      <div data-fanonly hidden>${viewChecks('', [])}</div>
-      ${teamChecks('', null)}
+      <label data-notplayer>Report opens on (coaches)${pageSel('', '')}</label>
+      <label data-playeronly hidden>Which player${playerSel('', '', null)}</label>
+      <div data-notfan>${editChecks('', accessAll())}</div>
+      <div data-fanonly hidden>${fans.length ? '<small>Sees what every fan sees (set above).</small>' : viewChecks('', [])}</div>
+      <div data-notplayer>${teamChecks('', null)}</div>
       <label>Password (tell them; they can change it after signing in)<input name="password" value="${teamSuggestPw()}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
       <div class="tmbtns"><button type="submit" class="pri">Add Account</button></div>
@@ -6945,20 +6991,32 @@ async function teamAccountsScreen(note) {
   d.querySelectorAll('details[data-acct]').forEach(x => x.addEventListener('toggle', () => x.open ? TM_OPEN.add(x.dataset.acct) : TM_OPEN.delete(x.dataset.acct)));
   d.querySelectorAll('select[data-role]').forEach(s => s.addEventListener('change', async () => {
     try {
-      await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: { role: s.value } });
+      const pick = d.querySelector(`[data-pick="${CSS.escape(s.dataset.role)}"]`);
+      if (s.value === 'player') { pick.hidden = false; return toast('Now pick which player they are.', 3000); }   // saved once picked
+      // a new coach starts on full access; a new fan gets what the other fans see
+      await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: Object.assign({ role: s.value }, s.value === 'coach' ? { edit: accessAll() } : s.value === 'fan' ? { view: fanView() } : {}) });
       toast(`${s.dataset.role} is now ${ROLE_LABEL[s.value]}. They were signed out.`, 4000);
     } catch (x) { toast(x.message, 4500); }
     teamAccountsScreen();
   }));
+  const picked = v => { const i = v.indexOf('|'), lv = v.slice(0, i); return { player: v.slice(i + 1), levels: levels().length ? [lv] : null }; };
+  d.querySelectorAll('select[data-player]').forEach(s => s.addEventListener('change', async () => {
+    if (!s.value) return;
+    try {
+      await teamApi('/users/' + encodeURIComponent(s.dataset.player), { method: 'PATCH', json: Object.assign({ role: 'player' }, picked(s.value)) });
+      toast(`${s.dataset.player} is now ${picked(s.value).player}’s account. They were signed out.`, 4000);
+    } catch (x) { toast(x.message, 4500); }
+    teamAccountsScreen();
+  }));
+  d.querySelectorAll('[data-ps]').forEach(c => c.addEventListener('change', () => playersSeeSave(c)));
   d.querySelectorAll('select[data-page]').forEach(s => s.addEventListener('change', async () => {
     try {
       await teamApi('/users/' + encodeURIComponent(s.dataset.page), { method: 'PATCH', json: { page: s.value } });
       toast(s.value ? `${s.dataset.page}’s report now opens on ${s.selectedOptions[0].textContent}.` : `${s.dataset.page} picks their own report page.`, 4000);
     } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
   }));
-  d.querySelectorAll('input[data-edit]').forEach(c => c.addEventListener('change', async () => {
-    scoutTickPair(c, d.querySelectorAll(`input[data-edit="${CSS.escape(c.dataset.edit)}"]`));
-    const who = c.dataset.edit, edit =[...d.querySelectorAll('input[data-edit]')].filter(x => x.dataset.edit === who && x.checked).map(x => x.value);
+  const saveEdit = async who => {
+    const edit = [...d.querySelectorAll('input[data-edit]')].filter(x => x.dataset.edit === who && x.checked).map(x => x.value);
     try {
       await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { edit } });
       const names = edit.map(id => (REPORT_PAGES.find(p => p.id === id) || {}).name).filter(Boolean);
@@ -6966,7 +7024,20 @@ async function teamAccountsScreen(note) {
         + (edit.includes('opinion') ? ' Sees Stat opinion.' : '')
         + (edit.includes('scout-edit') ? ' Sees and edits Scouting.' : edit.includes('scout') ? ' Sees Scouting.' : '')
         + (edit.includes('rotation') ? ' Sees Rotation.' : '') + (edit.includes('development') ? ' Sees Development.' : ''), 4000);
-    } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
+    } catch (x) { toast(x.message, 4500); }
+    teamAccountsScreen();
+  };
+  d.querySelectorAll('input[data-edit]').forEach(c => c.addEventListener('change', () => {
+    scoutTickPair(c, d.querySelectorAll(`input[data-edit="${CSS.escape(c.dataset.edit)}"]`));
+    saveEdit(c.dataset.edit);
+  }));
+  d.querySelectorAll('input[data-acc]').forEach(r => r.addEventListener('change', () => {
+    const box = r.closest('.tmedit'), k = r.dataset.acc, list = k === 'full' ? accessAll() : k === 'assist' ? ASSIST : k === 'view' ? [] : null;
+    box.querySelector('[data-accsay]').textContent = ACCESS[k][1];
+    box.querySelector('[data-custom]').hidden = k !== 'custom';
+    if (!list) return;
+    box.querySelectorAll('[data-custom] input').forEach(c => { c.checked = list.includes(c.value); });
+    if (r.dataset.u) saveEdit(r.dataset.u);
   }));
   d.querySelectorAll('input[data-lvl]').forEach(c => c.addEventListener('change', async () => {
     const who = c.dataset.lvl, all = [...d.querySelectorAll('input[data-lvl]')].filter(x => x.dataset.lvl === who), on = all.filter(x => x.checked).map(x => x.value);
@@ -6974,20 +7045,30 @@ async function teamAccountsScreen(note) {
     try {
       await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { levels: on.length === all.length ? null : on } });
       toast(`${who} can use: ${on.length === all.length ? 'every team' : levels().filter(l => on.includes(l.id)).map(l => l.name).join(', ')}.`, 3000);
-    } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
+    } catch (x) { toast(x.message, 4500); }
+    teamAccountsScreen();
   }));
-  d.querySelectorAll('input[data-view]').forEach(c => c.addEventListener('change', async () => {
-    const who = c.dataset.view, view = [...d.querySelectorAll('input[data-view]')].filter(x => x.dataset.view === who && x.checked).map(x => x.value);
+  d.querySelectorAll('input[data-view="*fans"]').forEach(c => c.addEventListener('change', async () => {
+    const view = ['v2', ...[...d.querySelectorAll('input[data-view="*fans"]')].filter(x => x.checked).map(x => x.value)];
     try {
-      await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { view: ['v2', ...view] } });
-      toast(`Saved what ${who} can see.`, 3000);
-    } catch (x) { toast(x.message, 4500); teamAccountsScreen(); }
+      for (const u of fans) await teamApi('/users/' + encodeURIComponent(u.username), { method: 'PATCH', json: { view } });
+      toast('Saved what fans see.', 3000);
+    } catch (x) { toast(x.message, 4500); }
+    teamAccountsScreen();
   }));
   const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]');
   f.querySelector('select[name="role"]').addEventListener('change', e => {   // the add form: a fan gets the page list instead of the edit list
-    const fan = e.target.value === 'fan';
+    const fan = e.target.value === 'fan', player = e.target.value === 'player';
     f.querySelectorAll('[data-fanonly]').forEach(x => { x.hidden = !fan; });
-    f.querySelectorAll('[data-notfan]').forEach(x => { x.hidden = fan; });
+    f.querySelectorAll('[data-notfan]').forEach(x => { x.hidden = fan || player; });
+    f.querySelectorAll('[data-playeronly]').forEach(x => { x.hidden = !player; });
+    f.querySelectorAll('[data-notplayer]').forEach(x => { x.hidden = player; });
+    const acc = f.querySelector(`[data-acc="${e.target.value === 'tracker' ? 'view' : 'full'}"]`);   // coaches start on full, trackers on nothing extra
+    acc.checked = true; acc.dispatchEvent(new Event('change'));
+  });
+  f.querySelector('select[name="player"]').addEventListener('change', e => {   // the name box follows the player until it's typed in
+    const n = f.querySelector('[name="fullname"]');
+    if (e.target.value && !n.value.trim()) n.value = picked(e.target.value).player;
   });
   f.querySelectorAll('input[name="edit"]').forEach(c => c.addEventListener('change', () => scoutTickPair(c, f.querySelectorAll('input[name="edit"]'))));
   f.addEventListener('submit', async e => {
@@ -6995,13 +7076,15 @@ async function teamAccountsScreen(note) {
     err.textContent = 'Adding…';
     const username = formVal(f, 'username').trim().toLowerCase(), password = formVal(f, 'password');
     const teams = [...f.querySelectorAll('input[name="lvl"]')], on = teams.filter(x => x.checked).map(x => x.value);
-    if (teams.length && !on.length && formVal(f, 'role') !== 'owner') { err.textContent = 'Tick at least one team.'; return; }
+    const role = formVal(f, 'role'), who = role === 'player' ? picked(formVal(f, 'player') || '') : null;
+    if (who && !formVal(f, 'player')) { err.textContent = 'Pick which player this account is.'; return; }
+    if (teams.length && !on.length && role !== 'owner' && !who) { err.textContent = 'Tick at least one team.'; return; }
     try {
       await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), email: formVal(f, 'email').trim(), role: formVal(f, 'role'), password,
         page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '',
-        edit: ['owner', 'fan'].includes(formVal(f, 'role')) ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value),
-        view: formVal(f, 'role') === 'fan' ? ['v2', ...[...f.querySelectorAll('input[name="view"]:checked')].map(x => x.value)] : [],
-        levels: on.length && on.length < teams.length ? on : null } });
+        edit: ['owner', 'fan', 'player'].includes(role) ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value),
+        view: role !== 'fan' ? [] : fans.length ? fanView() : ['v2', ...[...f.querySelectorAll('input[name="view"]:checked')].map(x => x.value)],
+        player: who ? who.player : '', levels: who ? who.levels : on.length && on.length < teams.length ? on : null } });
       teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Profile tab &gt; Sign In, or the phone&rsquo;s sign-in page):<br>
         Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
     } catch (x) { err.textContent = x.message; }
@@ -7068,20 +7151,39 @@ const COACH = { timer: 0, busy: false, err: '', list: null, open: null, meAt: 0,
 const RP_SET_KEY = 'shotclock.reportPageSet';
 const coachPresetPages = () => REPORT_PAGES.filter(p => p.sections && p.id !== 'glossary');
 // Fan accounts see only the report pages the owner ticked (the glossary is always there); everyone else sees all
-const fanNow = () => { const a = teamAuth(); return !!a && a.user.role === 'fan'; };
+// fanNow: a read-only account that sees only what's listed for it (fans and players). A player account is one roster
+// name; what it sees past its own numbers is the team setting playersSee. The cloud strips the data: this only tidies
+const fanNow = () => { const a = teamAuth(); return !!a && (a.user.role === 'fan' || a.user.role === 'player'); };
+const playerNow = () => { const a = teamAuth(); return !!a && a.user.role === 'player'; };
+const playersSee = () => TEAMSET.playersSee || { mates: '', scout: false, dev: false };
+const isMine = name => { const a = teamAuth(), me = pbpNorm(a && a.user.player); return !!me && pbpNorm(name) === me; };
+function playerViews() {
+  const s = playersSee();
+  return ['tab-season', 'tab-players', 'summary', 'offense', 'byplayer', 'shotchart', 'goals', ...(s.mates ? ['players'] : []), ...(s.scout ? ['tab-scout'] : []), ...(s.dev ? ['tab-dev'] : [])];
+}
 // The owner ticks what each fan sees (Team Accounts): report pages, 'tab-<tab>' for tabs, 'sec-<name>' for those parts inside reports.
-// A list without 'v2' was saved before the ticks: that fan keeps everything they had (FAN_OLD).
+// FAN_USUAL: what any fan can be given. Everything else is a coaching tool, ticked under Special access.
+// A list without 'v2' was saved before the ticks: that fan also keeps the Season tab (FAN_OLD).
 const FAN_TABS = [['season', 'Season'], ['players', 'Players'], ['compare', 'Compare'], ['lineups', 'Lineups'], ['groups', 'Groupings'], ['prod', 'Production'], ['charts', 'Charts'], ['rotation', 'Rotation'], ['scout', 'Scouting']];
 const FAN_PARTS = [['lineups', 'Lineups'], ['prod', 'Production'], ['rotation', 'Minutes and rotation']];
-const FAN_OLD = ['tab-season', 'sec-lineups', 'sec-prod', 'sec-rotation'];
+const FAN_OLD = ['tab-season'];
+const FAN_USUAL = ['tab-season', 'tab-players', 'summary', 'offense', 'players', 'byplayer', 'shotchart'];
 const fanList = v => ((v || []).includes('v2') ? v : (v || []).concat(FAN_OLD));
-const canViewPage = id => !fanNow() || id === 'glossary' || fanList(teamAuth().user.view).includes(id);
+/* Access levels for coach and tracker accounts: [name, what it means]. Nothing new is stored: each is a set of the edit list.
+   shortcut: a report page added later isn't in a saved list, so a Full staff coach then reads Custom until Full staff is tapped again. */
+const ACCESS = { full: ['Full staff', 'Sees and edits everything except accounts.'], assist: ['Assistant', 'Sees Scouting, Rotation and Development. Can’t edit them or see Stat opinion.'],
+  view: ['View only', 'Season stats and reports only.'], custom: ['Custom', 'Pick each one.'] };
+const ASSIST = ['scout', 'rotation', 'development'];
+const accessAll = () => [...editablePages().map(p => p.id), 'opinion', 'scout', 'scout-edit', 'rotation', 'development'];
+const accessOf = list => { const l = list || [], all = accessAll(), has = all.filter(x => l.includes(x));
+  return has.length === all.length ? 'full' : !has.length ? 'view' : has.join() === ASSIST.join() ? 'assist' : 'custom'; };
+const canViewPage = id => !fanNow() || id === 'glossary' || (playerNow() ? playerViews() : fanList(teamAuth().user.view)).includes(id);
 const fanSees = k => canViewPage('sec-' + k) || canViewPage('tab-' + k);   // a ticked tab shows its numbers in reports too
 // The report page to draw: the one asked for, or for a fan the first page they may view (never the overview)
 function viewablePage(id) {
   const p = REPORT_PAGES.find(x => x.id === id && x.sections);
   if (!fanNow()) return p;
-  return p && canViewPage(p.id) ? p : coachPresetPages().find(x => canViewPage(x.id)) || null;
+  return p && canViewPage(p.id) ? p : coachPresetPages().find(x => canViewPage(x.id)) || (playerNow() ? REPORT_PAGES.find(x => x.id === 'byplayer') : null);
 }
 function applyCoachPreset(user) {
   const p = (user && user.role === 'coach' && user.page) || '';
@@ -7100,12 +7202,12 @@ async function coachCheckMe() {
   COACH.meAt = Date.now();
   const j = await (await teamApi('/auth/me')).json(), a = teamAuth();
   if (!a || !j.user || j.user.username !== a.user.username) return;
-  if (j.user.page !== a.user.page || JSON.stringify(j.user.edit || []) !== JSON.stringify(a.user.edit || []) || JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {
+  if (j.user.page !== a.user.page || (j.user.player || '') !== (a.user.player || '') || JSON.stringify(j.user.edit || []) !== JSON.stringify(a.user.edit || []) || JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {
     if (a.user.role === 'fan' && JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {   // the cloud sends a fan different data now: download the games again
       try { localStorage.removeItem(COACH_SEASON_KEY); localStorage.removeItem(COACH_KEY); } catch (e) {}
       COACH.seasonCache = null; COACH_SEASON = null;
     }
-    a.user.page = j.user.page; a.user.edit = j.user.edit || []; a.user.view = j.user.view || []; lsPut(TEAM_KEY, a);   // edit: report pages this account may edit; view: a fan's pages
+    a.user.page = j.user.page; a.user.edit = j.user.edit || []; a.user.view = j.user.view || []; a.user.player = j.user.player || ''; lsPut(TEAM_KEY, a);   // edit: report pages this account may edit; view: a fan's pages
   }
   applyCoachPreset(j.user);
 }
@@ -7116,7 +7218,7 @@ function routeHome() {
   if (DEMO) { HUB.key = '0'; HUB.tab = 'home'; showGames(true); setupScreen('demo'); return; }
   const a = teamAuth(), pg = document.getElementById('startScreen'), ch = document.getElementById('coachHome');
   if (setupNeeded()) { if (pg) pg.remove(); setupScreen(); return; }
-  if (a && (a.user.role === 'coach' || a.user.role === 'fan')) { if (pg) pg.remove(); coachHome(); return; }
+  if (a && ['coach', 'fan', 'player'].includes(a.user.role)) { if (pg) pg.remove(); coachHome(); return; }
   if (ch) {   // a coach signed out: close everything and forget the games kept on this phone
     if (COACH.sView) { COACH.sView.innerHTML = ''; $('seasonView').appendChild(COACH.sView); }   // the Season view goes back to the hub
     if (COACH.yView) { COACH.yView.innerHTML = ''; $('playerView').appendChild(COACH.yView); PT.player = ''; }
@@ -7128,7 +7230,7 @@ function routeHome() {
     if (COACH.gView) { COACH.gView.innerHTML = ''; $('groupView').appendChild(COACH.gView); GR.pick = []; GR.q = 'full'; }
     if (COACH.xView) { COACH.xView.innerHTML = ''; $('productionView').appendChild(COACH.xView); PR.player = ''; }
     if (COACH.cView) { COACH.cView.innerHTML = ''; $('chartView').appendChild(COACH.cView); Object.assign(CH, CH_EMPTY); }
-    if (COACH.locView) { COACH.locView.innerHTML = ''; $('locTabView').appendChild(COACH.locView); Object.assign(LT, { game: 'season', t: '0', player: '', res: '', q: '', zone: '' }); }
+    if (COACH.locView) { COACH.locView.innerHTML = ''; $('locTabView').appendChild(COACH.locView); Object.assign(LT, { game: 'season', t: '0', player: '', res: '', q: '', zone: '', act: '', cov: '' }); }
     if (COACH.rView) { COACH.rView.innerHTML = ''; $('rotationView').appendChild(COACH.rView); RT_HIST.length = 0; Object.assign(RT, { grid: {}, own: {}, pos: {}, cpos: {}, out: [], lock: false, starters: [], sheet: null, plan: '', note: '', warn: '', auto: true, game: null, pulled: false }); }
     if (COACH.scView) $('scoutView').appendChild(COACH.scView);
     scReset();
@@ -7150,10 +7252,10 @@ function teamSignedIn(j) {
   try { localStorage.removeItem(GUEST_KEY); } catch (e) {}   // signing out later comes back to page 1
   applyCoachPreset(j.user);
   COACH.meAt = Date.now();
-  const firstTour = ['coach', 'fan'].includes(j.user.role) && !VIEW && !lsJSON(COACH_TOUR_KEY, 0);
+  const firstTour = ['coach', 'fan', 'player'].includes(j.user.role) && !VIEW && !lsJSON(COACH_TOUR_KEY, 0);
   loadLayouts(true).then(ch => { if (ch) teamRefresh(true); });   // goals and edit rights only come to a signed-in device
   TEAM.conflicts = {};
-  toast(`Signed in as ${j.user.name}.${!['coach', 'fan'].includes(j.user.role) && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
+  toast(`Signed in as ${j.user.name}.${!['coach', 'fan', 'player'].includes(j.user.role) && !VIEW ? ' Backing up this device’s games…' : ''}`, 4000);
   teamRefresh();
   teamSoon(500);
   if (rulesReload()) return;
@@ -7382,7 +7484,7 @@ function demoSpots(st, seed, at) {
     const x = Math.round(Math.min(495, Math.max(5, 250 + d * Math.sin(a)))), y = Math.round(Math.min(465, Math.max(5, 52.5 + d * Math.cos(a))));
     const act = r() < .7 ? pick(['Ball screen', 'Ball screen', 'DHO', 'Off-ball screen', 'Post', 'Iso', 'Transition']) : '';
     return { id: 'd' + n, q: e[0], t: e[2], pi: e[2] ? '' : (st.roster[e[3]] || {}).name || '', x, y, res: e[4] === 'to' ? 'to' : e[4][0] === 'm' ? 'make' : 'miss',
-      three, act, cov: e[2] && locCovFor(act) ? pick(['Drop', 'Switch', 'Hedge', 'Under']) : '', del: false, ts: at + n };
+      three, act, cov: e[2] && locCovFor(act) ? pick(['Drop', 'Switch', 'Hedge', 'ICE', 'Under']) : '', del: false, ts: at + n };
   });
 }
 function demoSeed() {
@@ -7476,6 +7578,7 @@ async function readyTap(k) {
   if (k === 'hide') { lsPut(READY_KEY, { hide: 1, done: {} }); return homeDraw(); }
   if (k === 'home') { await msgScreen('Put it on the home screen', HOME_SCREEN_HOW); readyMark('home'); return homeDraw(); }
   if (k === 'clock' || k === 'tracker') { if (gameOn()) return toast('End the game you’re tracking first.', 3500); return setupScreen(k); }
+  PF_SEC = k === 'invite' ? 'people' : 'team';
   HUB.tab = 'profile'; $('games').scrollTop = 0; renderHub();
   if (k === 'invite') readyMark(k);
 }
@@ -7575,6 +7678,7 @@ const SETUP_TOUR = [
     [`Which ${PERIODS === 2 ? 'halves' : 'quarters'} you win and lose, over the whole season.`, `#sView .rpcard|${BY_PER}`],
     ['Every game, with its score. Tap a game to go to its Dashboard.', '#sView .rpcard|Game log'],
     ['Every player’s averages. The tables below it have their shooting, their numbers per 32 minutes and their role on the team.', '#sView .rpcard|Players: per game'],
+    ['Advanced: on/off, ratings and BPM. At the bottom, win shares (how many wins each player is worth) and RAPM, plus-minus that accounts for teammates.', '#sView .rpcard|Advanced: players'],
     ['Trends: is it getting better or worse, game by game?', '#sView .rpcard|Trends']]],
   ['players', 'Players', [
     ['One player over the whole season. Tap anyone.', '#yView [data-y="pick"]', () => { PT.player = ''; renderPlayersTab(); }]], [
@@ -7595,7 +7699,7 @@ const SETUP_TOUR = [
   ['lineups', 'Lineups', [
     ['Which five play best together. Tap five names to see how that group did.', '#lView .rpcard|Pick a lineup']], [
     ['Or start with a question: best net rating, best shooting, fewest turnovers. Try one.', '#lView [data-lu="preset"]'],
-    ['The answer: the five, their minutes, and both teams’ points while they were on. Read the minutes first. A few minutes together is mostly luck.', '#lView .lutop', () => { if (!tourFind('#lView .lutop')) luPreset(LU_PRESETS[0].id); }]]],
+    [`The answer: the five, their minutes, and both teams’ points while they were on.${SC_ON ? ' Down the list, how long possessions took with them on.' : ''} Read the minutes first. A few minutes together is mostly luck.`, '#lView .lutop', () => { if (!tourFind('#lView .lutop')) luPreset(LU_PRESETS[0].id); }]]],
   ['groups', 'Groupings', [
     ['The same idea for two to four players who share the floor. Pick any of them.', '#gView .rpcard|Pick 2']], [
     ['Your best pairs, ranked. Tap one to open it.', '#gView .rpcard|Best pairs'],
@@ -7610,8 +7714,9 @@ const SETUP_TOUR = [
     ['[Team (each game)] turns the dots into games. Use it to see what your wins have in common.', '#cView [data-ch="mode"]'],
     ['[Average Lines] split the chart in four. [Trend Line] shows whether the two stats go together. Try both.', '#cView [data-ch="avg"]']]],
   ['loc', 'Locations', [
-    ['Where your shots and turnovers happen. Filled dot is a make, a ring is a miss. Someone marks them with + Track a Game, then Locations.', '#locView .locwrap']], [
-    ['Tap a spot on the court to see only that zone, and use the boxes above for one game, one player or just turnovers.', '#locView [data-ltcourt]']]],
+    ['Where your shots and turnovers happen, zone by zone: green zones score better than your average, red ones worse. Someone marks them with + Track a Game, then Locations.', '#locView .loccourtbox']], [
+    ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court.', '#locView .locacts'],
+    ['Tap a spot on the court for that zone’s shots. Above it, switch teams or Zones and Every shot, or pick one game or player.', '#locView [data-ltcourt]']]],
   ['rotation', 'Rotation', [
     ['Plan who’s on the floor, minute by minute, and see the score to expect. It opens on who usually plays when.', '#rView .rtgrid']], [
     ['Tap any box to sub someone in, best choice first. Drag along a row to change several minutes. A position changed here stays in this plan. Try it: this is only the demo.', '#rView .rtgrid'],
@@ -7639,12 +7744,13 @@ const SETUP_TOUR = [
       ['[QR] puts the stats on a second iPad: scan it with that iPad’s camera. Scan again for newer numbers. On a phone it’s in the [Menu].', '#bQR, #bMenu', () => tourClock()]] : []),
     ['Every game is kept here. Mark it home, away or playoffs, rename the opponent, open its Dashboard or delete it.', '#glist > *']]],
   ['profile', 'Profile', [
-    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings, including your clock and foul rules (your real app can save them by name). The demo season lives here too: to practice again, or to learn one page at a time, open the menu, tap [Profile], then [Open Demo Season].`, '#pfDemo .tmcard']], [
-    ...(SCHOOL.contact ? [['Stuck or found a problem? [Help] answers the usual questions, and [Contact Us] sends us a message. Both are on the sign-in page too. In your real app, [Learn the App] beside [Help] opens this demo. Above, [Export Everything] saves one file with all of your team’s data.', '#pfContact .tmcard']] : []),
-    ['Paste your schedule or roster from MaxPreps and check the list before it saves, or change one line at a time. New games use both. [Import League], at the bottom, adds your league’s teams to Scouting. Name a tournament or summer event on its games, and [Events] sets whether it counts toward the season.', '#pfTeam .tmcard|Schedule'],
-    ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Who’s Back? and Positions] on the roster, just above: graduated seniors are already unticked. Set each player’s height and usual position there too, or switch [Height and position] off: with it on, the Stat Tracker suggests a sub when someone fouls out. [Starters], under Edit Roster, sets who starts in the Tracker, Rotation and Scouting. If a family asks, [Remove a Player], lower down, erases one player’s name.', '#pfTeam .tmcard|Season'],
-    ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and in Settings pick light or dark or delete their account.', '#pfAccounts .tmcard'],
-      ['Accounts: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ', give them their own page, and pick who can see Scouting, Rotation and Development, and which tabs and pages a fan sees.' + (SCHOOL.emails ? ' Protect your own sign-in with [Two-Step Sign-In], in the Team cloud card.' : '') + (SC_ON ? '' : ' No signal in the gym? [Turn Sync Off] is in the Team cloud card on this page.'), '#pfAccounts .tmcard']] : [])]]
+    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings, including your clock and foul rules (your real app can save them by name). The demo season lives here too: to practice again, or to learn one page at a time, open the menu, tap [Profile], [Help & data], then [Open Demo Season].`, '#pfDemo .tmcard', () => profSec('help')]], [
+    ...(SCHOOL.contact ? [['Stuck or found a problem? [Help] answers the usual questions, and [Contact Us] sends us a message. Both are on the sign-in page too. In your real app, [Learn the App] beside [Help] opens this demo. Above, [Export Everything] saves one file with all of your team’s data.', '#pfContact .tmcard', () => profSec('help')]] : []),
+    ['Paste your schedule or roster from MaxPreps and check the list before it saves, or change one line at a time. New games use both. [Import League], at the bottom, adds your league’s teams to Scouting. Name a tournament or summer event on its games, and [Events] sets whether it counts toward the season.', '#pfTeam .tmcard|Schedule', () => profSec('team')],
+    ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Who’s Back? and Positions] on the roster, just above: graduated seniors are already unticked. Set each player’s height and usual position there too, or switch [Height and position] off: with it on, the Stat Tracker suggests a sub when someone fouls out. [Starters], under Edit Roster, sets who starts in the Tracker, Rotation and Scouting. If a family asks, [Remove a Player], lower down, erases one player’s name.', '#pfTeam .tmcard|Season', () => profSec('team')],
+    ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and in Settings pick light or dark or delete their account.', '#pfAccounts .tmcard', () => profSec('people')],
+      ['Accounts, under [People]: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ' and give them their own page. Coaches start on [Full staff] and every team: tap a name to change it to [Assistant], [View only] or [Custom]. One setting covers what all fans see.' + (SCHOOL.emails ? ' Protect your own sign-in with [Two-Step Sign-In], under [Me].' : '') + (SC_ON ? '' : ' No signal in the gym? [Turn Sync Off] is under [Me].'), '#pfAccounts .tmcard', () => profSec('people')],
+      ['Players can sign in too: add one with the Player role and pick their name from your roster. They see their own stats and the team’s, never each other’s. This box is the one switch for what else all of them see.', '#pfAccounts .tmcard', () => profSec('people')]] : [])]]
 ];
 // Tour text: [Name] is a button, drawn as a chip. Built from text nodes, so nothing in it is ever read as markup
 const tourSay = (el, say) => el.replaceChildren(...say.split(/\[([^\]]*)\]/).map((x, i) => i % 2 ? Object.assign(document.createElement('b'), { className: 'tchip', textContent: x }) : x));
@@ -7839,17 +7945,17 @@ function setupScreen(step, again) {
         <button type="button" class="tmlink" data-su="more">+ Add Another Coach</button>${btns('Done', SETUP.again ? '' : 'Later')}`;
       if (!SETUP.rows) SETUP.rows = [{ me: true, name: a.user.name, role: 'coach' }, setupRow()];
       const sent = SETUP.made.filter(x => !x.me);
-      return `<h2>Your Staff</h2><p>Each coach gets their own report page and sees reports on their phone. A tracker runs ${setupClock() ? 'the clock' : 'the Stat Tracker'}. The email is for getting back in after a forgotten password.${levels().length ? ' Everyone sees every team: to limit someone, untick teams later under Profile &gt; Team Accounts.' : ''}</p>
+      return `<h2>Your Staff</h2><p>Each coach gets their own report page and sees reports on their phone. A tracker runs ${setupClock() ? 'the clock' : 'the Stat Tracker'}. A player sees their own stats and the team’s. The email is for getting back in after a forgotten password. Coaches start with full access${levels().length ? ' and every team' : ''}; change anyone later under Profile &gt; People.</p>
       ${sent.length ? `<div class="tmcard"><b>Created. Send each person their sign-in now:</b> the passwords aren&rsquo;t shown again.${sent.map((x, n) =>
         `<div class="suinv"><span>${escH(x.name)}<small>${escH(x.user)} · ${escH(x.pw)}</small></span><button type="button" data-su="invite" data-n="${n}">${x.sent ? 'Send Again' : 'Send Invite'}</button></div>`).join('')}<button type="button" data-su="copy">Copy All</button></div>` : ''}
       ${SETUP.rows.map((x, n) => `<fieldset class="surow"><label>Name<input data-n="${n}" data-f="name" value="${escAttr(x.name)}" maxlength="40" autocapitalize="words" placeholder="Coach Rivera"></label>
-        ${x.me ? '<p>That’s you: your own report page. Not a coach? Remove it.</p>' : `<label>Role<select data-n="${n}" data-f="role">${['coach', 'tracker', 'fan'].map(r => `<option value="${r}" ${r === x.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
+        ${x.me ? '<p>That’s you: your own report page. Not a coach? Remove it.</p>' : `<label>Role<select data-n="${n}" data-f="role">${['coach', 'tracker', 'fan', 'player'].map(r => `<option value="${r}" ${r === x.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>
         <label>Email<input type="email" data-n="${n}" data-f="email" value="${escAttr(x.email || '')}" autocomplete="off"></label>
         <label>Username<input data-n="${n}" data-f="user" value="${escAttr(x.user)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <label>Password<input data-n="${n}" data-f="pw" value="${escAttr(x.pw)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`}
-        ${x.role === 'fan' ? `<div class="sufan">Can see these tabs: ${FAN_TABS.map(([t, l]) => `<label class="tmchk"><input type="checkbox" data-n="${n}" data-fan="tab-${t}" ${(x.tabs || ['tab-season']).includes('tab-' + t) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}
+        ${x.role === 'player' ? `<label>Which player<select data-n="${n}" data-f="player"><option value="">${rosterRows(rosterText()).some(p => p.name) ? 'Pick the player' : 'Add your roster first'}</option>${rosterRows(rosterText()).filter(p => p.name).map(p => `<option value="${escAttr(p.name)}" ${x.player === p.name ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select></label>` : ''}
         <button type="button" class="tmlink" data-su="rmrow" data-n="${n}">Remove</button>${x.err ? `<div class="tmerr">${escH(x.err)}</div>` : ''}</fieldset>`).join('')}
-      <button type="button" class="tmlink" data-su="addrow">+ Add Someone</button>${SETUP.rows.some(x => !x.me) ? btns('Create Accounts', 'Later') : btns('Done')}`;
+      <button type="button" class="tmlink" data-su="addrow">+ Add Someone</button>${SETUP.rows.some(x => x.role === 'fan') ? `<div class="sufan">Fans can see these tabs: ${FAN_TABS.filter(([t]) => FAN_USUAL.includes('tab-' + t)).map(([t, l]) => `<label class="tmchk"><input type="checkbox" data-fan="tab-${t}" ${(SETUP.fanTabs || ['tab-season', 'tab-players']).includes('tab-' + t) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}${SETUP.rows.some(x => x.role === 'player') || SETUP.made.some(x => x.role === 'player') ? playersSeeBox() : ''}${SETUP.rows.some(x => !x.me) ? btns('Create Accounts', 'Later') : btns('Done')}`;
     },
     trackers: () => `<h2>Which Trackers Will You Use?</h2><p>Each one is one person tapping on one device. Two is normal: the Stat Tracker and one more.</p>${trackGuideHTML()}
       <label class="htpos"><input type="checkbox" name="loc"${locOn() ? ' checked' : ''}> Location tracking<small>Off hides it. You can change this later on the Profile tab.</small></label>${btns('', true)}`,
@@ -7900,13 +8006,15 @@ function setupInput(e) {
   if (t.dataset.f) {
     const x = SETUP.rows[t.dataset.n], was = x.name;
     x[t.dataset.f] = t.value;
+    if (t.dataset.f === 'player' && !x.name && t.value) { x.name = t.value; x.user = x.user || setupUser(t.value); setupScreen('staff'); }
     if (t.dataset.f === 'name' && !x.me && (!x.user || x.user === setupUser(was))) {   // the username follows the name until it's typed over
       x.user = t.value.trim() ? setupUser(t.value) : '';
       t.closest('fieldset').querySelector('[data-f="user"]').value = x.user;
     }
     if (t.dataset.f === 'role') { delete x.page; setupScreen('staff'); }
   }
-  if (t.dataset.fan) { const x = SETUP.rows[t.dataset.n]; x.tabs = (x.tabs || ['tab-season']).filter(v => v !== t.dataset.fan).concat(t.checked ? [t.dataset.fan] : []); }
+  if (t.dataset.ps) return playersSeeSave(t);
+  if (t.dataset.fan) SETUP.fanTabs = (SETUP.fanTabs || ['tab-season', 'tab-players']).filter(v => v !== t.dataset.fan).concat(t.checked ? [t.dataset.fan] : []);
 }
 function setupPick(k, c) {   // shown at once, saved to the cloud on Next
   teamSetUse(Object.assign({}, TEAMSET, { [k]: c }));
@@ -8005,7 +8113,8 @@ async function setupNext() {
           x.user = x.user.trim().toLowerCase();
           try {
             await teamApi('/users', { method: 'POST', json: { username: x.user, name: x.name, email: x.email, role: x.role, password: x.pw, page: x.role === 'coach' ? x.page : '',
-              edit: x.role !== 'fan' && x.page ? [x.page] : [], view: x.role === 'fan' ? ['v2', ...(x.tabs || ['tab-season'])] : [] } });
+              edit: x.role === 'coach' ? accessAll() : [], view: x.role === 'fan' ? ['v2', ...(SETUP.fanTabs || ['tab-season', 'tab-players'])] : [],
+              player: x.role === 'player' ? x.player || '' : '', levels: x.role === 'player' && levels().length ? [curLevel()] : null } });
             SETUP.made.push(x);
           } catch (e) { x.err = e.message; left.push(x); }
         }
@@ -8100,7 +8209,7 @@ function drawCoachHome() {
     <div class="chhead"><div><div class="homett">${fanNow() ? escH(DEFAULT_TEAMS.A) : 'Coaches'}</div>${tab === 'games' ? '' : `<div class="homesub">Signed in as ${escH(a.user.name)}</div>`}${levelPick()}</div>
       <div class="chacts">${season && tab !== 'dev' ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled' : ''}>${COACH.busy ? 'Checking&hellip;' : 'Refresh'}</button>
         <button class="chlink" data-c="password">Change Password</button><span class="chsep" aria-hidden="true">&middot;</span><button class="chlink" data-c="signout">Sign Out</button></div></div>
-    <div class="tabs" role="tablist">${tb('games', 'Home')}${fanNow() ? FAN_TABS.filter(([t]) => canViewPage('tab-' + t)).map(([t, n]) => tb(t, n)).join('') : `${tb('season', 'Season')}${tb('players', 'Players')}${canSeeDevelopment() ? tb('dev', 'Development') : ''}${tb('endgame', 'Endgame')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${locOn() ? tb('loc', 'Locations') : ''}${canSeeRotation() ? tb('rotation', 'Rotation') : ''}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}</div>
+    <div class="tabs" role="tablist">${tb('games', 'Home')}${fanNow() ? [...FAN_TABS, ['dev', 'Development']].filter(([t]) => canViewPage('tab-' + t)).map(([t, n]) => tb(t, n)).join('') : `${tb('season', 'Season')}${tb('players', 'Players')}${canSeeDevelopment() ? tb('dev', 'Development') : ''}${tb('endgame', 'Endgame')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${locOn() ? tb('loc', 'Locations') : ''}${canSeeRotation() ? tb('rotation', 'Rotation') : ''}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}</div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${tab === 'settings' ? settingsHTML() : tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
     : homeHTML(`${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : `<div class="gnote">No games with a box score yet${past ? ' this season' : ''}.</div>${past ? '' : coachReadyHTML()}`) + past : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}`) + `
@@ -8161,7 +8270,7 @@ function coachTourGo(n) {
   }
   const L = COACH_TOUR_AT.list;
   d.querySelector('small').textContent = `Quick tour, ${n + 1} of ${L.length}`;
-  tourSay(d.querySelector('p'), L[n][0]);
+  tourSay(d.querySelector('p'), playerNow() ? L[n][0].replace(', or type a stat or player in the search box', '').replace('The other tabs add up your games. You see the ones your account can open.', '[Players] is your own season: every stat, and each game.') : L[n][0]);
   d.querySelector('[data-ct="back"]').hidden = !n;
   d.querySelector('[type="submit"]').textContent = n === L.length - 1 ? 'Done' : 'Next';
   const el = coachTourMark();
@@ -8187,6 +8296,8 @@ function helpScreen() {
   const q = [
     ['Put it on your home screen', 'iPhone: open the app in Safari, tap Share, then Add to Home Screen. Android: in Chrome tap ⋮, then Add to Home screen.'],
     ['What does a stat mean?', 'In a report, tap any stat with a dotted underline.'],
+    ...(playerNow() ? [['What can I see?', 'Your own stats, your team’s numbers, the schedule and the coaches’ goals. Your coaches decide whether you also see anything else.'],
+      ['My stats are missing', 'Stats come from a game’s final box score. If a game you played in shows nothing for you, ask your team’s owner to check which player your account is.']] : []),
     ['A report page is long', 'Jump to a Section, at the top of the long pages, takes you to a part. What’s This? under a card explains its numbers, and on a phone All Columns shows the rest of a table.'],
     ['When is the next game?', 'Home shows it, with a countdown. The owner keeps the schedule on the Profile tab.'],
     ...(fanNow() ? [] : [['Getting ready for a game', 'Tap Pre-Game Sheet on Home: notes, the last meeting, the last 5 games, team goals and who’s hot.']]),
@@ -8198,11 +8309,11 @@ function helpScreen() {
       ['No signal in the gym', 'A coach’s phone keeps the last two reports it opened, so those still open.'],
       ['Someone texted me a report link', 'It opens without signing in. The Advanced page and coaches’ goals need the signed-in app.']] : []),
     ...((a ? a.user.role === 'owner' : !REPORT_STORE) ? [['A family wants their player’s name removed', 'Profile, then Remove a Player. It erases the name and number from every season; scores and team totals stay. It can’t be undone.']] : []),
-    ['The Advanced page is empty', 'It needs the game’s play-by-play, from the Stat Tracker or an imported file.'],
+    ...(playerNow() ? [] : [['The Advanced page is empty', 'It needs the game’s play-by-play, from the Stat Tracker or an imported file.']]),
     ['A number looks wrong', `A box score number is only as good as what was entered${SC_ON ? ', and the shot clock numbers depend on who ran the clock' : ''}. Tell your team’s owner which game, page and stat.`],
     ['A bar says “New version available”', 'Tap Update Now. It takes a second and keeps you signed in.'],
     ...(DEMO ? [] : [['I want to learn more', `Close this and tap ${$('startScreen') ? 'Open Demo Season' : 'Learn the App, next to Help on Profile or Settings'}. That opens the demo season, a practice copy with made-up games, where you can pick one page to learn. It shows staff pages too, and nothing in it is saved.`]])];
-  const tour = a && ['coach', 'fan'].includes(a.user.role) && $('coachHome');
+  const tour = a && ['coach', 'fan', 'player'].includes(a.user.role) && $('coachHome');
   teamWin(`<h2>Help</h2>${q.map(([t, x]) => `<details><summary>${t}</summary><p>${x}</p></details>`).join('')}
     <details><summary>What does each tracker get us?</summary>${trackGuideHTML()}</details>
     ${contactBtn()}<div class="tmbtns">${tour ? '<button type="button" data-tm="tour">Show the Tour</button>' : ''}<button type="button" class="pri" data-tm="close">Close</button></div>`,
@@ -8929,6 +9040,10 @@ const GLOSSARY = [
     def: 'BPM split into offense and defense. OBPM is its own formula; DBPM = BPM − OBPM. The box score sees little defense beyond steals, blocks and rebounds, so DBPM is a rough guide.' },
   { id: 'plays', term: 'Plays like (position estimate)', match: ['Plays like'],
     def: 'The position a player’s stats suggest (PG, G, G/F, F, F/C, C), from their share of our rebounds, assists, steals, blocks and fouls while they were on the floor. BPM uses it to weight their stats.' },
+  { id: 'ws', term: 'Win shares (WS, OWS, DWS)', match: ['WS', 'OWS', 'DWS'],
+    def: 'An estimate of how many wins a player is worth so far (Basketball-Reference&rsquo;s method). OWS: points they produced beyond what their possessions should give. DWS: points they kept off the board while on the floor. It adds up over games, so more minutes means more chances to earn it. An average team is compared as 1 point per possession.' },
+  { id: 'rapm', term: 'RAPM (adjusted plus-minus)', match: ['RAPM', 'ORAPM', 'DRAPM'],
+    def: 'Plus-minus that sorts out who else was on the floor. Points per 100 possessions the team does better with this player than with an average teammate: ORAPM scoring, DRAPM stopping (higher is better for both). Each game is compared with itself, so a weak opponent doesn&rsquo;t inflate it. It is pulled toward 0 for players with few possessions, and needs about 10 games. An estimate, not a ranking.' },
   { id: 'usgPbp', term: 'USG% (play-by-play)', match: ['USG% (exact)'],
     def: 'Of our plays finished while they were on the floor (a shot, 0.44 per free throw attempt, a turnover), the share they finished. Counted exactly from the play-by-play, not estimated from minutes.' },
   { id: 'chg', term: 'Charges taken (CHG)', match: ['CHG'],
@@ -9072,8 +9187,12 @@ function rulesReload() {
 }
 // Use these team settings on this device: names, colors, and whatever is on screen now
 function teamSetUse(t) {
-  const q = () => rulesFor(rulesLevel()).q, was = q();
+  const q = () => rulesFor(rulesLevel()).q, was = q(), saw = JSON.stringify(playersSee());
   TEAMSET = teamSetIn(t);
+  if (JSON.stringify(playersSee()) !== saw && playerNow()) {   // the cloud now sends this player different data: download the games again
+    try { localStorage.removeItem(COACH_SEASON_KEY); localStorage.removeItem(COACH_KEY); } catch (e) {}
+    COACH.seasonCache = null; COACH_SEASON = null;
+  }
   if (!VIEW && q() !== was && !S.records.length) { S.nextClockMs = q() * 60000; save(); }   // the game not started yet: its first quarter
   lsPut(TEAMSET_KEY, TEAMSET);
   schedReload();   // the picked team may only be known now
@@ -9350,12 +9469,12 @@ function reportHTML(g, box, standalone, pageId, half) {
   const [A, B] = sides(box, st, 'full');
   const st1 = computeStats(g, 'h1'), st2 = computeStats(g, 'h2'), h2box = half ? boxDiff(box, half) : null;
   const page = viewablePage(pageId);
-  const secs = page ? pageSections(page) : [];
+  const secs = !page ? [] : playerNow() && page.id === 'players' ? ['leadPts', 'leadReb', 'leadAst', 'playersPost'] : pageSections(page);
   const ed = !!(page && RP.edit && RP.page === page.id && canEditPage(page.id));   // Edit page mode
   // ✕ on a stat line (narrow phones), ✕ Remove on a card
   const rmBtn = (id, short) => (ed ? `<button class="rpx" data-r="rm" data-s="${id}" aria-label="Remove">${short ? '✕' : '✕ Remove'}</button>` : '');
   // share of a full game played so far, so count stats (rebounds, fouls...) are judged fairly at halftime
-  const mins = box.players.reduce((s, p) => s + n0(p.min), 0) / 300;
+  const mins = boxSec(box) / 300;
   const k = Math.max(0.4, Math.min(1.25, (mins || maxP * RULES.q) / GAME_MIN));
   const head = (names2, cls) => `<div class="rcmp${cls ? ' ' + cls : ''}"><table><thead><tr><th><span class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names2.A)}</span></th><th></th>`
     + `<th><span class="rpteam b">${escH(names2.B)}<i style="background:${teamColor('B')}"></i></span></th></tr></thead><tbody>`;
@@ -9451,7 +9570,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     : rateNone;
 
   // Usage %: share of the team's plays (shots, FT trips, turnovers) a player finished while on the floor
-  const teamSec = box.players.reduce((s, p) => s + n0(p.min), 0);
+  const teamSec = boxSec(box);
   const plays = x => n0(x.fga) + 0.44 * n0(x.fta) + n0(x.tov);
   const usg = p => (teamSec && plays(box.us) ? (plays(p) * (teamSec / 5)) / (n0(p.min) * plays(box.us)) : null);
   const usageBlock = rateList.length
@@ -9796,7 +9915,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   const GC = { A, B, fl }, gPace = box.kind === 'half' ? Math.min(1, (mins || maxP * RULES.q) / GAME_MIN) : 1;
   const gNote = gPace < 0.99 ? '<p class="rpnote">At halftime, counts are projected to a full game.</p>' : '';
   const myGoals = page && !page.extra ? goalsForGame(page.id, g.gameId) : [];
-  const goalsCard = !page || page.extra ? '' : myGoals.length
+  const goalsCard = !page || page.extra || !canViewPage('goals') ? '' : myGoals.length
     ? `<div class="rpcard rpgoals"><h3>Goals${!ed && canEditAnyGoals() ? '<button class="rpswitch goaled" data-r="goals">Edit Goals</button>' : ''}</h3>${goalRows(myGoals, GC, gPace)}${gNote}</div>`
     : '';
   const keysCard = !page || page.extra ? '' : scKeysCard(g, GC, gPace);   // the opponent scout's keys as goals (scout viewers only)
@@ -9809,7 +9928,7 @@ function reportHTML(g, box, standalone, pageId, half) {
 
   // Foul trouble (every page): our players with 2 or more fouls, most fouls first
   const foulers = box.players.filter(p => n0(p.pf) >= 2).sort((a, b) => n0(b.pf) - n0(a.pf) || n0(b.min) - n0(a.min));
-  const fouls = `<div class="rpcard rpfoul"><h3>Foul trouble (2+ fouls)</h3>` + (foulers.length
+  const fouls = playerNow() && !playersSee().mates ? '' : `<div class="rpcard rpfoul"><h3>Foul trouble (2+ fouls)</h3>` + (foulers.length
     ? `<ul class="rpfl">${foulers.map(p => {
         const f = n0(p.pf), m = n0(p.min);
         // Foul pace: fouls per minute so far; time until the 5th foul if he keeps fouling at that rate
@@ -9889,7 +10008,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     advLineups: ['Lineups (5 on the floor)', advLineups],
     advNote: ['About the advanced stats', advNote],
     prodGame: ['Production by minute', pbp ? prodHTML([{ p: pbp, gi: 0 }], PR_MIN_GAME, true) : advWait],
-    shotchart: ['Shot chart', standalone || !locOn() || fanNow() ? '' : locReportHTML(g)],
+    shotchart: ['Shot chart', standalone || !locOn() || (fanNow() && !playerNow()) ? '' : locReportHTML(g)],
     takeaways: ['Takeaways', takeaways],
     goalsAll: ['Every coach&rsquo;s goals', goalsAll],
     rematch: [`Last time vs ${escH(names.B)}`, page && page.id === 'rematch' ? rematchBlock(g) : ''],   // only built on its own page (it may download)
@@ -9935,14 +10054,22 @@ function reportHTML(g, box, standalone, pageId, half) {
   if (!SC_ON) for (const id of SC_BLOCKS) delete RBLOCKS[id];
   if (fanNow()) for (const [id, k] of [['advLineups', 'lineups'], ['prodGame', 'prod'], ['rotation', 'rotation']])
     if (!fanSees(k) && !(k === 'prod' && canViewPage('production'))) delete RBLOCKS[id];
+  if (playerNow()) {   // nothing that lines teammates up; the box score and leaders only when the owner switched them on
+    const mates = playersSee().mates;
+    for (const id of ['plusMinus', 'players', 'per32', 'hot', 'minPace', 'usage', 'roles', 'shooting', 'per100', 'gameScore', 'rotation', 'halfRates', 'playersHalves',
+      'theirPlayers', 'dataCheck', 'advTeam', 'advOnOff', 'advRatings', 'advBpm', 'advLineups', 'advNote', 'prodGame', 'rematch',
+      ...(mates ? [] : ['playersPost']), ...(mates === 'leaders' ? [] : ['leadPts', 'leadReb', 'leadAst'])]) delete RBLOCKS[id];
+  }
 
   // By Player page: a button per player who played (by jersey number); tap one for every stat that is his alone.
   // No team, opponent or shot clock numbers here (per 100 uses our possessions only to scale his numbers).
   const byPlayerHTML = () => {
     const list = box.players.filter(boxPlayed)
       .sort((a, b) => (parseInt(a.no, 10) >= 0 ? parseInt(a.no, 10) : 999) - (parseInt(b.no, 10) >= 0 ? parseInt(b.no, 10) : 999) || String(a.name).localeCompare(String(b.name)));
+    const self = playerNow() ? list.find(x => isMine(x.name)) : null;   // a player's By Player page is theirs, with no picking
+    if (playerNow() && !self) return '<div class="rpcard"><div class="rpnote" style="margin:0">You didn&rsquo;t play in this game.</div></div>';
     if (!list.length) return '<div class="rpcard"><div class="rpnote" style="margin:0">No one has played yet.</div></div>';
-    const p = list.find(x => pKey(x) === RP.player), op = theirs.find(x => 'o|' + pKey(x) === RP.player);
+    const p = self || list.find(x => pKey(x) === RP.player), op = theirs.find(x => 'o|' + pKey(x) === RP.player);
     const grid = (title, ps, pre, sub) => `<div class="rpcard"><h3>${title}</h3><div class="rppickgrid pvpick">`
       + ps.map(x => `<button data-r="player" data-k="${escH(pre + pKey(x))}">${pName(x)}<small>${sub(x)}</small></button>`).join('') + '</div></div>';
     if (op) {
@@ -9964,7 +10091,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     const r1s = v => (v == null ? '—' : (v > 0 ? '+' : '') + r1(v));
     const rate = n0(p.min) >= MIN_RATE, gs = gmSc(p), pm = p.pm == null ? null : n0(p.pm);
     const role = realSt ? (stNames.has(pbpNorm(p.name)) ? 'Starter' : 'Bench') : '';
-    let h = `<div class="pvhead"><button class="glback" data-r="player" data-k="">‹ All Players</button>`
+    let h = `<div class="pvhead">${self ? '' : '<button class="glback" data-r="player" data-k="">‹ All Players</button>'}`
       + `<div class="pvname">${pName(p)}</div><div class="rpnote" style="margin:2px 0 0">${mmss(p.min)} played${role ? ' · ' + role : ''}</div></div>`;
     h += card('Box score', [tile('PTS', n0(p.pts)), tile('REB', n0(p.oreb) + n0(p.dreb)), tile('OREB', n0(p.oreb)), tile('DREB', n0(p.dreb)),
       tile('AST', n0(p.ast)), tile('TOV', n0(p.tov)), tile('STL', n0(p.stl)), tile('BLK', n0(p.blk)),
@@ -10003,6 +10130,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     }
     // Advanced (play-by-play): his on-floor numbers, ratings, BPM and the lineups he played in
     const x = adv && adv.P.find(q => pbpNorm(q.name) === pbpNorm(p.name));
+    if (!canViewPage('advanced')) return h;
     if (!adv) h += noteCard('Advanced', advWait.replace(/^<div[^>]*>|<\/div>$/g, ''));
     else if (!x || x.sec < 60) h += noteCard('Advanced', 'Not enough minutes in the play-by-play (needs 1:00 or more).');
     else {
@@ -10115,7 +10243,7 @@ function reportHTML(g, box, standalone, pageId, half) {
 const RP = { g: null, box: null, half: null, standalone: false, page: null };
 const RP_KEY = 'shotclock.reportPage';
 function showReport(g, box, standalone, half, back) {
-  if (fanNow() && !coachPresetPages().some(p => canViewPage(p.id))) return toast('No report pages are open to this account. Ask the owner.', 4000);
+  if (fanNow() && !playerNow() && !coachPresetPages().some(p => canViewPage(p.id))) return toast('No report pages are open to this account. Ask the owner.', 4000);
   // A newer copy of the open report (short link update) keeps Edit page mode; opening a report starts without it
   const keepEdit = !$('report').hidden && RP.edit;
   Object.assign(RP, { g, box, half: half || null, standalone, page: keepEdit ? RP.page : null, back: !!back,
@@ -10477,7 +10605,9 @@ const SEARCH_SEASON = [
     ['On Net', 'on net|net on floor', 'On Net'], ['On/off', 'on/off|on off|on-off', 'On/off'], ['Individual ORtg (Dean Oliver)', 'ind ortg|individual offensive rating|oliver', 'Ind ORtg'],
     ['Individual DRtg (Dean Oliver)', 'ind drtg|individual defensive rating', 'Ind DRtg'], ['USG% (play-by-play)', 'usage exact|usg exact', 'USG% (exact)'],
     ['Box Plus-Minus (BPM)', 'bpm|box plus minus', 'BPM'], ['Offensive BPM (OBPM)', 'obpm|offensive bpm', 'OBPM'], ['Defensive BPM (DBPM)', 'dbpm|defensive bpm', 'DBPM'],
-    ['Plays like (position)', 'position|plays like', 'Plays like']]
+    ['Plays like (position)', 'position|plays like', 'Plays like'],
+    ['Win shares (WS)', 'ws|win shares', 'WS'], ['Offensive win shares', 'ows|offensive win shares', 'OWS'], ['Defensive win shares', 'dws|defensive win shares', 'DWS'],
+    ['RAPM', 'rapm|adjusted plus minus|adjusted +/-', 'RAPM'], ['Offensive RAPM', 'orapm|offensive rapm', 'ORAPM'], ['Defensive RAPM', 'drapm|defensive rapm', 'DRAPM']]
     .map(([n, also, col]) => [n + ' by player (season)', also, 'Advanced: players', col, null, 1]),
   ['Totals by player', 'totals|season totals|total points', 'Season totals', null, null, 1],
   ['Trends', 'trends|chart|graph|game by game', 'Trends'],
@@ -12799,6 +12929,7 @@ function sfRun(E, F, noPlayer) {
   return L;
 }
 function seasonFilterBar(ALL, noPlayer) {
+  noPlayer = noPlayer || playerNow();   // no picking teammates
   const tab = sfTab(), F = sfOf(tab), skip = noPlayer || tab === 'prod';   // Production: the Player filter opens a page, games ignore it
   const count = (k, v) => sfRun(ALL, Object.assign({}, F, { [k]: v }), skip).length;
   const opps = [...new Set(ALL.map(e => tn(e.g).B))].sort((a, b) => a.localeCompare(b));
@@ -12948,10 +13079,36 @@ function seasonChart(id, title, pts, fmt, betterHigh) {
    Ratings and on/off come from the summed points and possessions; Ind DRtg is weighted by defensive possessions,
    BPM by minutes. Groups of 5: the Lineups tab. */
 const SADV_CACHE = new Map();
+const wsTxt = v => (Math.round(v * 10) / 10 || 0).toFixed(1);   // never "-0.0"
+const RAPM_MIN_GAMES = 10, RAPM_LAMBDA = 400;   // shortcut: one fixed pull toward 0 (in possessions); cross-validate it if a few seasons pile up
+/* Season RAPM (ridge adjusted plus-minus), ours only: each game's 5-man lineups, offense and defense apart, compared with
+   that game's own average (so the opponent drops out), weighted by possessions. Without their players it reads "next to
+   the teammates", not next to the league. S = the games' pbpStats. Returns name key -> { o, d, t } (d: + = fewer allowed). */
+function seasonRapm(games) {
+  const keys = [], at = n => { const k = pbpNorm(n); let i = keys.indexOf(k); if (i < 0) i = keys.push(k) - 1; return i; };
+  const fit = (nKey, pKey, sign) => {
+    const rows = [];
+    for (const { p, s } of games) {
+      const g = s.L.filter(l => l.ids.length === 5 && l[nKey] > 0).map(l => ({ on: l.ids.map(i => at(p.players[i])), w: l[nKey], y: (100 * l[pKey]) / l[nKey] }));
+      const W = g.reduce((a, r) => a + r.w, 0), mean = g.reduce((a, r) => a + r.w * r.y, 0) / W, share = [];
+      g.forEach(r => r.on.forEach(i => { share[i] = (share[i] || 0) + r.w / W; }));
+      g.forEach(r => { const x = share.map(v => -(v || 0)); r.on.forEach(i => { x[i] += 1; }); rows.push({ x, w: r.w, y: r.y - mean }); });
+    }
+    const n = keys.length, M = Array.from({ length: n }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === j ? RAPM_LAMBDA : 0)));
+    for (const { x, w, y } of rows) for (let i = 0; i < n; i++) { if (!x[i]) continue; for (let j = 0; j < n; j++) M[i][j] += w * x[i] * (x[j] || 0); M[i][n] += w * x[i] * y; }
+    // Gauss-Jordan: with the pull on the diagonal the matrix can always be solved
+    for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { if (k === i) continue; const f = M[k][i] / M[i][i]; for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j]; }
+    return M.map((r, i) => (sign * r[n]) / r[i]);
+  };
+  games.forEach(({ p }) => p.players.forEach(at));   // every name first, so both fits have the same columns
+  const o = fit('oPoss', 'pf_', 1), d = fit('dPoss', 'pa_', -1);
+  return new Map(keys.map((k, i) => [k, { o: o[i], d: d[i], t: o[i] + d[i] }]));
+}
 function seasonAdvanced(E) {
   const G = E.filter(e => { const p = (e.g.boxes || {}).pbp; return p && Array.isArray(p.ev) && p.ev.length; });
   const map = new Map();
   let tB = 0, tO = 0, nT = 0;
+  const all = [];
   for (const e of G) {
     const p = e.g.boxes.pbp, bx = e.box;
     const k = `${e.key}|${p.imported}|${p.ev.length}|${bx ? `${n0(bx.us.pts)}-${n0(bx.them.pts)}-${n0(bx.us.fga)}` : ''}|${e.st.A.total.chains}-${e.st.B.total.chains}`;
@@ -12962,12 +13119,19 @@ function seasonAdvanced(E) {
       if (SADV_CACHE.size > 80) SADV_CACHE.clear();
       SADV_CACHE.set(k, s);
     }
+    all.push({ p, s });
+    // Win shares (Basketball-Reference's method), a game at a time against an average of 1 point per possession
+    const teamSec = s.P.reduce((a, x) => a + x.sec, 0), ppw = (0.32 * (BPM_AVG_RTG / 100) * (s.A.poss + s.B.poss)) / 2;
     if (s.bpmTeam) { tB += s.bpmTeam.teamAdj; tO += s.bpmTeam.teamAdjO; nT++; }
     for (const x of s.P) {
       if (!(x.sec > 0)) continue;
       const key = pbpNorm(x.name);
       const r = map.get(key) || { name: x.name, gp: 0, sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0, offPf: 0, offPa: 0, offO: 0, offD: 0,
-        plays: 0, teamPlays: 0, pprod: 0, totPoss: 0, dW: 0, dN: 0, bMin: 0, bpm: 0, obpm: 0, pos: 0 };
+        plays: 0, teamPlays: 0, pprod: 0, totPoss: 0, dW: 0, dN: 0, bMin: 0, bpm: 0, obpm: 0, pos: 0, ows: 0, dws: 0 };
+      if (ppw > 0) {
+        r.ows += (n0(x.pprod) - 0.92 * (BPM_AVG_RTG / 100) * n0(x.totPoss)) / ppw;
+        if (x.drtg != null) r.dws += ((x.sec / teamSec) * s.B.poss * (1.08 * BPM_AVG_RTG - x.drtg)) / 100 / ppw;
+      }
       r.gp++; r.sec += x.sec; r.oPoss += x.oPoss; r.dPoss += x.dPoss; r.pf += x.pf_; r.pa += x.pa_;
       r.offPf += s.raw.T.pts - x.pf_; r.offPa += s.raw.O.pts - x.pa_; r.offO += s.raw.A.poss - x.oPoss; r.offD += s.raw.B.poss - x.dPoss;
       r.plays += x.plays; r.teamPlays += x.teamPlays; r.pprod += n0(x.pprod); r.totPoss += n0(x.totPoss);
@@ -12977,12 +13141,15 @@ function seasonAdvanced(E) {
     }
   }
   const d = (a, b) => (b > 0 ? a / b : null);
+  const rapm = G.length >= RAPM_MIN_GAMES ? seasonRapm(all) : null;
   const rows = [...map.values()].map(r => {
+    const ra = rapm && rapm.get(pbpNorm(r.name));
     const ortg = d(100 * r.pf, r.oPoss), drtg = d(100 * r.pa, r.dPoss), net = ortg == null || drtg == null ? null : ortg - drtg;
     const offNet = r.offO >= 8 && r.offD >= 8 ? (100 * r.offPf) / r.offO - (100 * r.offPa) / r.offD : null;
     return Object.assign(r, { pm: r.pf - r.pa, ortg, drtg, net, onOff: net == null || offNet == null ? null : net - offNet,
       usg: d(r.plays, r.teamPlays), indO: r.totPoss >= 3 ? d(100 * r.pprod, r.totPoss) : null, indD: d(r.dW, r.dN),
-      bpmS: d(r.bpm, r.bMin), obpmS: d(r.obpm, r.bMin), dbpmS: d(r.bpm - r.obpm, r.bMin), posS: d(r.pos, r.bMin) });
+      bpmS: d(r.bpm, r.bMin), obpmS: d(r.obpm, r.bMin), dbpmS: d(r.bpm - r.obpm, r.bMin), posS: d(r.pos, r.bMin),
+      ws: r.ows + r.dws, rapm: ra ? ra.t : null, orapm: ra ? ra.o : null, drapm: ra ? ra.d : null });
   });
   return { n: G.length, rows, team: nT ? { bpm: tB / nT, obpm: tO / nT } : null };
 }
@@ -12994,7 +13161,7 @@ function seasonShares(PL, BX) {
   PL.forEach(P => {
     const v = P.av = { poss: 0, orb: 0, drb: 0, astD: 0, stl: 0, blk: 0 };
     P.games.forEach(p => {
-      const e = BX[p.gi], b = e.box, ts5 = b.players.reduce((t, q) => t + n0(q.min), 0) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
+      const e = BX[p.gi], b = e.box, ts5 = boxSec(b) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
       v.poss += fl * e.st.A.total.chains; v.orb += fl * (n0(b.us.oreb) + n0(b.them.dreb)); v.drb += fl * (n0(b.us.dreb) + n0(b.them.oreb));
       v.astD += fl * n0(b.us.fgm) - n0(p.fgm); v.stl += fl * e.st.B.total.chains; v.blk += fl * (n0(b.them.fga) - n0(b.them.tpa));
     });
@@ -13081,6 +13248,7 @@ function seasonHTML() {
     + ` ${SC_ON ? 'Late clock, kills' : 'Kills'} and runs: shot clock app.</p>`;
   // ---- Goals: each page's season goals over every final game (box score goals: games with a final box score), and one-game goals ----
   const goalsCard = (() => {
+    if (!canViewPage('goals')) return '';
     const withG = editablePages().map(p => [p, pageGoals(p.id)]).filter(x => x[1].length);
     if (!withG.length) return '';
     const ctx = E.map(e => {
@@ -13165,7 +13333,7 @@ function seasonHTML() {
   let players = '<div class="rpnote" style="margin:0">Track each game in the Stat Tracker to see season player stats.</div>', rates = '', totals = '', last3 = '', per = '', roles = '';
   const PL = nb ? seasonPlayers(BX) : [];
   if (PL.length) {
-    const teamSec = BX.reduce((s, e) => s + e.box.players.reduce((t, p) => t + n0(p.min), 0), 0);
+    const teamSec = BX.reduce((s, e) => s + boxSec(e.box), 0);
     const uS = sumSide(BX.map(e => e.box.us)), plays = x => n0(x.fga) + 0.44 * n0(x.fta) + n0(x.tov);
     const avg = (P, f) => f(P.tot) / P.gp;
     const pmSum = P => P.games.reduce((s, p) => s + (p.pm == null ? 0 : n0(p.pm)), 0);
@@ -13255,6 +13423,13 @@ function seasonHTML() {
       + [...advRows].sort((a, b) => n0(b.bpmS) - n0(a.bpmS)).map(r => `<tr><td>${advName(r.name)}</td><td><b>${r1s(r.indO)}</b></td><td>${r1s(r.indD)}</td><td>${pct0(r.usg)}</td>`
         + `<td class="${gbc(r.bpmS)}"><b>${sg1(r.bpmS)}</b></td><td>${sg1(r.obpmS)}</td><td>${sg1(r.dbpmS)}</td><td>${posName(r.posS)}</td></tr>`).join('')
       + '</tbody></table></div>'
+      + `<h4>Win shares and RAPM</h4><div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>WS</th><th>OWS</th><th>DWS</th>${ADV.n >= RAPM_MIN_GAMES ? '<th>RAPM</th><th>ORAPM</th><th>DRAPM</th>' : ''}</tr></thead><tbody>`
+      + [...advRows].sort((a, b) => b.ws - a.ws).map(r => `<tr><td>${advName(r.name)}</td><td><b>${wsTxt(r.ws)}</b></td><td>${wsTxt(r.ows)}</td><td>${wsTxt(r.dws)}</td>`
+        + (ADV.n >= RAPM_MIN_GAMES ? `<td class="${gbc(r.rapm)}"><b>${sg1(r.rapm)}</b></td><td>${sg1(r.orapm)}</td><td>${sg1(r.drapm)}</td>` : '') + '</tr>').join('')
+      + '</tbody></table></div>'
+      + '<p class="rpnote"><b>WS</b>: the wins a player is worth so far, on offense (OWS) and defense (DWS). '
+      + (ADV.n >= RAPM_MIN_GAMES ? '<b>RAPM</b>: points per 100 possessions the team does better with the player than with an average teammate, after sorting out who else was on the floor.'
+        : `<b>RAPM</b> shows after ${RAPM_MIN_GAMES} games with a play-by-play (${ADV.n} so far).`) + '</p>'
       + `<p class="rpnote">From the ${ADV.n} game${ADV.n === 1 ? '' : 's'} with a play-by-play${ADV.n < n ? ` (of ${n})` : ''}, players matched by name. `
       + '<b>On ORtg / DRtg / Net</b>: points scored and allowed per 100 possessions while the player was on the floor; <b>On/off</b> = On Net minus Net with that player on the bench '
       + '(— under 8 possessions each way off). <b>Ind ORtg / DRtg</b>: Dean Oliver&rsquo;s ratings over all the player&rsquo;s possessions. '
@@ -13294,9 +13469,9 @@ function seasonHTML() {
     + (cloud ? '' : `<button class="xl sxl" data-g="sxlsx">Export Season Excel${sfActive() ? '<small>these games only</small>' : ''}</button>`) + '</div>'
     + fbar + own + card('Team season vs opponents', team) + card('Pace and ratings', ratings) + (goalsCard ? card('Season goals', goalsCard) : '')
     + (SC_ON ? card('Shot clock summary', clock) : '') + card(BY_PER, quarters) + locSeasonHTML(E) + card('Game log', glog)
-    + card('Players: per game', players) + (rates ? card('Players: shooting and rates', rates) : '')
-    + (per ? card('Players: per 32 and per 100', per) : '') + (roles ? card('Players: role stats', roles) : '') + totals
-    + card('Advanced: players', advanced)
+    + (playerNow() ? '' : card('Players: per game', players) + (rates ? card('Players: shooting and rates', rates) : '')
+      + (per ? card('Players: per 32 and per 100', per) : '') + (roles ? card('Players: role stats', roles) : '') + totals)
+    + (canViewPage('advanced') ? card('Advanced: players', advanced) : '')
     + card('Trends', charts) + (last3 ? card('Last 3 games vs season', last3) : '')
     + `<div class="rpcard">${gloss}</div>`
     + (cloud ? '<p class="rpnote">Season numbers combine every final game in the team cloud. ' : '<p class="rpnote">Season numbers combine every final game saved on this device (imported game files and games tracked here). ')
@@ -13413,17 +13588,18 @@ function seasonTeamRows(E) {
 function seasonAdvancedRows(E) {
   const S = seasonAdvanced(E);
   const rows = [['player', 'games', 'minutes', 'plus_minus', 'on_ortg', 'on_drtg', 'on_net', 'on_off', 'ind_ortg', 'ind_drtg', 'usage_exact',
-    'bpm', 'obpm', 'dbpm', 'plays_like', 'off_poss_on', 'def_poss_on']];
-  if (S.team) rows.push(['Team (average game)', S.n, '', '', '', '', '', '', '', '', '', xN(S.team.bpm, 1), xN(S.team.obpm, 1), xN(S.team.bpm - S.team.obpm, 1), '', '', '']);
+    'bpm', 'obpm', 'dbpm', 'plays_like', 'off_poss_on', 'def_poss_on', 'win_shares', 'off_win_shares', 'def_win_shares', 'rapm', 'orapm', 'drapm']];
+  if (S.team) rows.push(['Team (average game)', S.n, '', '', '', '', '', '', '', '', '', xN(S.team.bpm, 1), xN(S.team.obpm, 1), xN(S.team.bpm - S.team.obpm, 1), '', '', '', '', '', '', '', '', '']);
   for (const r of [...S.rows].sort((a, b) => b.sec - a.sec))
     rows.push([r.name, r.gp, xMin(r.sec), r.pm, xN(r.ortg, 1), xN(r.drtg, 1), xN(r.net, 1), xN(r.onOff, 1), xN(r.indO, 1), xN(r.indD, 1), xN(r.usg),
-      xN(r.bpmS, 1), xN(r.obpmS, 1), xN(r.dbpmS, 1), posLabel(r.posS), r.oPoss, r.dPoss]);
+      xN(r.bpmS, 1), xN(r.obpmS, 1), xN(r.dbpmS, 1), posLabel(r.posS), r.oPoss, r.dPoss,
+      xN(r.ws, 2), xN(r.ows, 2), xN(r.dws, 2), xN(r.rapm, 1), xN(r.orapm, 1), xN(r.drapm, 1)]);
   return rows;
 }
 // One row per player: totals, per game averages and season rates (rates only with 10:00+ in all, like the Season tab)
 function seasonPlayerRows(BX) {
   const PL = seasonPlayers(BX);
-  const teamSec = BX.reduce((s, e) => s + e.box.players.reduce((t, p) => t + n0(p.min), 0), 0);
+  const teamSec = BX.reduce((s, e) => s + boxSec(e.box), 0);
   const uS = sumSide(BX.map(e => e.box.us)), plays = x => n0(x.fga) + 0.44 * n0(x.fta) + n0(x.tov);
   const rows = [['number', 'player', 'games', 'minutes', 'points', 'fgm', 'fga', 'fg_pct', '3pm', '3pa', '3p_pct', 'ftm', 'fta', 'ft_pct',
     'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'stocks', 'tov', 'pf', 'plus_minus', 'game_score_total',
@@ -13545,10 +13721,26 @@ function luStats(p) {
   if (!s) { if (LU_CACHE.size > 80) LU_CACHE.clear(); s = pbpStats(p); LU_CACHE.set(k, s); }
   return s;
 }
-const luBlank = ks => ({ key: ks.join('|'), ks, sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0, us: pbpBox(), them: pbpBox(), games: new Set() });
+/* Seconds per possession by lineup, from the shot clock: each timed possession goes to the five the play-by-play has on
+   the floor halfway through it (game clock). -> per lineup index [our ms, ours, their ms, theirs]. */
+function clockByLineup(g, p) {
+  const out = [];
+  if (!SC_ON || estGame(g)) return out;   // Stat Tracker-only games: no shot clock to read
+  for (const r of g.records) {
+    if (r.endTs == null || r.gameClockStartMs == null || r.outcome === 'period_end') continue;
+    const ms = liveBetween(g, r.startTs, r.endTs), mid = (r.gameClockStartMs - ms / 2) / 1000, q = r.period || 1;
+    let lu = null;
+    for (const e of p.ev) { if (e[0] !== q) continue; if (lu != null && e[1] < mid) break; lu = e[5]; }
+    if (lu == null) continue;
+    const o = out[lu] || (out[lu] = [0, 0, 0, 0]), i = r.team === 'A' ? 0 : 2;
+    o[i] += ms; o[i + 1]++;
+  }
+  return out;
+}
+const luBlank = ks => ({ msA: 0, nA: 0, msB: 0, nB: 0, key: ks.join('|'), ks, sec: 0, oPoss: 0, dPoss: 0, pf: 0, pa: 0, us: pbpBox(), them: pbpBox(), games: new Set() });
 function luAdd(u, x, sign) {   // sign -1: take x away (the rest of the time)
   const s = sign || 1;
-  for (const k of ['sec', 'oPoss', 'dPoss', 'pf', 'pa']) u[k] += s * x[k];
+  for (const k of ['sec', 'oPoss', 'dPoss', 'pf', 'pa', 'msA', 'nA', 'msB', 'nB']) u[k] += s * x[k];
   for (const k of Object.keys(u.us)) { u.us[k] += s * x.us[k]; u.them[k] += s * x.them[k]; }
   if (s > 0) x.games.forEach(g => u.games.add(g));
   return u;
@@ -13556,13 +13748,14 @@ function luAdd(u, x, sign) {   // sign -1: take x away (the rest of the time)
 // Every 5-man lineup over the games G ([{ p, s, gi }]), and every player who played in one (key = pbpNorm(name))
 function luUnits(G) {
   const units = new Map(), players = new Map();
-  for (const { p, s, gi } of G) for (const l of s.L) {
+  for (const { p, s, gi, clk } of G) for (const l of s.L) {
     if (l.ids.length !== 5 || !(l.sec > 0 || l.oPoss + l.dPoss > 0)) continue;
     const ns = l.ids.map(i => p.players[i]), ks = ns.map(pbpNorm);
     ns.forEach((n, j) => { const r = players.get(ks[j]) || { key: ks[j], name: n, sec: 0, games: new Set() }; r.sec += l.sec; r.games.add(gi); players.set(ks[j], r); });
     const sk = [...ks].sort(), key = sk.join('|');
     if (!units.has(key)) units.set(key, luBlank(sk));
-    luAdd(units.get(key), { sec: l.sec, oPoss: l.oPoss, dPoss: l.dPoss, pf: l.pf_, pa: l.pa_, us: l.us, them: l.them, games: [gi] });
+    luAdd(units.get(key), { sec: l.sec, oPoss: l.oPoss, dPoss: l.dPoss, pf: l.pf_, pa: l.pa_, us: l.us, them: l.them, games: [gi],
+      msA: 0, nA: 0, msB: 0, nB: 0, ...(clk && clk[l.i] ? { msA: clk[l.i][0], nA: clk[l.i][1], msB: clk[l.i][2], nB: clk[l.i][3] } : {}) });
   }
   return { units: [...units.values()], players };
 }
@@ -13624,9 +13817,11 @@ const LU_ROWS = [
   ['Stocks (steals + blocks)', (c, u) => String(u.us.stl + u.us.blk)],
   ['Their eFG%', c => pct0(c.oEfg)],
   ['Their 3-pointers', (c, u) => luMA(u.them.tpm, u.them.tpa)],
-  ['Turnovers forced (% of their possessions)', (c, u) => `${u.them.tov} <small>(${pct0(c.oTov)})</small>`]
+  ['Turnovers forced (% of their possessions)', (c, u) => `${u.them.tov} <small>(${pct0(c.oTov)})</small>`],
+  ...(SC_ON ? [['Avg seconds per possession', (c, u) => (u.nA ? (u.msA / u.nA / 1000).toFixed(1) + 's' : '—')],
+    ['Their avg seconds per possession', (c, u) => (u.nB ? (u.msB / u.nB / 1000).toFixed(1) + 's' : '—')]] : [])
 ];
-function luGames(E) { return E.map((e, gi) => ({ e, gi, p: (e.g.boxes || {}).pbp })).filter(x => x.p && Array.isArray(x.p.ev) && x.p.ev.length).map(x => Object.assign(x, { s: luStats(x.p) })); }
+function luGames(E) { return E.map((e, gi) => ({ e, gi, p: (e.g.boxes || {}).pbp })).filter(x => x.p && Array.isArray(x.p.ev) && x.p.ev.length).map(x => Object.assign(x, { s: luStats(x.p), clk: clockByLineup(x.e.g, x.p) })); }
 // Short names for a lineup: last names, with a first initial when two players share one
 function luNamer(players) {
   const last = n => { const w = n.split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x)); return w[w.length - 1] || n; };
@@ -13681,7 +13876,8 @@ function lineupsHTML() {
       : warn + `<div class="rcmp"><table><thead><tr><th>${five ? 'This lineup' : 'Together'}</th><th></th><th>Rest of the time</th></tr></thead><tbody>`
         + LU_ROWS.map(([l, f]) => `<tr><td class="v">${f(c, u)}</td><td class="l">${l}</td><td class="v">${f(cr, rest)}</td></tr>`).join('')
         + `</tbody></table></div><p class="rpnote">${five ? '' : `${inIt.length} different lineup${inIt.length === 1 ? '' : 's'} with ${LU.pick.length === 1 ? 'this player' : 'all of them'} on the floor. `}`
-        + 'From the play-by-play: our stats and theirs while this group was on the floor. Rest of the time = every other minute of the same games. Ratings are per 100 possessions.</p>');
+        + 'From the play-by-play: our stats and theirs while this group was on the floor. Rest of the time = every other minute of the same games. Ratings are per 100 possessions.'
+        + (SC_ON ? ' Seconds come from the shot clock, in games tracked on both.' : '') + '</p>');
     pickedCard = pickedCard.replace('<div class="rpcard">', '<div class="rpcard lutop">');   // scrolled to when a preset or row opens it
   }
   const presets = card('Preset lineups', presetBody), narrow = matchMedia('(max-width: 600px)').matches;   // phone: presets above, so trying another doesn't mean scrolling past the stat table
@@ -14432,7 +14628,7 @@ const rtN = () => PERIODS * rtQM();
 const RT_OPEN = `${periodLabel(1)} and ${periodLabel(PERIODS / 2 + 1)}`;   // the periods that open a half
 function canSeeRotation() {
   const a = teamAuth();
-  if (a && a.user.role === 'fan') return canViewPage('tab-rotation');   // view and plan on this device; the Worker takes no fan saves
+  if (fanNow()) return canViewPage('tab-rotation');   // view and plan on this device; the Worker takes no fan saves
   if (!a) return false;
   return a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('rotation');
 }
@@ -15192,7 +15388,8 @@ function playersTabHTML() {
   if (!E.length) return head + fbar + note(sfNone(ALL));
   const PL = seasonPlayers(BX).sort((a, b) => (a.no == null || !(Number(a.no) >= 0) ? 999 : Number(a.no)) - (b.no == null || !(Number(b.no) >= 0) ? 999 : Number(b.no)) || a.name.localeCompare(b.name));
   if (!PL.length) return head + fbar + note(`None of these games has its final box score in yet. Player stats come from the final box score (End game in the Stat Tracker).`);
-  const P = sfFind(PL, PT.player);
+  const P = playerNow() ? PL.find(x => isMine(x.name)) : sfFind(PL, PT.player);
+  if (!P && playerNow()) return head + fbar + note('None of these games has stats for you. If that looks wrong, ask the owner to check which player your account is.');
   if (P) PT.player = sfPlayerKey(P);   // his number this season
   // ---- No player picked (or he didn't play in these games): a button per player ----
   if (!P) {
@@ -15224,7 +15421,7 @@ function playersTabHTML() {
   const pmG = G.filter(p => p.pm != null), pmSum = pmG.reduce((s, p) => s + n0(p.pm), 0);
   const effG = G.filter(p => p.eff != null);
   const vs = p => { const e = BX[p.gi]; return `vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)}`; };
-  let h = `<div class="pvhead"><button class="glback" data-y="pick" data-v="">‹ All Players</button><div class="pvname">${sPName(P)}</div><button class="sopen" data-y="sum" data-v="${escAttr(sfPlayerKey(P))}">Share Summary</button>`
+  let h = `<div class="pvhead">${playerNow() ? '' : '<button class="glback" data-y="pick" data-v="">‹ All Players</button>'}<div class="pvname">${sPName(P)}</div><button class="sopen" data-y="sum" data-v="${escAttr(sfPlayerKey(P))}">Share Summary</button>`
     + `<div class="rpnote" style="margin:2px 0 0">${gp} game${gp === 1 ? '' : 's'} · ${sMM(x.min / gp)} per game (${sMM(x.min)} in all)`
     + (starts + bench ? ` · ${starts} start${starts === 1 ? '' : 's'}, ${bench} off the bench${unk ? ` (${unk} game${unk === 1 ? '' : 's'} without a play-by-play)` : ''}` : '') + '</div></div>';
   h += ptVsHTML(EVERY, P.name);
@@ -15259,14 +15456,14 @@ function playersTabHTML() {
     // Each game's share of what was there while he was on the floor (estimated from his minutes), added up: the Season tab's way
     const av = { poss: 0, orb: 0, drb: 0, astD: 0, stl: 0, blk: 0 };
     G.forEach(p => {
-      const e = BX[p.gi], b = e.box, ts5 = b.players.reduce((t, q) => t + n0(q.min), 0) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
+      const e = BX[p.gi], b = e.box, ts5 = boxSec(b) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
       av.poss += fl * e.st.A.total.chains; av.orb += fl * (n0(b.us.oreb) + n0(b.them.dreb)); av.drb += fl * (n0(b.us.dreb) + n0(b.them.oreb));
       av.astD += fl * n0(b.us.fgm) - n0(p.fgm); av.stl += fl * e.st.B.total.chains; av.blk += fl * (n0(b.them.fga) - n0(b.them.tpa));
     });
     const p100 = v => r1(dv(100 * v, av.poss));
     if (av.poss > 0) h += card('Per 100 possessions', [tile('Poss', Math.round(av.poss)), tile('PTS/100', p100(x.pts)), tile('REB/100', p100(x.oreb + x.dreb)),
       tile('AST/100', p100(x.ast)), tile('TOV/100', p100(x.tov)), tile('STK/100', p100(x.stl + x.blk))]);
-    const teamSec = BX.reduce((s, e) => s + e.box.players.reduce((t, q) => t + n0(q.min), 0), 0), uS = sumSide(BX.map(e => e.box.us));
+    const teamSec = BX.reduce((s, e) => s + boxSec(e.box), 0), uS = sumSide(BX.map(e => e.box.us));
     const usg = teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null;
     h += card('Usage and roles', [tile('USG%', pct0(usg)), tile('OREB%', pct0(dv(x.oreb, av.orb))), tile('DREB%', pct0(dv(x.dreb, av.drb))), tile('AST%', pct0(dv(x.ast, av.astD))),
       tile('TOV%', pct0(dv(x.tov, plays(x)))), tile('STL%', pc1(dv(x.stl, av.stl))), tile('BLK%', pc1(dv(x.blk, av.blk)))],
@@ -15294,13 +15491,15 @@ function playersTabHTML() {
   // ---- Advanced (play-by-play) and his lineups ----
   const ADV = seasonAdvanced(E), ar = ADV.rows.find(r => pbpNorm(r.name) === pbpNorm(P.name));
   const posName = v => (v == null ? '—' : ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)] || '—');
-  if (!ADV.n) h += noteCard('Advanced (play-by-play)', `Track a game in the Stat Tracker to see on/off, individual ratings and BPM.`);
+  if (playerNow()) { /* no play-by-play, so no on/off or lineups */ }
+  else if (!ADV.n) h += noteCard('Advanced (play-by-play)', `Track a game in the Stat Tracker to see on/off, individual ratings and BPM.`);
   else if (!ar || ar.sec < 60) h += noteCard('Advanced (play-by-play)', 'Not enough minutes in the play-by-play (needs 1:00 or more).');
   else {
     const t = [tile('Games', `${ar.gp}<small>${sMM(ar.sec)}</small>`), tile('+/-', sgn(ar.pm), gb(ar.pm)), tile('On ORtg', r1(ar.ortg)), tile('On DRtg', r1(ar.drtg)),
       tile('On Net', sg1(ar.net), gb(ar.net)), tile('On/off', sg1(ar.onOff), gb(ar.onOff))];
     if (ar.sec >= SEASON_MIN) t.push(tile('Ind ORtg', r1(ar.indO)), tile('Ind DRtg', r1(ar.indD)), tile('USG% (exact)', pct0(ar.usg)));
     if (ar.sec >= SEASON_MIN && ar.bpmS != null) t.push(tile('BPM', sg1(ar.bpmS), gb(ar.bpmS)), tile('OBPM', sg1(ar.obpmS)), tile('DBPM', sg1(ar.dbpmS)), tile('Plays like', posName(ar.posS)));
+    if (ar.sec >= SEASON_MIN) t.push(tile('WS', wsTxt(ar.ws)), ...(ar.rapm == null ? [] : [tile('RAPM', sg1(ar.rapm), gb(ar.rapm))]));
     h += card('Advanced (play-by-play)', t, `From the ${ADV.n} game${ADV.n === 1 ? '' : 's'} with a play-by-play${ADV.n < E.length ? ` (of ${E.length})` : ''}. On = while the player was on the floor. `
       + 'BPM: each game&rsquo;s BPM averaged by minutes, next to an average high school player (0). Ratings and BPM need 10:00 or more.');
     const { units, players } = luUnits(luGames(E)), me = pbpNorm(P.name), nm = luNamer(players);
@@ -15578,10 +15777,25 @@ function canSeeDevelopment() {
   const a = teamAuth();
   if (!a) return !REPORT_STORE;   // a copy with no team cloud: whoever holds the device
   if (a.user.role === 'fan') return false;
+  if (a.user.role === 'player') return !!playersSee().dev;
   return a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('development');
+}
+// A player's own flags, drills and sessions, read only: no buttons, no teammates
+function myDevelopmentHTML() {
+  if (devCloud() && Date.now() - DEV.pulled > 15000) { DEV.pulled = Date.now(); devPull().then(changed => changed && redrawDevelopment()); }
+  const me = devFlags(seasonEntries().filter(e => inSeason(e.g, seasonNow()))).find(r => isMine(r.name));
+  const all = devList(), drills = devBank(all), mine = all.filter(e => e.player && isMine(e.player));
+  const day = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), card = (h, body) => `<div class="rpcard"><h3>${h}</h3>${body}</div>`;
+  const note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
+  return `<div class="rphead"><div><div class="rptitle">My Development</div><div class="rpsub">${seasonNow()} · your last ${DEV_RECENT} games next to your games before</div></div></div>`
+    + (!me || !me.ready ? note(`This starts once you have ${DEV_RECENT + DEV_BASE} games this season.`) : !me.flags.length ? note('On track: nothing flagged this week.')
+      : me.flags.map(f => card(f.name, `<div class="dvbig"><b>${f.now}</b><span>${f.what}</span></div><p class="rpnote">${devWas(f)} ${f.was}</p>`
+        + drills.filter(e => e.flag === f.id).map(e => `<div class="dvses">${devDrillHTML(e)}</div>`).join(''))).join(''))
+    + (mine.length ? card('Your sessions', mine.map(e => `<div class="dvses"><div><b>${escH((DEV_FLAGS.find(x => x.id === e.flag) || {}).name || 'Practice')}</b><small>${day(e.at)}${e.by ? ` · ${escH(e.by)}` : ''}</small>${e.note ? `<p>${escH(e.note)}</p>` : ''}</div></div>`).join('')) : '');
 }
 function developmentHTML() {
   if (!canSeeDevelopment()) return '<div class="rpcard"><div class="rpnote" style="margin:0">Development is only for the accounts the owner picks.</div></div>';
+  if (playerNow()) return myDevelopmentHTML();
   const EVERY = seasonEntries(), E = EVERY.filter(e => inSeason(e.g, seasonNow())), note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
   const head = `<div class="rphead"><div><div class="rptitle">Development</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · ${seasonNow()} · last ${DEV_RECENT} games next to the games before</div></div></div>`;
   const rows = devFlags(E);
@@ -15726,12 +15940,12 @@ function cmpStats(P, BX, ADV) {
     Object.assign(s, { p32pts: p32(x.pts), p32reb: p32(x.oreb + x.dreb), p32ast: p32(x.ast), p32stk: p32(x.stl + x.blk), p32pf: p32(x.pf), p32pm: pmG.length ? p32(pm) : null });
     const av = { poss: 0, orb: 0, drb: 0, astD: 0, stl: 0, blk: 0 };
     G.forEach(p => {
-      const e = BX[p.gi], b = e.box, ts5 = b.players.reduce((t, q) => t + n0(q.min), 0) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
+      const e = BX[p.gi], b = e.box, ts5 = boxSec(b) / 5, fl = ts5 ? n0(p.min) / ts5 : 0;
       av.poss += fl * e.st.A.total.chains; av.orb += fl * (n0(b.us.oreb) + n0(b.them.dreb)); av.drb += fl * (n0(b.us.dreb) + n0(b.them.oreb));
       av.astD += fl * n0(b.us.fgm) - n0(p.fgm); av.stl += fl * e.st.B.total.chains; av.blk += fl * (n0(b.them.fga) - n0(b.them.tpa));
     });
     if (av.poss > 0) { const h = v => dv(100 * v, av.poss); Object.assign(s, { poss: av.poss, h_pts: h(x.pts), h_reb: h(x.oreb + x.dreb), h_ast: h(x.ast), h_tov: h(x.tov), h_stk: h(x.stl + x.blk) }); }
-    const teamSec = BX.reduce((t, e) => t + e.box.players.reduce((u, q) => u + n0(q.min), 0), 0), uS = sumSide(BX.map(e => e.box.us));
+    const teamSec = BX.reduce((t, e) => t + boxSec(e.box), 0), uS = sumSide(BX.map(e => e.box.us));
     Object.assign(s, { usg: teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null, orbp: dv(x.oreb, av.orb), drbp: dv(x.dreb, av.drb),
       astp: dv(x.ast, av.astD), tovp: dv(x.tov, plays(x)), stlp: dv(x.stl, av.stl), blkp: dv(x.blk, av.blk) });
   }
@@ -15925,16 +16139,56 @@ function locTagsHTML(list) {
     + locTagTable(list, r => r.act && `${r.act} · ${(LOC_ZONES.find(z => z[0] === locZoneOf(r)) || [])[1]}`, 'Action · where it ended');
   return h && `<h4>What they led to</h4>${h}<p class="rpnote">Tagged shots and turnovers only, not every possession.</p>`;
 }
+// Tagged records ranked by points each time (a turnover counts 0); under LOC_GREY uses go grey, at the bottom. Tapping a bar lights
+// up the court. low: these are points we gave up, so fewest is best.
+function locBars(list, key, low, on, attr) {
+  const m = new Map(), dir = low ? -1 : 1;
+  for (const r of list) { const k = r[key]; if (!k) continue; const x = m.get(k) || { n: 0, pts: 0 }; x.n++; x.pts += locPts(r); m.set(k, x); }
+  if (!m.size) return '';
+  const all = [...m.values()], avg = all.reduce((t, x) => t + x.pts, 0) / all.reduce((t, x) => t + x.n, 0);
+  const L = [...m].map(([k, x]) => ({ k, n: x.n, v: x.pts / x.n, few: x.n < LOC_GREY })).sort((a, b) => a.few - b.few || (b.v - a.v) * dir || b.n - a.n);
+  const top = Math.max(...L.map(x => x.v)) || 1, color = x => { if (x.few) return 'var(--hairline)'; const d = (x.v - avg) * dir;
+    return `var(${d >= .1 ? '--pos-3' : d <= -.1 ? '--danger' : '--pos-2'})`; };
+  return L.map(x => `<button type="button" ${attr(x.k)} aria-pressed="${on === x.k}"${x.few ? ' class="locfewact"' : ''}>`
+    + `<span>${escH(x.k)}</span><i><b style="width:${Math.round(x.v / top * 100)}%;background:${color(x)}"></b></i><span>${locNum(x.v)}</span><small>${x.n}&times;</small></button>`).join('');
+}
+function locActBars(list, low, on) {
+  const h = locBars(list, 'act', low, on, k => `data-ltact="${escAttr(k)}"`);
+  return h && `<h4>Actions, best to worst</h4>${h}<p class="rpnote">Points each time, and how often (tagged shots and turnovers only). Grey: under ${LOC_GREY} times. Tap one to see it on the court.</p>`;
+}
+// Their ball screens and handoffs against each of our coverages (only their actions are tagged with one)
+function locCovBars(list, onAct, onCov) {
+  const acts = [...new Set(list.filter(r => r.t === 1 && r.cov).map(r => r.act))].sort((a, b) => list.filter(r => r.act === b).length - list.filter(r => r.act === a).length);
+  const h = acts.map(a => `<h4>Our coverage on their ${escH(a ? a.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : 'action')}</h4>`
+    + locBars(list.filter(r => r.t === 1 && r.act === a), 'cov', true, a === onAct ? onCov : '', k => `data-ltcov="${escAttr(k)}" data-ltca="${escAttr(a)}"`)).join('');
+  return h && `${h}<p class="rpnote">Points we gave up each time, best first. Tap one to see those shots.</p>`;
+}
+// The zones painted by points per shot against the list's own average. Cells are read through locZone, so the paint and the
+// counting can't disagree on either 3-point line. flip: these are their shots, so a good zone for them is bad for us.
+const LOC_AT = { rim: [250, 78], paint: [250, 155], midL: [112, 140], midR: [388, 140], c3L: [30, 40], c3R: [470, 40], w3L: [68, 345], w3R: [432, 345], top3: [250, 375] };
+function locHeat(list, flip) {
+  const Z = locZoneStats(list), avg = locTotals(list).pps, cells = {}, W = 5;
+  for (let y = 0; y < 470; y += W) for (let x = 0, from = 0, was; x <= 500; x += W) {
+    const z = x < 500 ? locZone(x + W / 2, y + W / 2) : '';
+    if (z !== was) { if (was) cells[was] = (cells[was] || '') + `M${from} ${y}H${x}v${W}H${from}z`; from = x; was = z; }
+  }
+  const fill = z => { if (Z[z].fga < LOC_GREY) return tok('--paper-ink') + '" fill-opacity=".07'; const d = (Z[z].pps - avg) * (flip ? -1 : 1);
+    return tok(d >= .1 ? '--pos-3' : d <= -.1 ? '--danger' : '--pos-2') + '" fill-opacity=".45'; };
+  const text = ([z, [x, y]]) => Z[z].fga ? `<g text-anchor="middle" font-weight="600" stroke="${tok('--paper')}" stroke-width="4" paint-order="stroke" fill="${tok('--paper-ink')}">`
+    + `<text x="${x}" y="${y}" font-size="24">${locNum(Z[z].pps)}</text><text x="${x}" y="${y + 20}" font-size="16">${Z[z].fgm}-${Z[z].fga}</text></g>` : '';
+  return { paint: Object.entries(cells).map(([z, d]) => `<path data-z="${z}" d="${d}" stroke="none" shape-rendering="crispEdges" fill="${fill(z)}"/>`).join(''),
+    text: Object.entries(LOC_AT).map(text).join('') };
+}
 // The half court with a dot per record: filled = made, ring with a cross = missed, square = turnover. pick: a spot just tapped
-function locCourt(list, label, pick) {
+function locCourt(list, label, pick, heat) {
   const ink = tok('--paper-ink'), paper = tok('--paper'), col = t => tok(t ? '--opp' : '--south');
   const arc = locCollege() ? 'M33.5 0V99.3A221.5 221.5 0 0 0 466.5 99.3V0' : 'M52.5 0V52.5A197.5 197.5 0 0 0 447.5 52.5V0';
   const dot = r => (r.res === 'make' ? `<circle cx="${r.x}" cy="${r.y}" r="8" fill="${col(r.t)}" stroke="${paper}" stroke-width="2"/>`
     : r.res === 'miss' ? `<circle cx="${r.x}" cy="${r.y}" r="7" fill="${paper}" stroke="${col(r.t)}"/><path d="M${r.x - 3} ${r.y - 3}l6 6m0-6l-6 6" stroke="${col(r.t)}" stroke-width="2"/>`
       : `<rect x="${r.x - 7}" y="${r.y - 7}" width="14" height="14" fill="${ink}" stroke="${col(r.t)}"/>`);
   return `<svg class="court loccourt" viewBox="-5 -5 510 480" fill="none" stroke="${ink}" stroke-width="3" role="img" aria-label="${escAttr(label)}">`
-    + `<rect x="0" y="0" width="500" height="470"/><path d="M190 0V190H310V0M190 190A60 60 0 0 0 310 190M190 470A60 60 0 0 1 310 470M220 40H280${arc}"/><circle cx="250" cy="52.5" r="7.5"/>`
-    + list.map(dot).join('') + (pick ? `<circle cx="${pick.x}" cy="${pick.y}" r="14" stroke="${tok('--south')}" stroke-width="5"/>` : '') + '</svg>';
+    + (heat ? heat.paint : '') + `<rect x="0" y="0" width="500" height="470"/><path d="M190 0V190H310V0M190 190A60 60 0 0 0 310 190M190 470A60 60 0 0 1 310 470M220 40H280${arc}"/><circle cx="250" cy="52.5" r="7.5"/>`
+    + (heat ? heat.text : list.map(dot).join('')) + (pick ? `<circle cx="${pick.x}" cy="${pick.y}" r="14" stroke="${tok('--south')}" stroke-width="5"/>` : '') + '</svg>';
 }
 const LOC_KEY_HTML = '<p class="rpnote lockey">Filled dot: made. Ring with a cross: missed. Square: turnover.</p>';
 function locCardHTML(list, title, note) {
@@ -15987,7 +16241,7 @@ function locCompareHTML(E, names) {
 }
 
 /* ---- The Locations tab: every game's records, filtered ---- */
-const LT = { game: 'season', t: '0', player: '', res: '', q: '', zone: '' };
+const LT = { game: 'season', view: 'zones', t: '0', player: '', res: '', q: '', zone: '', act: '', cov: '' };
 const locGames = () => (COACH_SEASON ? COACH_SEASON.map(x => ({ g: x.g, key: x.id })) : gameList())
   .filter(x => inLevel(x.g) && !x.g.practice && locShots(x.g).length).sort((a, b) => b.g.created - a.g.created);
 function locationsHTML() {
@@ -16000,26 +16254,48 @@ function locationsHTML() {
   const names = [...new Set(side.map(r => r.pi).filter(Boolean))].sort();
   if (LT.player && !names.includes(LT.player)) LT.player = '';
   const base = side.filter(r => (!LT.player || r.pi === LT.player) && (!LT.res || r.res === LT.res) && (!LT.q || String(r.q) === LT.q));
-  const shown = LT.zone ? base.filter(r => locZoneOf(r) === LT.zone) : base;
+  if (LT.act && !base.some(r => r.act === LT.act)) LT.act = '';
+  if (LT.cov && !(LT.t === '1' && base.some(r => r.act === LT.act && r.cov === LT.cov))) LT.cov = '';
+  const shown = base.filter(r => (!LT.zone || locZoneOf(r) === LT.zone) && (!LT.act || r.act === LT.act) && (!LT.cov || r.cov === LT.cov));
+  // Coverages show under either team toggle: they're always about their shots
+  const theirs = all.filter(r => r.t === 1 && (!LT.res || r.res === LT.res) && (!LT.q || String(r.q) === LT.q));
   const opts = (k, list) => `<select data-lt="${k}" aria-label="${k === 't' ? 'Team' : k === 'res' ? 'Result' : k === 'q' ? PER_WORD : k === 'player' ? 'Player' : 'Games'}">${list.map(([v, l]) => `<option value="${escAttr(v)}"${String(LT[k]) === String(v) ? ' selected' : ''}>${escH(l)}</option>`).join('')}</select>`;
   const qs = [...new Set(all.map(r => r.q))].sort((a, b) => a - b);
   const bar = `<div class="locbar">${opts('game', [['season', 'This season'], ['all', 'All seasons'], ...G.map(x => [x.g.gameId, `vs ${tn(x.g).B} · ${fmtDate(x.g.created)}`])])}`
-    + opts('t', [['0', DEFAULT_TEAMS.A], ['1', 'Opponents']]) + (names.length ? opts('player', [['', 'All players'], ...names.map(n => [n, n])]) : '')
+    + (names.length ? opts('player', [['', 'All players'], ...names.map(n => [n, n])]) : '')
     + opts('res', [['', 'Every result'], ['make', 'Made'], ['miss', 'Missed'], ['to', 'Turnovers']]) + opts('q', [['', `Every ${PER_WORD.toLowerCase()}`], ...qs.map(q => [q, trkQName(q)])]) + '</div>';
   const zoneName = (LOC_ZONES.find(z => z[0] === LT.zone) || [])[1];
-  return head(`${escH(DEFAULT_TEAMS.A)} · ${games.length} game${games.length === 1 ? '' : 's'} with locations`) + bar
-    + `<div class="rpcard"><h3>Where</h3><p class="rpnote">Tap a spot on the court to see only that zone.</p><div class="locwrap"><div data-ltcourt>${locCourt(shown, 'Where the shots and turnovers happened')}${LOC_KEY_HTML}`
-    + (zoneName ? `<button type="button" class="chref" data-lt="nozone">Showing ${zoneName}. Show all</button>` : '') + `</div><div>${locBestWorst(base)}${locZoneTable(base)}</div></div>${locTagsHTML(shown)}</div>`;
+  const seg = (k, label, list) => `<div class="seg" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" data-lt="${k}" data-v="${v}" aria-pressed="${LT[k] === v}"${LT[k] === v ? ' class="on"' : ''}>${escH(l)}</button>`).join('')}</div>`;
+  const zones = LT.view === 'zones', heat = zones && locHeat(base, LT.t === '1');
+  const key = zones ? `<p class="rpnote lockey">Big number: points per shot, with made-attempted under it. Green: ${LT.t === '1' ? 'good for us (they score less there than their average)' : 'better than our average'}. Red: ${LT.t === '1' ? 'bad for us' : 'worse'}. Grey: under ${LOC_GREY} shots.</p>` : LOC_KEY_HTML;
+  return head(`${escH(DEFAULT_TEAMS.A)} · ${games.length} game${games.length === 1 ? '' : 's'} with locations`)
+    + `<div class="locbar locsegs">${seg('t', 'Team', [['0', DEFAULT_TEAMS.A], ['1', 'Opponents']])}${seg('view', 'Court shows', [['zones', 'Zones'], ['shots', 'Every shot']])}</div>` + bar
+    + `<div class="rpcard">${LT.t === '1' ? locBestWorst(base).replace('Best:', 'Their best:').replace('Worst:', 'Their worst:') : locBestWorst(base)}<div class="locwrap locduo"><div class="loccourtbox" data-ltcourt>${locCourt(zones ? base : shown, 'Where the shots and turnovers happened', null, heat)}${key}`
+    + ((zoneName || LT.act) && !zones ? `<button type="button" class="chref" data-lt="nozone">Showing ${escH([LT.act, LT.cov, zoneName].filter(Boolean).join(' · '))}. Show all</button>` : '') + `</div><div class="locacts">${locActBars(base, LT.t === '1', LT.cov ? '' : LT.act)}${locCovBars(theirs, LT.act, LT.cov)}</div></div>`
+    + `<details${LT.table ? ' open' : ''}><summary>Numbers by zone</summary>${locZoneTable(base)}</details></div>`;
 }
 function renderLocations(el = $('locView')) { if (el) { el.innerHTML = locationsHTML(); tagGlossary(el); } }
 const locRedraw = () => renderLocations();
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.lt; if (k) { LT[k] = e.target.value; if (k === 't') LT.player = ''; locRedraw(); } });
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-lt="nozone"]')) { LT.zone = ''; return locRedraw(); }
+  if (e.target.closest('[data-lt="nozone"]')) { LT.zone = LT.act = LT.cov = ''; return locRedraw(); }
+  const cov = e.target.closest('[data-ltcov]');
+  if (cov) {
+    const off = LT.cov === cov.dataset.ltcov && LT.act === cov.dataset.ltca;
+    Object.assign(LT, { t: '1', player: '', zone: '', act: off ? '' : cov.dataset.ltca, cov: off ? '' : cov.dataset.ltcov, view: 'shots' });
+    return locRedraw();
+  }
+  const act = e.target.closest('[data-ltact]');
+  if (act) { LT.act = LT.act === act.dataset.ltact && !LT.cov ? '' : act.dataset.ltact; LT.zone = LT.cov = ''; if (LT.act) LT.view = 'shots'; return locRedraw(); }
+  const b = e.target.closest('button[data-lt]');
+  if (b) { LT[b.dataset.lt] = b.dataset.v; LT.zone = LT.act = LT.cov = ''; if (b.dataset.lt === 't') LT.player = ''; return locRedraw(); }
+  const sum = e.target.closest('#locView summary');
+  if (sum) { LT.table = !sum.parentNode.open; return; }
   const svg = e.target.closest('[data-ltcourt] svg');
   if (!svg) return;
   const p = locPoint(svg, e), z = locZone(p.x, p.y);
   LT.zone = LT.zone === z ? '' : z;
+  LT.view = 'shots';   // a tapped zone shows its own shots
   locRedraw();
 });
 
@@ -17130,11 +17406,11 @@ async function scJump(team, packet, bench) {
 function scoutList() { const a = teamAuth(); return a ? (Array.isArray(LAYOUTS.edit) ? LAYOUTS.edit : a.user.edit || []) : []; }
 function canSeeScout() {
   const a = teamAuth();
-  if (a && a.user.role === 'fan') return canViewPage('tab-scout');   // read only: canEditScout and the Worker refuse a fan's changes
+  if (fanNow()) return canViewPage('tab-scout');   // read only: canEditScout and the Worker refuse a fan's changes
   if (!a) return false;
   return a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('scout') || scoutList().includes('scout-edit');
 }
-function canEditScout() { const a = teamAuth(); return !!a && a.user.role !== 'fan' && (a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('scout-edit')); }
+function canEditScout() { const a = teamAuth(); return !!a && !fanNow() && (a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('scout-edit')); }
 // Team accounts: ticking "Can edit Scouting" ticks "Can see Scouting"; unticking see unticks edit
 function scoutTickPair(c, all) {
   const box = v => [...all].find(x => x.value === v);
@@ -17851,7 +18127,7 @@ async function scClick(e) {
   else if (w === 'bench') { if (SC.dirty && canEditScout() && !(await scSave())) return; scBench(); }
   else if (w === 'bf') { SC.bf = b.dataset.k; scRedraw(); }
   else if (w === 'share' || w === 'shareoff') scShareQuiz(w === 'shareoff');
-  else if (w === 'schedprofile') { HUB.tab = 'profile'; renderHub(); $('games').scrollTop = 0; }
+  else if (w === 'schedprofile') { PF_SEC = 'team'; HUB.tab = 'profile'; renderHub(); $('games').scrollTop = 0; }
   else if (w === 'goaladd') scGoalAdd();
   else if (w === 'goalrm') { SC.rec.data.goals = SC.rec.data.goals.filter(q => q.id !== b.dataset.id); SC.dirty = true; scVsPaint(); }
   else if (w === 'addplay') {
@@ -18014,11 +18290,22 @@ $('pfBilling').addEventListener('click', async e => {
   try { location.assign((await (await teamApi('/billing/checkout', { method: 'POST', json: { back: location.href.split(/[?#]/)[0] } })).json()).url); }
   catch (x) { toast(x.message, 4500); }
 });
+// Profile's four sections. People is the owner's (the demo shows what it is); Me needs a team cloud to have anything in it
+let PF_SEC = 'me';
+function profSec(sec) {
+  if (sec) PF_SEC = sec;
+  const a = teamAuth(), has = { me: !$('teamNote').hidden, people: DEMO ? !!SCHOOL.cloud : !!a && a.user.role === 'owner', team: true, help: true };
+  const on = has[PF_SEC] ? PF_SEC : has.me ? 'me' : 'team';
+  $('profileView').dataset.sec = on;
+  $('pfNav').querySelectorAll('button').forEach(b => { b.hidden = !has[b.dataset.pf]; b.classList.toggle('pri', b.dataset.pf === on); b.setAttribute('aria-pressed', b.dataset.pf === on); });
+}
+$('pfNav').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (b) { profSec(b.dataset.pf); $('games').scrollTop = 0; } });
 function renderProfile() {   // the team cloud card; an owner also gets every account right here (no Accounts window)
   renderTeamNote();
+  profSec();
   renderBilling();
   const a = teamAuth();
-  if (DEMO) $('pfAccounts').innerHTML = SCHOOL.cloud ? '<div class="tmcard"><b>Accounts</b><br><small>In your real app the owner adds coaches here, gives each one a page, and picks who can see Scouting and Rotation.</small></div>' : '';
+  if (DEMO) $('pfAccounts').innerHTML = SCHOOL.cloud ? '<div class="tmcard"><b>Accounts</b><br><small>In your real app the owner adds coaches here, and gives each one a page. Coaches start with full access, which the owner can change. Players can sign in too, to their own stats only.</small></div>' : '';
   else if (a && a.user.role === 'owner') teamAccountsScreen(); else $('pfAccounts').innerHTML = '';
   $('pfDemo').innerHTML = demoCard();
   renderData();
@@ -18237,7 +18524,7 @@ async function removePlayer() {
     if (!here.changed && !(f && (f.games || f.lists || f.sessions || f.quizzes))) return toast(`Nothing saved has the name ${name}. Check the spelling.`, 4500);
     const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`;
     const where = f ? [n(f.games, 'game'), n(f.sessions, 'practice session'), n(f.quizzes, 'quiz result')].join(', ') + ' in the team cloud' : `${n(here.games, 'game')} on this device`;
-    if (!await askSure(`Remove ${name}? Found in ${where}. Their name and number are erased everywhere the app saves them, and their plays stay in the team’s numbers as “${one.label}”.${cloud ? ' All short report links are turned off.' : ''} This can’t be undone.`, 'Remove Player')) return;
+    if (!await askSure(`Remove ${name}? Found in ${where}. Their name and number are erased everywhere the app saves them, and their plays stay in the team’s numbers as “${one.label}”.${cloud ? ' All short report links are turned off, and their player account is deleted.' : ''} This can’t be undone.`, 'Remove Player')) return;
     const done = cloud ? await ask(false) : null;
     await sweepDevice([one]);
     if (!cloud && !DEMO) lsPut(REMOVED_KEY, [...had, one]);
@@ -18579,6 +18866,7 @@ function cleanImported(g) {
     if (k === 'pbp') { if (!cleanPbp(b)) delete g.boxes[k]; continue; }
     if (!(k === 'half' || k === 'final') || !b || !Array.isArray(b.players) || !b.us || !b.them) { delete g.boxes[k]; continue; }
     b.players.forEach(p => { p.name = cleanTxt(p.name, 40); });
+    if (!(Number.isFinite(b.teamSec) && b.teamSec > 0)) delete b.teamSec;
     if (!Array.isArray(b.opp)) delete b.opp;   // their player lines (tracked games)
     else b.opp = b.opp.filter(p => p && typeof p === 'object').slice(0, 40).map(p => Object.assign({ no: Number.isInteger(p.no) && p.no >= 0 && p.no < 1000 ? p.no : null, name: cleanTxt(p.name, 40) },
       Object.fromEntries([...BOX_F, 'chg', 'eff'].map(k => [k, Number.isFinite(p[k]) ? p[k] : null]))));
