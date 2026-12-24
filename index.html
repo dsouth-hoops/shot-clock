@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-jA8lNJC+hljbYsy/k+CfFFogeWNmtsDlgma9f2j64YI='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-YhcrtQu+xh+wRVx6s9l5QAfkioJ2mtoDOurg+2MFLOM='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -3350,7 +3350,7 @@ function setLevel(id) {
   if (differ && gameOn()) { toast('Finish the game first: that team plays by different clock rules.', 4500); if (!$('games').hidden) renderHub(); return false; }
   try { localStorage.setItem(LEVEL_KEY, id); } catch (e) { toast('This device wouldn’t save it (private browsing?).', 4000); return false; }
   // the blank game waiting on the clock moves with the picker; one that has been started stays where it is
-  if (!VIEW && !S.records.length && !csvGame(S) && !(S.audit || []).length) { if (id) S.level = id; else delete S.level; if (differ) S.nextClockMs = rulesFor(id).q * 60000; save(); }
+  if (!VIEW && !S.records.length && !csvGame(S) && !(S.audit || []).length) { putLevel(S, id); if (differ) setNextClock(S, rulesFor(id).q * 60000); save(); }
   if (differ) { location.reload(); return false; }   // the clock, stats and labels are all built from the rules
   schedReload(); ROSTER_OLD = false; schedLoad();
   // what's in memory belongs to the team before
@@ -3367,9 +3367,8 @@ document.addEventListener('change', e => {
 function schedReload() { SCHED = lsJSON(lvKey(SCHED_KEY), null); SCHED_LV = curLevel(); }
 function setGameLevel(key, id) {
   if (key === 'cur' && gameOn() && !sameRules(id)) { toast('Finish the game first: that team plays by different clock rules.', 4500); return renderGames(); }
-  const set = g => { if (id) g.level = id; else delete g.level; };
-  if (key === 'cur') { set(S); save(); }
-  else { const arch = loadArchive(), g = arch[Number(key)]; if (!g) return; set(g); if (!saveArchive(arch)) return; }
+  if (key === 'cur') { putLevel(S, id); save(); }
+  else { const arch = loadArchive(), g = arch[Number(key)]; if (!g) return; putLevel(g, id); if (!saveArchive(arch)) return; }
   toast(`Moved to ${(levels().find(l => l.id === id) || {}).name}.`, 2500);
   renderGames();
 }
@@ -3843,7 +3842,7 @@ const OPS = {
     const r = curRec(st);
     if (!r) fail('No active possession.');
     const v = shotAt(st, ts), held = !!(st.shot && st.shot.held); // a held clock stays held after a reset
-    if (to === 35) { setShot(st, SHOT_FULL, ts); st.shot.held = held; r.resets.push({ ts, type: 'R35', beforeMs: v }); return { label: `Reset ${RULES.shot}` }; }
+    if (to === 35) { setShot(st, SHOT_FULL, ts); st.shot.held = held; r.resets.push({ ts, type: 'R35', beforeMs: v }); checkNSC(st, ts); return { label: `Reset ${RULES.shot}` }; }
     if (v > SHOT_RESET) { r.resets.push({ ts, type: 'R25_ignored', beforeMs: v }); return { label: `Reset ${RULES.reset} (ignored, above ${RULES.reset})`, msg: `Clock is above ${RULES.reset}. No reset.` }; }
     setShot(st, SHOT_RESET, ts); st.shot.held = held; r.resets.push({ ts, type: 'R25', beforeMs: v });
     checkNSC(st, ts);
@@ -4079,7 +4078,71 @@ function act(st, type, p, ts) {
   return { ok: true, msg: res.msg };
 }
 
-/* ===================== Storage ===================== */
+/* ===================== Changes to a game =====================
+   A game changes only here and in the engine (110-game.js): taps go through act(), everything else through a named function
+   below (test.html checks it). Each one changes the game it is given; the caller saves. Words: WORDS.md */
+// ---- Starting a game ----
+function beginNewGame(g, { opponent, event, sched, simple }) {
+  if (opponent) g.teams.B = opponent;
+  if (evName(event)) g.event = evName(event);
+  schedTie(g, sched);
+  g.simple = simple;
+  g.audit.push({ ts: Date.now(), action: 'new_game', detail: `New game vs ${tn(g).B}` });   // listed on the Games tab before its first possession
+  if (g.simple) g.audit.push({ ts: Date.now(), action: 'simple_mode', detail: 'Game started in Simple Mode' });
+}
+function beginTrackerGame(g, ts, { opponent, event, sched }) {
+  Object.assign(g, { created: ts, gameId: makeGameId(ts), csvOnly: true, undo: [] });
+  g.teams.B = opponent;
+  if (evName(event)) g.event = evName(event);
+  schedTie(g, sched);
+  g.audit = [{ ts: Date.now(), action: 'tracker_game', detail: 'Game made in the Stat Tracker' }];
+}
+function beginCsvGame(g, ts, { opponent, site, playoff, boxes, files }) {
+  Object.assign(g, { created: ts, gameId: makeGameId(ts), phase: 'final', endTs: ts, csvOnly: true, undo: [] });
+  if (opponent) g.teams.B = opponent;
+  if (site) g.site = site;
+  if (playoff) g.playoff = true;
+  g.boxes = boxes;
+  g.audit = [{ ts: Date.now(), action: 'csv_import', detail: `Game made from CSV files: ${files}` }];
+}
+function stampGame(g, ts) { g.created = ts; g.gameId = makeGameId(ts); }
+function ensureGameId(g) { if (!g.gameId) g.gameId = makeGameId(g.created); return g; }
+
+// ---- What the game is ----
+function putLevel(g, id) { if (id) g.level = id; else delete g.level; }
+function setNextClock(g, ms) { g.nextClockMs = ms; }   // the clock the next period starts with
+function setOurName(g, name) { g.teams.A = name; }
+function renameOpponent(g, name) {
+  const entry = { ts: Date.now(), action: 'rename_opponent', detail: `Opponent renamed from "${tn(g).B}" to "${name}"` };
+  g.teams = Object.assign({}, tn(g), { B: name }); g.audit.push(entry);
+}
+function tapSite(g, site) { if (g.site === site || !SITE_LBL[site]) delete g.site; else g.site = site; }   // tap the chosen place again to clear it
+function tapPlayoff(g) { if (g.playoff) delete g.playoff; else g.playoff = true; }
+
+// ---- Box scores, shot locations, checks and corrections ----
+function attachBox(g, kind, box) { g.boxes = Object.assign({}, g.boxes, { [kind]: box }); if (kind === 'pbp') trkFill(g); }
+function setBoxes(g, boxes) { g.boxes = boxes; }
+function dropBoxes(g) { delete g.boxes; }
+function setLoc(g, spots) { g.loc = spots; }
+function dropLoc(g) { delete g.loc; }
+function finishTracked(g) { Object.assign(g, { phase: 'final', endTs: Date.now() }); trkFill(g); }   // a game without the shot clock is over
+function addScoreCheck(g, ts, board, app, bad) {
+  (g.scoreChecks = g.scoreChecks || []).push({ ts, period: g.period, board, app, match: !bad });
+  g.audit.push({ ts, action: 'score_check', detail: `Score check: scoreboard ${board.A}-${board.B}, app ${app.A}-${app.B}${bad ? ' (mismatch)' : ' (match)'}` });
+}
+// changes: [field, before, after] for one possession; detail: the line for the history
+function editRecord(g, r, changes, detail) {
+  for (const [k, , v] of changes) r[k] = v;
+  r.edited = true;
+  g.audit.push({ ts: Date.now(), action: 'edit', detail, data: { num: r.num, changes } });
+}
+
+// ---- Copies from a file or the cloud ----
+function markBroken(g) { g.created = 0; }   // gameWorks() then turns it away
+function fromCloud(g, id) { g.undo = []; if (!g.gameId) g.gameId = id; }
+function markImported(g, app) { g.undo = []; g.imported = { ts: Date.now(), app }; }
+function overwriteGame(g, copy) { Object.assign(g, copy); }
+
 // Fill in fields added in later versions, so games saved by an older version still open
 function migrate(s) {
   const d = newState();
@@ -4090,6 +4153,55 @@ function migrate(s) {
   s.records.forEach(r => { if (r.period == null) r.period = 1; if (!r.resets) r.resets = []; });
   return s;
 }
+
+// The shot clock takes over a Stat Tracker game: its own possessions replace those estimated from the plays; boxes and plays stay
+function clockTakeover(g) {
+  const d = newState(), now = ((g.boxes || {}).pbp || {}).now;   // where the stat keeper's game clock stands
+  for (const k of ['records', 'pauses', 'periodStarts', 'periodEnds', 'cur', 'pending', 'shot', 'openPause', 'prompt', 'tPrompt', 'ftPrompt', 'gc', 'gcEntries', 'phase', 'endTs', 'seq']) g[k] = d[k];
+  delete g.csvOnly;
+  g.period = !now ? 1 : now[1] > 0 ? now[0] : now[0] + 1;
+  g.nextClockMs = now && now[1] > 0 ? Math.round(now[1] * 1000) : periodLen(g.period);
+  g.audit = (g.audit || []).concat({ ts: Date.now(), action: 'clock_takeover', detail: 'The shot clock took over this Stat Tracker game' });
+}
+
+/* Two copies of one game (l: here, never sent; c: the cloud's) as one, under the cloud's id. null = unsure, keep both: both have
+   shot clock possessions, both have the same box score or plays, or l is the game on the clock and c's copy would replace it.
+   mine: l's possessions part is the one kept. */
+function joinGames(l, c, onClock) {
+  const lb = l.boxes || {}, cb = c.boxes || {};
+  if ((hasClock(l) && hasClock(c)) || ['half', 'final', 'pbp'].some(k => lb[k] && cb[k])) return null;
+  const rank = g => (hasClock(g) ? 2 : csvGame(g) ? 0 : 1);
+  const mine = rank(l) > rank(c) || (!!onClock && rank(l) === rank(c));
+  if (onClock && !mine) return null;
+  const w = mine ? l : c, o = mine ? c : l, g = Object.assign({}, w, { gameId: c.gameId });
+  for (const k of ['sched', 'site', 'playoff']) if (!g[k] && o[k]) g[k] = o[k];
+  const boxes = Object.assign({}, lb, cb);
+  if (Object.keys(boxes).length) g.boxes = boxes;
+  const loc = locMerge(l.loc, c.loc);
+  if (loc.length) g.loc = loc;
+  if (mine || csvGame(c)) g.audit = (o.audit || []).concat(w.audit || [], { ts: Date.now(), action: 'joined', detail: 'Joined with the copy of this game from another device' },
+    csvGame(o) && !csvGame(w) ? { ts: Date.now(), action: 'clock_takeover', detail: 'The shot clock took over this Stat Tracker game' } : []);
+  if (csvGame(g) && o.phase === 'final') { g.phase = 'final'; g.endTs = g.endTs || o.endTs; }
+  return { g, mine };
+}
+
+// Put them on a game made in the Stat Tracker (g is changed, not saved). Plays from an uploaded CSV: no possessions, as before.
+function trkFill(g) {
+  if (!csvGame(g)) return false;
+  const p = (g.boxes || {}).pbp;
+  if (!p || !p.tracked || !p.ev.length) { if (g.records.length) Object.assign(g, { records: [], pauses: [], periodStarts: [], periodEnds: [] }); return false; }
+  const st = lsJSON(TRK_KEY + g.gameId, null);   // the timeouts are only on the device that tracked it
+  let r = null;
+  try { r = trkRecords(p, st && Array.isArray(st.ev) ? st.ev.filter(e => e[4] === 'tm') : [], g.created, g.phase === 'final'); } catch (e) { /* plays that can't be read: the game stays as it was */ }
+  if (!r) return false;
+  if (!st) delete r.pauses;
+  Object.assign(g, r);
+  return true;
+}
+
+// Away and neutral are certain when marked: a game without either may be home, neutral or a tournament
+function schedTie(g, id) { const x = schedGames().find(q => q.id === id); if (!x) return; g.sched = x.id; if (x.event && !g.event) g.event = x.event; if (x.away) g.site = 'away'; else if (x.neutral) g.site = 'neutral'; }
+/* ===================== Storage ===================== */
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -4181,11 +4293,7 @@ async function newTrackerGame({ opponent, sched, event }, open = openTracker) {
   const arch = loadArchive(), g = newState();
   let ts = Date.now();
   while (arch.some(x => x.gameId === makeGameId(ts)) || S.gameId === makeGameId(ts)) ts += 1000;
-  Object.assign(g, { created: ts, gameId: makeGameId(ts), csvOnly: true, undo: [] });
-  g.teams.B = cleanTxt(opponent, 40).trim();
-  if (evName(event)) g.event = evName(event);
-  schedTie(g, sched);
-  g.audit = [{ ts: Date.now(), action: 'tracker_game', detail: 'Game made in the Stat Tracker' }];
+  beginTrackerGame(g, ts, { opponent: cleanTxt(opponent, 40).trim(), event, sched });
   arch.unshift(g);
   if (!saveArchive(arch)) return;
   teamSoon(500);   // the other devices can join it from now
@@ -4205,12 +4313,7 @@ async function startNewGame(ts) {
   }
   if (!newGame()) return false;
   const name = choice.opponent.replace(/'/g, '’').replace(/[<>&"`]/g, '').trim().slice(0, 40);
-  if (name) S.teams.B = name;
-  if (evName(choice.event)) S.event = evName(choice.event);
-  schedTie(S, choice.sched);
-  S.simple = choice.simple;
-  S.audit.push({ ts: Date.now(), action: 'new_game', detail: `New game vs ${tn(S).B}` });   // listed on the Games tab before its first possession
-  if (S.simple) S.audit.push({ ts: Date.now(), action: 'simple_mode', detail: 'Game started in Simple Mode' });
+  beginNewGame(S, { opponent: name, event: choice.event, sched: choice.sched, simple: choice.simple });
   save();
   teamSoon(500);   // the other devices can join it from now
   toast(`New game${S.simple ? ' (Simple Mode)' : ''}: ${tn(S).A} vs ${tn(S).B}`, 2500);
@@ -4338,7 +4441,7 @@ async function deleteGame(key) {
 }
 function loadArchive() {
   try {
-    return JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '[]').map(g => { if (!g.gameId) g.gameId = makeGameId(g.created); return g; });
+    return JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '[]').map(ensureGameId);
   } catch (e) { return []; }
 }
 function saveArchive(arch) {
@@ -4624,8 +4727,7 @@ function tick() {
 // So a game is dated at its first possession, unless the team cloud already knows it under its old ID.
 function stampGameStart(ts) {
   if (S.practice || S.imported || lsJSON(TSYNC_KEY, {})[S.gameId]) return;
-  S.created = ts;
-  S.gameId = makeGameId(ts);
+  stampGame(S, ts);
 }
 // Games worth listing: any with a possession, and the game on the clock once it was started with Track a Game or used
 const shownGames = () => gameList().filter(x => inLevel(x.g) && (keepGame(x.g) || csvGame(x.g) || (x.key === 'cur' && (x.g.audit || []).length)));
@@ -4651,8 +4753,7 @@ async function handle(btn) {
   if (act_ === 'resume' && (!await askSure('Resume this game? It reopens where it ended so you can keep tracking.', 'Resume') || moved())) return;
   if (act_ === 'newgame') { trackGame(ts); return; }
   if (act_ === 'site' || act_ === 'playoff') {   // tap the chosen place again to clear it
-    if (act_ === 'site') { if (S.site === arg || !SITE_LBL[arg]) delete S.site; else S.site = arg; }
-    else if (S.playoff) delete S.playoff; else S.playoff = true;
+    if (act_ === 'site') tapSite(S, arg); else tapPlayoff(S);
     save(); render(); return;
   }
   if (act_ === 'games') { showGames(true); return; }  if (act_ === 'gcopen') { openKeypad(ts); return; }
@@ -5306,8 +5407,7 @@ function runScoreCheck() {
   }
   $('scResult').innerHTML = html;
   const ts = Date.now();
-  (S.scoreChecks = S.scoreChecks || []).push({ ts, period: S.period, board, app, match: !bad });
-  S.audit.push({ ts, action: 'score_check', detail: `Score check: scoreboard ${board.A}-${board.B}, app ${app.A}-${app.B}${bad ? ' (mismatch)' : ' (match)'}` });
+  addScoreCheck(S, ts, board, app, bad);
   save();
 }
 $('scModal').addEventListener('click', e => {
@@ -5615,11 +5715,10 @@ function mainBox(g) { const b = gameBoxes(g); return b.final || b.half || null; 
 function halfBoxFor(g) { const b = gameBoxes(g); return b.final && b.half ? b.half : null; }
 function storeBox(key, kind, box) {
   if (key === 'view') { VIEW_BOXES[kind] = box; return true; }
-  if (key === 'cur') { S.boxes = Object.assign({}, S.boxes, { [kind]: box }); if (kind === 'pbp') trkFill(S); save(); return true; }
+  if (key === 'cur') { attachBox(S, kind, box); save(); return true; }
   const arch = loadArchive(), ag = arch[Number(key)];
   if (!ag) return false;
-  ag.boxes = Object.assign({}, ag.boxes, { [kind]: box });
-  if (kind === 'pbp') trkFill(ag);
+  attachBox(ag, kind, box);
   return saveArchive(arch);
 }
 // 2nd half = final minus halftime (players matched by number and name)
@@ -6490,35 +6589,6 @@ function sameGame(g, x) {
   if (g.sched && s.sched) return g.sched === s.sched;
   return opp !== DEFAULT_TEAMS.B && !!s.teams && gameDay(g.created, opp) === gameDay(x.created, s.teams.B);
 }
-// The shot clock takes over a Stat Tracker game: its own possessions replace those estimated from the plays; boxes and plays stay
-function clockTakeover(g) {
-  const d = newState(), now = ((g.boxes || {}).pbp || {}).now;   // where the stat keeper's game clock stands
-  for (const k of ['records', 'pauses', 'periodStarts', 'periodEnds', 'cur', 'pending', 'shot', 'openPause', 'prompt', 'tPrompt', 'ftPrompt', 'gc', 'gcEntries', 'phase', 'endTs', 'seq']) g[k] = d[k];
-  delete g.csvOnly;
-  g.period = !now ? 1 : now[1] > 0 ? now[0] : now[0] + 1;
-  g.nextClockMs = now && now[1] > 0 ? Math.round(now[1] * 1000) : periodLen(g.period);
-  g.audit = (g.audit || []).concat({ ts: Date.now(), action: 'clock_takeover', detail: 'The shot clock took over this Stat Tracker game' });
-}
-/* Two copies of one game (l: here, never sent; c: the cloud's) as one, under the cloud's id. null = unsure, keep both: both have
-   shot clock possessions, both have the same box score or plays, or l is the game on the clock and c's copy would replace it.
-   mine: l's possessions part is the one kept. */
-function joinGames(l, c, onClock) {
-  const lb = l.boxes || {}, cb = c.boxes || {};
-  if ((hasClock(l) && hasClock(c)) || ['half', 'final', 'pbp'].some(k => lb[k] && cb[k])) return null;
-  const rank = g => (hasClock(g) ? 2 : csvGame(g) ? 0 : 1);
-  const mine = rank(l) > rank(c) || (!!onClock && rank(l) === rank(c));
-  if (onClock && !mine) return null;
-  const w = mine ? l : c, o = mine ? c : l, g = Object.assign({}, w, { gameId: c.gameId });
-  for (const k of ['sched', 'site', 'playoff']) if (!g[k] && o[k]) g[k] = o[k];
-  const boxes = Object.assign({}, lb, cb);
-  if (Object.keys(boxes).length) g.boxes = boxes;
-  const loc = locMerge(l.loc, c.loc);
-  if (loc.length) g.loc = loc;
-  if (mine || csvGame(c)) g.audit = (o.audit || []).concat(w.audit || [], { ts: Date.now(), action: 'joined', detail: 'Joined with the copy of this game from another device' },
-    csvGame(o) && !csvGame(w) ? { ts: Date.now(), action: 'clock_takeover', detail: 'The shot clock took over this Stat Tracker game' } : []);
-  if (csvGame(g) && o.phase === 'final') { g.phase = 'final'; g.endTs = g.endTs || o.endTs; }
-  return { g, mine };
-}
 // A cloud game, checked and cleaned like an imported game file
 async function teamFetch(id) {
   const { v: g, rev } = await teamGetPart(gamePath(id));
@@ -6526,8 +6596,7 @@ async function teamFetch(id) {
   if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) throw bad('That cloud copy isn’t a shot clock game.');
   migrate(g); cleanImported(g);
   if (!gameWorks(g)) throw bad('That cloud copy is damaged, so it wasn’t added.');
-  g.undo = [];
-  if (!g.gameId) g.gameId = id;
+  fromCloud(g, id);
   return { g, rev };
 }
 /* Before anything is sent: a game never sent from here that another device already put in the cloud (both started offline, or
@@ -6563,7 +6632,7 @@ async function teamJoin(sync) {
     if (st) { lsPut(TRK_KEY + x.id, st); }
     if (csvGame(g)) trkFill(g);
     if (onClock) {
-      Object.assign(S, g); save();
+      overwriteGame(S, g); save();
     } else {
       const arch = loadArchive().filter(a => a.gameId !== x.id), i = arch.findIndex(a => a.gameId === id);
       if (i < 0) continue;
@@ -6649,10 +6718,10 @@ function cleanBoxes(b) {
 }
 // Put box scores on this device's copy of a game (the game on the clock, or one in the Games list)
 function teamSetBoxes(id, boxes) {
-  if (S.gameId === id) { S.boxes = boxes; save(); return true; }
+  if (S.gameId === id) { setBoxes(S, boxes); save(); return true; }
   const arch = loadArchive(), i = arch.findIndex(x => x.gameId === id);
   if (i < 0) return false;
-  arch[i].boxes = boxes;
+  setBoxes(arch[i], boxes);
   return saveArchive(arch);
 }
 // Two devices each added the possessions to the same older Stat Tracker game (trkFillSaved): not a real conflict. The copy with
@@ -6803,11 +6872,11 @@ async function teamCopyHere(id, opts = {}) {
   const old = gameList().find(x => x.g.gameId === id), ob = old && boxText(old.g);
   const keepLocal = !!ob && st.bsig !== gameSig(ob);
   if (keepLocal) boxes = Object.assign({}, boxes, old.g.boxes);
-  if (boxes.half || boxes.final || boxes.pbp) g.boxes = boxes; else delete g.boxes;
+  if (boxes.half || boxes.final || boxes.pbp) setBoxes(g, boxes); else dropBoxes(g);
   let spots = [], lrev = 0;
   if (!cl || cl.lrev) try { const c = await teamGetLoc(id); spots = c.loc; lrev = c.rev; } catch (e) { /* none in the cloud */ }
   const both = locMerge(spots, old && old.g.loc);
-  if (both.length) g.loc = both; else delete g.loc;
+  if (both.length) setLoc(g, both); else dropLoc(g);
   if (old && old.key === 'cur') {
     if (opts.quiet || !await askSure(`${teamLabel(g)} is the game on the clock on this device. Replace it with the cloud copy?`, 'Replace')) return false;
     S = g; save();
@@ -8162,7 +8231,7 @@ function setupGuideOn(step) {
   if (step === 'tracker') {
     let roster = lsJSON(TRK_ROSTER_KEY, null) || [];
     if (roster.length < 6) roster = [1, 2, 3, 4, 5, 6, 7, 8].map(no => ({ no, name: 'Player ' + no }));   // five on the floor and a sub
-    delete S.boxes;
+    dropBoxes(S);
     lsPut(TRK_KEY + S.gameId, { roster, on: [0, 1, 2, 3, 4], bench: roster.slice(5).map((_, i) => i + 5), q: 1, ms: PERIOD_MS, run: null, ev: [], lus: [] });
     openTracker(S);
   }
@@ -8683,8 +8752,8 @@ function coachSeasonGames(c) {
       const g = hit.g && typeof hit.g === 'object' ? JSON.parse(JSON.stringify(hit.g)) : null;
       if (!g || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) continue;
       migrate(g); cleanImported(g);
-      if (hit.boxes) g.boxes = cleanBoxes(hit.boxes);
-      if (hit.loc) g.loc = locClean(hit.loc.spots);
+      if (hit.boxes) setBoxes(g, cleanBoxes(hit.boxes));
+      if (hit.loc) setLoc(g, locClean(hit.loc.spots));
       out.push({ id, g });
     } catch (e) { /* a game that can't be read is left out */ }
   }
@@ -8798,8 +8867,8 @@ async function coachFetch(x) {
   const g = hit.g && typeof hit.g === 'object' ? JSON.parse(JSON.stringify(hit.g)) : null;
   if (!g || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) throw new Error('That game couldn’t be read.');
   migrate(g); cleanImported(g);
-  if (hit.boxes) g.boxes = cleanBoxes(hit.boxes);
-  if (hit.loc) g.loc = locClean(hit.loc.spots);
+  if (hit.boxes) setBoxes(g, cleanBoxes(hit.boxes));
+  if (hit.loc) setLoc(g, locClean(hit.loc.spots));
   return { g, rev: hit.rev, brev: hit.brev };
 }
 // A finished game as it stood at halftime: 1st-half possessions and pauses, the halftime box score only
@@ -9151,8 +9220,8 @@ async function rematchLoad(curId) {
         const g = p.v && typeof p.v === 'object' ? p.v : null;
         if (!g || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) continue;
         migrate(g); cleanImported(g);
-        if (b.v) g.boxes = cleanBoxes(b.v);
-        if (x.lrev) g.loc = (await teamGetLoc(x.id)).loc;
+        if (b.v) setBoxes(g, cleanBoxes(b.v));
+        if (x.lrev) setLoc(g, (await teamGetLoc(x.id)).loc);
         RM.cache[tag] = g;
       }
       const g = RM.cache[tag];
@@ -9547,11 +9616,11 @@ function teamSetUse(t) {
     try { localStorage.removeItem(COACH_SEASON_KEY); localStorage.removeItem(COACH_KEY); } catch (e) {}
     COACH.seasonCache = null; COACH_SEASON = null;
   }
-  if (!VIEW && q() !== was && !S.records.length) { S.nextClockMs = q() * 60000; save(); }   // the game not started yet: its first quarter
+  if (!VIEW && q() !== was && !S.records.length) { setNextClock(S, q() * 60000); save(); }   // the game not started yet: its first quarter
   lsPut(TEAMSET_KEY, TEAMSET);
   schedReload();   // the picked team may only be known now
   schoolApply();
-  if (SCHOOL.blank && !VIEW && !S.records.length && S.teams && S.teams.A !== DEFAULT_TEAMS.A) { S.teams.A = DEFAULT_TEAMS.A; save(); render(); }   // the game not started yet
+  if (SCHOOL.blank && !VIEW && !S.records.length && S.teams && S.teams.A !== DEFAULT_TEAMS.A) { setOurName(S, DEFAULT_TEAMS.A); save(); render(); }   // the game not started yet
   if (document.getElementById('coachHome')) drawCoachHome();
   const st = document.getElementById('startScreen'), su = document.getElementById('setupScreen');
   if (st) { const n = st.querySelector('.homett'); if (n) n.textContent = startTitle(); const l = SCHOOL.blank && TEAMSET.name && st.querySelector('[data-h="setup"]'); if (l) l.remove(); }
@@ -11669,19 +11738,6 @@ function trkRecords(p, tos, t0, over) {
     periodEnds: qs.filter(x => x !== q || !inPlay).map(x => ({ period: x, ts: at(x, 0) })),
     pauses: (tos || []).map(([x, sec, t], i) => ({ id: i + 1, period: x, startTs: at(x, sec), endTs: at(x, sec), reason: 'timeout', timeoutTeam: t ? 'B' : 'A' })) };
 }
-// Put them on a game made in the Stat Tracker (g is changed, not saved). Plays from an uploaded CSV: no possessions, as before.
-function trkFill(g) {
-  if (!csvGame(g)) return false;
-  const p = (g.boxes || {}).pbp;
-  if (!p || !p.tracked || !p.ev.length) { if (g.records.length) Object.assign(g, { records: [], pauses: [], periodStarts: [], periodEnds: [] }); return false; }
-  const st = lsJSON(TRK_KEY + g.gameId, null);   // the timeouts are only on the device that tracked it
-  let r = null;
-  try { r = trkRecords(p, st && Array.isArray(st.ev) ? st.ev.filter(e => e[4] === 'tm') : [], g.created, g.phase === 'final'); } catch (e) { /* plays that can't be read: the game stays as it was */ }
-  if (!r) return false;
-  if (!st) delete r.pauses;
-  Object.assign(g, r);
-  return true;
-}
 // Games made in the Stat Tracker before possessions came from the plays: added once, saved, and sent to the team cloud by the next sync
 function trkFillSaved() {
   const arch = loadArchive();
@@ -11754,7 +11810,7 @@ async function trkStoreBox(kind) {
     finishMark(TRK.g, { final: Date.now() });
     if (csvGame(TRK.g) && TRK.g.phase !== 'final') {   // a game tracked without the shot clock: it's over now
       const arch = loadArchive(), ag = arch[Number(k)];
-      if (ag) { Object.assign(ag, { phase: 'final', endTs: Date.now() }); trkFill(ag); saveArchive(arch); TRK.g = ag; }
+      if (ag) { finishTracked(ag); saveArchive(arch); TRK.g = ag; }
     }
   }
   return true;
@@ -12797,10 +12853,7 @@ function saveEdit() {
   }
   $('editor').hidden = true;
   if (!changes.length) return;
-  for (const [k, , v] of changes) r[k] = v;
-  r.edited = true;
-  g.audit.push({ ts: Date.now(), action: 'edit', detail: `Edited #${r.num}: ` + changes.map(([k, a, b]) => `${k} ${show(k, a)} → ${show(k, b)}`).join('; '),
-                 data: { num: r.num, changes } });
+  editRecord(g, r, changes, `Edited #${r.num}: ` + changes.map(([k, a, b]) => `${k} ${show(k, a)} → ${show(k, b)}`).join('; '));
   if (key === 'cur') save(); else saveArchive(arch);
   toast(`Possession #${r.num} updated`);
   render();
@@ -16751,10 +16804,10 @@ const trackGuideHTML = all => [['Stat Tracker (recommended)', 'Box scores, every
 let LOC = null;   // { id, g, q, d: the record being made, step, list: the fix list is open, names }
 function locGame() { const x = gameList().find(x => x.g.gameId === (TEAM && TEAM.moved[LOC.id] || LOC.id)); if (x) { LOC.g = x.g; LOC.id = x.g.gameId; } return x; }
 function locSet(id, loc) {
-  if (S.gameId === id) { S.loc = loc; save(); return true; }
+  if (S.gameId === id) { setLoc(S, loc); save(); return true; }
   const arch = loadArchive(), i = arch.findIndex(x => x.gameId === id);
   if (i < 0) return false;
-  arch[i].loc = loc;
+  setLoc(arch[i], loc);
   return saveArchive(arch);
 }
 function locPut(rec) {
@@ -17464,8 +17517,6 @@ function schedTaken(lv = curLevel()) {
   return new Set(schedGames(lv).filter(x => got.has(x.id) || got.has(`${x.date}|${oppKey(x.opp)}`)).map(x => x.id));
 }
 const schedAgainOK = id => { const x = schedGames().find(q => q.id === id); return !x || !schedTaken().has(id) || askSure(`There’s already a game against ${x.opp} for ${scWhen(x)}. Start another one?`, 'Start'); };
-// Away and neutral are certain when marked: a game without either may be home, neutral or a tournament
-function schedTie(g, id) { const x = schedGames().find(q => q.id === id); if (!x) return; g.sched = x.id; if (x.event && !g.event) g.event = x.event; if (x.away) g.site = 'away'; else if (x.neutral) g.site = 'neutral'; }
 const scNext = team => schedGames().find(x => x.date >= scToday() && (!team || oppKey(x.opp) === oppKey(team)));
 /* ---- readiness meter: answered questions, roster, plays (counts from the /scouts list) ---- */
 function scReadyHTML(r) {
@@ -19235,12 +19286,11 @@ $('games').addEventListener('click', async e => {
     if (name == null) return;
     const full = name.replace(/'/g, '’').replace(/[<>&"`]/g, '').trim(), clean = full.slice(0, 40) || DEFAULT_TEAMS.B;
     if (full.length > 40) setTimeout(toast, 0, cutNote([clean]), 7000);
-    const entry = { ts: Date.now(), action: 'rename_opponent', detail: `Opponent renamed from "${tn(g).B}" to "${clean}"` };
     if (key === 'cur') {
-      S.teams = Object.assign({}, tn(S), { B: clean }); S.audit.push(entry); save();
+      renameOpponent(S, clean); save();
     } else {
       const arch = loadArchive(), ag = arch[Number(key)];
-      ag.teams = Object.assign({}, tn(ag), { B: clean }); ag.audit.push(entry); saveArchive(arch);
+      renameOpponent(ag, clean); saveArchive(arch);
     }
     renderGames();
   } else if (what === 'gevent') {
@@ -19348,15 +19398,15 @@ async function importGameFile(file) {
   if (!g || typeof g !== 'object' || !Array.isArray(g.records) || !g.created || !Array.isArray(g.pauses)) {
     toast('That file isn’t a shot clock game file. On the shot clock iPad, use Share Game File.', 5000); return;
   }
-  try { migrate(g); cleanImported(g); } catch (e) { g.created = 0; }
+  try { migrate(g); cleanImported(g); } catch (e) { markBroken(g); }
   if (!gameWorks(g)) { toast('That game file is damaged, so it wasn’t added.', 5000); return; }
-  g.undo = []; g.imported = { ts: Date.now(), app: cleanTxt(data.app, 20) };
+  markImported(g, cleanTxt(data.app, 20));
   if (g.gameId === S.gameId) { toast('That game is already on this iPad (it’s the game on the clock).', 4000); return; }
   const arch = loadArchive(), i = arch.findIndex(x => x.gameId === g.gameId);
   const label = `${tn(g).A} vs ${tn(g).B} (${fmtDate(g.created)})`;
   if (i >= 0) {
     if (!await askSure(`${label} is already on this iPad. Replace it with this file?\n\nBox scores already imported here are kept.`, 'Replace')) return;
-    g.boxes = Object.assign({}, g.boxes, arch[i].boxes);
+    setBoxes(g, Object.assign({}, g.boxes, arch[i].boxes));
     arch[i] = g;
   } else arch.unshift(g);
   if (!saveArchive(arch)) return;
@@ -19534,13 +19584,9 @@ function ciSave() {
   let ts = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 19, 0, 0).getTime();   // 7 pm: only the day matters
   while (arch.some(x => x.gameId === makeGameId(ts)) || S.gameId === makeGameId(ts)) ts += 1000;
   const g = newState();
-  Object.assign(g, { created: ts, gameId: makeGameId(ts), phase: 'final', endTs: ts, csvOnly: true, undo: [] });
   const opp = cleanTxt($('ciOpp').value, 40).replace(/'/g, '’').replace(/[<>&"`]/g, '').trim() || cleanTxt(box.fileOpp || (CI.pbp && CI.pbp.opp) || '', 40);
-  if (opp) g.teams.B = opp;
-  if (CI.site) g.site = CI.site;
-  if (CI.po) g.playoff = true;
-  g.boxes = CI.pbp ? { final: box, pbp: CI.pbp } : { final: box };
-  g.audit = [{ ts: Date.now(), action: 'csv_import', detail: `Game made from CSV files: ${[box.fileName, CI.pbp && CI.pbp.fileName].filter(Boolean).join(', ')}` }];
+  beginCsvGame(g, ts, { opponent: opp, site: CI.site, playoff: CI.po, boxes: CI.pbp ? { final: box, pbp: CI.pbp } : { final: box },
+    files: [box.fileName, CI.pbp && CI.pbp.fileName].filter(Boolean).join(', ') });
   arch.unshift(g);
   if (!saveArchive(arch)) return;
   $('ciModal').hidden = true;
@@ -19645,7 +19691,7 @@ function showReportParts(parts) {
   catch (e) { msgScreen('Couldn’t open that report', `${e.message === 'short' ? 'The link is incomplete.' : e.message} Ask for the report to be sent again, or scan the QR code on the iPad.`); return false; }
   if (linkRulesReload(g.viewerMeta.halves)) return true;
   save = () => {};
-  if (urlLevel()) g.level = urlLevel();
+  if (urlLevel()) putLevel(g, urlLevel());
   showReport(g, box, true, half);
   return true;
 }
