@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-YhcrtQu+xh+wRVx6s9l5QAfkioJ2mtoDOurg+2MFLOM='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-bOnwV45ZzaG0EUCjdukHMzSE+wHvOM4U4uVmIZaukKg='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -6202,12 +6202,24 @@ function reportLink(g, box, half) {
    come from the game's start time and this device's secret (HMAC), so the same game always gets the same link,
    in the Safari tab at halftime and in the home-screen app after the game: opening the Coaches Report again
    replaces the stored copy, and the link coaches already have shows the new version. Each place (Safari tab,
-   home-screen app) is paired once with the setup code (the Worker’s WRITE_KEY). Not paired: the long #r2= link. */
+   home-screen app) needs only a staff sign-in (the cloud hands it a link key), or else is paired once with the setup code
+   (the Worker’s WRITE_KEY). Neither: the long #r2= link. */
 const REPORT_STORE = DEMO ? '' : SCHOOL.cloud;   // the demo season has no cloud
 const STORE_SECRET_KEY = 'shotclock.reportStore';
 const STORE_DAYS = 183;           // stored reports delete themselves after about 6 months (re-saving restarts it)
 const STORE_WARN_DAYS = 30;       // iPad 2's Games tab warns and offers Download all this long before the first deletion
-const storeSecret = () => { try { return localStorage.getItem(STORE_SECRET_KEY) || ''; } catch (e) { return ''; } };
+const LINK_KEY = 'shotclock.linkKey';   // from GET /linkkey; leaves the device at sign-out
+const lsText = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const linkStaff = () => (teamAuth() && !fanNow() ? teamAuth() : null);
+const linkKey = () => (linkStaff() ? lsText(LINK_KEY) : '');
+const pairCode = () => lsText(STORE_SECRET_KEY);
+const storeSecret = () => linkKey() || pairCode();   // names and seals the links
+const storeAuth = () => 'Bearer ' + (linkKey() ? linkStaff().token : pairCode());   // may write them
+async function getLinkKey() {
+  if (!REPORT_STORE || !linkStaff() || linkKey()) return;
+  try { const j = await (await teamApi('/linkkey')).json(); if (j.key) localStorage.setItem(LINK_KEY, j.key); }
+  catch (e) { /* no signal, or an older Worker: a paired device still has its code */ }
+}
 async function hmac(secret, msg) {
   const enc = new TextEncoder();
   const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -6244,8 +6256,8 @@ async function uploadReport(g, box, half) {
   const final = !!gameBoxes(g).final && box === gameBoxes(g).final;
   const data = await sealReport(key, JSON.stringify({ v: 1, ts: Date.now(), final, body: reportBody(g, box, half) }));
   const meta = await sealReport(await wrapKey(secret), JSON.stringify({ t: linkT(g), lv: g.level }));
-  const res = await fetch(`${REPORT_STORE}/r/${id}?days=${STORE_DAYS}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + secret, 'X-Meta': meta }, body: data });
-  if (res.status === 401) throw new Error('key');
+  const res = await fetch(`${REPORT_STORE}/r/${id}?days=${STORE_DAYS}`, { method: 'PUT', headers: { Authorization: storeAuth(), 'X-Meta': meta }, body: data });
+  if (res.status === 401 && !linkKey()) throw new Error('key');
   if (!res.ok) throw new Error('HTTP ' + res.status);
   RSTORE.list = null; RSTORE.checked = 0;   // the Games tab's list is out of date now
   return `${location.origin}${location.pathname}${lvQuery(g)}#g=${id}.${key}`;
@@ -6256,8 +6268,10 @@ async function uploadReport(g, box, half) {
    link), so the reports still open after the storage deletes them. ---- */
 const RSTORE = { list: null, checked: 0, busy: false, err: '', file: null };
 async function listStored() {
-  const res = await fetch(`${REPORT_STORE}/list`, { headers: { Authorization: 'Bearer ' + storeSecret() }, cache: 'no-store' });
-  if (res.status === 401) throw new Error('key');
+  await getLinkKey();
+  if (!storeSecret()) throw new Error('nokey');
+  const res = await fetch(`${REPORT_STORE}/list`, { headers: { Authorization: storeAuth() }, cache: 'no-store' });
+  if (res.status === 401 && !linkKey()) throw new Error('key');
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
@@ -6271,7 +6285,7 @@ async function refreshStoreList() {
 function renderStoreNote() {
   const el = $('storeNote');
   if (!el) return;
-  if (!storeSecret()) { el.hidden = true; return; }
+  if (!storeSecret() && !linkStaff()) { el.hidden = true; return; }
   el.hidden = false;
   if (!RSTORE.list && !RSTORE.busy && Date.now() - RSTORE.checked > 3600000) refreshStoreList();
   const L = RSTORE.list || [], now = Date.now() / 1000;
@@ -6290,14 +6304,17 @@ async function downloadAllReports() {
   Object.assign(RSTORE, { busy: true, err: '', file: null });
   renderStoreNote();
   try {
-    const secret = storeSecret(), wk = await wrapKey(secret), base = location.origin + location.pathname;
-    const list = await listStored();
+    const base = location.origin + location.pathname, list = await listStored();
+    // links made with the setup code, before sign-in was enough, open with the code
+    const secrets = [...new Set([storeSecret(), pairCode()].filter(Boolean))];
     RSTORE.list = list; RSTORE.checked = Date.now();
     const rows = [];
     let bad = 0;
     for (const x of list) {
       try {
-        const { t, lv } = JSON.parse(await openSealed(wk, x.meta));
+        let secret = '', note;
+        for (const s of secrets) try { note = JSON.parse(await openSealed(await wrapKey(s), x.meta)); secret = s; break; } catch (e) {}
+        const { t, lv } = note;
         const { id, key } = await idsFor(t, secret);
         if (id !== x.id) throw new Error('id');
         const res = await fetch(`${REPORT_STORE}/r/${id}`, { cache: 'no-store' });
@@ -6415,13 +6432,13 @@ var TEAM = { busy: false, last: 0, err: '', timer: 0, due: 0, again: false, conf
 const TEAM_KEY = 'shotclock.signin', TSYNC_KEY = 'shotclock.cloudSync';  // the pass; per game { rev, sig, brev, bsig, off, removed, pulled }
 const LIVE_POLL_MS = 30000, LIVE_MS = 3600000, JOIN_MS = 12 * LIVE_MS, ADD_DAYS = 7;   // JOIN_MS: how long after its last send another device's game is offered
 const ROLE_LABEL = { owner: 'Owner', tracker: 'Tracker', coach: 'Coach', fan: 'Fan', player: 'Player' };
-// The owner's one switch for every player account (team setting playersSee), on Team Accounts and in setup
-const playersSeeBox = () => { const p = playersSee(); return `<div class="tmedit psee">What players see, besides their own stats and the team&rsquo;s (all player accounts):
+// What a player account sees until the owner changes its own ticks (team setting playersSee), on Team Accounts and in setup
+const playersSeeBox = () => { const p = teamPlayerSee(); return `<div class="tmedit psee">Normal player view: what they see besides their own stats and the team&rsquo;s:
   <label>Teammates<select data-ps="mates">${[['', 'Nothing'], ['box', 'Box scores'], ['leaders', 'Box scores and leaders']].map(([v, t]) => `<option value="${v}" ${p.mates === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
   <div class="tmchks">${[['scout', 'Scouting (read only)'], ['dev', 'Their own Development page']].map(([k, t]) => `<label class="tmchk"><input type="checkbox" data-ps="${k}" ${p[k] ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`; };
-const playersSeeSave = el => teamSetSave({ playersSee: Object.assign({}, playersSee(), { [el.dataset.ps]: el.type === 'checkbox' ? el.checked : el.value }) })
+const playersSeeSave = el => teamSetSave({ playersSee: Object.assign({}, teamPlayerSee(), { [el.dataset.ps]: el.type === 'checkbox' ? el.checked : el.value }) })
   .then(bad => toast(bad || 'Saved what players can see.', 3500));
-const ROLE_HELP = { tracker: 'Tracker: staff, and backs up games', coach: 'Coach: staff account', fan: 'Fan: the same view as every fan', player: 'Player: their own stats', owner: 'Owner: everything + accounts' };
+const ROLE_HELP = { tracker: 'Tracker: staff, and backs up games', coach: 'Coach: staff account', fan: 'Fan: sees the pages you pick', player: 'Player: their own stats', owner: 'Owner: everything + accounts' };
 const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const teamAuth = () => { if (DEMO) return DEMO_AUTH; const a = lsJSON(TEAM_KEY, null); return a && a.token && a.user ? a : null; };
@@ -6562,7 +6579,7 @@ async function teamKeepHub(fn) {
   finally { if (id) { const i = loadArchive().findIndex(x => x.gameId === id); HUB.key = i >= 0 ? String(i) : 'cur'; } }
 }
 function teamSignedOut(expired) {
-  try { localStorage.removeItem(TEAM_KEY); localStorage.removeItem(DEVLOG_KEY); } catch (e) {}   // notes about players leave the device
+  try { localStorage.removeItem(TEAM_KEY); localStorage.removeItem(DEVLOG_KEY); localStorage.removeItem(LINK_KEY); } catch (e) {}   // notes about players leave the device
   scReset();
   TEAM.conflicts = {}; TEAM.err = '';
   teamRefresh();
@@ -7080,7 +7097,7 @@ function teamSignInScreen(setup) {
   });
   const f = d.querySelector('form'), err = f.querySelector('[data-m="err"]'), go = f.querySelector('button[type="submit"]');
   const sec = f.querySelector('[name="secret"]');
-  if (sec && storeSecret()) sec.defaultValue = storeSecret();   // this device is already paired for report links
+  if (sec && pairCode()) sec.defaultValue = pairCode();   // this device is already paired for report links
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const username = formVal(f, 'username').trim(), password = formVal(f, 'password');
@@ -7269,19 +7286,32 @@ async function teamAccountsScreen(note) {
   // Stage 3 4b: the report page a coach's phone opens on ('' = the coach picks)
   const pageSel = (u, sel) => `<select ${u ? `data-page="${escAttr(u)}"` : 'name="page"'}><option value="">Their choice</option>${coachPresetPages().map(p =>
     `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escH(p.name)}</option>`).join('')}</select>`;
-  // Fan accounts: the report pages they may see (tick the ones they can view)
+  // Fan and player accounts: the pages each may see (player ticks start from the team switch)
   const viewChecks = (u, list) => {
     const on = u ? fanList(list) : [];
     const group = (title, items) => `<div class="tmedit">${title}:<div class="tmchks">${items.map(([v, t]) =>
       `<label class="tmchk"><input type="checkbox" ${u ? `data-view="${escAttr(u)}"` : 'name="view"'} value="${v}" ${on.includes(v) ? 'checked' : ''}>${escH(t)}</label>`).join('')}</div></div>`;
     const tabs = FAN_TABS.map(([t, n]) => ['tab-' + t, n]), pages = coachPresetPages().map(p => [p.id, p.name]);
     const usual = ([v]) => FAN_USUAL.includes(v), extra = x => !usual(x), parts = FAN_PARTS.map(([k, n]) => ['sec-' + k, n]);
-    if (!u) on.push('tab-season', 'tab-players');   // a new fan starts with these
-    return group('Fans can see these tabs', tabs.filter(usual)) + group('Report pages', pages.filter(usual))
+    if (!u) on.push(...FAN_NEW);   // a new fan starts with these
+    return group(u === '*fans' ? 'Normal fans can see these tabs' : 'This fan can see these tabs', tabs.filter(usual)) + group('Report pages', pages.filter(usual))
       + `<details class="tmedit fanx"${[...tabs, ...pages, ...parts].some(x => extra(x) && on.includes(x[0])) ? ' open' : ''}><summary>Special access</summary>`
       + '<div>These are coaching tools. Tick only what this fan needs.</div>'
       + group('Tabs', tabs.filter(extra)) + group('Report pages', pages.filter(extra)) + group('Inside report pages', parts) + '</details>';
   };
+  const playerChecks = (u, list) => {
+    const on = (list || []).includes('v2') ? list : playerDefault();
+    return `<div class="tmedit">This player can see:<div class="tmchks">${PLAYER_PICKS.map(([v, t]) =>
+      `<label class="tmchk"><input type="checkbox" ${u ? `data-view="${escAttr(u)}"` : 'name="pview"'} value="${v}" ${on.includes(v) ? 'checked' : ''}>${t}</label>`).join('')}</div></div>`;
+  };
+  // Fans and players are Normal (one shared view) or Custom (their own ticks). A custom fan's list says 'custom';
+  // a normal player has no list and follows the team switch
+  const isCustom = u => (u.view || []).includes(u.role === 'fan' ? 'custom' : 'v2');
+  const normalFans = users.filter(u => u.role === 'fan' && !isCustom(u));
+  const normalFan = () => ['v2', ...(normalFans.length ? fanList(normalFans[0].view).filter(v => v !== 'v2') : FAN_NEW)];
+  const viewLevel = (u, role, custom, boxes) => `<div class="tmedit">Access:<div class="tmchks">${[['normal', 'Normal'], ['custom', 'Custom']].map(([k, t]) =>
+    `<label class="tmchk"><input type="radio" name="vw-${u ? escAttr(u) : role}" value="${k}" data-vw="${role}" data-u="${escAttr(u)}" ${(k === 'custom') === custom ? 'checked' : ''}>${t}</label>`).join('')}</div>
+    <small>${custom ? 'Their own ticks.' : `Sees what every normal ${role} sees (set ${u ? 'below' : 'above'}).`}</small><div data-custom ${custom ? '' : 'hidden'}>${boxes}</div></div>`;
   // What a coach or tracker may see and edit: a level, with the boxes behind Custom. Saved as the account's edit list
   const editChecks = (u, list) => {
     const lv = accessOf(list), box = (v, t) => `<label class="tmchk"><input type="checkbox" ${u ? `data-edit="${escAttr(u)}"` : 'name="edit"'} value="${v}" ${(list || []).includes(v) ? 'checked' : ''}>${escH(t)}</label>`;
@@ -7295,18 +7325,16 @@ async function teamAccountsScreen(note) {
   const teamChecks = (u, list) => (levels().length ? `<div class="tmedit">Teams:<div class="tmchks">${levels().map(l =>
     `<label class="tmchk"><input type="checkbox" ${u ? `data-lvl="${escAttr(u)}"` : 'name="lvl"'} value="${escAttr(l.id)}" ${!Array.isArray(list) || list.includes(l.id) ? 'checked' : ''}>${escH(l.name)}</label>`).join('')}</div></div>` : '');
   // each login is a dropdown: the name bar (or its arrow) opens it; TM_OPEN keeps the open ones open across re-renders
-  const fans = users.filter(u => u.role === 'fan');
-  const fansDiffer = new Set(fans.map(u => fanList(u.view).filter(v => v !== 'v2').sort().join())).size > 1;
-  const fanView = () => ['v2', ...(fans.length ? fanList(fans[0].view).filter(v => v !== 'v2') : ['tab-season', 'tab-players'])];
   const about = u => [ROLE_LABEL[u.role],
     u.role === 'coach' || u.role === 'tracker' ? ACCESS[accessOf(u.edit)][0] : u.role === 'player' ? u.player : '',
+    u.role === 'fan' || u.role === 'player' ? (isCustom(u) ? 'Custom' : 'Normal') : '',
     u.role !== 'owner' && levels().length ? levels().filter(l => !Array.isArray(u.levels) || u.levels.includes(l.id)).map(l => l.name).join(', ') : ''].filter(Boolean).map(escH).join(' &middot; ');
   const rows = users.map(u => `<details class="tmrow tmacct" data-acct="${escAttr(u.username)}" ${TM_OPEN.has(u.username) ? 'open' : ''}><summary><span><b>${escH(u.name)}</b>${u.username === me ? ' <small>(you)</small>' : ''}${u.disabled ? ' <small class="tmerr">switched off</small>' : ''}<small class="tmabout">${about(u)}</small></span></summary>
     <div class="tmacctbody"><small>${escH(u.username)} &middot; ${u.last_seen ? `Signed in on ${u.devices} device${u.devices === 1 ? '' : 's'} · last seen ${when(u.last_seen)}` : 'Not signed in yet'}</small>${u.locked && u.username !== me ? '' : ` <button type="button" class="tmlink" style="margin-top:0" data-tm="name" data-u="${escAttr(u.username)}">Change Name</button>`}
       ${SCHOOL.emails ? `<div><small>${u.email ? escH(u.email) : 'No email, so Forgot Password can&rsquo;t help this account.'}</small> <button type="button" class="tmlink" style="margin-top:0" data-tm="email" data-u="${escAttr(u.username)}">${u.email ? 'Change Email' : 'Add Email'}</button></div>` : ''}
       ${u.username === me || u.locked ? `<div><small>${ROLE_HELP[u.role]}${u.locked ? ' &middot; App admin: protected' : ''}</small></div>` : `<label>Role${roleSel(u.username, u.role)}</label>
       ${u.role === 'coach' ? `<label>Report opens on${pageSel(u.username, u.page || '')}</label>` : ''}
-      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : u.role === 'fan' ? '<div><small>Sees what every fan sees (set below).</small></div>' : u.role === 'player' ? '' : editChecks(u.username, u.edit)}
+      ${u.role === 'owner' ? '<div><small>Owners can edit every report page.</small></div>' : u.role === 'fan' || u.role === 'player' ? viewLevel(u.username, u.role, isCustom(u), (u.role === 'fan' ? viewChecks : playerChecks)(u.username, u.view)) : editChecks(u.username, u.edit)}
       <label ${u.role === 'player' ? '' : 'hidden'} data-pick="${escAttr(u.username)}">Which player${playerSel(u.username, u.player, u.levels)}</label>
       ${u.role === 'owner' || u.role === 'player' ? '' : teamChecks(u.username, u.levels)}
       <div class="tmbtns"><button data-tm="pw" data-u="${escAttr(u.username)}">New Password</button>
@@ -7317,7 +7345,7 @@ async function teamAccountsScreen(note) {
     <div><small>Changing someone&rsquo;s role or password, or switching them off, signs them out everywhere.</small></div>
     <div class="tmbtns"><button type="button" class="pri" data-tm="add">Add Someone</button></div>
     ${rows}
-    ${fans.length ? `<div class="tmrow"><b>All fan accounts</b>${fansDiffer ? '<div><small>Your fan accounts differ now. Changing a box makes them all match.</small></div>' : ''}${viewChecks('*fans', fans[0].view)}</div>` : ''}
+    ${normalFans.length ? `<div class="tmrow"><b>Normal fan view</b>${viewChecks('*fans', normalFans[0].view)}</div>` : ''}
     <div class="tmrow">${playersSeeBox()}</div>
     <form class="tmrow" autocomplete="off"><h2 style="margin-top:6px">Add Someone</h2>
       <label>Name<input name="fullname" maxlength="40" placeholder="Coach Smith"></label>
@@ -7327,7 +7355,8 @@ async function teamAccountsScreen(note) {
       <label data-notplayer>Report opens on (coaches)${pageSel('', '')}</label>
       <label data-playeronly hidden>Which player${playerSel('', '', null)}</label>
       <div data-notfan>${editChecks('', accessAll())}</div>
-      <div data-fanonly hidden>${fans.length ? '<small>Sees what every fan sees (set above).</small>' : viewChecks('', [])}</div>
+      <div data-fanonly hidden>${viewLevel('', 'fan', false, viewChecks('', []))}</div>
+      <div data-playeronly hidden>${viewLevel('', 'player', false, playerChecks('', []))}</div>
       <div data-notplayer>${teamChecks('', null)}</div>
       <label>Password (tell them; they can change it after signing in)<input name="password" value="${teamSuggestPw()}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="tmerr" data-m="err" style="min-height:1.4em;margin-top:8px"></div>
@@ -7371,8 +7400,8 @@ async function teamAccountsScreen(note) {
     try {
       const pick = d.querySelector(`[data-pick="${CSS.escape(s.dataset.role)}"]`);
       if (s.value === 'player') { pick.hidden = false; return toast('Now pick which player they are.', 3000); }   // saved once picked
-      // a new coach starts on full access; a new fan gets what the other fans see
-      await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: Object.assign({ role: s.value }, s.value === 'coach' ? { edit: accessAll() } : s.value === 'fan' ? { view: fanView() } : {}) });
+      // a new coach starts on full access; a new fan starts Normal
+      await teamApi('/users/' + encodeURIComponent(s.dataset.role), { method: 'PATCH', json: Object.assign({ role: s.value }, s.value === 'coach' ? { edit: accessAll() } : s.value === 'fan' ? { view: normalFan() } : {}) });
       toast(`${s.dataset.role} is now ${ROLE_LABEL[s.value]}. They were signed out.`, 4000);
     } catch (x) { toast(x.message, 4500); }
     teamAccountsScreen();
@@ -7426,11 +7455,22 @@ async function teamAccountsScreen(note) {
     } catch (x) { toast(x.message, 4500); }
     teamAccountsScreen();
   }));
-  d.querySelectorAll('input[data-view="*fans"]').forEach(c => c.addEventListener('change', async () => {
-    const view = ['v2', ...[...d.querySelectorAll('input[data-view="*fans"]')].filter(x => x.checked).map(x => x.value)];
+  d.querySelectorAll('input[data-view]').forEach(c => c.addEventListener('change', async () => {
+    const who = c.dataset.view, view = ['v2', ...(who === '*fans' ? [] : (users.find(u => u.username === who) || {}).role === 'fan' ? ['custom'] : []), ...[...d.querySelectorAll('input[data-view]')].filter(x => x.dataset.view === who && x.checked).map(x => x.value)];
     try {
-      for (const u of fans) await teamApi('/users/' + encodeURIComponent(u.username), { method: 'PATCH', json: { view } });
-      toast('Saved what fans see.', 3000);
+      for (const w of who === '*fans' ? normalFans.map(u => u.username) : [who]) await teamApi('/users/' + encodeURIComponent(w), { method: 'PATCH', json: { view } });
+      toast(who === '*fans' ? 'Saved what normal fans see.' : `Saved what ${who} sees.`, 3000);
+    } catch (x) { toast(x.message, 4500); }
+    teamAccountsScreen();
+  }));
+  d.querySelectorAll('input[data-vw]').forEach(r => r.addEventListener('change', async () => {
+    const custom = r.value === 'custom', who = r.dataset.u, role = r.dataset.vw;
+    if (!who) { const box = r.closest('.tmedit'); box.querySelector('[data-custom]').hidden = !custom; box.querySelector('small').textContent = custom ? 'Their own ticks.' : `Sees what every normal ${role} sees (set above).`; return; }
+    const u = users.find(x => x.username === who) || {};
+    const view = role === 'player' ? (custom ? ['v2', ...playerDefault()] : []) : custom ? ['v2', 'custom', ...fanList(u.view).filter(v => v !== 'v2')] : normalFan();
+    try {
+      await teamApi('/users/' + encodeURIComponent(who), { method: 'PATCH', json: { view } });
+      toast(`${who} is now ${custom ? 'Custom' : 'Normal'}.`, 3000);
     } catch (x) { toast(x.message, 4500); }
     teamAccountsScreen();
   }));
@@ -7454,6 +7494,8 @@ async function teamAccountsScreen(note) {
     err.textContent = 'Adding…';
     const username = formVal(f, 'username').trim().toLowerCase(), password = formVal(f, 'password');
     const teams = [...f.querySelectorAll('input[name="lvl"]')], on = teams.filter(x => x.checked).map(x => x.value);
+    const ticked = n => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
+    const ownTicks = r => f.querySelector(`input[name="vw-${r}"][value="custom"]`).checked;
     const role = formVal(f, 'role'), who = role === 'player' ? picked(formVal(f, 'player') || '') : null;
     if (who && !formVal(f, 'player')) { err.textContent = 'Pick which player this account is.'; return; }
     if (teams.length && !on.length && role !== 'owner' && !who) { err.textContent = 'Tick at least one team.'; return; }
@@ -7461,7 +7503,7 @@ async function teamAccountsScreen(note) {
       await teamApi('/users', { method: 'POST', json: { username, name: formVal(f, 'fullname'), email: formVal(f, 'email').trim(), role: formVal(f, 'role'), password,
         page: formVal(f, 'role') === 'coach' ? formVal(f, 'page') : '',
         edit: ['owner', 'fan', 'player'].includes(role) ? [] : [...f.querySelectorAll('input[name="edit"]:checked')].map(x => x.value),
-        view: role !== 'fan' ? [] : fans.length ? fanView() : ['v2', ...[...f.querySelectorAll('input[name="view"]:checked')].map(x => x.value)],
+        view: role === 'fan' ? (ownTicks('fan') ? ['v2', 'custom', ...ticked('view')] : normalFan()) : role === 'player' && ownTicks('player') ? ['v2', ...ticked('pview')] : [],
         player: who ? who.player : '', levels: who ? who.levels : on.length && on.length < teams.length ? on : null } });
       teamAccountsScreen(`<b>Added ${escH(username)}.</b> Give them these to sign in (Profile tab &gt; Sign In, or the phone&rsquo;s sign-in page):<br>
         Username <b>${escH(username)}</b> &middot; Password <b>${escH(password)}</b>`);
@@ -7533,11 +7575,18 @@ const coachPresetPages = () => REPORT_PAGES.filter(p => p.sections && p.id !== '
 // name; what it sees past its own numbers is the team setting playersSee. The cloud strips the data: this only tidies
 const fanNow = () => { const a = teamAuth(); return !!a && (a.user.role === 'fan' || a.user.role === 'player'); };
 const playerNow = () => { const a = teamAuth(); return !!a && a.user.role === 'player'; };
-const playersSee = () => TEAMSET.playersSee || { mates: '', scout: false, dev: false };
+// A player with their own ticks (a 'v2' list) goes by those; the rest follow the team switch. Same rule in the Worker (playerSees)
+const PLAYER_PICKS = [['tab-season', 'Season'], ['tab-players', 'Players (their own stats)'], ['tab-scout', 'Scouting (read only)'], ['tab-dev', 'Their own Development page'],
+  ['summary', 'Summary'], ['offense', 'Offense'], ['shotchart', 'Shot Chart'], ['goals', 'Goals'], ['players', 'Teammates’ box scores'], ['sec-leaders', 'Teammates’ leaders']];
+const teamPlayerSee = () => TEAMSET.playersSee || { mates: '', scout: false, dev: false };
+const playerDefault = () => { const s = teamPlayerSee(); return ['tab-season', 'tab-players', 'summary', 'offense', 'shotchart', 'goals',
+  ...(s.mates ? ['players'] : []), ...(s.mates === 'leaders' ? ['sec-leaders'] : []), ...(s.scout ? ['tab-scout'] : []), ...(s.dev ? ['tab-dev'] : [])]; };
+const playersSee = () => { const a = teamAuth(), v = (a && a.user.role === 'player' && a.user.view) || [];
+  return v.includes('v2') ? { mates: v.includes('sec-leaders') ? 'leaders' : v.includes('players') ? 'box' : '', scout: v.includes('tab-scout'), dev: v.includes('tab-dev') } : teamPlayerSee(); };
 const isMine = name => { const a = teamAuth(), me = pbpNorm(a && a.user.player); return !!me && pbpNorm(name) === me; };
-function playerViews() {
-  const s = playersSee();
-  return ['tab-season', 'tab-players', 'summary', 'offense', 'byplayer', 'shotchart', 'goals', ...(s.mates ? ['players'] : []), ...(s.scout ? ['tab-scout'] : []), ...(s.dev ? ['tab-dev'] : [])];
+function playerViews() {   // By Player (their own numbers) is always there
+  const v = teamAuth().user.view || [], s = playersSee();
+  return ['byplayer', ...(v.includes('v2') ? v.concat(s.mates ? ['players'] : []) : playerDefault())];
 }
 // The owner ticks what each fan sees (Team Accounts): report pages, 'tab-<tab>' for tabs, 'sec-<name>' for those parts inside reports.
 // FAN_USUAL: what any fan can be given. Everything else is a coaching tool, ticked under Special access.
@@ -7545,6 +7594,7 @@ function playerViews() {
 const FAN_TABS = [['season', 'Season'], ['players', 'Players'], ['compare', 'Compare'], ['lineups', 'Lineups'], ['groups', 'Groupings'], ['prod', 'Production'], ['charts', 'Charts'], ['rotation', 'Rotation'], ['scout', 'Scouting']];
 const FAN_PARTS = [['lineups', 'Lineups'], ['prod', 'Production'], ['rotation', 'Minutes and Rotation']];
 const FAN_OLD = ['tab-season'];
+const FAN_NEW = ['tab-season', 'tab-players'];
 const FAN_USUAL = ['tab-season', 'tab-players', 'summary', 'offense', 'players', 'byplayer', 'shotchart'];
 const fanList = v => ((v || []).includes('v2') ? v : (v || []).concat(FAN_OLD));
 /* Access levels for coach and tracker accounts: [name, what it means]. Nothing new is stored: each is a set of the edit list.
@@ -7581,7 +7631,7 @@ async function coachCheckMe() {
   const j = await (await teamApi('/auth/me')).json(), a = teamAuth();
   if (!a || !j.user || j.user.username !== a.user.username) return;
   if (j.user.page !== a.user.page || (j.user.player || '') !== (a.user.player || '') || JSON.stringify(j.user.edit || []) !== JSON.stringify(a.user.edit || []) || JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {
-    if (a.user.role === 'fan' && JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {   // the cloud sends a fan different data now: download the games again
+    if (fanNow() && JSON.stringify(j.user.view || []) !== JSON.stringify(a.user.view || [])) {   // the cloud sends a fan or player different data now: download the games again
       try { localStorage.removeItem(COACH_SEASON_KEY); localStorage.removeItem(COACH_KEY); } catch (e) {}
       COACH.seasonCache = null; COACH_SEASON = null;
     }
@@ -8150,8 +8200,8 @@ const SETUP_TOUR = [
     ['Paste your schedule or roster from MaxPreps and check the list before it saves, or change one line at a time. New games use both. [Import League], further down, adds your league’s teams to Scouting. Name a tournament or summer event on its games, and [Events] sets whether it counts toward the season.', '#pfTeam .tmcard|Schedule', () => profSec('team')],
     ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Edit Roster] on the roster, just above: graduated seniors are already unticked. Set each player’s height and usual position there too, or switch [Height and position] off: with it on, the Stat Tracker suggests a sub when someone fouls out. [Starters], under Edit Roster, sets who starts in the Tracker, Rotation and Scouting. If a family asks, [Remove a Player], lower down, erases one player’s name.', '#pfTeam .tmcard|Season', () => profSec('team')],
     ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and in Settings pick light or dark or delete their account.', '#pfAccounts .tmwin', () => profSec('people')],
-      ['Accounts, under [People]: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ' and give them their own page. Coaches start on [Full staff] and every team: tap a name to change it to [Assistant], [View only] or [Custom]. One setting covers what all fans see. [Change Name] fixes a typo. These accounts are made up: tap anything.' + (SCHOOL.emails ? ' Protect your own sign-in with [Two-Step Sign-In], under [Me].' : '') + (SC_ON ? '' : ' No signal in the gym? [Turn Sync Off] is under [Me].'), '#pfAccounts .tmacct', () => profSec('people')],
-      ['Players can sign in too: add one with the Player role and pick their name from your roster. They see their own stats and the team’s, never each other’s. This box is the one switch for what else all of them see.', '#pfAccounts .psee', () => profSec('people')]] : [])]]
+      ['Accounts, under [People]: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ' and give them their own page. Coaches start on [Full staff] and every team: tap a name to change it to [Assistant], [View only] or [Custom]. Fans and players are [Normal] (one shared view) or [Custom]. [Change Name] fixes a typo. These accounts are made up: tap anything.' + (SCHOOL.emails ? ' Protect your own sign-in with [Two-Step Sign-In], under [Me].' : '') + (SC_ON ? '' : ' No signal in the gym? [Turn Sync Off] is under [Me].'), '#pfAccounts .tmacct', () => profSec('people')],
+      ['Players can sign in too: add one with the Player role and pick their name from your roster. They see their own stats and the team’s, never each other’s. This box sets what else they see, unless you set that player to [Custom].', '#pfAccounts .psee', () => profSec('people')]] : [])]]
 ];
 // Tour text: [Name] is a button, drawn as a chip. Built from text nodes, so nothing in it is ever read as markup
 const tourSay = (el, say) => el.replaceChildren(...say.split(/\[([^\]]*)\]/).map((x, i) => i % 2 ? Object.assign(document.createElement('b'), { className: 'tchip', textContent: x }) : x));
@@ -12752,8 +12802,10 @@ function finishReportSent(c) {
 async function prepareCloud() {
   const c = CR;
   c.link = null;
-  if (!storeSecret()) { c.cloud = 'off'; drawCloud(); return; }
+  if (!storeSecret() && !linkStaff()) { c.cloud = 'off'; drawCloud(); return; }
   c.cloud = 'busy'; drawCloud();
+  await getLinkKey();
+  if (!storeSecret()) { c.cloud = navigator.onLine ? 'off' : 'fail'; if (CR === c) drawCloud(); return; }
   try { c.link = await uploadReport(c.g, c.box, c.half); c.cloud = 'ok'; finishReportSent(c); }
   catch (e) { c.cloud = e.message === 'key' ? 'badkey' : 'fail'; }
   if (CR === c) drawCloud();
@@ -12778,7 +12830,7 @@ async function cloudLinkOff() {
   if (!await askSure('Turn off this game’s report link? Nobody can open it any more, coaches included, until you send them the new one. A phone that already opened it keeps its saved copy.', 'Turn Off')) return;
   c.cloud = 'busy'; drawCloud();
   try {
-    const { id } = await cloudIds(c.g, secret), res = await fetch(`${REPORT_STORE}/r/${id}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + secret } });
+    const { id } = await cloudIds(c.g, secret), res = await fetch(`${REPORT_STORE}/r/${id}`, { method: 'DELETE', headers: { Authorization: storeAuth() } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     finishMark(c.g, { linkN: (finishOf(c.g).linkN || 0) + 1 });
     c.link = null; c.cloud = 'cut'; RSTORE.list = null; RSTORE.checked = 0;
@@ -17875,6 +17927,18 @@ async function sheetNoteSave(b) {
   await scSchedPut(schedGames().map(x => (x.id === HOME.sheet ? Object.assign({}, x, { note }) : x)), b, 'Notes saved.');
   homeDraw();
 }
+// The owner is told when the team cloud couldn't make its backup. Asked once each time the app opens
+let BK_FAILED;
+const backupBad = at => (at ? `<div class="tmcard" role="alert"><b>Backup failed</b><br><small>The team cloud couldn’t save its copy on ${new Date(+at).toLocaleDateString()}. Tap Back Up Now in Profile &gt; Your data. If it fails again, use Export Everything to keep your own copy.</small></div>` : '');
+function backupWarn() {
+  const a = teamAuth();
+  if (DEMO || !REPORT_STORE || !a || a.user.role !== 'owner') return '';
+  if (BK_FAILED === undefined) {
+    BK_FAILED = 0;
+    teamApi('/backups').then(r => r.json()).then(j => { if (j.failed) { BK_FAILED = j.failed; homeDraw(); } }).catch(() => { BK_FAILED = undefined; });
+  }
+  return backupBad(BK_FAILED);
+}
 function homeHTML(games = '') {   // games: the coach's or fan's list, under the stat tiles
   homePull();
   const sx = HOME.sheet && !fanNow() && schedGames().find(x => x.id === HOME.sheet);
@@ -17895,7 +17959,7 @@ function homeHTML(games = '') {   // games: the coach's or fan's list, under the
         + (see && real(n) && ready(n) ? `<div class="hmscout"><small>Scouting report</small>${ready(n)}</div>` : '')
         + `<div class="tmbtns hmbtns">${see && real(n) ? go('Open Scout', n.opp, '', 'pri') + (r && r.rev ? go('Bench Card', r.team, 'bench') + go('Player Packet', r.team, 'packet') : '') : ''}`
         + `${!fanNow() && !VIEW ? `<button type="button" data-do="homeSheet" data-id="${escAttr(n.id)}">Pre-Game Sheet</button>` : ''}</div></div>`)
-    + readyHTML() + homeStats(homeScores()) + games
+    + backupWarn() + readyHTML() + homeStats(homeScores()) + games
     + (see && later.length ? `<div class="hmlist">${later.slice(0, 3).map(row).join('')}</div>${later.length > 3 ? `<details class="hmmore"${HOME.open ? ' open' : ''}><summary>${later.length - 3} more game${later.length === 4 ? '' : 's'}</summary><div class="hmlist">${later.slice(3).map(row).join('')}</div></details>` : ''}` : '')
     + '</div>';
 }
@@ -19056,13 +19120,14 @@ async function renderData() {
   const card = t => `<div class="tmcard"><b>Your Data</b><br><small>One file with every game, box score, roster, schedule, scouting report and setting, for your records or if you ever stop using the app.</small><div class="tmbtns"><button type="button" data-do="exportAll">Export Everything</button></div>${t}</div>`;
   el.innerHTML = card('') + REMOVE_CARD;
   if (DEMO || !REPORT_STORE) return;
-  let days, at;
-  try { ({ days, at = {} } = await (await teamApi('/backups')).json()); } catch (e) { return; }   // an older team cloud has no backups
+  let days, at, failed;
+  try { ({ days, at = {}, failed = 0 } = await (await teamApi('/backups')).json()); } catch (e) { return; }   // an older team cloud has no backups
   if (n !== dataN) return;
   // the day's name is the cloud's clock (UTC), so show when it was made in this device's time (two can share a date)
   const when = d => (at[d] ? new Date(at[d]).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
   const label = d => (d === 'manual' || d === 'before-restore' ? (d === 'manual' ? 'Your own backup' : 'Just before the last restore') + (when(d) && `, ${when(d)}`) : when(d) || fmtDate(d + 'T12:00'));
-  el.innerHTML = card(`<small>The team cloud keeps a copy of each day it’s used, for 30 days.</small>
+  BK_FAILED = failed;
+  el.innerHTML = backupBad(failed) + card(`<small>The team cloud keeps a copy of each day it’s used, for 30 days.</small>
     <div class="tmbtns">${days.length ? `<select class="sfsel" id="pfDay" aria-label="Backup">${days.map(d => `<option value="${escAttr(d)}">${escH(label(d))}</option>`).join('')}</select><button type="button" data-do="restoreDay">Restore</button>` : ''}<button type="button" data-do="backupNow">Back Up Now</button></div>`) + REMOVE_CARD;
 }
 async function exportData() {
