@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-RbGEYaLE6BHI7FUWA2628cLa9P524I+MuoDq7lHndko='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-3UFrd+V7hQ/6ivK4n0JG/CDbQ0pXU5Vqw/ov3Vk5hzI='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -372,6 +372,9 @@ applyTheme();
   .locmain { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; min-height: 0; }
   .loccwrap { min-height: 0; display: flex; justify-content: center; align-items: flex-start; }
   .loccwrap svg { max-height: 100%; width: 100%; }
+  /* dark mode: courts are dark with white lines. Screen only, so the packet prints black on white; the white packet itself stays paper */
+  @media screen { :root:not([data-theme="light"]) :is(svg.loccourt, #scView fieldset.play svg.court, .scqcourt) {
+    --paper: var(--bg); --paper-ink: var(--text); --paper-ink-2: var(--text-2); --paper-mute: var(--text-3); } }
   .loccourt { background: var(--paper); border-radius: var(--radius-card); touch-action: none; max-width: 100%; height: auto; display: block; }
   .locpanel, .loclist { overflow-y: auto; min-height: 0; }
   .loclist { grid-column: 1 / -1; }
@@ -489,11 +492,8 @@ applyTheme();
   /* quarter-by-quarter score under the big score (every page) */
   .rpq { grid-column: 1 / -1; border-top: 1px solid var(--old-raised); padding-top: 8px; min-width: 0; }
   .rpq .stbl th, .rpq .stbl td { text-align: center; }
-  .rpq .stbl th:first-child, .rpq .stbl td:first-child { text-align: left; }
   .rpq .stbl td.up { color: var(--old-zero); }
   .rpq .rpnote { margin: 4px 0 0; }
-  .rpq .rptn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @media (max-width: 600px) { .rpq .stbl td:first-child { width: 100%; max-width: 0; } }   /* long names give way, the quarters stay on screen */
   .rpgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
   .rpcard { background: var(--old-surface); border: 1px solid var(--old-raised); border-radius: var(--radius-card); padding: 14px 16px; margin-bottom: 14px; min-width: 0; }
   #report .rpcard[data-sec="shotchart"] > .rpcard, .rpcard[data-sec="shotchart"] > .rpcard { background: none; border: 0; padding: 0; margin: 0 0 14px; }   /* one card, not cards in a card */
@@ -743,6 +743,42 @@ applyTheme();
   #yView tr.ptbest td { background: var(--success-tint); }
   #yView .ptlu td:first-child { white-space: normal; }
   #yView .ptlog th { white-space: normal; } #yView .ptlog :is(th, td) { padding-left: .18em; padding-right: .18em; }
+  #yView .rpcard { scroll-margin-top: 70px; }
+  .cfold > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+  .cfold > summary::-webkit-details-marker { display: none; }
+  .rpcard .cfold > summary > :is(h3, h4), #report .rpcard .cfold > summary > :is(h3, h4) { margin: 0; flex: 1; }
+  .cfold > summary > span { margin-left: auto; font-size: var(--fs-footnote); color: var(--text-2); white-space: nowrap; }
+  .cfold > summary > h3 + span, .cfold > summary > h4 + span { margin-left: 0; }
+  .cfold > summary::after { content: '›' / ''; color: var(--text-3); }
+  .cfold:not(:has(> summary > :is(h3, h4))) > summary::after { margin-left: auto; }
+  .cfold[open] > summary::after { transform: rotate(90deg); }
+  .cfold.sdet > summary { margin-bottom: 0; }
+  .rpcard:has(> .cfold:not([open])), #report .rpcard:has(> .cfold:not([open])) { padding-top: 2px; padding-bottom: 2px; margin-bottom: 8px; }
+  .cfall { display: block; margin: 0 0 8px auto; }
+  #yView .ptkeys { display: none; }
+  @media (max-width: 600px) {
+    #yView .ptkeys { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; text-align: center; }
+    #yView .ptkeys b { display: block; font-size: var(--fs-title); font-variant-numeric: tabular-nums; }
+    #yView .ptkeys span { font-size: var(--fs-caption); color: var(--text-2); }
+  }
+  @media (max-width: 600px) {
+    /* a tile left alone on the last row of 3: the last four go 2 and 2 */
+    #yView .pvgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #yView .pvt { grid-column: span 2; }
+    #yView .pvt:nth-child(3n+1):nth-last-child(4), #yView .pvt:nth-child(3n+1):nth-last-child(4) ~ .pvt { grid-column: span 3; }
+    /* game log: each game a block of labelled numbers, so nothing is off to the side */
+    #yView .ptlog { display: block; min-width: 0; width: 100%; }
+    #yView .ptlog thead { display: none; }
+    #yView .ptlog tbody { display: block; }
+    #yView .ptlog tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 8px 0; border-top: 1px solid var(--hairline); }
+    #yView .ptlog td { display: block; border: 0; padding: 3px 2px; text-align: center; min-width: 0; }
+    #yView .ptlog td[data-l]::before { content: attr(data-l); display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--text-3); }
+    #yView .ptlog td:nth-child(1) { order: -3; grid-column: span 2; text-align: left; }
+    #yView .ptlog td:nth-child(2) { order: -2; grid-column: span 2; white-space: normal; }
+    #yView .ptlog td:nth-child(3) { order: -1; text-align: right; }
+    #yView .ptlog td:nth-child(4) { order: 1; }
+    #yView .ptlog td:nth-child(n+15) { order: 2; grid-column: span 2; }
+  }
   #groupView { margin-top: .6em; }
   #groupView .rphead, #gView .rphead { margin-bottom: 12px; }
   /* Production tab (PLAN.md §5m) */
@@ -769,7 +805,7 @@ applyTheme();
     .prctl { display: flex; flex-wrap: wrap; gap: 8px; } .prctl .prgt { margin: 0; } .prctl .prgt > span { display: none; } .prctl .prwide { width: 100%; }
     .prctl .prgt:has(.prsel) { flex: 1; min-width: 0; } .prctl .prsel { width: 100%; min-width: 0; }   /* the stat shares a row with Options */
     .proptb { display: inline-block; } .propt:not(.on) { display: none !important; } .prctl .propt { order: 1; }
-    .rpcard:has(> .prhow) { display: flex; flex-direction: column; } .rpcard > :is(.prhow, .prkey) { order: 1; margin: 8px 0 0; }   /* the explanation and color key go under the table */
+    :is(.rpcard, .cfbody):has(> .prhow) { display: flex; flex-direction: column; } :is(.rpcard, .cfbody) > :is(.prhow, .prkey) { order: 1; margin: 8px 0 0; }   /* the explanation and color key go under the table */
     .prctl .prsel { padding-left: .6em; }
     table.prfit, .prfit thead, .prfit tbody { display: block; }
     .prfit tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
@@ -783,15 +819,15 @@ applyTheme();
   /* Rotation tab (PLAN.md §5o): a box per minute, colored and numbered by the position played; tapping opens a sheet */
   #rotationView { margin-top: .6em; }
   #rotationView .rphead, #rView .rphead { margin-bottom: 12px; }
-  .rtgrid { --rtnw: 11em; --rtmw: 3.2em; width: 100%; min-width: calc(var(--rtnw) + var(--rtmw) + var(--rtn) * 26px); table-layout: fixed; user-select: none; -webkit-user-select: none; border-collapse: separate; border-spacing: 0; }   /* the minutes share the card's width: a half's 16 get twice as wide */
+  .rtgrid { --rtnw: 11em; --rtmw: 3.2em; width: 100%; min-width: calc(var(--rtnw) + var(--rtmw) + var(--rtn) * 18px); table-layout: fixed; user-select: none; -webkit-user-select: none; border-collapse: separate; border-spacing: 0; }   /* the minutes share the card's width: a half's 16 get twice as wide */
   .rtgrid.rthalf { min-width: calc(var(--rtnw) + var(--rtmw) + var(--rtn) * 20px); }   /* an 18 or 20 minute half fits an iPad */
   .rtgrid col.rtcn { width: var(--rtnw); } .rtgrid col.rtcmin { width: var(--rtmw); }
   @media (max-width: 600px) { .rtgrid { --rtnw: 8.4em; } .rtgrid .rtctl { column-gap: 6px; } }
   .rtgrid td.rtc.rtov { box-shadow: inset 0 0 0 3px rgba(255,255,255,.85); } .rtsw.rtov { box-shadow: inset 0 0 0 2px rgba(255,255,255,.85); }
-  .rtwarn { margin: 0 0 8px; color: var(--danger); font-weight: 600; }
+  #rView .rpnote.rtwarn { margin: 0 0 8px; color: var(--danger); font-weight: 600; }
   .rthelp { margin: 8px 0 4px; padding-left: 1.3em; } .rthelp li { margin: 6px 0; line-height: 1.45; }
   .rtgrid td.rtcnt.bad { cursor: pointer; text-decoration: underline; } .rtgrid td.rtpm[data-rtpm] { cursor: pointer; }
-  .rtbar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 8px; padding: 8px 0; background: var(--prbg, var(--surface)); border-bottom: 1px solid var(--hairline); font-size: var(--fs-subhead); }
+  .rtbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 8px; padding: 8px 0; background: var(--prbg, var(--surface)); border-bottom: 1px solid var(--hairline); font-size: var(--fs-subhead); }
   #coachHome .rtbar { top: -16px; } #games .rtbar { top: -10px; }   /* stick at the very top, not under the page's padding */
   .rtbar .rtundo { margin-left: auto; } .rtbar .rtundo:disabled { opacity: .4; cursor: default; }
   .rtgrid td.rtc.rtchg, .rtsw.rtchg { position: relative; }
@@ -804,6 +840,14 @@ applyTheme();
     .rtgrid { --rtnw: 120px; --rtmw: 32px; min-width: calc(var(--rtnw) + var(--rtmw) + var(--rtn) * 24px); } .rtgrid .rtnm > small { display: none; }
     .tscroll.rtscroll { margin: 0 -12px; max-width: none; } .rtgrid .rtnm { padding: 4px 4px 4px 8px; } .rtwho { gap: 4px; } .rtstr { border: 0; padding: 0; } .rtgrid td.rtmin { padding: 0; } .rtfn { display: none; } .rtsn { display: inline; } }
   @media (max-width: 600px) { .rtgrid.rthalf { --rtnw: 112px; --rtmw: 28px; } .rtqtabs.rthalftabs .sfchip { flex: 1 1 auto; padding-left: 1px; padding-right: 1px; font-size: var(--fs-footnote); white-space: nowrap; } }   /* halves: five tabs, ten minutes a tab */
+  @media (max-width: 600px) {   /* a period on a phone: the name on its own line, so a minute box is a finger wide */
+    .rtgrid.rtbig { display: block; min-width: 0; } .rtbig colgroup, .rtbig thead tr:first-child, .rtbig tfoot td.rtmin { display: none; } .rtbig thead, .rtbig tbody, .rtbig tfoot { display: block; }
+    .rtbig tr { display: grid; grid-template-columns: repeat(var(--rtn), minmax(0, 1fr)); }
+    #rView .rtbig .rtnm { grid-row: 1; grid-column: 1 / -3; position: static; border: 0; text-align: left; }
+    #rView .rtbig tbody .rtmin { grid-row: 1; grid-column: -3 / -1; position: static; border: 0; padding: 0 8px 0 0; align-self: center; text-align: right; }
+    .rtbig tbody .rtmin::after { content: ' min'; color: var(--text-2); } .rtbig .rtfn { display: inline; } .rtbig .rtsn { display: none; }
+    #rView .rtbig .rtnm { padding-top: 0; padding-bottom: 0; } #rView .rtbig td.rtc { height: 44px; display: flex; align-items: center; justify-content: center; }
+  }
   .rtwho { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
   .rtwho > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rtstr { flex: none; font-size: var(--fs-caption); font-weight: 600; color: var(--text-2); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: 0 3px; }
@@ -817,8 +861,9 @@ applyTheme();
   .rtstart { margin-top: 10px; align-items: center; } .rtgoal { font-size: var(--fs-footnote); color: var(--text-2); }
   .rtqtabs { display: flex; width: 100%; margin: 0 0 8px; } .rtqtabs .sfchip { flex: 1; }
   .rtsheetbg { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
-  .rtsheet { width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); background: var(--prbg, var(--surface)); color: var(--text); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: 0 -6px 30px rgba(0,0,0,.25); }
+  .rtsheet { width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); background: var(--prbg, var(--surface)); color: var(--text); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: 0 -6px 30px rgba(0,0,0,.25); outline: none; }
   @media (min-width: 700px) { .rtsheetbg { align-items: center; } .rtsheet { border-radius: var(--radius-sheet); padding-bottom: 18px; } }   /* a card in the middle on iPads and computers */
+  body:has(.suguide) .rtsheetbg { bottom: var(--suh, 0px); } .rtsheet { max-height: min(85vh, 100%); }   /* above the demo's bottom bar, which would cover the last buttons */
   .rtshh { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
   .rtsht { display: flex; align-items: center; gap: 8px; font-size: var(--fs-headline); font-weight: 600; }
   .rtx { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--bg); color: var(--text); font-size: var(--fs-callout); cursor: pointer; }
@@ -826,7 +871,7 @@ applyTheme();
   .rtlist { display: flex; flex-direction: column; gap: 6px; }
   .rtrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-control); background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   .rtrow > span:nth-child(2) { flex: 1; } .rtrow .rtdn { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .rtlen .seg { display: inline-flex; flex-wrap: wrap; width: auto; }
+  .rtlen .seg { display: inline-flex; flex-wrap: wrap; width: auto; } #rView .rtlen .seg .sfchip { padding-left: 4px; padding-right: 4px; }   /* 6 minutes on one phone row */
   .rtstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .rtstats div { padding: 8px; border: 1px solid var(--hairline); border-radius: var(--radius-control); text-align: center; }
   .rtstats span { display: block; font-size: var(--fs-caption); color: var(--text-2); } .rtstats b { font-size: var(--fs-body); font-variant-numeric: tabular-nums; } .rtstats .rtd { display: block; font-size: var(--fs-caption); }
   .rtgrid td.rtc { height: 34px; border: 1px solid var(--hairline); cursor: pointer; touch-action: pan-y; }
@@ -976,18 +1021,17 @@ applyTheme();
     .rphead { flex-wrap: wrap; }
     .rcmp td.v { font-size: var(--fs-callout); }
     /* Analyst heatmap on a phone: label on its own line, then the two colored boxes side by side.
-       Same 2-line layout for every us-vs-them table on every coach page and on pages with the shot clock summary (.rp2) */
-    .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody,
-    .rp2 .rcmp table, .rp2 .rcmp thead, .rp2 .rcmp tbody { display: block; }
-    .rcmp.heat tr, .rp2 .rcmp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid var(--old-row); }
-    .rcmp.heat thead tr, .rp2 .rcmp thead tr { padding-top: 0; }
-    .rcmp.heat tr:last-child, .rp2 .rcmp tr:last-child { border-bottom: none; }
-    .rcmp.heat th:nth-child(2), .rp2 .rcmp th:nth-child(2) { display: none; }
-    .rcmp.heat th, .rp2 .rcmp th { padding: 0 .2em; min-width: 0; }
-    .rcmp.heat td, .rp2 .rcmp td { border-bottom: none; min-width: 0; }
-    .rcmp.heat td.l, .rp2 .rcmp td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: var(--old-text-hi); }
-    .rcmp.heat td.l small, .rp2 .rcmp td.l small { display: inline; margin-left: .45em; font-weight: 500; }
-    .rcmp.heat td.v, .rp2 .rcmp td.v { width: auto; padding: .5em .4em; white-space: normal; overflow-wrap: anywhere; }
+       Every other us-vs-them table is one line per stat, as on iPad */
+    .rcmp.heat table, .rcmp.heat thead, .rcmp.heat tbody { display: block; }
+    .rcmp.heat tr { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: .6em 0; border-bottom: 1px solid var(--old-row); }
+    .rcmp.heat thead tr { padding-top: 0; }
+    .rcmp.heat tr:last-child { border-bottom: none; }
+    .rcmp.heat th:nth-child(2) { display: none; }
+    .rcmp.heat th { padding: 0 .2em; min-width: 0; }
+    .rcmp.heat td { border-bottom: none; min-width: 0; }
+    .rcmp.heat td.l { grid-column: 1 / -1; order: -1; padding: 0 .2em; text-align: left; font-weight: 600; color: var(--old-text-hi); }
+    .rcmp.heat td.l small { display: inline; margin-left: .45em; font-weight: 500; }
+    .rcmp.heat td.v { width: auto; padding: .5em .4em; white-space: normal; overflow-wrap: anywhere; }
   }
   .rpnote { color: var(--old-text-2); font-size: var(--fs-footnote); line-height: 1.5; margin: .6em 0 0; }
   @media (max-width: 760px) {
@@ -1113,10 +1157,7 @@ applyTheme();
   .stbl th { color: var(--old-text-2); font-weight: 600; text-align: right; padding: .35em .3em; border-bottom: 1px solid var(--old-raised); white-space: nowrap; }
   .stbl td { text-align: right; padding: .38em .3em; border-bottom: 1px solid var(--old-row); white-space: nowrap; }
   .stbl th:first-child, .stbl td:first-child { text-align: left; }
-  #sView .scjump { display: flex; gap: 4px; overflow-x: auto; flex: 0 0 auto; position: sticky; top: 0; z-index: 3; margin: 0 0 12px; padding: 6px 0; background: var(--bg); }
-  #sView .scjump button { flex: 1 0 auto; min-height: 40px; padding: 0 10px; font-size: var(--fs-subhead); white-space: nowrap; color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
   #sView .rpcard { scroll-margin-top: 60px; }
-  #games #sView .scjump { top: 50px; }   /* under the pinned search box (coach home has none) */
   #games #sView .rpcard { scroll-margin-top: 118px; }
   @media (max-width: 600px) {
     .stbl.stk, .stbl.stk tbody { display: block; }
@@ -1644,6 +1685,7 @@ applyTheme();
   .sulist li span { min-width: 0; overflow-wrap: anywhere; }
   .sulist li button { flex: none; width: 44px; height: 44px; padding: 0; background: none; border: 0; color: var(--text-2); }
   :is(#startScreen, #setupScreen) .suhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 4px solid var(--south); padding-top: 16px; }
+  #setupScreen .suhead { border-top: 0; padding-top: 0; }   /* the progress bar is the only bar */
   :is(#startScreen, #setupScreen) .suhead img { border-radius: 9px; }
   :is(#startScreen, #setupScreen) .suhead > div { flex: 1; min-width: 0; }
   #setupScreen .subar { flex: 1 1 100%; width: 100%; height: 4px; margin-top: 8px; accent-color: var(--south); }
@@ -1660,7 +1702,8 @@ applyTheme();
   .suready .tmbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .suready .tmbtns button { min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--fs-subhead); color: var(--south-text); background: var(--south-tint); border: 1px solid var(--south-line); border-radius: var(--radius-control); }
   /* Practice and page tour: setup shrinks to a bar at the bottom and the real screens fit above it (--suh: its height) */
-  body:has(#setupScreen[data-step="tour"]) :is([data-sc="schedprofile"], [data-g="dash"], [data-ch="ppage"], [data-do="setup"], [data-do="demoLeave"], [data-do="homeScout"]) { opacity: .4; }
+  body:has(#setupScreen[data-step="tour"]) :is([data-sc="schedprofile"], [data-g="dash"], [data-ch="ppage"], [data-do="setup"], [data-do="homeScout"]) { opacity: .4; }
+  body:has(#setupScreen[data-step="tour"]) [data-do="demoLeave"] { display: none; }   /* End Tour is the way out */
   #setupScreen.suguide { inset: auto 0 0 0; z-index: 61; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--hairline); }
   #setupScreen.suguide form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; max-width: 1100px; margin: 0 auto; }
   #setupScreen.suguide form > div:first-child { flex: 1 1 320px; }
@@ -1713,6 +1756,12 @@ applyTheme();
     #setupScreen.suguide[data-step="demo"] .tmbtns { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
     #setupScreen.suguide[data-step="demo"] .tmbtns button { padding: 0 10px; font-size: var(--fs-subhead); }
   }
+  #setupScreen .sumade { display: none; }
+  @media (min-width: 700px) and (max-width: 1100px), (min-width: 900px) and (max-height: 850px) {   /* an iPad too narrow for the sentence keeps the short one */
+    #setupScreen.suguide[data-step="demo"] form > div:first-child > small { display: block; font-size: var(--fs-footnote); }
+    #setupScreen.suguide[data-step="demo"] form > div:first-child > p { display: none; }
+    #setupScreen.suguide[data-step="demo"] .sumade { display: inline; }
+  }
   @media (max-height: 500px) {   /* sideways phone: the tracker needs the demo bar's room. Its Exit brings the bar back; tours keep it */
     body:has(#trk) #setupScreen[data-step="demo"] { display: none; }
     body:has(#setupScreen[data-step="demo"]) #trk { bottom: 0; }
@@ -1727,6 +1776,7 @@ applyTheme();
   .suglow { scroll-margin: 8px; }
   #coachHome .tabs.suglow { mask-image: none; }   /* the sideways-scroll fade would cut off the tour's outline */
   :is(#games, #report, #crModal, #coachHome) .suglow { outline: 3px solid var(--warning); outline-offset: 4px; border-radius: 8px; scroll-margin: 90px 0 16px; }
+  body #scView .suglow.suglow { scroll-margin-top: 100px; }   /* clear of the jump buttons, with room for a line that loads above after the scroll */
   #app .suglow, #trk .suglow { outline: 4px solid var(--warning); outline-offset: 2px; animation: suglow 1.2s ease-in-out infinite alternate; }
   @keyframes suglow { to { outline-color: #fff; } }
   @media (prefers-reduced-motion: reduce) { #app .suglow, #trk .suglow { animation: none; } }
@@ -1781,7 +1831,6 @@ applyTheme();
   #report .rpteam i { width: 4px; border-radius: var(--radius-control); }
   #report .rppts { font-size: var(--fs-score); font-weight: 500; line-height: 1; letter-spacing: -.01em; }
   #report .rpq { border-top-color: var(--hairline); }
-  #report .rpq .rpteam { font-size: var(--fs-subhead); }
   #report .rpcard > h3, #report .rpcard h3 { margin: 0 0 12px; font-size: var(--fs-body); font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text); }
   #report .rpcard h4 { font-size: var(--fs-subhead); font-weight: 500; }
   #report .rcmp th { font-size: var(--fs-subhead); }
@@ -1810,8 +1859,13 @@ applyTheme();
     .stbl.lu th.luhi { color: var(--text); }
     #report .tscroll > .stbl.tm .rpteam { max-width: 8em; }
     #report .tscroll > .stbl.tm .rptn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    /* narrower number columns, so a long stat label takes two lines, not four */
-    #report .rp:not(.rp2) .rcmp:not(.heat) td.v { width: 27%; }
+    /* fixed columns and wrapping names, so a long opponent name can't push the table off the screen */
+    #report .rcmp th .rpteam { overflow-wrap: anywhere; }
+    #report .rcmp:not(.heat) table { table-layout: fixed; }
+    #report .rcmp:not(.heat) th:nth-child(2) { width: 40%; }   /* one line per stat */
+    #report .rcmp:not(.heat) td { padding-inline: 2px; }
+    #report .rcmp:not(.heat) td.v { white-space: normal; font-size: var(--fs-subhead); }
+    #report .rcmp:not(.heat) td.l { font-size: var(--fs-footnote); }
   }
   #report .stbl b, #report .rp td.good, #report .rp td.bad, #report .rp td.warn, #report .rpsum { font-weight: 600; }
   #report .rpnote { color: var(--text-3); font-size: var(--fs-footnote); }
@@ -2146,7 +2200,7 @@ applyTheme();
   .gnote > summary { cursor: pointer; padding: 12px 2px; font-weight: 600; }
   @media (max-width: 600px) {
     .seg.dper { flex-wrap: wrap; }
-    .seg.dper button { flex: 1 1 18%; padding-inline: 4px; white-space: nowrap; }
+    .seg.dper button { flex: 1 1 18%; min-width: max-content; padding-inline: 4px; white-space: nowrap; }
   }
   @media (max-width: 600px) {
     .dhero { padding: 14px; gap: 8px; }
@@ -2460,6 +2514,10 @@ applyTheme();
   #trk .tkopts { display: flex; flex-wrap: wrap; gap: 8px; }
   #trk .tkopts button { min-width: 120px; min-height: 56px; font-size: 15px; }
   #trk .tkpop .tkopts button { min-width: 150px; min-height: 64px; font-size: 16px; }
+  @media (orientation: landscape) and (max-height: 500px) {   /* sideways phone: four answers a row, and the message sits in the top corner, off them */
+    #trk .tkpop .tkopts button { min-width: 130px; min-height: 52px; }
+    body:has(#trk .tkpop) #toast { top: 6px; bottom: auto; left: auto; right: 10px; transform: none; font-size: 13px; }
+  }
   #trk .tkcard textarea { width: 100%; height: 20vh; min-height: 90px; display: block; margin: 0 0 8px; font: 16px/1.5 ui-monospace, Menlo, monospace; background: #0e0e10; color: var(--text); border: 1px solid #2e2e33; border-radius: 10px; padding: 10px; }
   /* Roster: a row per player. The first 5 rows are the starters; rows that have plays keep their place */
   #trk .tkrows { list-style: none; margin: 0 0 8px; padding: 0; }
@@ -2712,6 +2770,8 @@ applyTheme();
     body:has(#setupScreen[data-step="tour"]) #trk > .tkmod { display: flex; }   /* the tour's Box Score and Settings are readable upright */
     body:has(#setupScreen[data-step="tour"]) #trk:has(> .tkmod) > .tkturn { display: none; }
     body:has(#setupScreen[data-step="tour"]) #trk .tkcard table { table-layout: auto; width: max-content; min-width: 100%; }   /* scrolls sideways instead of columns running together */ }
+  @media (orientation: portrait) { #trk.tkpic { inset: max(0px, calc((100dvh - var(--suh, 0px) - 700px * var(--tkz)) / 2)) auto auto 0; width: 1000px; height: 700px;
+    transform: scale(var(--tkz)); transform-origin: 0 0; box-shadow: 0 0 0 200vmax #0e0e10; pointer-events: none; } }   /* the picture: see trkRender */
   .eggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 20px}
   .eggo{display:grid;grid-template-columns:1fr;gap:2px;padding:12px 0;border-top:1px solid var(--line);text-align:left}
   .eggo span{font-size:13px;opacity:.65}.eggo b{font-size:22px}.eggo small{font-size:13px;opacity:.65}
@@ -3042,7 +3102,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.24-1';
+const APP_VERSION = '2026.12.24-2';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -3383,7 +3443,7 @@ function setLevel(id) {
   schedReload(); ROSTER_OLD = false; schedLoad();
   // what's in memory belongs to the team before
   Object.assign(SC, { list: null, cache: {}, rec: null, view: 'list', dirty: false }); SCK = {};
-  Object.assign(RT, { game: null, grid: {}, keys: [], out: [], starters: [], stSet: false, plan: '' });
+  Object.assign(RT, { game: null, grid: {}, keys: [], out: [], starters: [], stSet: false, plan: '', typed: null });
   HUB.key = (shownGames()[0] || { key: 'cur' }).key;
   if (!$('games').hidden) renderHub();
   if (document.getElementById('coachHome')) drawCoachHome();
@@ -6423,19 +6483,19 @@ function msgScreen(title, text, link) {
     <button style="margin-top:14px;width:100%;padding:12px;font-size:var(--fs-body);font-weight:600;border:0;border-radius:var(--radius-control);background:var(--south);color:var(--on-accent)">OK</button></div>`;
   const [t, x] = d.firstElementChild.children;
   t.textContent = title; x.textContent = text;
-  const ta = d.querySelector('textarea');
+  const ta = d.querySelector('textarea'), isUrl = /^https?:\/\//.test(link);   // the box also holds plain text (recap, player summary)
   if (ta) ta.value = link;
   const ok = d.querySelector('button');
   ok.addEventListener('click', () => d.remove());
   if (ta && navigator.share) {   // a fresh tap: Safari may refuse to open the share sheet after the wait for the link
     const h = d.querySelector('button').cloneNode();
-    h.textContent = 'Share Link';
-    h.addEventListener('click', () => navigator.share({ url: link }).catch(() => {}));
+    h.textContent = isUrl ? 'Share Link' : 'Share';
+    h.addEventListener('click', () => navigator.share(isUrl ? { url: link } : { text: link }).catch(() => {}));
     ta.after(h);
   }
   if (ta && navigator.clipboard) {
     const c = d.querySelector('button').cloneNode();
-    c.textContent = 'Copy Link';
+    c.textContent = isUrl ? 'Copy Link' : 'Copy';
     c.addEventListener('click', () => navigator.clipboard.writeText(link).then(() => { c.textContent = 'Copied'; }, () => { ta.focus(); ta.select(); c.textContent = 'Select the text and copy it'; }));
     ta.after(c);
   }
@@ -7306,7 +7366,7 @@ async function teamAccountsScreen(note) {
   try { users = await (await teamApi('/users')).json(); }
   catch (e) { toast(e.message, 4500); return; }
   const me = teamAuth().user.username, host = !$('games').hidden && HUB.tab === 'profile' ? $('pfAccounts') : null;
-  if (users.some(u => u.username !== me)) readyMark('invite');   // Home's checklist: ticked once someone else has an account
+  if (users.some(u => u.username !== me && u.last_seen)) readyMark('invite');   // Home's checklist: ticked once someone else has signed in
   const when = ts => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not signed in');
   const roleSel = (u, sel) => `<select ${u ? `data-role="${escAttr(u)}"` : 'name="role"'}>${['tracker', 'coach', 'fan', 'player', 'owner'].map(r =>
     `<option value="${r}" ${r === sel ? 'selected' : ''}>${ROLE_HELP[r]}</option>`).join('')}</select>`;
@@ -7692,7 +7752,7 @@ function routeHome() {
     if (COACH.xView) { COACH.xView.innerHTML = ''; $('productionView').appendChild(COACH.xView); PR.player = ''; }
     if (COACH.cView) { COACH.cView.innerHTML = ''; $('chartView').appendChild(COACH.cView); Object.assign(CH, CH_EMPTY); }
     if (COACH.locView) { COACH.locView.innerHTML = ''; $('locTabView').appendChild(COACH.locView); Object.assign(LT, { game: 'season', t: '0', player: '', res: '', q: '', zone: '', act: '', cov: '' }); }
-    if (COACH.rView) { COACH.rView.innerHTML = ''; $('rotationView').appendChild(COACH.rView); RT_HIST.length = 0; Object.assign(RT, { grid: {}, own: {}, pos: {}, cpos: {}, out: [], lock: false, starters: [], sheet: null, plan: '', note: '', warn: '', auto: true, game: null, pulled: false }); }
+    if (COACH.rView) { COACH.rView.innerHTML = ''; $('rotationView').appendChild(COACH.rView); RT_HIST.length = 0; Object.assign(RT, { grid: {}, own: {}, pos: {}, cpos: {}, out: [], lock: false, starters: [], sheet: null, plan: '', typed: null, note: '', warn: '', auto: true, game: null, pulled: false }); }
     if (COACH.scView) $('scoutView').appendChild(COACH.scView);
     scReset();
     coachTourEnd();
@@ -8038,18 +8098,20 @@ const SETUP_COLORS = [['Blue', '#1d4ed8'], ['Navy', '#1e3a5f'], ['Purple', '#5b2
 const setupStep = () => { try { return localStorage.getItem(SETUP_KEY) || ''; } catch (e) { return ''; } };
 const setupNeeded = () => SCHOOL.blank && !SETUP.signin && (!!setupStep() || (!TEAMSET.name && !teamAuth() && !isGuest()));
 const setupClock = () => SCHOOL.shotClock && (TEAMSET.rules || {}).clock !== false;   // SC_ON as picked a few steps ago, before the reload
-const setupSteps = () => ['team', 'rules', 'trackers', ...(setupAccounts() ? ['account'] : []), 'roster', 'schedule', 'staff'];
+const setupSteps = () => ['team', 'rules', ...(setupAccounts() ? ['account'] : []), 'roster', 'schedule', 'staff'];
 const setupAccounts = () => !!REPORT_STORE && !SETUP.again;
-const SETUP_WAS = { name: 'team', colors: 'team', coaches: 'staff', drills: 'staff' };   // a phone half way through the older, longer setup
+const SETUP_WAS = { name: 'team', colors: 'team', coaches: 'staff', drills: 'staff', trackers: 'rules' };   // a phone half way through the older, longer setup
 const SETUP_SHORT = { clock: 6, tracker: 7 };   // the first taps of a practice; Keep Going does the rest
 /* ---- Get game ready: the checklist a new team finds on Home. READY_KEY exists only on the device that ran setup ---- */
 const READY_KEY = 'shotclock.ready';
 const readyMark = k => { const r = lsJSON(READY_KEY, null); if (r) { r.done[k] = 1; lsPut(READY_KEY, r); } };
 const onHomeScreen = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const HOME_SCREEN_HOW = 'iPhone or iPad: in Safari tap Share, then Add to Home Screen. Android: in Chrome tap ⋮, then Add to Home screen.';
 function readyHTML() {
   const r = lsJSON(READY_KEY, null), a = teamAuth();
   if (!r || r.hide || DEMO || VIEW || document.getElementById('coachHome')) return '';
+  if (onHomeScreen() && !r.done.home) readyMark('home');
   const L = [['roster', 'Add Your Roster', (lsJSON(TRK_ROSTER_KEY, null) || []).length],
     ...(REPORT_STORE && a && a.user.role === 'owner' ? [['invite', 'Invite Your Coaches', r.done.invite]] : []),
     ...(SC_ON ? [['clock', 'Practice the Shot Clock', r.done.clock]] : []), ['tracker', 'Practice the Stat Tracker', r.done.tracker],
@@ -8060,7 +8122,9 @@ function readyHTML() {
 }
 async function readyTap(k) {
   if (k === 'hide') { lsPut(READY_KEY, Object.assign(lsJSON(READY_KEY, null) || { done: {} }, { hide: 1 })); toast('Hidden. Help can bring it back.', 4000); return homeDraw(); }
-  if (k === 'home') { if (await askSure(HOME_SCREEN_HOW, 'I Added It', 'Not Yet')) readyMark('home'); return homeDraw(); }
+  if (k === 'home') {   // it ticks itself when opened from the home screen; iOS keeps that copy's storage apart, so there they say so
+    if (!isIOS()) return msgScreen('Put it on the home screen', HOME_SCREEN_HOW + ' This ticks when you open it from there.');
+    if (await askSure(HOME_SCREEN_HOW, 'I Added It', 'Not Yet')) readyMark('home'); return homeDraw(); }
   if (k === 'clock' || k === 'tracker') { if (gameOn()) return toast('End the game you’re tracking first.', 3500); return setupScreen(k); }
   PF_SEC = k === 'invite' ? 'people' : 'team';
   HUB.tab = 'profile'; $('games').scrollTop = 0; renderHub();
@@ -8131,7 +8195,7 @@ const tourClock = tools => { showGames(false); if (tools) (tourFind('#bTools') ?
 const tourPoss = () => { HUB.tab = 'poss'; renderHub(); };
 const SETUP_TOUR = [
   ['home', 'Home', [
-    ['Home shows your next game with a countdown, your record, scoring and how far along each scout is. [Pre-Game Sheet] is one page on the next game. It opens after the tour. These games are made up.', '#homeView .hm']], []],
+    ['Home shows your next game, record and scouting progress. [Pre-Game Sheet] opens after the tour. These games are made up.', '#homeView .hm']], []],
   ['dash', 'Dashboard', [
     [`One game at a glance: points per possession, shooting${SC_ON ? ', and how each team does early and late in the shot clock' : ', turnovers and steals'}. Pick another game here.`, '#dGame']], [
     [`The full game${PERIODS === 2 ? ' or a half' : ', a half or one quarter'}. The whole page follows your pick. Try a few.`, '#dashView .seg'],
@@ -8139,12 +8203,12 @@ const SETUP_TOUR = [
       : 'You track the game in the Stat Tracker. It makes the possessions, box score and plays. Then [Coaches Report] opens.', '#crBar'],
     [`After the game, work down this list.${SC_ON ? ' [Data Check] compares the shot clock with the Stat Tracker, so a missed tap shows up here.' : ''}`, '#dFinish .finish'],
     ['Send the report as a QR code, [Send Link] or [Send Recap] (a short write-up you can edit). [View Here] opens it on this device.', '#crModal .crchoice', () => openCoachChoice(gameByKey('0'))],
-    [`[More] exports to Excel, CSV or a picture.${SC_ON ? ' [Resume Game] reopens a game you ended too soon. [Clear Shot Clock Data] throws out a game you only partly tracked and keeps its box score.' : ''} [Download MaxPreps File] shows up once there’s a final box score.`, '#dExp'],
+    [`[More] exports to Excel, CSV or a picture.${SC_ON ? ' [Resume Game] reopens one you ended too soon. [Clear Shot Clock Data] keeps the box score.' : ''} [Download MaxPreps File] needs a final box score.`, '#dExp'],
     ['Tap [More], then [View Possessions], to see every possession, newest first, with who had it and how it ended.', '#pList > *', () => tourPoss()],
     SC_ON ? ['If you tapped wrong in the game, [Edit] fixes the result or free throws. You can add a note too, and the stats update. Try one, then [Cancel].', '#pList [data-g="edit"]', () => tourPoss()]
       : ['If you tapped wrong in the game, open it in the Stat Tracker and tap [Plays]. The stats update.', '#pList > *', () => tourPoss()]]],
   ['report', 'Coaches Report', [
-    ['Your coaches read this at halftime and after the game. Summary is the two-minute version. Jump to a Section skips ahead. What’s This? explains a card.', '#report .rphead', () => tourRep('summary')]], [
+    ['Your coaches read this at halftime and after the game. Summary is the two-minute version. What’s This? explains a card. Long pages are rows you tap to open.', '#report .rphead', () => tourRep('summary')]], [
     ['One tap to any page: the team’s, or a coach’s.', '#report [data-r="page"][data-p="summary"]', () => tourRep(null)],
     ['A stat with a dotted underline explains itself. Tap one.', '#report [data-r="gl"]', () => tourRep('summary')],
     ['Advanced: plus-minus, on/off, ratings and lineups, all from the Stat Tracker’s plays and subs.', '#report .rpcard|On the Floor', () => tourRep('advanced')],
@@ -8156,8 +8220,8 @@ const SETUP_TOUR = [
     ['Now you’re editing. Tap [+ Add a Stat], or move and remove what’s there.', '#report .rpedit', () => tourCoach(true)],
     ['Goals: set a target, like turnover rate 15% or less. Every game shows if you hit it.', '#report .rpedit [data-r="goals"]', () => tourCoach(true)]]],
   ['season', 'Season', [
-    ['All your finished games together: you against your opponents, every player, and who’s trending up. The row above jumps to each part.', '#sView .rpcard|Team Season']], [
-    ['Use [Filter] for the last 5 games or one opponent, and [More] under it for losses, clutch or away games. Pick a player to see how the team did in their games, with a link to their own numbers. Try [Losses], then [Save This View]. Every season page has this.', '#sView [data-sf="res"]', () => { document.querySelectorAll('#sView .sfbox, #sView .sfmore').forEach(d => { d.open = true; }); }],
+    ['All your finished games together: you against your opponents, every player, and who’s trending up. Tap a row to open that part.', '#sView .rpcard|Team Season']], [
+    ['[Filter] picks games: the last 5, one opponent, losses, clutch or one player. Try [Losses], then [Save This View].', '#sView [data-sf="res"]', () => { document.querySelectorAll('#sView .sfbox, #sView .sfmore').forEach(d => { d.open = true; }); }],
     ['Pace and Ratings: points per 100 possessions, so fast and slow games compare fairly.', '#sView .rpcard|Pace and Ratings'],
     [`Which ${PERIODS === 2 ? 'halves' : 'quarters'} you win and lose, over the whole season.`, `#sView .rpcard|${BY_PER}`],
     ['Every game, with its score. Tap a game to go to its Dashboard.', '#sView .rpcard|Game Log'],
@@ -8167,7 +8231,7 @@ const SETUP_TOUR = [
   ['players', 'Players', [
     ['One player’s season. Tap anyone.', '#yView [data-y="pick"]', () => { PT.player = ''; renderPlayersTab(); }]], [
     ['Their averages, shooting, roles and ratings. [Share Summary] sends it to them.', '#yView .pvhead', tourPlayer],
-    ['Every game they played, newest first. The star marks their best.', '#yView .rpcard|Game Log', tourPlayer]]],
+    ['Every game they played, newest first. The star marks their best.', '#yView .rpcard|Game Log', () => tourPlayer]]],
   ['dev', 'Development', [
     ['Who needs work this week, most urgent first, with what was and what is now. Tap anyone.', '#dvView #dvWeek', () => { DEV.player = ''; renderDevelopment(); }]], [
     ['What changed and drills for it. Tap a bar to open that game. Try [Log Practice]; it’s only the demo.', '#dvView .dvflag', tourDev],
@@ -8222,19 +8286,19 @@ const SETUP_TOUR = [
   ['games', 'Games', [
     [SC_ON ? 'On game day, tap [+ Track a Game], pick [Shot Clock] or [Stat Tracker], then the game. Scheduled opponents are filled in.' : 'On game day, tap [+ Track a Game] to open the Stat Tracker. Scheduled opponents are filled in.', '#gamesView [data-g="newgame"]', () => { SC.view = 'list'; SC.dirty = false; }]], [
     [SC_ON ? 'A second iPad joins the same way: pick the game under Already started. Reports, Lineups and Rotation use it.' : 'To pick up a game already started, tap [+ Track a Game]. It’s listed first. Reports, Lineups and Rotation use it.', '#gamesView [data-g="newgame"]'],
-    [`Inside the Stat Tracker, [Box score] is live: every player, by ${PERIODS === 2 ? 'half' : 'quarter or half'}, while the game goes on. [Plays] lists every play so you can fix one. [Roster] puts your usual 5 starters on top and has Different number today.`, '#trk .tkcard', () => tourTrk('box')],
+    [`In the Stat Tracker, [Box score] is live. [Plays] fixes any play. [Roster] sets starters and Different number today.`, '#trk .tkcard', () => tourTrk('box')],
     ['[Settings]: turn off questions and foul or kill alerts, set timeouts, track their players, or see when a player’s production usually drops.', '#trk .tkcard', () => tourTrk('set')],
-    ...(SC_ON ? [['Shot clock tools. [Simple Mode] has fewer buttons. [Set Shot Clock] matches the gym’s clock. [Score Check] compares your score with the scoreboard. [Auto Shot Clock] off means you start it yourself after a basket.' + (SCHOOL.cloud ? ' No signal in the gym? Turn [Cloud Sync] off, and back on after.' : ''), '#toolsPanel, #menuPanel', () => tourClock(true)],
+    ...(SC_ON ? [['Shot clock tools. [Simple Mode] has fewer buttons. [Set Shot Clock] matches the gym’s. [Score Check] checks your score. [Auto Shot Clock] off: you start it after a basket.' + (SCHOOL.cloud ? ' No signal? Turn off [Cloud Sync].' : ''), '#toolsPanel, #menuPanel', () => tourClock(true)],
       ['[QR] puts the stats on a second iPad: scan it with that iPad’s camera. Scan again for newer numbers. On a phone it’s in the [Menu].', '#bQR, #bMenu', () => tourClock()]] : []),
     ['Every game is saved here. You can mark it home, away or playoffs, rename the opponent, open its Dashboard or delete it.', '#glist > *']]],
   ['profile', 'Profile', [
-    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team settings, including clock and foul rules (your real app can save them by name). The demo lives here too. To practice again or learn one page, open the menu and tap [Profile], [Help & Data], then [Open Demo Season].`, '#pfDemo .tmcard', () => profSec('help')]], [
-    ...(SCHOOL.contact ? [['If you get stuck or find a problem, [Help] answers common questions and [Contact Us] sends us a message. Both are also on the sign-in page. In your real app, [Learn the App] beside [Help] opens this demo. Above, [Export Everything] saves one file with all of your team’s data.', '#pfContact .tmcard', () => profSec('help')]] : []),
-    ['Paste your schedule or roster from MaxPreps, then check it before it saves. You can also edit one line at a time. [Import League], further down, adds your league’s teams to Scouting. Name a tournament or summer event on its games, and [Events] sets whether it counts toward the season.', '#pfTeam .tmcard|Schedule', () => profSec('team')],
-    ['A new season starts by itself on July 1, or sooner with [Start New Season]. Then open [Edit Roster] on the roster, just above: graduated seniors are already unticked. Set each player’s height and usual position there too, or switch [Height and position] off: with it on, the Stat Tracker suggests a sub when someone fouls out. [Starters], under Edit Roster, sets who starts in the Tracker, Rotation and Scouting. If a family asks, [Remove a Player] erases that player’s name. It’s further down the page.', '#pfTeam .tmcard|Season', () => profSec('team')],
-    ...(SCHOOL.cloud ? [['Coaches sign in on their phones at this same address. They get a Halftime Report, the full report after the game, and the season pages. They can change their password there, and in Settings pick light or dark or delete their account.', '#pfAccounts .tmwin', () => profSec('people')],
-      ['Accounts, under [People]: add a coach' + (SCHOOL.emails ? ' with their email, in case they forget the password' : '') + ' and give them their own page. Coaches start on [Full staff] and every team: tap a name to change it to [Assistant], [View only] or [Custom]. Fans and players are [Normal] (one shared view) or [Custom]. [Change Name] fixes a typo. These accounts are made up: tap anything.' + (SCHOOL.emails ? ' Protect your own sign-in with [Two-Step Sign-In], under [Me].' : '') + (SC_ON ? '' : ' No signal in the gym? [Turn Sync Off] is under [Me].'), '#pfAccounts .tmacct', () => profSec('people')],
-      ['Players can sign in too: add one with the Player role and pick their name from your roster. They see their own stats and the team’s, never each other’s. This box sets what else they see, unless you set that player to [Custom].', '#pfAccounts .psee', () => profSec('people')]] : [])]]
+    [`Your schedule, roster${SCHOOL.cloud ? ', accounts' : ''} and team rules. To practice again, tap [Help & Data], then [Open Demo Season].`, '#pfDemo .tmcard', () => profSec('help')]], [
+    ...(SCHOOL.contact ? [['[Help] answers questions and [Contact Us] messages us. [Export Everything], above, saves your team’s data in one file.', '#pfContact .tmcard', () => profSec('help')]] : []),
+    ['Paste your schedule or roster from MaxPreps and check it before saving. [Import League] adds league teams to Scouting.', '#pfTeam .tmcard|Schedule', () => profSec('team')],
+    ['A new season starts July 1, or with [Start New Season]. Then [Edit Roster] to set heights and positions. [Remove a Player], lower down, erases a name.', '#pfTeam .tmcard|Season', () => profSec('team')],
+    ...(SCHOOL.cloud ? [['Coaches sign in at this same address and get the Halftime Report, the full report and the season pages.', '#pfAccounts .tmwin', () => profSec('people')],
+      ['Accounts, under [People]: add a coach' + (SCHOOL.emails ? ' and email' : '') + ', with their own page. Tap a name to limit what they see or fix a typo. These accounts are made up.' + (SCHOOL.emails ? ' [Two-Step Sign-In] is under [Me].' : '') + (SC_ON ? '' : ' [Turn Sync Off] is under [Me].'), '#pfAccounts .tmacct', () => profSec('people')],
+      ['Add a player with the Player role and a roster name. They see their own stats and the team’s. This box sets what else.', '#pfAccounts .psee', () => profSec('people')]] : [])]]
 ];
 // Tour text: [Name] is a button, drawn as a chip. Built from text nodes, so nothing in it is ever read as markup
 const tourSay = (el, say) => el.replaceChildren(...say.split(/\[([^\]]*)\]/).map((x, i) => i % 2 ? Object.assign(document.createElement('b'), { className: 'tchip', textContent: x }) : x));
@@ -8268,6 +8332,7 @@ function demoTick() {
   document.querySelectorAll('.suglow').forEach(x => { if (x !== el) x.classList.remove('suglow'); });
   if (el) el.classList.add('suglow');
   document.documentElement.style.setProperty('--suh', d.offsetHeight + 'px');
+  if (el && SETUP.show) for (let f = el.querySelector(':scope > .cfold') || el.closest('details'); f; f = f.parentElement.closest('details')) f.open = true;   // the stop's row, unfolded
   if (el && SETUP.show) { SETUP.show = false; el.scrollIntoView({ block: el.offsetHeight > innerHeight / 2 ? 'start' : 'center' }); }
 }
 const tourEnd = done => { DEMO.did = DEMO.did || (done && !DEMO.topic); DEMO.topic = ''; setupScreen('demo'); };
@@ -8279,7 +8344,7 @@ function demoBar(d, step) {
   d.classList.add('suguide');
   d.innerHTML = step === 'tour' ? `<form autocomplete="off"><div aria-live="polite"><small data-m="head"></small><p data-m="say"></p><button type="button" class="sumore" data-su="moretext" hidden>More</button></div><div class="tmbtns"><button type="button" data-su="end">End Tour</button><button type="button" data-su="back">Back</button>
       <button type="submit" class="pri">Next</button></div></form>`
-    : `<form autocomplete="off"><div><small>Demo season</small><p>${DEMO.did ? 'That’s the tour. Look around, or take another. Nothing here is saved.'
+    : `<form autocomplete="off"><div><small>Demo season<span class="sumade">: made up, nothing saved</span></small><p>${DEMO.did ? 'That’s the tour. Look around, or take another. Nothing here is saved.'
       : 'The games and players are made up. Tap anything or take a tour. Nothing is saved.'}</p>
       <label>Or learn one page <select name="topic"><option value="">Pick a page</option>${tourTopics().map(([t, name, n]) => `<option value="${t}">${escH(name)} (${n})</option>`).join('')}</select></label></div><div class="tmbtns"><button type="button" data-su="tour" ${DEMO.did ? '' : 'class="pri"'}>Quick Tour <small>${setupTour().length} stops</small></button>
       <button type="submit" ${DEMO.did ? 'class="pri"' : ''}>Exit Demo</button></div></form>`;
@@ -8348,7 +8413,7 @@ function setupGuide() {
   document.querySelectorAll('.suglow').forEach(x => { if (!on.includes(x)) x.classList.remove('suglow'); });
   on.forEach((x, i) => { if (!x.classList.contains('suglow')) { x.classList.add('suglow'); if (!i) SETUP.show = true; } });
   const head = `Practice: ${step === 'clock' ? 'shot clock' : 'Stat Tracker'}${now ? `, ${SETUP.n + 1} of ${l.length}` : ''}`;
-  const upright = now && step === 'tracker' && [...document.querySelectorAll('#trk .tkturn')].some(x => x.getClientRects().length);
+  const upright = now && step === 'tracker' && matchMedia('(orientation: portrait)').matches;
   const say = upright ? 'Practice needs the screen sideways. Or tap Stop and do it later.' : now ? now[0]() : SETUP.short ? 'That’s the basics. Tap Keep Going for the rest, or Done.' : SETUP_DID[step];
   const ready = !now;
   if (q('say').textContent !== say) { q('head').textContent = head; q('say').textContent = say; }
@@ -8412,16 +8477,17 @@ function setupScreen(step, again) {
       <details><summary>Change the opponent&rsquo;s color</summary>${swatches('opp', o)}</details>
       <p>How your clock will look</p><div class="suprev"><span style="background:var(--south)">${escH(TEAMSET.name || 'Your team')}</span><span style="background:var(--opp)">Opponent</span></div><p data-m="cnote" role="status"></p>
       <details ${levelsText() ? 'open' : ''}><summary>JV or other teams (optional)</summary>${levelPills('name="tlevels"')}<p>${LEVEL_HINT}</p></details>${btns()}`; },
-    rules: () => `<h2>Set Your League&rsquo;s Rules</h2><p>These apply to every game, past ones too. Set them before your first.</p>${SCHOOL.shotClock ? '<p>High school: pick your state. College: tap a button. Club: enter your own.</p>' : ''}
+    rules: () => `<h2>Set Your League&rsquo;s Rules</h2><p>Set these before your first game. They apply to every game.</p>
       ${SCHOOL.shotClock ? `<label>State (high school)${stateSelect(TEAMSET.state)}</label><p data-statenote role="status">${escH(stateNote(TEAMSET.state))}</p>` : ''}
       ${SCHOOL.shotClock ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="r_clock" style="width:auto" ${(TEAMSET.rules || {}).clock === false ? '' : 'checked'}>We play with a shot clock</label>` : ''}
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="loc" style="width:auto" ${locOn() ? 'checked' : ''}>Also track shot locations (optional)</label>
       ${rulesPickHTML((TEAMSET.rules || SCHOOL.rules).periods)}
       <h3>Time</h3>
       ${RULE_LABELS.map(([k, t]) => [k, k === 'q' && (TEAMSET.rules || SCHOOL.rules).periods === 2 ? 'Half (minutes)' : t]).map(([k, l]) =>
         `<label class="surule" ${/shot|reset/.test(k) && (!SCHOOL.shotClock || (TEAMSET.rules || {}).clock === false) ? 'hidden' : ''}>${l}<input name="r_${k}" type="number" inputmode="numeric" step="1" min="${RULE_MAX[k][0]}" max="${k === 'q' && (TEAMSET.rules || SCHOOL.rules).periods === 2 ? HALF_MAX : RULE_MAX[k][1]}" required value="${(TEAMSET.rules || SCHOOL.rules)[k]}"></label>`).join('')}
       <h3>Fouls</h3>
       ${BONUS_LABELS.map(([k, l]) => `<label class="surule">${l}<input name="r_${k}" type="number" inputmode="numeric" step="1" min="${BONUS_MAX[k][0]}" max="${BONUS_MAX[k][1]}" required value="${bonusOf(TEAMSET.rules || SCHOOL.rules)[k]}"></label>`).join('')}
-      <p>If you’re not sure, check the rule book or ask your AD. <b>+ New Rules</b> saves these numbers under a name.${levels().length ? ' A team with different rules can be set later under Profile &gt; Teams in Your Program.' : ''}</p>${btns()}`,
+      <p>Not sure? Ask your AD.${levels().length ? ' A JV with other rules: Profile &gt; Teams in Your Program.' : ''}</p>${btns()}`,
     account: () => teamAuth() ? `<h2>Your Account</h2><p>You&rsquo;re signed in as <b>${escH(teamAuth().user.name)}</b>. Tap Next to save your team to the cloud.</p>${btns()}`
       : `<h2>Create Your Account</h2><p>You&rsquo;re the owner: you add the other coaches and choose what they see.</p>
       <label>Your name<input name="fullname" autocomplete="name" maxlength="40"></label>
@@ -8448,8 +8514,6 @@ function setupScreen(step, again) {
         <button type="button" class="tmlink" data-su="rmrow" data-n="${n}">Remove</button>${x.err ? `<div class="tmerr">${escH(x.err)}</div>` : ''}</fieldset>`).join('')}
       <button type="button" class="tmlink" data-su="addrow">+ Add Someone</button>${SETUP.rows.some(x => x.role === 'fan') ? `<div class="sufan">Fans can see these tabs: ${FAN_TABS.filter(([t]) => FAN_USUAL.includes('tab-' + t)).map(([t, l]) => `<label class="tmchk"><input type="checkbox" data-fan="tab-${t}" ${(SETUP.fanTabs || ['tab-season', 'tab-players']).includes('tab-' + t) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}${SETUP.rows.some(x => x.role === 'player') || SETUP.made.some(x => x.role === 'player') ? playersSeeBox() : ''}${SETUP.rows.some(x => !x.me) ? btns('Create Accounts', 'Later') : btns('Done')}`;
     },
-    trackers: () => `<h2>Add Location Tracking?</h2><p>Locations is optional. Each tracker takes one person on one device.</p>${trackGuideHTML(true)}
-      <label class="htpos"><input type="checkbox" name="loc"${locOn() ? ' checked' : ''}> Use Location tracking<small>If it’s off, it stays hidden. You can change this later in Profile.</small></label>${btns()}`,
     roster: () => `<h2>Add Your Roster</h2><p>Paste your MaxPreps roster page, or type one player per line: number, then name. For Rotation, add (Pos 1) to (Pos 5) after a name. You can do this later.</p>
       <label>Players<textarea name="roster" rows="10" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label><p>Tap your starters (up to 5).</p><div data-starters>${starterPills(rosterRows(rosterText()).filter(p => p.name), teamStarters())}</div>${htPosBox()}${btns('', true)}`,
     schedule: () => `<h2>Add Your Schedule</h2><p>Paste your MaxPreps schedule page, or type one game per line. @ is away; end with (Neutral) for a neutral site. Name tournaments and summer ball later in Profile. You can do this later.</p>
@@ -8577,9 +8641,8 @@ async function setupNext() {
       if (gameOn() && JSON.stringify(rules) !== JSON.stringify(RULES)) throw new Error('A game is running on this device. End it first, then change the rules.');
       const st = f.querySelector('[name="state"]');
       await save(st ? { rules, state: st.value || null } : { rules });
-    } else if (step === 'trackers') {
-      const on = f.querySelector('[name="loc"]').checked;
-      if (on !== locOn()) await save({ loc: on });
+      const loc = f.querySelector('[name="loc"]').checked;
+      if (loc !== locOn()) await save({ loc });
     } else if (step === 'account') {
       if (!teamAuth()) {
         const username = formVal(f, 'username').trim(), password = formVal(f, 'password');
@@ -8801,7 +8864,7 @@ function helpScreen() {
     ['What does a stat mean?', 'Tap any dotted-underlined stat in a report.'],
     ...(playerNow() ? [['What can I see?', 'You can see your stats, team numbers, the schedule and coaches’ goals. Your coaches can add more.'],
       ['My stats are missing', 'Stats come from final box scores. If you played and see nothing, ask your owner to check which player your account is.']] : []),
-    ['A report page is long', 'Jump to a Section skips ahead. What’s This? explains a card. On phones, All Columns shows the full table.'],
+    ['A report page is long', 'Tap a row to open it, or Open All. What’s This? explains a card. On phones, All Columns shows the full table.'],
     ['When is the next game?', 'Home shows it, with a countdown. The owner keeps the schedule on the Profile tab.'],
     ...(fanNow() ? [] : [['Getting ready for a game', 'Tap Pre-Game Sheet on Home: notes, the last meeting, the last 5 games, team goals and who’s hot.']]),
     ...(cloud ? [
@@ -9055,7 +9118,10 @@ async function coachSaveImage(btn, print) {
   const src = document.querySelector('#chSeason > *'), label = btn.textContent;
   if (!src || !src.innerHTML) { toast('Nothing to save yet.', 2500); return; }
   btn.disabled = true; btn.textContent = print ? 'Preparing…' : 'Saving…';
+  let shut = [];
   try {
+    shut = [...src.querySelectorAll('details.cfold:not([open])')]; shut.forEach(d => { d.open = true; });   // the picture has every card
+    src.querySelectorAll('.cfall').forEach(b => { b.hidden = true; });
     const W = src.offsetWidth, H = src.scrollHeight, copy = src.cloneNode(true);
     const a = [src, ...src.querySelectorAll('*')], b = [copy, ...copy.querySelectorAll('*')];
     a.forEach((el, i) => {
@@ -9096,6 +9162,8 @@ async function coachSaveImage(btn, print) {
       window.print();
     } else await deliver(blob, `${tab} ${new Date().toISOString().slice(0, 10)}.png`);
   } catch (e) { toast(print ? 'This tab couldn’t be printed on this device.' : 'The image couldn’t be made on this device.', 3500); }
+  shut.forEach(d => { d.open = false; });
+  src.querySelectorAll('.cfall').forEach(b => { b.hidden = false; });
   btn.disabled = false; btn.textContent = label;
 }
 
@@ -9352,8 +9420,7 @@ function rematchBlock(g) {
    us-vs-them table. A page with sections: null is hidden until that coach's list is in.
    'TEAM_ROWS' = every team stat line (the All Stats list). Player leaderboards (our players only):
    leadPts, leadReb, leadAst. Gap lines (count + who has more): pfGap (fouls), ftaGap (FT attempts).
-   The score and the foul trouble list are added to every page automatically. Coach pages (no group,
-   not extra) always use the 2-line phone layout. */
+   The score and the foul trouble list are added to every page automatically. */
 const REPORT_PAGES = [
   ...SCHOOL.pages,   // the coaches' own pages (names: Edit Name)
   // Full game report (group: 'post'): best after the final box score; 1st vs 2nd half needs the halftime one too
@@ -9629,7 +9696,7 @@ function tagGlossary(root) {
     s.className = 'gl'; s.dataset.r = 'gl'; s.dataset.gl = e.id; s.textContent = node.textContent;
     node.replaceWith(s);
   };
-  root.querySelectorAll('.rcmp td.l, .grtbl td.l, .stbl th, .rpcard > h3, .rpcard > h4, .pvt > span').forEach(el => {
+  root.querySelectorAll('.rcmp td.l, .grtbl td.l, .stbl th, .rpcard > h3, .rpcard > h4, .cfold > summary > :is(h3, h4), .pvt > span').forEach(el => {
     const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
     if (node) wrap(el, node);
   });
@@ -10261,14 +10328,12 @@ function reportHTML(g, box, standalone, pageId, half) {
   // After the final box score it's the minutes he played.
   const PACE_MIN = HEAVY_MIN * 60, atHalf = box.kind === 'half';
   const paceOf = p => (atHalf ? (n0(p.min) * GAME_MIN * 60) / gameSec : n0(p.min));
-  const paceList = [...minList].sort((a, b) => paceOf(b) - paceOf(a));
-  const heavy = paceList.filter(p => paceOf(p) >= PACE_MIN);
-  const minPaceBlock = !paceList.length ? '<div class="rpnote" style="margin:0">No one has played yet.</div>'
-    : `<p class="rpnote" style="margin:0 0 8px"><b>${heavy.length}</b> player${heavy.length === 1 ? '' : 's'} ${atHalf ? 'on pace for' : 'played'} ${HEAVY_MIN}:00 or more`
-      + `${heavy.length ? ': ' + heavy.map(pName).join(', ') : ''}.</p>`
-      + `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th>${atHalf ? '<th>On pace for</th>' : ''}</tr></thead><tbody>`
-      + paceList.map(p => { const v = paceOf(p), f = v >= PACE_MIN ? `<b class="warn">${HEAVY_MIN}+</b> ` : '';
-        return `<tr><td>${pName(p)}</td><td>${atHalf ? mmss(p.min) : f + mmss(p.min)}</td>${atHalf ? `<td>${f}${mmss(Math.round(v))}</td>` : ''}</tr>`; }).join('')
+  // only the heavy loads: everyone else is in the minutes list already
+  const heavy = minList.filter(p => paceOf(p) >= PACE_MIN).sort((a, b) => paceOf(b) - paceOf(a));
+  const minPaceBlock = !minList.length ? '<div class="rpnote" style="margin:0">No one has played yet.</div>'
+    : !heavy.length ? `<div class="rpnote" style="margin:0">No one ${atHalf ? 'is on pace for' : 'played'} ${HEAVY_MIN}:00 or more.</div>`
+    : `<div class="tscroll"><table class="stbl"><thead><tr><th>Player</th><th>MIN</th>${atHalf ? '<th>On pace for</th>' : ''}</tr></thead><tbody>`
+      + heavy.map(p => `<tr><td>${pName(p)}</td><td>${mmss(p.min)}</td>${atHalf ? `<td>${mmss(Math.round(paceOf(p)))}</td>` : ''}</tr>`).join('')
       + '</tbody></table></div><p class="rpnote">' + (atHalf
         ? `On pace = minutes so far ÷ game minutes played so far × ${GAME_MIN}. ${HEAVY_MIN}:00 or more of a ${GAME_MIN}-minute game is a heavy load for the 2nd half.`
         : `Minutes played the whole game; ${HEAVY_MIN}:00 or more of ${GAME_MIN} is a heavy load (overtime adds to it).`) + '</p>';
@@ -10332,11 +10397,11 @@ function reportHTML(g, box, standalone, pageId, half) {
   const qPlayed = p => p <= maxP;
   const qTot = t => st[t].total.pts;
   const qOff = qTot('A') !== n0(box.us.pts) || qTot('B') !== n0(box.them.pts);
-  const qStrip = `<div class="rpq"><div class="tscroll"><table class="stbl"><thead><tr><th></th>${qCols.map(p => `<th>${periodLabel(p)}</th>`).join('')}<th>T</th></tr></thead><tbody>`
-    + ['A', 'B'].map(t => `<tr><td><span class="rpteam" style="font-size:var(--fs-subhead)"><i style="background:${teamColor(t)}"></i><span class="rptn">${escH(names[t])}</span></span></td>`
-      + qCols.map(p => qPlayed(p) ? `<td>${qPts(t, p)}</td>` : '<td class="up">–</td>').join('') + `<td><b>${qTot(t)}</b></td></tr>`).join('')
-    + '</tbody></table></div>'
-    + (qOff || g.simple ? `<p class="rpnote">By ${PER_WORD.toLowerCase()} from the shot clock app${g.simple ? ' (Simple Mode: free throws not counted)' : ''}. `
+  // no names or total here: the big score above has both, and each cell reads in its order
+  const qStrip = `<div class="rpq"><div class="tscroll"><table class="stbl"><thead><tr>${qCols.map(p => `<th>${periodLabel(p)}</th>`).join('')}</tr></thead><tbody><tr>`
+    + qCols.map(p => qPlayed(p) ? `<td>${qPts('A', p)}–${qPts('B', p)}</td>` : '<td class="up">–</td>').join('')
+    + '</tr></tbody></table></div>'
+    + (qOff || g.simple ? `<p class="rpnote">By ${PER_WORD.toLowerCase()} from the shot clock app, ${qTot('A')}–${qTot('B')} in all${g.simple ? ' (Simple Mode: free throws not counted)' : ''}. `
       + `The big score above is the box score&rsquo;s.</p>` : '')
     + '</div>';
 
@@ -10368,9 +10433,10 @@ function reportHTML(g, box, standalone, pageId, half) {
   const flowNote = fl.unknownFT ? `<p class="rpnote">${fl.simple ? 'Simple Mode doesn’t count free throws, so' : 'Some free throw trips have no &ldquo;made&rdquo; count, so'} `
     + 'runs and kill streaks skip those trips.</p>' : '';
   const bestRun = t => fl.runs.filter(x => x.team === t).sort((a, b) => b.pts - a.pts)[0];
-  const runTxt = x => (x ? `<b>${x.pts}–0</b><small>${x.start === x.end ? periodLabel(x.end.p) + ' ' + fmtGC(x.end.endMs) : `${periodLabel(x.start.p)} ${fmtGC(x.start.endMs)} → ${periodLabel(x.end.p)} ${fmtGC(x.end.endMs)}`}</small>` : '—');
-  const leadTxt = t => (fl.lead[t].n ? `<b>${fl.lead[t].n}</b><small>${fl.lead[t].score}, ${fl.lead[t].at}</small>` : '<b>0</b><small>never led</small>');
-  const drTxt = t => { const d = fl.drought[t]; return d ? `<b>${mmss(Math.round(d.len / 1000))}</b><small>${d.trips} trip${d.trips === 1 ? '' : 's'} · <span style="white-space:nowrap">${d.from} → ${d.open ? 'now' : d.to}</span></small>` : '—'; };
+  const nw = s => `<span style="white-space:nowrap">${s}</span>`;   // a range breaks at its arrow, never inside a time
+  const runTxt = x => (x ? `<b>${x.pts}–0</b><small>${x.start === x.end ? periodLabel(x.end.p) + ' ' + fmtGC(x.end.endMs) : `${nw(`${periodLabel(x.start.p)} ${fmtGC(x.start.endMs)} →`)} ${nw(`${periodLabel(x.end.p)} ${fmtGC(x.end.endMs)}`)}`}</small>` : '—');
+  const leadTxt = t => (fl.lead[t].n ? `<b>${fl.lead[t].n}</b><small>${fl.lead[t].score}, ${nw(fl.lead[t].at)}</small>` : '<b>0</b><small>never led</small>');
+  const drTxt = t => { const d = fl.drought[t]; return d ? `<b>${mmss(Math.round(d.len / 1000))}</b><small>${d.trips} trip${d.trips === 1 ? '' : 's'} · ${nw(`${d.from} →`)} ${nw(d.open ? 'now' : d.to)}</small>` : '—'; };
   const bigRuns = fl.runs.filter(x => x.pts >= 8);
   const flow = head(names)
     + `<tr><td class="v">${runTxt(bestRun('A'))}</td><td class="l">Biggest run</td><td class="v">${runTxt(bestRun('B'))}</td></tr>`
@@ -10519,11 +10585,11 @@ function reportHTML(g, box, standalone, pageId, half) {
       + '</tbody></table></div><p class="rpnote">Most-used groups of 5 first. Poss = ours + theirs. Small samples swing a lot: read the minutes.</p>' : null;
     const fx = pbp.fixes || {}, sk = Object.entries(pbp.skipped || {});
     const fixTxt = [fx.quarter ? `${fx.quarter} under the wrong ${PER_WORD.toLowerCase()}` : '', fx.moved ? `${fx.moved} out of clock order` : '', fx.lineup ? `${fx.lineup} lineup corrections` : ''].filter(Boolean);
-    advNote = `<div class="rpnote" style="margin:0">From the ${pbp.tracked ? 'Stat Tracker' : 'imported play-by-play'} (${pbp.ev.length} plays). `
+    advNote = `<details class="rpwhat"><summary>What’s This?</summary><p class="rpnote">From the ${pbp.tracked ? 'Stat Tracker' : 'imported play-by-play'} (${pbp.ev.length} plays). `
       + `${adv.boxed ? 'Team points and totals: the final box score. ' : ''}${adv.clockPoss ? 'Team possessions, ratings and pace: the shot clock app&rsquo;s possessions. ' : ''}`
       + 'On/off and lineups count possessions from the play-by-play.'
       + (fixTxt.length ? ` Plays repaired on import: ${fixTxt.join(', ')}.` : '')
-      + (sk.length ? ` Plays not used: ${sk.map(([k, v]) => `${escH(k)} (${v})`).join(', ')}.` : '') + '</div>';
+      + (sk.length ? ` Plays not used: ${sk.map(([k, v]) => `${escH(k)} (${v})`).join(', ')}.` : '') + '</p></details>';
   }
 
   const RBLOCKS = {
@@ -10564,7 +10630,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       + 'Points, rebounds, assists, makes and attempts aren&rsquo;t listed.</p><dl class="gldl">'
       + [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term)).map(e => `<div id="gl-${e.id}"><dt>${e.term}</dt><dd>${e.def}</dd></div>`).join('') + '</dl>'],
     playersPost: [stateLabel(g) === 'Final' ? 'Our Players (Full Game)' : 'Our Players', playersTable(box, true)
-      + '<p class="rpnote">EFF = PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV.</p>'],
+      + '<p class="rpnote rpfold">EFF = PTS + REB + AST + STL + BLK − missed FG − missed FT − TOV.</p>'],
     playersHalves: ['Our Players by Half', playersHalves],
     theirPlayers: [`${escH(names.B)} players`, theirPlayers],
     quarters: [`Points by ${PER_WORD.toLowerCase()}`, quarters],
@@ -10683,7 +10749,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       <div class="rpbtns">${ed ? '<button class="rpclose" data-r="done">Done</button>'
         : (canRenamePage(page) && !canEditPage(page.id) ? '<button class="rpswitch" data-r="rename">Edit Name</button>' : '')
           + (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit Page</button>' : '')
-          + (page ? '<button class="rpswitch" data-r="pick">Switch</button>' : '') + (standalone ? '' : '<button class="rpclose" data-r="close">Close</button>')}</div></div>`
+          + (page ? '<button class="rpswitch" data-r="pick">All Pages</button>' : '') + (standalone ? '' : '<button class="rpclose" data-r="close">Close</button>')}</div></div>`
     + (menu ? rpMenu(pages, page) : '')
     + `<div class="rpscore">
       <div class="rpteam"><i style="background:${teamColor('A')}"></i><span class="rptn">${escH(names.A)}</span></div>
@@ -10704,7 +10770,11 @@ function reportHTML(g, box, standalone, pageId, half) {
   }
   // Build the page in its order; stat lines next to each other share one table
   let body = '', run = [], advWaitShown = !adv && secs.includes('advTeam');   // advTeam already says "appear here once..."
-  const flush = () => { if (run.length) { body += `<div class="rpcard">${rowsTable(run, false)}</div>`; run = []; } };
+  const keyAttr = k => (k ? ` data-key="${escAttr(k)}"` : '');   // the number on a closed card's row
+  const high = `High ${Math.max(0, ...box.players.map(p => n0(p.pts)))} PTS`;
+  const KEYS = { players: high, playersPost: high, clock: A.late.share == null ? '' : `${pct0(A.late.share)} late` };
+  let runs = 0;   // stat lines split by a card: the second table needs its own name
+  const flush = () => { if (run.length) { body += `<div class="rpcard"${keyAttr(runs || A.ppp == null ? '' : `${dec2(A.ppp)} PPP`)}>${runs++ ? '<h3 class="cfmore">More Team Stats</h3>' : ''}${rowsTable(run, false)}</div>`; run = []; } };
   for (const id of secs) {
     if (id === 'TEAM_ROWS') { run.push(...TEAM_ROWS); continue; }
     if (RROWS[id]) { run.push(id); continue; }
@@ -10721,7 +10791,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       if (!adv && (ed || !advWaitShown)) { html = advWait; advWaitShown = true; }
       else if (ed) html = '<div class="rpnote" style="margin:0">Nothing to show for this game.</div>';
     }
-    if (html != null) body += `<div class="rpcard" data-sec="${id}"><h3>${b[0]}${rmBtn(id)}</h3>${html}</div>`;   // data-sec: stat search
+    if (html != null) body += `<div class="rpcard" data-sec="${id}"${keyAttr(KEYS[id])}><h3>${b[0]}${rmBtn(id)}</h3>${html}</div>`;   // data-sec: stat search
   }
   flush();
   if (page.byPlayer) body = byPlayerHTML();
@@ -10756,9 +10826,8 @@ function reportHTML(g, box, standalone, pageId, half) {
   }
   if (!body) body = `<div class="rpcard"><div class="rpnote" style="margin:0">No stats on ${escH(page.name)} yet.${canEditPage(page.id)
     ? ' Tap <b>Edit Page</b>, then <b>+ Add a Stat</b>.' : ' Only the score and foul trouble show for now.'}</div></div>`;   // a blank page
-  const twoLine = secs.includes('clock') || (!page.group && !page.extra);
   const goalSheet = RP.goalsEdit === page.id && canEditAnyGoals() ? goalEditorHTML(page, g) : '';
-  return scWords(`<div class="rp${twoLine ? ' rp2' : ''}">${header}${goalsCard}${keysCard}${edit}${body}${page.byPlayer ? '' : fouls}${goalSheet}
+  return scWords(`<div class="rp">${header}${goalsCard}${keysCard}${edit}${body}${page.byPlayer ? '' : fouls}${goalSheet}
     <p class="rpnote">Score, shooting, rebounds, assists, steals, blocks, fouls and players come from the box score.
       Possessions and shot clock numbers come from the shot clock app, with an offensive rebound counted as the same possession.${theirs.length ? '' : ' Opponent: team totals only.'}
       Tap a stat with a dotted underline to see what it means, or open <button class="gllink" data-r="page" data-p="glossary">Glossary</button>.</p>
@@ -10808,10 +10877,11 @@ function drawReport(glId, keep) {
   if (fanNow() && !canViewPage(RP.page)) RP.page = (viewablePage(null) || {}).id || null;   // a fan's first page, if the one asked for isn't theirs
   el.innerHTML = reportHTML(RP.g, RP.box, RP.standalone, RP.page, RP.half);
   if (RP.page !== 'glossary') rpTidy(el);
+  if (RP.page !== 'glossary' && RP.page !== 'summary' && !RP.edit) foldCards(el.querySelector('.rp'), 'r:' + RP.page);
   el.scrollTop = keep ? top : 0;
   if (RP.edit && !(RP.page && canEditPage(RP.page))) Object.assign(RP, { edit: false, adding: false, undo: null });   // access taken away
   if (RP.goalsEdit && RP.goalsEdit !== RP.page) Object.assign(RP, { goalsEdit: null, goalEditing: null });
-  if (RP.back && !RP.edit) { const bt = el.querySelector('.rpbtns'); if (bt) bt.insertAdjacentHTML('afterbegin', '<button class="rpclose" data-r="close">‹ Home</button>'); }
+  if (RP.back && !RP.edit) { const bt = el.querySelector('.rpbtns'); if (bt) { const x = bt.querySelector('[data-r="close"]'); if (x) x.remove(); bt.insertAdjacentHTML('afterbegin', '<button class="rpclose" data-r="close">‹ Home</button>'); } }   // Close does the same thing
   if (RP.page !== 'glossary') { if (!RP.edit) tagGlossary(el); return; }   // glossary taps are off while editing
   // Glossary page: a way back to the page the reader came from, and jump to the stat they tapped
   const prev = REPORT_PAGES.find(p => p.id === RP.prev && p.sections);
@@ -10820,11 +10890,42 @@ function drawReport(glId, keep) {
   const t = glId && el.querySelector('#gl-' + glId);
   if (t) { t.classList.add('glhit'); t.scrollIntoView({ block: 'center' }); }
 }
-// After a report page is drawn: a jump list on the long pages, the explanations folded, and on a phone only the columns that fit
-const RP_LONG = ['summary', 'players', 'advanced', 'all'], RP_PHONE = matchMedia('(max-width: 600px)');
+// Long pages of cards start closed: each card is a row (title, and data-key as its key number) that opens. What's open is kept, per page, for this visit.
+// Cards with controls or a just-tapped result stay as they are; pages of 3 cards or fewer don't fold.
+const FOLD_OPEN = new Set();
+function foldCards(el, page) {
+  if (!el) return;
+  const cards = [...el.querySelectorAll('.rpcard')].filter(c => !c.parentElement.closest('.rpcard') && !c.matches('.lutop, .grtop, .prctl, .rpfoul') && !c.querySelector('.sfbar, .rppickgrid'));
+  cards.forEach(c => { if (!c.querySelector(':scope > :is(h3, h4)') && c.querySelector(':scope > .rcmp')) c.insertAdjacentHTML('afterbegin', '<h3>Team Stats</h3>'); });
+  const fold = cards.filter(c => c.querySelector(':scope > :is(h3, h4):first-child, :scope > details.sdet'));
+  if (fold.length <= 3) return;
+  const all = () => [...el.querySelectorAll('details.cfold')];
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'rpswitch cfall';
+  const label = () => { btn.textContent = all().every(d => d.open) ? 'Close All' : 'Open All'; };
+  btn.addEventListener('click', () => { const open = all().some(d => !d.open); all().forEach(d => { d.open = open; }); label(); });
+  fold.forEach(c => {
+    let d = c.querySelector(':scope > details.sdet'), s = d && d.querySelector('summary');
+    if (!d) {
+      const h = c.firstElementChild, body = document.createElement('div');
+      d = document.createElement('details'); s = document.createElement('summary'); body.className = 'cfbody';
+      s.append(h);
+      if (c.dataset.key) s.insertAdjacentHTML('beforeend', `<span>${escH(c.dataset.key)}</span>`);
+      body.append(...c.childNodes); d.append(s, body); c.append(d);
+    }
+    const k = page + '|' + (s.querySelector('h3, h4') || s).textContent;
+    d.classList.add('cfold'); d.open = FOLD_OPEN.has(k);
+    s.addEventListener('click', e => { if (e.target.closest('[data-r="gl"]')) e.preventDefault(); });   // a stat's meaning, not the row
+    d.addEventListener('toggle', () => { FOLD_OPEN[d.open ? 'add' : 'delete'](k); label(); if (d.open) { rpFit(); edgeAll(); } });
+  });
+  fold[0].before(btn);
+  label();
+}
+// After a report page is drawn: a jump list on the Summary, the explanations folded, and on a phone only the columns that fit
+const RP_PHONE = matchMedia('(max-width: 600px)');
 function rpTidy(el) {
   const cards = [...el.querySelectorAll('.rp > .rpcard')];
-  if (RP_LONG.includes(RP.page) && !RP.edit && cards.length > 3) {
+  if (RP.page === 'summary' && !RP.edit && cards.length > 3) {   // the other pages fold instead
     const name = c => { const h = c.querySelector('h3'); return h ? h.textContent : c.querySelector('.rcmp') ? 'Team stats' : ''; };
     cards[0].insertAdjacentHTML('beforebegin', '<select class="rpjump" aria-label="Jump to a section"><option value="">Jump to a Section</option>'
       + cards.map((c, i) => (name(c) ? `<option value="${i}">${escH(name(c))}</option>` : '')).join('') + '</select>');
@@ -10832,7 +10933,7 @@ function rpTidy(el) {
   // a long note under a card's table or chart is how-to-read text (Rematch's notes are results, so they stay open)
   el.querySelectorAll('.rpcard p.rpnote').forEach(p => {
     const prev = p.previousElementSibling;
-    if (!prev || /^H\d$/.test(prev.tagName) || p.textContent.length < 90 || p.closest('[data-sec="rematch"]')) return;
+    if (!prev || /^H\d$/.test(prev.tagName) || (p.textContent.length < 90 && !p.classList.contains('rpfold')) || p.classList.contains('prkey') || p.closest('[data-sec="rematch"]')) return;   // the color key stays in view
     if (prev.className === 'rpwhat') return prev.appendChild(p);
     const d = document.createElement('details');
     d.className = 'rpwhat';
@@ -10846,8 +10947,9 @@ function rpFit() {
   const el = $('report');
   if (el.hidden || !RP_PHONE.matches) return;   // a hidden report has no widths yet: showReport calls again
   el.querySelectorAll('.tscroll > .stbl:not(.tm, .goaltbl, .lu, .ptlu, .rpfit)').forEach(t => {
-    t.classList.add('rpfit');
     const box = t.parentNode, head = t.tHead;
+    if (!box.clientWidth) return;   // in a closed row: fitted when it opens
+    t.classList.add('rpfit');
     if (!head || box.scrollWidth <= box.clientWidth) return;
     const two = head.rows.length > 1, names = [...head.rows[two ? 1 : 0].cells].map(c => c.textContent);
     if (two) names.unshift('');   // Player sits in the top header row
@@ -11417,6 +11519,7 @@ async function ssGo(h) {
     if (h.e.vs) {
       PT.vs = seasonList().find(s => s < ptBase()) || '';
       if (!P) PT.player = '|' + h.player.name;
+      FOLD_OPEN.add('players|Compare Seasons');
       if (!PT.vs) toast('No games from last season yet.', 3500);
     }
     if ($('games').hidden) showGames(true); else renderHub();
@@ -11496,6 +11599,8 @@ function ssMark(e, player, root, card) {
   }
   if (!target && card) { marks.push(card); target = card; }
   if (!target) { toast(`${e.name}: not in ${e.season ? 'the Season tab' : 'this game’s report'} yet.`, 3500); return; }
+  for (let d = target.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;   // a folded section
+  if (!$('report').hidden) rpFit();   // its table can be measured now
   if (player && !strong.length) toast(`${player.name} isn’t in that table (it only lists players with enough minutes).`, 4000);
   else if (target === card && card.querySelector('.rpnote') && !card.querySelector('table')) toast('Not in this report yet: see the note on the card.', 3500);
   [...marks, ...strong].forEach(x => { if (x.classList.contains('rpxtra') && !x.closest('table').classList.contains('allcols')) rpCols(x.closest('table'), true); });
@@ -12660,6 +12765,7 @@ function trkOppHTML(O) {
     + `<div class="tkochips">${st.oon.map(j => chip(j, 'tkoc')).join('')}</div>`
     + (st.obench.length ? `<div class="tkobench"><span>Bench</span>${st.obench.map(j => chip(j, 'tkoc b')).join('')}</div>` : '') + '</div>';
 }
+matchMedia('(orientation: portrait)').addEventListener('change', () => { if (TRK) trkRender(); });
 function trkRender() {
   const st = TRK.st, g = TRK.g, d = $('trk'), col = trkCol();
   const ocol = trkCol('ocol');
@@ -12681,7 +12787,10 @@ function trkRender() {
       + `<div><div class="nm">${escH(name)}</div>${meta}</div>` + (t ? '' : `<div class="sc">${pts}</div>`) + '</div>'; };
   const menu = [['box', 'Box Score'], ['plays', 'Plays'], ['roster', 'Roster'], ['set', 'Settings']]
     .map(([k, l]) => `<button data-tk="${k}" aria-label="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${TRK_ICON[k]}</svg>${l}</button>`).join('');
-  d.innerHTML = `<div class="tkturn">Turn sideways to track.<small>Screen not turning? Turn off Rotation Lock.</small><button class="tkbtn" data-tk="exit">‹ Exit</button></div>`
+  // A tour or practice on an upright screen: a small picture of the sideways tracker, not the black "turn sideways" screen
+  const pic = !TRK.mod && matchMedia('(orientation: portrait)').matches && !!document.querySelector('#setupScreen:is([data-step="tour"], [data-step="tracker"])');
+  d.classList.toggle('tkpic', pic); d.style.setProperty('--tkz', innerWidth / 1000);
+  d.innerHTML = (pic ? '' : `<div class="tkturn">Turn sideways to track.<small>Screen not turning? Turn off Rotation Lock.</small><button class="tkbtn" data-tk="exit">‹ Exit</button></div>`)
     + `<div class="tktop"><button class="tkghostbtn" data-tk="exit">‹ Exit</button>${team(0, sn(g, 'A'), T.pts)}`
     + `<div class="tkclock"><div><button id="tkClock" data-tk="clock" aria-label="Game clock, tap to set">${trkFmt(trkMs(st))}</button><button class="q" data-tk="q">${trkQName(st.q)}</button></div>`
     + `<button class="go${st.run ? ' run' : ''}" data-tk="go" data-drop="go" aria-label="${st.run ? 'Pause' : 'Start'} clock">${st.run ? '❚❚' : '▶'}</button></div>`
@@ -13733,7 +13842,7 @@ function seasonHTML() {
   const head = `<div class="rcmp"><table><thead><tr><th><span class="rpteam"><i style="background:${teamColor('A')}"></i>${escH(names.A)}</span></th><th></th>`
     + `<th><span class="rpteam b">${escH(names.B)}<i style="background:${teamColor('B')}"></i></span></th></tr></thead><tbody>`;
   const line = (label, a, b, sub) => `<tr><td class="v">${a}</td><td class="l">${label}${sub ? `<small>${sub}</small>` : ''}</td><td class="v">${b}</td></tr>`;
-  const card = (h, body) => `<div class="rpcard"><h3>${h}</h3>${body}</div>`;
+  const card = (h, body, key) => `<div class="rpcard"${key ? ` data-key="${escAttr(key)}"` : ''}><h3>${h}</h3>${body}</div>`;
   const pg = (v, k) => (k ? (v / k).toFixed(1) : '—');
   const pct = (m, a) => (a ? pct0(m / a) : '—');
 
@@ -14013,15 +14122,14 @@ function seasonHTML() {
   const HEAD = `<div class="rphead"><div><div class="rptitle">Season</div><div class="rpsub">${escH(names.A)} · ${sfActive() ? `${n} of ${ALL.length}` : n} final game${(sfActive() ? ALL.length : n) === 1 ? '' : 's'}`
     + ` · ${nb} with a box score · ${cloud ? 'team cloud' : 'this device only'}</div></div>`
     + (cloud ? '' : `<button class="xl sxl" data-g="sxlsx">Export Season Excel${sfActive() ? '<small>these games only</small>' : ''}</button>`) + '</div>';
-  const body = card('Team Season vs Opponents', team) + card('Pace and Ratings', ratings) + (goalsCard ? card('Season Goals', goalsCard) : '')
-    + (SC_ON ? card('Shot Clock Summary', clock) : '') + card(BY_PER, quarters) + locSeasonHTML(E) + card('Game Log', glog)
-    + (playerNow() ? '' : card('Players: Per Game', players) + (rates ? card('Players: Shooting and Rates', rates) : '')
+  const body = card('Team Season vs Opponents', team, `${W}–${Lo}${Ti ? '–' + Ti : ''}`) + card('Pace and Ratings', ratings, netA == null ? '' : `Net ${sg1(netA)}`) + (goalsCard ? card('Season Goals', goalsCard) : '')
+    + (SC_ON ? card('Shot Clock Summary', clock) : '') + card(BY_PER, quarters) + locSeasonHTML(E) + card('Game Log', glog, `${n} game${n === 1 ? '' : 's'}`)
+    + (playerNow() ? '' : card('Players: Per Game', players, PL.length ? `High ${Math.max(...PL.map(P => P.tot.pts / P.gp)).toFixed(1)} PTS` : '') + (rates ? card('Players: Shooting and Rates', rates) : '')
       + (per ? card('Players: Per 32 and Per 100', per) : '') + (roles ? card('Players: Role Stats', roles) : '') + totals)
     + (canViewPage('advanced') ? card('Advanced: Players', advanced) : '')
     + card('Trends', charts) + (last3 ? card('Last 3 Games vs Season', last3) : '');
-  const jumps = [...body.matchAll(/<(h3|summary)>(.*?)<\/\1>/g)].map(m => `<button type="button" data-do="sjump">${m[2]}</button>`).join('');
   return scWords(HEAD
-    + fbar + own + `<nav class="scjump" aria-label="Jump to">${jumps}</nav>` + body
+    + fbar + own + body
     + `<div class="rpcard">${gloss}</div>`
     + (cloud ? '<p class="rpnote">Season numbers combine every final game in the team cloud. ' : '<p class="rpnote">Season numbers add up every final game on this device, imported or tracked here. ')
     + 'Tap a stat with a dotted underline to see what it means.</p>');
@@ -14202,6 +14310,7 @@ function seasonDraw(el) {
     t.tBodies[0].querySelectorAll('tr').forEach(tr => [...tr.cells].slice(1).forEach((td, i) => { td.dataset.l = names[i] + (two && i >= 3 ? ', last 3' : ''); }));
   });
   tagGlossary(el);
+  foldCards(el, 'season');
 }
 // Season tab: glossary taps, and the trend charts' hover/tap readout
 function redrawSeason() { const el = $('sView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; seasonDraw(el); sc.scrollTop = y; }
@@ -14444,7 +14553,7 @@ function lineupsHTML() {
     + '<p class="gnote">Lineups come from each game&rsquo;s plays in the Stat Tracker (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
     + 'Short stretches swing wildly: check minutes together first.</p>';
 }
-function renderLineups() { const el = $('lView'); el.innerHTML = lineupsHTML(); tagGlossary(el); }
+function renderLineups() { const el = $('lView'); el.innerHTML = lineupsHTML(); tagGlossary(el); foldCards(el, 'lineups'); }
 function redrawLineups() { const el = $('lView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderLineups(); sc.scrollTop = y; }
 $('lView').addEventListener('click', e => {
   if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
@@ -14757,7 +14866,7 @@ function groupsHTML() {
     + '<p class="gnote">Groupings come from each game&rsquo;s plays in the Stat Tracker (who was on the floor for every play). The filters are the Season tab&rsquo;s. '
     + 'Short stretches swing wildly: check possessions first.</p>';
 }
-function renderGroups() { const el = $('gView'); el.innerHTML = groupsHTML(); tagGlossary(el); }
+function renderGroups() { const el = $('gView'); el.innerHTML = groupsHTML(); tagGlossary(el); foldCards(el, 'groups'); }
 function redrawGroups() { const el = $('gView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderGroups(); sc.scrollTop = y; }
 $('gView').addEventListener('click', e => {
   if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
@@ -14814,6 +14923,7 @@ const prStep = clock => PR.chunk * (clock === 'game' && RP_PHONE.matches ? 4 : 1
 const prEdges = clock => { const e = [], cap = (clock === 'stint' ? 1 : 3) * GAME_MIN * 15; for (let x = prStep(clock); x <= cap; x += prStep(clock)) e.push(x); return e; };
 const prMin = sec => { const m = sec / 60; return Number.isInteger(m) ? String(m) : m.toFixed(1); };   // 90 s → "1.5"
 const PR_MIN_SEASON = 180, PR_MIN_GAME = 60, PR_MIN_ROW = 120, PR_SURE = 180, PR_DROP = -0.15;
+const PR_DROP_SEC = 3600;   // any team: a sample size. Over several games, under an hour on the floor is too little to call a drop-off
 const prStart = (clock, k) => (k ? prMin(prEdges(clock)[k - 1]) : '0');   // a bucket's first minute
 const prLabels = clock => { const e = prEdges(clock); return [...e.map((s, k) => `${prStart(clock, k)}–${prMin(s)}`), `${prMin(e[e.length - 1])}+`]; };
 const prBucket = (clock, s) => { const e = prEdges(clock); let k = 0; while (k < e.length && s >= e[k]) k++; return k; };
@@ -14895,10 +15005,11 @@ function prCells(u, S, min, base) {   // base: whose average to compare with (hi
   });
   const shown = cells.map((c, k) => k).filter(k => cells[k].v != null);
   const best = shown.length > 1 ? shown.reduce((a, k) => (cells[k].g > cells[a].g ? k : a)) : null;
-  const drop = best == null ? null : shown.find(k => k > best && cells[k].g <= PR_DROP);
+  const thin = !!u.games && u.games.size > 1 && u.sec < PR_DROP_SEC;
+  const drop = best == null || thin ? null : shown.find(k => k > best && cells[k].g <= PR_DROP);
   // a % of a small usual reads as +944%: the whole row then shows the plain gap
   const pct = pctMode && avg >= S[5] && shown.every(k => Math.abs(cells[k].d) <= 1);
-  return { avg, pctMode, pct, cells, best, drop: drop == null ? null : drop };
+  return { avg, pctMode, pct, cells, best, thin, drop: drop == null ? null : drop };
 }
 // A cell's value, and its gap from their average, as text
 const prTxt = (S, r, c) => (PR.show === 'raw' ? prFmt(S, c.v) : prGap(S, r, c));
@@ -14914,7 +15025,7 @@ const prTint = c => (c.v == null || !prKind(c) ? '' : ` style="background:${tokA
 function prSay(r, clock) {
   const shown = r.cells.map((c, k) => k).filter(k => r.cells[k].v != null);
   const mins = k => { const m = prStart(clock, k); return `${m} minute${m === '1' ? '' : 's'}`; };
-  if (shown.length < 3) return 'Not enough minutes yet';
+  if (shown.length < 3 || r.thin) return 'Not enough minutes yet';
   if (r.drop != null) return `Drops off after ${mins(r.drop)}`;
   if (prKind(r.cells[shown[0]]) < 0) { const k = shown.find(i => prKind(r.cells[i]) >= 0); if (k != null) return `Starts slow, first ${mins(k)}`; }
   if (prKind(r.cells[r.best]) > 0 && shown.indexOf(r.best) >= shown.length / 2) return `Gets better after ${mins(r.best)}`;
@@ -15009,7 +15120,7 @@ function productionHTML() {
   return head + fbar + prodHTML(G, PR_MIN_SEASON, false, focus)
     + `<p class="gnote">From each game&rsquo;s plays in the Stat Tracker. Since check-in starts over each time they come back in and at halftime${PERIODS === 2 ? '' : ' (not at a quarter break)'}. The filters are this tab&rsquo;s own, like the Season tab&rsquo;s.</p>`;
 }
-function renderProduction() { const el = $('xView'); el.innerHTML = productionHTML(); tagGlossary(el); }
+function renderProduction() { const el = $('xView'); el.innerHTML = productionHTML(); tagGlossary(el); foldCards(el, 'prod'); }
 function redrawProduction() { const el = $('xView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderProduction(); sc.scrollTop = y; }
 $('xView').addEventListener('change', e => {   // the Stat dropdown
   if (e.target.dataset.prsel) { prClick({ dataset: { pr: e.target.dataset.prsel, v: e.target.value } }); redrawProduction(); }
@@ -15101,7 +15212,7 @@ function endgameHTML() {
       + '</tbody></table></div></div>').join('');
   return head + fbar + pick + go + lists + `<p class="gnote"><b>Expect</b> = what to count on late: their late plays blended with their whole-game rate. Lists are ordered by it. Grey = under ${EG_MIN} late tries, too few to tell on its own.</p>`;
 }
-function renderEndgame() { const el = $('eView'); el.innerHTML = endgameHTML(); tagGlossary(el); }
+function renderEndgame() { const el = $('eView'); el.innerHTML = endgameHTML(); tagGlossary(el); foldCards(el, 'endgame'); }
 function redrawEndgame() { const el = $('eView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderEndgame(); sc.scrollTop = y; }
 $('eView').addEventListener('click', e => {
   if (e.target.classList.contains('glpop')) { e.target.remove(); return; }
@@ -15506,7 +15617,7 @@ function rtSave(name) {
   for (const [k, g] of Object.entries(RT.grid)) if (g.some(Boolean)) grid[k] = g.map(x => (x ? 1 : 0)).join('');
   for (const [k, c] of Object.entries(RT.cpos)) if (c.some(Boolean)) cpos[k] = c.map(x => x || 0).join('');   // "0" = his usual position
   all[name] = { grid, cpos, pos: RT.own, out: RT.out, goal: RT.goal, lock: RT.lock, starters: RT.starters, at: Date.now() };
-  if (lsPut(lvKey(RT_PLANS_KEY), all)) { RT.plan = name; toast(`Saved “${name}” on this device.`, 2500); }
+  if (lsPut(lvKey(RT_PLANS_KEY), all)) { RT.plan = name; RT.typed = null; toast(`Saved “${name}” on this device.`, 2500); }
   else toast('This device wouldn’t save it (private browsing?).', 4000);
 }
 function rtLoad(name) {
@@ -15517,7 +15628,7 @@ function rtLoad(name) {
   for (const [k, s] of Object.entries(x.cpos || {})) cpos[k] = Array.from({ length: N }, (_, m) => { const v = Number(String(s)[m]); return v >= 1 && v <= 5 ? v : 0; });
   for (const [k, v] of Object.entries(x.pos || {})) if ([1, 2, 3, 4, 5].includes(v)) pos[k] = v;
   Object.assign(RT, { grid, pos, own: { ...pos }, cpos, out: Array.isArray(x.out) ? x.out.map(String) : [], goal: RT_GOALS.some(g => g[0] === x.goal) ? x.goal : 'net',
-    lock: x.lock === true, starters: Array.isArray(x.starters) ? x.starters.map(String).slice(0, 5) : [], stSet: !!(x.starters || []).length, plan: name, note: '', auto: false, rebuild: false });
+    lock: x.lock === true, starters: Array.isArray(x.starters) ? x.starters.map(String).slice(0, 5) : [], stSet: !!(x.starters || []).length, plan: name, typed: null, note: '', auto: false, rebuild: false });
 }
 // Every player gets a position and a row; Normal / Build for Me run when asked (RT.rebuild), and Normal the first time the tab has players
 function rtFill(D) {
@@ -15591,7 +15702,7 @@ function rotationHTML() {
   // the Normal rotation, to show what the coach's changes do (score bar, vs Normal, the dots on changed boxes)
   const NG = rtNormal(D, RT.out, RT.lock ? rtPosAt : null, rtStarters()), S0 = rtSim(D, NG), same = D.list.every(p => NG[p.key].every((x, m) => x === !!RT.grid[p.key][m]));
   const dTxt = (x, cls) => { const r = Math.round(x * 10) / 10; return r ? `<span class="${cls || 'rtd'}" style="color:var(${r > 0 ? '--success' : '--danger'})">${r > 0 ? '+' : ''}${r.toFixed(1)}</span>` : `<span class="${cls || 'rtd'}">0.0</span>`; };
-  const pmStyle = x => ` style="background:${tokA(x >= 0 ? '--success' : '--danger', Math.min(0.5, 0.12 + Math.abs(x) / 6).toFixed(2))}"`;
+  const pmBg = x => `;background:${tokA(x >= 0 ? '--success' : '--danger', Math.min(0.5, 0.12 + Math.abs(x) / 6).toFixed(2))}`;
   // ---- the controls: one line that sums up the setup (tap it for the setup sheet), then where the chart starts from ----
   const chip = (k, val, l, on) => `<button class="sfchip${on ? ' on' : ''}" data-rt="${k}" data-v="${val}">${l}</button>`;
   const nm = k => escH(D.P.get(k).name), outNames = RT.out.filter(k => D.P.has(k)).map(nm);
@@ -15642,7 +15753,7 @@ function rotationHTML() {
     : cols.some(posBad) ? '<p class="rpnote rtwarn">Position lock: the red minutes have two players at the same position. Tap Normal or Build for Me, or swap them.</p>' : '';
   const pms = S.runs.map(r => ({ key: r.key, from: Math.max(a, r.from), to: Math.min(b, r.to) })).filter(r => r.to > r.from).map(r => {
     const t = S.sum(r.from, r.to), pm = t.pf - t.pa;
-    return `<td colspan="${r.to - r.from}" class="rtpm${qs(r.from)}"${r.key ? pmStyle(pm) + ` data-rtpm="${r.from}-${r.to}" title="${sg(pm)}: tap for this group"` : ''}>${r.key ? (r.to - r.from > 1 ? sg(pm) : '&middot;') : '&mdash;'}</td>`;
+    return `<td colspan="${r.to - r.from}" style="grid-column:span ${r.to - r.from}${r.key ? pmBg(pm) : ''}" class="rtpm${qs(r.from)}"${r.key ? ` data-rtpm="${r.from}-${r.to}" title="${sg(pm)}: tap for this group"` : ''}>${r.key ? (r.to - r.from > 1 ? sg(pm) : '&middot;') : '&mdash;'}</td>`;
   }).join('');
   let pmNote = '';   // a tapped Lineup +/- stretch: who the 5 are and what they're expected to do
   if (RT.pm) {
@@ -15656,7 +15767,7 @@ function rotationHTML() {
     + (qv != null ? `<span><b>${periodLabel(qv + 1)}</b> ${n1(S.q[qv].pf)}&ndash;${n1(S.q[qv].pa)} <b style="${col(pmOf(S.q[qv]))}">${sg(pmOf(S.q[qv]))}</b></span>` : '')
     + `<button class="sfchip rtundo" data-rt="undo" data-v=""${RT_HIST.length ? '' : ' disabled'}>&#8630; Undo</button></div>`;
   const show = `<div class="seg prseg rtqtabs${PERIODS === 2 ? ' rthalftabs' : ''}">${rtParts().map(x => chip('view', x.id, x.label, V.id === x.id)).join('')}</div>`;
-  const chart = `<div class="rpcard"><h3>Rotation Chart</h3>${bar}${show}${RT.warn ? `<p class="rpnote rtwarn">${RT.warn}</p>` : ''}${badNote}${pmNote}${lockNote}<div class="tscroll rtscroll"><table class="stbl rtgrid${PERIODS === 2 ? ' rthalf' : ''}" style="--rtn:${cols.length}">${thead}<tbody>${rows}</tbody>`
+  const chart = `<div class="rpcard"><h3>Rotation Chart</h3>${bar}${show}${RT.warn ? `<p class="rpnote rtwarn">${RT.warn}</p>` : ''}${badNote}${pmNote}${lockNote}<div class="tscroll rtscroll"><table class="stbl rtgrid${PERIODS === 2 ? ' rthalf' : ''}${cols.length <= 10 ? ' rtbig' : ''}" style="--rtn:${cols.length}">${thead}<tbody>${rows}</tbody>`
     + `<tfoot><tr><td class="rtnm">On the floor</td>${cnt}<td class="rtmin"></td></tr><tr><td class="rtnm">Lineup +/-</td>${pms}<td class="rtmin"></td></tr></tfoot></table></div>${key}`
     + '<p class="rpnote">Tap a box for that minute: swap someone in, change the position, or take the player out. Drag along a row to sub several minutes at once. Tap a name for that player. A red number under the chart = not exactly 5 on the floor (or, with Position lock, two at one position): tap it to see why. Lineup +/- = what each group of 5 is expected to do (a dot = 1 minute): tap one to see the 5.</p></div>';
   // ---- the sheet: a minute, a player, or the setup (a bottom sheet on a phone, a card in the middle on bigger screens) ----
@@ -15705,12 +15816,12 @@ function rotationHTML() {
       + `<div class="rtshl">Build for Me aims for</div><select class="sfsel" data-rtsel="goal" aria-label="Goal for Build for Me">${RT_GOALS.map(([g, l]) => `<option value="${g}"${RT.goal === g ? ' selected' : ''}>${l}</option>`).join('')}</select>`
       + `<div class="rtshl">Position lock</div><div class="seg prseg">${chip('lock', '0', 'Off: any mix', !RT.lock)}${chip('lock', '1', 'On: one of each 1&ndash;5', RT.lock)}</div>`
       + `<div class="rtshl">Sort players by</div><select class="sfsel" data-rtsel="sort" aria-label="Sort the players">${[['min', 'Usual minutes'], ['start', 'Starters first'], ['pos', 'Position (1&ndash;5)'], ['plan', 'Minutes in this plan'], ['name', 'Name']].map(([y, l]) => `<option value="${y}"${RT.sort === y ? ' selected' : ''}>${l}</option>`).join('')}</select>`
-      + `<div class="rtshl">Plans on this device</div><div class="gtags"><input class="sfsel rtname" id="rtName" maxlength="40" placeholder="vs East" value="${escAttr(RT.plan)}" aria-label="Plan name">${chip('save', '', 'Save', false)}`
+      + `<div class="rtshl">Plans on this device</div><div class="gtags"><input class="sfsel rtname" id="rtName" maxlength="40" placeholder="vs East" value="${escAttr(RT.typed ?? RT.plan)}" aria-label="Plan name">${chip('save', '', 'Save', false)}`
       + (names.length ? `<select class="sfsel" data-rtsel="load" aria-label="Saved plans"><option value="">Open a saved plan&hellip;</option>${names.map(n => `<option value="${escAttr(n)}">${escH(n)}</option>`).join('')}</select>` : '')
       + (RT.plan && plans[RT.plan] ? chip('del', '', 'Delete This Plan', false) : '') + '</div>'
       + `<div class="gtags" style="margin-top:14px">${chip('clear', '', 'Clear the Chart', false)}</div>`;
   }
-  const sheetHTML = sheet ? `<div class="rtsheetbg" data-rt="close" data-v=""><div class="rtsheet" role="dialog" aria-modal="true" aria-label="${SH.t === 'set' ? 'Set up' : 'Details'}">${sheet}</div></div>` : '';
+  const sheetHTML = sheet ? `<div class="rtsheetbg" data-rt="close" data-v=""><div class="rtsheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="${SH.t === 'set' ? 'Set up' : 'Details'}">${sheet}</div></div>` : '';
   // ---- the expected score and player lines ----
   // the same numbers for the Normal rotation, to show what the coach's changes do (no column while the chart is Normal)
   const tr = (l, t, t0, sum) => { const pm = t.pf - t.pa; return `<tr${sum ? ' class="rtsum"' : ''}><td class="luname">${l}</td><td>${n1(t.pf)}</td><td>${n1(t.pa)}</td><td style="color:var(${pm >= 0 ? '--success' : '--danger'})">${sg(pm)}</td>`
@@ -15733,8 +15844,9 @@ function rotationHTML() {
     + D.list.map(p => ({ p, L: S.line[p.key][li], L0: pl0(p.key) })).filter(x => x.L.min > 0 || (!same && x.L0.min > 0))
       .map(x => `<tr><td class="luname">${escH(x.p.name)}</td>${line(x.L, x.L0)}</tr>`).join('') + `<tr class="rtsum"><td class="luname">Total</td>${line(tot)}</tr></tbody></table></div>`
     + `<p class="rpnote">Whole game: each player&rsquo;s own rates per minute in these games, times how fresh the player is that minute. These lines come from each player, the score above from each group of 5, so the points needn&rsquo;t match exactly.${same ? '' : ' The small colored number under MIN, PTS and GmSc = the change from your Normal rotation.'}</p></div>`;
-  const help = '<div class="rpcard"><h3>How to Use This Tab</h3><ol class="rthelp"><li><b>Set up.</b> Tap the line at the top: who&rsquo;s out tonight, which games to learn from, Position lock, sort, and saved plans.</li><li><b>Start.</b> The chart opens on your <b>Normal</b> rotation: who usually plays each minute. Or tap <b>Build for Me</b> for one built from the stats. Tap a name to make that player a starter: 5 starters open ${RT_OPEN}.</li><li><b>Change a minute.</b> Tap a box. You&rsquo;ll see who could swap in, best first, with what each changes in the expected game; or change the position played; or take the player out. Drag along a row to sub several minutes at once.</li><li><b>Read it.</b> The bar over the chart shows the expected game and <b>vs Normal</b> (what your changes gain or cost) as you go; a dot marks each box changed from Normal. <b>Undo</b> is in the bar.</li><li><b>Save.</b> In the setup: type a name and tap <b>Save</b>. Plans stay on this device.</li><li><b>Use it in the game.</b> At the top, pick the game and tap <b>Save</b>: the Stat Tracker shows each sub when the clock gets there, under your name.</li></ol><p class="rpnote">The number in a box = the position played that minute. Striped boxes = past the player&rsquo;s usual drop-off. Differences under about 0.5 are too close to call.</p></div>';
-  return head + rtSubsCard() + ctrl + chart + team + players + help + sheetHTML
+  const help = '<details class="dmore"><summary>How to Use This Tab</summary><div class="rpcard"><ol class="rthelp"><li><b>Set up.</b> Tap the line at the top: who&rsquo;s out tonight, which games to learn from, Position lock, sort, and saved plans.</li><li><b>Start.</b> The chart opens on your <b>Normal</b> rotation: who usually plays each minute. Or tap <b>Build for Me</b> for one built from the stats. Tap a name to make that player a starter: 5 starters open ' + RT_OPEN + '.</li><li><b>Change a minute.</b> Tap a box. You&rsquo;ll see who could swap in, best first, with what each changes in the expected game; or change the position played; or take the player out. Drag along a row to sub several minutes at once.</li><li><b>Read it.</b> The bar over the chart shows the expected game and <b>vs Normal</b> (what your changes gain or cost) as you go; a dot marks each box changed from Normal. <b>Undo</b> is in the bar.</li><li><b>Save.</b> In the setup: type a name and tap <b>Save</b>. Plans stay on this device.</li><li><b>Use it in the game.</b> In the <b>Game</b> card, pick the game and tap <b>Save</b>: the Stat Tracker shows each sub when the clock gets there, under your name.</li></ol><p class="rpnote">The number in a box = the position played that minute. Striped boxes = past the player&rsquo;s usual drop-off. Differences under about 0.5 are too close to call.</p></div></details>';
+  const gameCard = rtSubsCard(), phone = matchMedia('(max-width: 600px)').matches;
+  return head + (phone ? ctrl + chart + gameCard : gameCard + ctrl + chart) + team + players + help + sheetHTML
     + '<p class="gnote">Built from each game’s plays in the Stat Tracker, so it only knows what happened in these games. Plans stay on this device.</p>';
 }
 function renderRotation() {
@@ -15745,7 +15857,10 @@ function renderRotation() {
 }
 function redrawRotation() {
   const el = $('rView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop, g = el.querySelector('.rtscroll'), x = g ? g.scrollLeft : 0;
+  const sh = el.querySelector('.rtsheet'), sy = sh ? sh.scrollTop : 0;
   renderRotation(); sc.scrollTop = y;
+  const sh2 = el.querySelector('.rtsheet');
+  if (sh2) { sh2.scrollTop = sy; sh2.focus({ preventScroll: true }); }   // a tap inside keeps its place; Escape needs the focus here
   const g2 = el.querySelector('.rtscroll');
   if (g2) g2.scrollLeft = x;
 }
@@ -15819,7 +15934,7 @@ $('rView').addEventListener('click', e => {
       subPlanSave(subKey(rtGame()), k === 'send' ? grid : null, names).then(redrawRotation);
     }
     else if (k === 'save') rtSave(($('rView').querySelector('#rtName') || {}).value);
-    else if (k === 'del' && RT.plan) askSure(`Delete the plan “${RT.plan}” from this device?`).then(ok => { if (!ok) return; const all = rtPlans(); delete all[RT.plan]; lsPut(lvKey(RT_PLANS_KEY), all); RT.plan = ''; redrawRotation(); });
+    else if (k === 'del' && RT.plan) askSure(`Delete the plan “${RT.plan}” from this device?`).then(ok => { if (!ok) return; const all = rtPlans(); delete all[RT.plan]; lsPut(lvKey(RT_PLANS_KEY), all); RT.plan = ''; RT.typed = null; redrawRotation(); });
     return redrawRotation();
   }
   const r = e.target.closest('[data-r]');
@@ -15827,6 +15942,7 @@ $('rView').addEventListener('click', e => {
   if (r.dataset.r === 'gl') return showGlossaryTip(r.dataset.gl, $('rView'), '');
   if (r.dataset.r === 'glclose') { const p = $('rView').querySelector('.glpop'); if (p) p.remove(); }
 });
+$('rView').addEventListener('input', e => { if (e.target.id === 'rtName') RT.typed = e.target.value; });   // every tap redraws the sheet
 $('rView').addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (sfApply(t.id, t.value)) return redrawRotation();
@@ -15942,7 +16058,7 @@ function playersTabHTML() {
   const pg = v => (v / gp).toFixed(1);
   const tile = (label, val, cls) => `<div class="pvt${cls ? ' ' + cls : ''}"><b>${val}</b><span>${label}</span></div>`;
   const cnt = (label, v, cls) => tile(label, `${pg(v)}<small>${v} total</small>`, cls);   // per game, total under it
-  const card = (title, tiles, txt) => `<div class="rpcard"><h3>${title}</h3><div class="pvgrid">${tiles.join('')}</div>${txt ? `<p class="rpnote">${txt}</p>` : ''}</div>`;
+  const card = (title, tiles, txt, key) => `<div class="rpcard"${key ? ` data-key="${escAttr(key)}"` : ''}><h3>${title}</h3><div class="pvgrid">${tiles.join('')}</div>${txt ? `<p class="rpnote">${txt}</p>` : ''}</div>`;
   const noteCard = (title, txt) => `<div class="rpcard"><h3>${title}</h3><div class="rpnote" style="margin:0">${txt}</div></div>`;
   const plays = y => n0(y.fga) + 0.44 * n0(y.fta) + n0(y.tov);
   // Started? From each game's play-by-play (its first 5 on the floor); games without one are left out of the count
@@ -15957,12 +16073,11 @@ function playersTabHTML() {
   const gsOf = G.map(gameScoreOf), gsTot = gsOf.reduce((s, v) => s + v, 0), bestI = gsOf.indexOf(Math.max(...gsOf));
   const pmG = G.filter(p => p.pm != null), pmSum = pmG.reduce((s, p) => s + n0(p.pm), 0);
   const effG = G.filter(p => p.eff != null);
-  const vs = p => { const e = BX[p.gi]; return `vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)}`; };
+  const vs = p => { const e = BX[p.gi]; return `vs ${escH(tn(e.g).B)} · <span style="white-space:nowrap">${fmtDate(e.g.created)}</span>`; };
   let h = `<div class="pvhead">${devFrom('players', PT.player) ? '<button class="glback" data-y="devback">‹ Development</button> ' : ''}${playerNow() ? '' : '<button class="glback" data-y="pick" data-v="">‹ All Players</button>'}<div class="pvname">${sPName(P)}</div><button class="sopen" data-y="sum" data-v="${escAttr(sfPlayerKey(P))}">Share Summary</button>`
     + `<div class="rpnote" style="margin:2px 0 0">${gp} game${gp === 1 ? '' : 's'} · ${sMM(x.min / gp)} per game (${sMM(x.min)} in all)`
-    + (starts + bench ? ` · ${starts} start${starts === 1 ? '' : 's'}, ${bench} off the bench${unk ? ` (${unk} game${unk === 1 ? '' : 's'} without a play-by-play)` : ''}` : '') + '</div></div>';
-  h += ptVsHTML(EVERY, P.name);
-  h += locPlayerHTML(E, P.name);
+    + (starts + bench ? ` · ${starts} start${starts === 1 ? '' : 's'}, ${bench} off the bench${unk ? ` (${unk} game${unk === 1 ? '' : 's'} without a play-by-play)` : ''}` : '') + '</div>'
+    + `<div class="ptkeys">${[['PTS', x.pts], ['REB', x.oreb + x.dreb], ['AST', x.ast]].map(([l, v]) => `<div><b>${pg(v)}</b><span>${l}</span></div>`).join('')}</div></div>`;
   // ---- Box score ----
   h += card('Box Score (Per Game)', [tile('MIN', `${sMM(x.min / gp)}<small>${sMM(x.min)} total</small>`), cnt('PTS', x.pts), cnt('REB', x.oreb + x.dreb), cnt('OREB', x.oreb), cnt('DREB', x.dreb),
     cnt('AST', x.ast), cnt('TOV', x.tov), cnt('STL', x.stl), cnt('BLK', x.blk), cnt('PF', x.pf),
@@ -15976,20 +16091,22 @@ function playersTabHTML() {
     ? card('Shooting', [tile('FG', mk(x.fgm, x.fga)), tile('2P', mk(x.fgm - x.tpm, x.fga - x.tpa)), tile('3P', mk(x.tpm, x.tpa)), tile('FT', mk(x.ftm, x.fta)),
       tile('eFG%', pct0(dv(x.fgm + 0.5 * x.tpm, x.fga))), tile('TS%', pct0(dv(x.pts, 2 * (x.fga + 0.44 * x.fta)))), tile('PTS/shot', dec2(dv(2 * x.fgm + x.tpm, x.fga))),
       tile('3PA rate', pct0(dv(x.tpa, x.fga))), tile('FT rate', dec2(dv(x.fta, x.fga)))],
-      'Makes-attempts per game, with the totals and % under them. The rates are over all these games.')
+      'Makes-attempts per game, with the totals and % under them. The rates are over all these games.', x.fga ? `${pct0(x.fgm / x.fga)} FG` : '')
     : noteCard('Shooting', 'No shots or free throws in these games.');
+  h += locPlayerHTML(E, P.name);
+  h += ptVsHTML(EVERY, P.name);
   // ---- Game Score ----
   const gsAvg = gsTot / gp, l3 = gp >= 4 ? gsOf.slice(-3).reduce((s, v) => s + v, 0) / 3 : null;
   h += card('Game Score', [tile('Game Score', `${r1(gsAvg)}<small>per game</small>`, gsAvg >= 10 ? 'good' : gsAvg < 0 ? 'bad' : ''),
     tile('per 32', ok ? r1((gsTot * 1920) / x.min) : '—'),
     tile('Best game', `${r1(gsOf[bestI])}<small>${vs(G[bestI])}</small>`, 'good'),
     ...(l3 == null ? [] : [tile('Last 3 games', `${r1(l3)}<small>${l3 > gsAvg + 0.05 ? 'above' : l3 < gsAvg - 0.05 ? 'below' : 'about'} their average</small>`, l3 > gsAvg + 0.05 ? 'good' : l3 < gsAvg - 0.05 ? 'bad' : '')])],
-    `About 10 is a good game, 15+ a great one, below 0 a rough one. Per-32 needs 10:00 or more in all.${l3 == null ? '' : ' Last 3 games = the average of the last 3 games played here.'}`);
+    `About 10 is a good game, 15+ a great one, below 0 a rough one. Per-32 needs 10:00 or more in all.${l3 == null ? '' : ' Last 3 games = the average of the last 3 games played here.'}`, `${r1(gsAvg)} per game`);
   // ---- Rates (10:00+ in all, as on the Season tab) ----
   if (ok) {
     const p32 = v => r1((v * 1920) / x.min);
     h += card('Per 32 Minutes', [tile('PTS/32', p32(x.pts)), tile('REB/32', p32(x.oreb + x.dreb)), tile('AST/32', p32(x.ast)), tile('STK/32', p32(x.stl + x.blk)),
-      tile('PF/32', p32(x.pf)), tile('+/-/32', sg1((pmSum * 1920) / x.min), gb(pmSum))]);
+      tile('PF/32', p32(x.pf)), tile('+/-/32', sg1((pmSum * 1920) / x.min), gb(pmSum))], '', `${p32(x.pts)} PTS`);
     // Each game's share of what was there while he was on the floor (estimated from his minutes), added up: the Season tab's way
     const av = { poss: 0, orb: 0, drb: 0, astD: 0, stl: 0, blk: 0 };
     G.forEach(p => {
@@ -15999,7 +16116,7 @@ function playersTabHTML() {
     });
     const p100 = v => r1(dv(100 * v, av.poss));
     if (av.poss > 0) h += card('Per 100 Possessions', [tile('Poss', Math.round(av.poss)), tile('PTS/100', p100(x.pts)), tile('REB/100', p100(x.oreb + x.dreb)),
-      tile('AST/100', p100(x.ast)), tile('TOV/100', p100(x.tov)), tile('STK/100', p100(x.stl + x.blk))]);
+      tile('AST/100', p100(x.ast)), tile('TOV/100', p100(x.tov)), tile('STK/100', p100(x.stl + x.blk))], '', `${p100(x.pts)} PTS`);
     const teamSec = BX.reduce((s, e) => s + boxSec(e.box), 0), uS = sumSide(BX.map(e => e.box.us));
     const usg = teamSec && plays(uS) ? (plays(x) * (teamSec / 5)) / (x.min * plays(uS)) : null;
     h += card('Usage and Roles', [tile('USG%', pct0(usg)), tile('OREB%', pct0(dv(x.oreb, av.orb))), tile('DREB%', pct0(dv(x.dreb, av.drb))), tile('AST%', pct0(dv(x.ast, av.astD))),
@@ -16047,20 +16164,20 @@ function playersTabHTML() {
       + '</tbody></table></div><p class="rpnote">Most-used groups of 5 with this player in these games (the other four shown). Small samples swing a lot. See every lineup on the Lineups tab.</p></div>';
   }
   // ---- Game log (newest first) ----
-  h += `<div class="rpcard"><h3>Game Log</h3><div class="tscroll"><table class="stbl ptlog rowopen"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>Start</th>`
+  h += `<div class="rpcard" data-key="${gp} game${gp === 1 ? '' : 's'}"><h3>Game Log</h3><div class="tscroll"><table class="stbl ptlog rowopen"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>Start</th>`
     + '<th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STK</th><th>TOV</th><th>FG</th><th>3P</th><th>FT</th><th>+/-</th><th>Game Score</th><th></th></tr></thead><tbody>'
     + G.map((p, i) => i).reverse().map(i => {
       const p = G[i], e = BX[p.gi], gs = gsOf[i], tag = [SITE_LBL[e.g.site], e.g.playoff ? 'Playoffs' : ''].filter(Boolean).join(' · ');
       return `<tr${i === bestI ? ' class="ptbest"' : ''}><td>${fmtDate(e.g.created)}</td><td style="text-align:left">${escH(tn(e.g).B)}${tag ? `<small style="display:block;opacity:.75">${tag}</small>` : ''}</td>`
-        + `<td><b class="nm ${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td><td>${started[i] == null ? '—' : started[i] ? 'Yes' : 'Bench'}</td>`
-        + `<td>${sMM(n0(p.min))}</td><td><b>${n0(p.pts)}</b></td><td>${n0(p.oreb) + n0(p.dreb)}</td><td>${n0(p.ast)}</td><td>${n0(p.stl) + n0(p.blk)}</td><td>${n0(p.tov)}</td>`
-        + `<td>${n0(p.fgm)}-${n0(p.fga)}</td><td>${n0(p.tpm)}-${n0(p.tpa)}</td><td>${n0(p.ftm)}-${n0(p.fta)}</td><td class="${p.pm == null ? '' : gb(n0(p.pm))}">${p.pm == null ? '—' : sgn(n0(p.pm))}</td>`
-        + `<td class="${gs >= 10 ? 'good' : gs < 0 ? 'bad' : ''}"><b>${r1(gs)}</b>${i === bestI ? ' ★' : ''}</td>`
+        + `<td><b class="nm ${e.res === 'W' ? 'good' : e.res === 'L' ? 'bad' : ''}">${e.res}</b> ${e.pts[0]}–${e.pts[1]}</td><td data-l="Start">${started[i] == null ? '—' : started[i] ? 'Yes' : 'Bench'}</td>`
+        + `<td data-l="MIN">${sMM(n0(p.min))}</td><td data-l="PTS"><b>${n0(p.pts)}</b></td><td data-l="REB">${n0(p.oreb) + n0(p.dreb)}</td><td data-l="AST">${n0(p.ast)}</td><td data-l="STK">${n0(p.stl) + n0(p.blk)}</td><td data-l="TOV">${n0(p.tov)}</td>`
+        + `<td data-l="FG">${n0(p.fgm)}-${n0(p.fga)}</td><td data-l="3P">${n0(p.tpm)}-${n0(p.tpa)}</td><td data-l="FT">${n0(p.ftm)}-${n0(p.fta)}</td><td data-l="+/-" class="${p.pm == null ? '' : gb(n0(p.pm))}">${p.pm == null ? '—' : sgn(n0(p.pm))}</td>`
+        + `<td data-l="Game Score" class="${gs >= 10 ? 'good' : gs < 0 ? 'bad' : ''}"><b>${r1(gs)}</b>${i === bestI ? ' ★' : ''}</td>`
         + `<td>${cloud ? `<button class="sopen" data-y="open" data-id="${escAttr(e.key)}" data-v="${escAttr(sfPlayerKey(p))}">Open</button>` : `<button class="sopen" data-g="dash" data-k="${e.key}">Open</button>`}</td></tr>`;
     }).join('') + '</tbody></table></div>'
-    + `<p class="rpnote">Every game played in this list, newest first. ★ = best Game Score. Start: from the play-by-play (— without one). `
+    + `<p class="rpnote">Games played, newest first. ★ = best Game Score. Start: from the play-by-play (— without one). `
     + `${cloud ? 'Tap a game to open its report, on their By Player page.' : 'Tap a game to open its Dashboard (its Coaches Report is there).'}</p></div>`;
-  return head + fbar + h + '<p class="gnote">The filters are the Season tab&rsquo;s (its Player filter isn&rsquo;t used here). Tap a stat with a dotted underline to see what it means.</p>';
+  return head + fbar + h + `<p class="gnote">${playerNow() ? '' : 'The filters are shared with the Season tab. '}Tap a stat with a dotted underline to see what it means.</p>`;
 }
 // Share summary: one player's season in plain text (Share sheet or copy), the numbers from his page. Text only, no image.
 function playerSummaryText(pk) {
@@ -16091,7 +16208,11 @@ function sharePlayerSummary(pk) {
   if (navigator.share) navigator.share({ text }).catch(err => { if (err.name !== 'AbortError') copy(); });
   else copy();
 }
-function renderPlayersTab() { const el = $('yView'); el.innerHTML = playersTabHTML(); tagGlossary(el); }
+function renderPlayersTab() {
+  const el = $('yView'); el.innerHTML = playersTabHTML();
+  tagGlossary(el);
+  if (el.querySelector('.pvhead')) foldCards(el, 'players');
+}
 function redrawPlayersTab() { const el = $('yView'), sc = el.closest('#coachHome') || $('games'), y = sc.scrollTop; renderPlayersTab(); sc.scrollTop = y; }
 // A coach's phone: open that game's report on this player's By Player page
 async function coachOpenPlayer(id, pk, btn) {
@@ -16697,14 +16818,17 @@ function locBestWorst(list) {
   const Z = locZoneStats(list), L = LOC_ZONES.filter(([z]) => Z[z].fga >= LOC_GREY).sort((a, b) => Z[b[0]].pps - Z[a[0]].pps);
   return L.length < 2 ? '' : `<p>Best: <b>${L[0][1]}</b>, ${locNum(Z[L[0][0]].pps)} points per shot. Worst: <b>${L[L.length - 1][1]}</b>, ${locNum(Z[L[L.length - 1][0]].pps)}.</p>`;
 }
+const LOC_TOP = 8;   // any team: rows shown before Show More
 // Points per tagged possession (a shot or a turnover; turnovers count as 0), by whatever keyFn names
 function locTagTable(list, keyFn, head, min = 1) {
   const m = new Map();
   for (const r of list) { const k = keyFn(r); if (!k) continue; const x = m.get(k) || { n: 0, pts: 0, to: 0 }; x.n++; x.pts += locPts(r); if (r.res === 'to') x.to++; m.set(k, x); }
   const rows = [...m].filter(x => x[1].n >= min);
   if (!rows.length) return '';
-  return `<div class="tscroll"><table class="stbl rpfit loctab"><thead><tr><th>${head}</th><th>Tagged</th><th>Points</th><th>Per tag</th><th>TO</th></tr></thead><tbody>`
-    + rows.sort((a, b) => b[1].n - a[1].n).map(([k, x]) => `<tr${x.n < LOC_GREY ? ' class="locfew"' : ''}><th scope="row">${escH(k)}</th><td>${x.n}</td><td>${x.pts}</td><td>${locNum(x.pts / x.n)}</td><td>${x.to}</td></tr>`).join('') + '</tbody></table></div>';
+  const table = part => `<div class="tscroll"><table class="stbl rpfit loctab"><thead><tr><th>${head}</th><th>Tagged</th><th>Points</th><th>Per tag</th><th>TO</th></tr></thead><tbody>`
+    + part.map(([k, x]) => `<tr${x.n < LOC_GREY ? ' class="locfew"' : ''}><th scope="row">${escH(k)}</th><td>${x.n}</td><td>${x.pts}</td><td>${locNum(x.pts / x.n)}</td><td>${x.to}</td></tr>`).join('') + '</tbody></table></div>';
+  rows.sort((a, b) => b[1].n - a[1].n);
+  return table(rows.slice(0, LOC_TOP)) + (rows.length > LOC_TOP ? `<details class="rpwhat locmore"><summary>Show ${rows.length - LOC_TOP} More</summary>${table(rows.slice(LOC_TOP))}</details>` : '');
 }
 function locTagsHTML(list) {
   const h = locTagTable(list, r => r.act && `${r.t ? 'Theirs' : 'Ours'}: ${r.act}`, 'Action')
@@ -16745,23 +16869,23 @@ function locHeat(list, flip) {
     const z = x < 500 ? locZone(x + W / 2, y + W / 2) : '';
     if (z !== was) { if (was) cells[was] = (cells[was] || '') + `M${from} ${y}H${x}v${W}H${from}z`; from = x; was = z; }
   }
-  const fill = z => { if (Z[z].fga < LOC_GREY) return tok('--paper-ink') + '" fill-opacity=".07'; const d = (Z[z].pps - avg) * (flip ? -1 : 1);
+  const fill = z => { if (Z[z].fga < LOC_GREY) return 'var(--paper-ink)' + '" fill-opacity=".07'; const d = (Z[z].pps - avg) * (flip ? -1 : 1);
     return tok(d >= .1 ? '--pos-3' : d <= -.1 ? '--danger' : '--pos-2') + '" fill-opacity=".45'; };
-  const text = ([z, [x, y]]) => Z[z].fga ? `<g text-anchor="middle" font-weight="600" stroke="${tok('--paper')}" stroke-width="4" paint-order="stroke" fill="${tok('--paper-ink')}">`
+  const text = ([z, [x, y]]) => Z[z].fga ? `<g text-anchor="middle" font-weight="600" stroke="var(--paper)" stroke-width="4" paint-order="stroke" fill="var(--paper-ink)">`
     + `<text x="${x}" y="${y}" font-size="24">${locNum(Z[z].pps)}</text><text x="${x}" y="${y + 20}" font-size="16">${Z[z].fgm}-${Z[z].fga}</text></g>` : '';
   return { paint: Object.entries(cells).map(([z, d]) => `<path data-z="${z}" d="${d}" stroke="none" shape-rendering="crispEdges" fill="${fill(z)}"/>`).join(''),
     text: Object.entries(LOC_AT).map(text).join('') };
 }
 // The half court with a dot per record: filled = made, ring with a cross = missed, square = turnover. pick: a spot just tapped
 function locCourt(list, label, pick, heat) {
-  const ink = tok('--paper-ink'), paper = tok('--paper'), col = t => tok(t ? '--opp' : '--south');
+  const ink = 'var(--paper-ink)', paper = 'var(--paper)', col = t => (t ? 'var(--opp-text)' : 'var(--south-text)');
   const arc = locCollege() ? 'M33.5 0V99.3A221.5 221.5 0 0 0 466.5 99.3V0' : 'M52.5 0V52.5A197.5 197.5 0 0 0 447.5 52.5V0';
   const dot = r => (r.res === 'make' ? `<circle cx="${r.x}" cy="${r.y}" r="8" fill="${col(r.t)}" stroke="${paper}" stroke-width="2"/>`
     : r.res === 'miss' ? `<circle cx="${r.x}" cy="${r.y}" r="7" fill="${paper}" stroke="${col(r.t)}"/><path d="M${r.x - 3} ${r.y - 3}l6 6m0-6l-6 6" stroke="${col(r.t)}" stroke-width="2"/>`
       : `<rect x="${r.x - 7}" y="${r.y - 7}" width="14" height="14" fill="${ink}" stroke="${col(r.t)}"/>`);
   return `<svg class="court loccourt" viewBox="-5 -5 510 480" fill="none" stroke="${ink}" stroke-width="3" role="img" aria-label="${escAttr(label)}">`
     + (heat ? heat.paint : '') + `<rect x="0" y="0" width="500" height="470"/><path d="M190 0V190H310V0M190 190A60 60 0 0 0 310 190M190 470A60 60 0 0 1 310 470M220 40H280${arc}"/><circle cx="250" cy="52.5" r="7.5"/>`
-    + (heat ? heat.text : list.map(dot).join('')) + (pick ? `<circle cx="${pick.x}" cy="${pick.y}" r="14" stroke="${tok('--south')}" stroke-width="5"/>` : '') + '</svg>';
+    + (heat ? heat.text : list.map(dot).join('')) + (pick ? `<circle cx="${pick.x}" cy="${pick.y}" r="14" stroke="var(--south-text)" stroke-width="5"/>` : '') + '</svg>';
 }
 const LOC_KEY_HTML = '<p class="rpnote lockey">Filled dot: made. Ring with a cross: missed. Square: turnover.</p>';
 const locZoneKey = flip => `<p class="rpnote lockey">Big number: points per shot, with made-attempted under it. Green: ${flip ? 'good for us (they score less there than their average)' : 'better than our average'}. Red: ${flip ? 'bad for us' : 'worse'}. Gray: under ${LOC_GREY} shots.</p>`;
@@ -16852,7 +16976,7 @@ function locationsHTML() {
     + ((zoneName || LT.act) && !zones ? `<button type="button" class="chref" data-lt="nozone">Showing ${escH([LT.act, LT.cov, zoneName].filter(Boolean).join(' · '))}. Show all</button>` : '') + `</div><div class="locacts">${locActBars(every, LT.t === '1', LT.cov ? '' : LT.act)}${locCovBars(theirs, LT.act, LT.cov)}</div></div>`
     + `<details${LT.table ? ' open' : ''}><summary>Numbers by Zone</summary>${locZoneTable(every)}</details></div>`;
 }
-function renderLocations(el = $('locView')) { if (el) { el.innerHTML = locationsHTML(); tagGlossary(el); } }
+function renderLocations(el = $('locView')) { if (el) { el.innerHTML = locationsHTML(); tagGlossary(el); foldCards(el, 'loc'); } }
 const locRedraw = () => renderLocations();
 document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.lt; if (k) { LT[k] = e.target.value; if (k === 't') LT.player = ''; if (k === 'res' && LT.res) LT.view = 'shots'; locRedraw(); } });
 document.addEventListener('click', e => {
@@ -16877,10 +17001,10 @@ document.addEventListener('click', e => {
   locRedraw();
 });
 
-// What each way of tracking gets you (the setup step and Help)
-const trackGuideHTML = all => [['Stat Tracker (recommended)', 'Box scores, every player’s stats, and the Season, Players, Lineups, Production and Rotation tabs. Start here.'],
+// What each way of tracking gets you (Help)
+const trackGuideHTML = () => [['Stat Tracker (recommended)', 'Box scores, every player’s stats, and the Season, Players, Lineups, Production and Rotation tabs. Start here.'],
   ...(SC_ON ? [['Shot Clock', 'How early or late in the shot clock you score and turn it over, seconds per possession, and points off the clock.']] : []),
-  ...(all || locOn() ? [['Locations', 'The Locations tab and shot charts: where you shoot well and badly, where turnovers happen, and which actions and coverages led there.']] : [])]
+  ...(locOn() ? [['Locations', 'The Locations tab and shot charts: where you shoot well and badly, where turnovers happen, and which actions and coverages led there.']] : [])]
   .map(([n, t]) => `<p><b>${n}.</b> ${t}</p>`).join('');
 
 /* ---- The tracking page ---- */
@@ -18034,10 +18158,10 @@ function scoutTickPair(c, all) {
 }
 
 /* ---- half court drawings (court.js): 10 units per foot, x 0-500 across, y 0-470 from the baseline ---- */
-const scCourt = (marks, label) => `<svg class="court" viewBox="-5 -5 510 480" fill="none" stroke="${tok('--paper-ink')}" stroke-width="3" role="img" aria-label="${escAttr(label)}" data-marks="${escAttr(JSON.stringify(marks))}">`
+const scCourt = (marks, label) => `<svg class="court" viewBox="-5 -5 510 480" fill="none" stroke="var(--paper-ink)" stroke-width="3" role="img" aria-label="${escAttr(label)}" data-marks="${escAttr(JSON.stringify(marks))}">`
   + '<rect x="0" y="0" width="500" height="470"/><path d="M190 0V190H310V0M190 190A60 60 0 0 0 310 190M52.5 0V52.5A197.5 197.5 0 0 0 447.5 52.5V0M190 470A60 60 0 0 1 310 470M220 40H280"/>'
   + '<path d="M190 190A60 60 0 0 1 310 190" stroke-dasharray="10 8"/><circle cx="250" cy="52.5" r="7.5"/></svg>';
-const SC_NS = 'http://www.w3.org/2000/svg', SC_GRAY = tok('--paper-mute'), SC_SPOT = new Set(['o', 'txt']);   // gray = option 2; spots = placed at one point
+const SC_NS = 'http://www.w3.org/2000/svg', SC_GRAY = 'var(--paper-mute)', SC_SPOT = new Set(['o', 'txt']);   // gray = option 2; spots = placed at one point
 function scSvg(tag, attrs, parent) { const e = document.createElementNS(SC_NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return parent ? parent.appendChild(e) : e; }
 const scPairs = p => { const out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };
 const scLast = a => a[a.length - 1];
@@ -18058,17 +18182,17 @@ function scDraw(svg, marks) {
   const g = scSvg('g', { class: 'marks', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg), badges = [];
   for (const m of [...marks].sort((a, b) => SC_SPOT.has(a.t) - SC_SPOT.has(b.t))) {   // players and labels on top of lines
     if (m.t === 'txt') {
-      scSvg('text', { x: m.x, y: m.y + 7, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 600, fill: m.o2 ? SC_GRAY : tok('--paper-ink'), stroke: tok('--paper'), 'stroke-width': 6, 'paint-order': 'stroke', 'font-family': 'sans-serif' }, g).textContent = m.s;
+      scSvg('text', { x: m.x, y: m.y + 7, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 600, fill: m.o2 ? SC_GRAY : 'var(--paper-ink)', stroke: 'var(--paper)', 'stroke-width': 6, 'paint-order': 'stroke', 'font-family': 'sans-serif' }, g).textContent = m.s;
       continue;
     }
     if (m.t === 'o') {
-      scSvg('circle', { cx: m.x, cy: m.y, r: 17, fill: tok('--paper'), stroke: tok('--paper-ink'), 'stroke-width': 3 }, g);
-      scSvg('text', { x: m.x, y: m.y + 9, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 600, fill: tok('--paper-ink'), stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = m.n;
+      scSvg('circle', { cx: m.x, cy: m.y, r: 17, fill: 'var(--paper)', stroke: 'var(--paper-ink)', 'stroke-width': 3 }, g);
+      scSvg('text', { x: m.x, y: m.y + 9, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 600, fill: 'var(--paper-ink)', stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = m.n;
       continue;
     }
     const pts = scPairs(m.p);
     if (pts.length < 2) continue;
-    const c = m.o2 ? SC_GRAY : tok('--paper-ink'), end = scLast(pts);
+    const c = m.o2 ? SC_GRAY : 'var(--paper-ink)', end = scLast(pts);
     let back = pts[0];   // direction at the end, from a point a little way back, for the arrowhead or screen bar
     for (let j = pts.length - 1; j >= 0; j--) if (Math.hypot(pts[j][0] - end[0], pts[j][1] - end[1]) > 14) { back = pts[j]; break; }
     const ang = Math.atan2(end[1] - back[1], end[0] - back[0]);
@@ -18097,7 +18221,7 @@ function scDraw(svg, marks) {
   }
   for (const [x, y, n, c] of badges) {
     scSvg('rect', { x: x - 11, y: y - 11, width: 22, height: 22, rx: 4, fill: c, stroke: 'none' }, g);
-    scSvg('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: tok('--paper'), stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = n;
+    scSvg('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: 'var(--paper)', stroke: 'none', 'font-family': 'sans-serif' }, g).textContent = n;
   }
 }
 // ▶: players first, then one line at a time in the order it was drawn (the step numbers), ending on the whole play
@@ -18421,7 +18545,7 @@ function whosBackText() {
   return rows.map(([no, name, grad, pos, ht]) => rosterLine({ no: no || null, name, grad, pos, ht })).join('\n') + '\n' + $('pfNew').value;
 }
 // The height and position switch (Profile and the setup roster step)
-const htPosBox = () => `<label class="htpos"><input type="checkbox" name="htpos" data-sc="htpos"${htPosOn() ? ' checked' : ''}> Height and position<small>Saves both to your roster. The Stat Tracker can then suggest a sub when someone fouls out.</small></label>`;
+const htPosBox = () => `<label class="htpos"><input type="checkbox" name="htpos" data-sc="htpos"${htPosOn() ? ' checked' : ''}> Add heights and positions<small>Helps the Stat Tracker suggest a sub when someone fouls out.</small></label>`;
 async function htPosSave(box) {
   const bad = await teamSetSave({ htPos: box.checked });
   if (bad) toast('Not saved: ' + bad, 4500);
@@ -19025,7 +19149,7 @@ function levelRulesTap(b, school) {
   if (!school && !rules) return toast(RULES_BAD, 5000);
   levelRulesSave(box.dataset.lvr, rules).then(bad => toast(bad || (gameOn() ? 'Saved. They start after this game.' : 'Saved.'), bad ? 5000 : 2500));
 }
-const DO_TAPS = { sjump: b => { const c = [...b.closest('#sView').querySelectorAll('.rpcard h3, .rpcard summary')].find(h => h.textContent === b.textContent); if (!c) return; if (c.parentNode.open === false) c.parentNode.open = true; c.closest('.rpcard').scrollIntoView({ block: 'start', behavior: SMOOTH() }); }, homeSheet: b => { HOME.sheet = b.dataset.id; homeDraw(); window.scrollTo(0, 0); $('games').scrollTop = 0; }, sheetBack: () => { HOME.sheet = ''; homeDraw(); }, sheetNote: b => sheetNoteSave(b), homeScreen: () => msgScreen('Put it on your home screen', HOME_SCREEN_HOW), ready: b => readyTap(b.dataset.k), homeScout: async b => { if (!(SC.view === 'edit' && SC.dirty) || await askSure('Leave without saving your changes?', 'Leave')) scJump(b.dataset.team, b.dataset.kind === 'packet', b.dataset.kind === 'bench'); }, preset: b => rulesPreset(b), saveSet: b => ruleSetNew(b), delSet: b => ruleSetDelete(b), lvRules: b => levelRulesTap(b), lvSchool: b => levelRulesTap(b, true), help: () => helpScreen(), demo: () => demoOpen(), demoLeave: () => DEMO.leave(), setup: () => setupScreen('team', true), levels: () => levelsSave($('lvNames').value).then(bad => toast(bad || 'Saved.', bad ? 5000 : 2000)), contact: () => contactScreen(), inboxDelete: b => inboxDelete(+b.dataset.id), errorsClear: () => errorsClear(), exportAll: () => exportAll(), backupNow: () => backupNow(), restoreDay: () => restoreDay(), removePlayer: () => removePlayer() };
+const DO_TAPS = { homeSheet: b => { HOME.sheet = b.dataset.id; homeDraw(); window.scrollTo(0, 0); $('games').scrollTop = 0; }, sheetBack: () => { HOME.sheet = ''; homeDraw(); }, sheetNote: b => sheetNoteSave(b), homeScreen: () => msgScreen('Put it on your home screen', HOME_SCREEN_HOW), ready: b => readyTap(b.dataset.k), homeScout: async b => { if (!(SC.view === 'edit' && SC.dirty) || await askSure('Leave without saving your changes?', 'Leave')) scJump(b.dataset.team, b.dataset.kind === 'packet', b.dataset.kind === 'bench'); }, preset: b => rulesPreset(b), saveSet: b => ruleSetNew(b), delSet: b => ruleSetDelete(b), lvRules: b => levelRulesTap(b), lvSchool: b => levelRulesTap(b, true), help: () => helpScreen(), demo: () => demoOpen(), demoLeave: () => DEMO.leave(), setup: () => setupScreen('team', true), levels: () => levelsSave($('lvNames').value).then(bad => toast(bad || 'Saved.', bad ? 5000 : 2000)), contact: () => contactScreen(), inboxDelete: b => inboxDelete(+b.dataset.id), errorsClear: () => errorsClear(), exportAll: () => exportAll(), backupNow: () => backupNow(), restoreDay: () => restoreDay(), removePlayer: () => removePlayer() };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-do]'); if (b && DO_TAPS[b.dataset.do]) DO_TAPS[b.dataset.do](b); });
 // Game logs: a tap anywhere on a row is its Open button (which is off to the side on a phone)
 document.addEventListener('click', e => { const tr = e.target.closest && !e.target.closest('button, a') && e.target.closest('.rowopen tr'), b = tr && tr.querySelector('.sopen'); if (b) b.click(); });
