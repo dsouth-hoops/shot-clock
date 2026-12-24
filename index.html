@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-DehuXjY5v3CxyKhlXJGdTYEjWAI2HkAudL7T94inOuw='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-Trea4eKaVOInjvxWDeT0lcjGOyMyMhOByLNrDxutICo='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -322,6 +322,7 @@ applyTheme();
   #gameBar[hidden], #possView[hidden], #dashView[hidden], #gamesView[hidden], #profileView[hidden] { display: none; }
   .badge.ok { background: var(--old-green); }
   .badge.warn { background: var(--warning-fill); }
+  .swipehint { display: none; }   /* phones only */
   .ptbl td button { color: var(--text); font-size: var(--fs-subhead); padding: .35em .9em; border-radius: var(--radius-control); background: var(--old-raised); border: 1px solid var(--old-line); }
   .ptbl th:nth-child(3), .ptbl th:nth-child(4), .ptbl th:last-child { text-align: left; }
   .ptbl td:nth-child(3) { white-space: normal; min-width: 7em; max-width: 12em; }   /* a long opponent name wraps */
@@ -469,15 +470,21 @@ applyTheme();
   .ssres button { text-align: left; font-size: var(--fs-callout); font-weight: 500; padding: 10px 12px; border-radius: var(--radius-control); background: var(--old-raised); border: 1px solid var(--old-line); }
   .ssres button small { display: block; font-weight: 500; font-size: var(--fs-footnote); opacity: .75; margin-top: 2px; }
   .ssres button.on { background: var(--old-blue); border-color: var(--old-blue); }
+  .ssres button b { font-weight: 800; }
+  .ssres .ssmore { text-align: center; }
+  #report:has(> .ssadd) { padding-bottom: 130px; }
+  body:has(.suguide) .ssadd { bottom: calc(var(--suh, 0px) + 12px); }   /* above the demo's bottom bar */
+  body:has(.suguide) #report:has(> .ssadd) { padding-bottom: calc(var(--suh, 0px) + 130px); }
   .ssnone { padding: 10px 12px; color: var(--old-text-2); font-size: var(--fs-subhead); }
   .sshit { background: var(--south-tint) !important; }
   .sshit2 { background: var(--south-tint-strong) !important; outline: 2px solid var(--south-text); outline-offset: -2px; }
   /* Search: "Add <stat> to Coach X's page?" (ssGo) */
   .ssadd { position: fixed; z-index: 15; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    justify-content: center; background: var(--surface); color: var(--text); border: 1px solid var(--old-yellow); border-radius: var(--radius-card); padding: 10px 14px; max-width: min(92vw, 560px); font-size: var(--fs-subhead); }
+    justify-content: center; background: var(--surface); color: var(--text); border: 1px solid var(--old-yellow); border-radius: var(--radius-card); padding: 10px 14px; width: max-content; max-width: min(92vw, 560px); font-size: var(--fs-subhead); }
   .ssadd button { font: inherit; padding: 6px 14px; border-radius: var(--radius-control); border: 1px solid var(--hairline); background: var(--raised); color: var(--text); }
   .ssadd button.pri { background: var(--old-yellow); border-color: var(--old-yellow); color: var(--on-warning); font-weight: 500; }
-  .rpcard.sshit { background: inherit !important; outline: 3px solid var(--old-yellow); outline-offset: 2px; }  .rp { max-width: 1100px; margin: 0 auto; }
+  .rpcard.sshit { background: inherit !important; outline: 3px solid var(--old-yellow); outline-offset: 2px; scroll-margin-top: 64px; }  /* 64px: the search bar stays on top */
+   .rp { max-width: 1100px; margin: 0 auto; }
   .rphead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .rptitle { font-size: var(--fs-large); font-weight: 600; }
   .rpsub { color: var(--old-text-2); margin-top: .2em; line-height: 1.4; }
@@ -755,6 +762,9 @@ applyTheme();
   .cfold.sdet > summary { margin-bottom: 0; }
   .rpcard:has(> .cfold:not([open])), #report .rpcard:has(> .cfold:not([open])) { padding-top: 2px; padding-bottom: 2px; margin-bottom: 8px; }
   .cfall { display: block; margin: 0 0 8px auto; }
+  /* .shot: on while Save Image and Print copy the page. Compare leaves out its filter and picker, and the names sit on the page */
+  .shot :is(.cfall, .cmpshare), #mView.shot :is(.sfbar, .cmppick) { display: none !important; }
+  #mView.shot :is(.cmpnames, .cmpnames tr > :first-child) { position: static; background: none; box-shadow: none; }
   #yView .ptkeys { display: none; }
   @media (max-width: 600px) {
     #yView .ptkeys { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; text-align: center; }
@@ -957,14 +967,18 @@ applyTheme();
   .lugrid { display: flex; flex-wrap: wrap; gap: 6px; }
   @media (max-width: 600px) { #mView .lugrid { display: grid; grid-template-columns: 1fr 1fr; } #mView .lugrid .sfchip small { display: block; margin: 0; } }   /* Compare: names in two even columns */
   /* Compare: fixed columns, so every card lines up under the one row of names */
-  #mView .pvh { table-layout: fixed; width: 100%; min-width: calc(6.5em + var(--n) * 5.5em); }
+  #mView .pvh { table-layout: fixed; width: 100%; min-width: calc(6.5em + var(--n) * max(5.5em, var(--w, 0px))); }
   #mView .pvh tr > :first-child { width: 6.5em; }
-  @media (min-width: 601px) { #mView .pvh { width: calc(12em + var(--n) * 11em); max-width: 100%; } #mView .pvh tr > :first-child { width: 12em; } }
+  @media (min-width: 601px) { #mView .pvh { width: calc(12em + var(--n) * 11em); max-width: 100%; } #mView .pvh tr > :first-child { width: 12em; } #mView .two .pvh { width: 100%; } }
   #mView .rpcard .pvh thead th { height: 0; padding-block: 0; border: 0; line-height: 0; color: transparent; white-space: nowrap; overflow: hidden; }   /* kept for screen readers and widths */
   #mView .cmpnames { position: sticky; top: 0; z-index: 3; background: var(--bg); box-shadow: 0 -12px 0 var(--bg); padding: 4px 13px; border-bottom: 1px solid var(--hairline); margin-bottom: 8px; }
+  #mView .cmpnames tr > :first-child { background: var(--bg); }
+  #mView .cmpnames thead th { white-space: normal; overflow-wrap: break-word; vertical-align: bottom; }   /* many players: names wrap, not over each other */
   #mView .pvh small { display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--text-2); }
-  #mView .cmpkey { margin: 0 0 8px; }
-  .cmpshare { display: flex; gap: 8px; margin-bottom: 8px; }
+  #mView .cmpkey { margin: 0 0 6px; }
+  #mView .cmpall { padding-top: 12px; }   /* room for the names bar's shadow */
+  #mView .cmpcount { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cmpshare { display: flex; gap: 8px; }
   #chSeason .cmpshare { display: none; }   /* the coach page has Print and Save Image at the top */
   .cmpnext { margin-top: 10px; }
   .lugrid .sfchip small { color: var(--old-text-2); font-weight: 400; margin-left: 4px; }
@@ -1201,9 +1215,9 @@ applyTheme();
   .gempty { color: var(--old-text-2); padding: 2em 0; }
   #qrModal { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; }
   #qrModal[hidden] { display: none; }
-  .qrbox { background: var(--paper); color: var(--old-bg); border-radius: var(--radius-sheet); padding: 2vh 2vw; display: flex; gap: 2.5vw; align-items: center; max-width: 100%; max-height: 100%; }
+  .qrbox { background: var(--paper); color: var(--paper-ink); border-radius: var(--radius-sheet); padding: 2vh 2vw; display: flex; gap: 2.5vw; align-items: center; max-width: 100%; max-height: 100%; }
   #qrCanvas { width: min(82vh, 60vw); height: min(82vh, 60vw); image-rendering: pixelated; flex: 0 0 auto; }
-  .qrside { max-width: 320px; font-size: var(--fs-callout); line-height: 1.45; }
+  .qrside { max-width: 320px; max-height: 92vh; overflow-y: auto; font-size: var(--fs-callout); line-height: 1.45; }   /* a phone on its side: Done stays reachable */
   .qrtitle { font-size: var(--fs-title); font-weight: 600; margin-bottom: .4em; }
   .qrside ol { padding-left: 1.2em; margin: .4em 0 1em; }
   .qrinfo { font-weight: 600; margin-bottom: .8em; }
@@ -1215,7 +1229,8 @@ applyTheme();
   #viewerBar b { font-size: var(--fs-headline); }
   #update { position: fixed; z-index: 15; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%);
     display: flex; align-items: center; gap: .7em; background: var(--old-green); color: var(--on-accent); padding: .45em .6em .45em 1em; border-radius: var(--radius-card);
-    font-size: var(--fs-callout); font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.45); white-space: nowrap; }
+    font-size: var(--fs-callout); font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.45);
+    flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 16px); }
   #update[hidden] { display: none; }
   #games:not([hidden]) ~ #update { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
   #update button { font-size: var(--fs-subhead); padding: .45em 1em; border-radius: var(--radius-control); min-height: var(--tap, 40px); }
@@ -1374,6 +1389,8 @@ applyTheme();
     /* More (all the game exports) sits under the period buttons, not at the very bottom */
     #dashView:not([hidden]) { display: flex; flex-direction: column; }
     #dashView > :is(.crbar, #dFinish, #dTeams, #dSeason, #dRematch, .gnote) { order: 1; }
+    #games:has(#viewerBar:not([hidden])) .ghead { display: none; }   /* iPad 2's code on a phone: one tab, so no bar */
+    #games .swipehint { display: block; }
     /* Possessions: #, Q, Team and Result fit without swiping */
     .ptbl th, .ptbl td { padding-left: 4px; padding-right: 4px; }
     .ptbl td:nth-child(3) { min-width: 5em; max-width: 7em; }
@@ -1414,7 +1431,13 @@ applyTheme();
   .scmore summary::after { content: '▾'; margin-left: 4px; }
   .scmore[open] { flex: 1 1 100%; }
   .scmore div { display: flex; flex-wrap: wrap; gap: 4px; }
-  .scjump { display: none; }
+  #scView .scjump { display: flex; gap: 4px; overflow-x: auto; position: sticky; top: 0; z-index: 3; margin: 0 0 12px; padding: 6px 0; background: var(--bg); box-shadow: 0 -10px 0 var(--bg); }  /* 10px: the scroll box's top padding, where the page showed through */
+  #scView .scjump button { flex: 1 0 auto; min-height: 44px; padding: 0 6px; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+  #scView .scform .rpcard, #scView > .rpcard { scroll-margin-top: 60px; }
+  .scunsaved { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 8px 8px 8px 14px; background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-card); font-weight: 600; }
+  .scunsaved[hidden] { display: none; }
+  .scclash { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--old-yellow); border-radius: var(--radius-control); }
+  .schow summary { color: var(--south-text); font-size: var(--fs-subhead); cursor: pointer; }
   #scView .scbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   #scView .scsel { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--fs-subhead); }
   #scView .sctop h3 { min-width: 0; }   /* the team list: title and season on one line, its actions as real buttons under them */
@@ -1513,7 +1536,7 @@ applyTheme();
   #scView fieldset.play label { color: var(--text-2); font-size: var(--fs-subhead); }
   #scView fieldset.play svg.court { width: 100%; height: auto; touch-action: none; cursor: crosshair; background: var(--paper); border-radius: var(--radius-control); }
   #scView fieldset.play .tools { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
-  #scView fieldset.play .tools button { padding: 6px 8px; min-width: 2.4rem; font: inherit; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+  #scView fieldset.play .tools button { padding: 6px 8px; min-width: 44px; font: inherit; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
   #scView fieldset.play .tools button[aria-pressed="true"] { background: var(--south); border-color: var(--south); color: var(--on-accent); }
   #scView fieldset.play .tools button[data-opt2][aria-pressed="true"] { background: var(--paper-mute); border-color: var(--paper-mute); }
   #scView fieldset.play label.pnotes { width: 100%; } #scView fieldset.play label.pnotes textarea { display: block; width: 100%; box-sizing: border-box; }
@@ -1588,6 +1611,8 @@ applyTheme();
   .qzres { font-weight: 600; margin: 4px 0; } .qzres.good { color: var(--success); } .qzres.bad, .rpnote.bad { color: var(--danger); }
   .qzname { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: var(--fs-body); color: var(--text); background: var(--bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: 10px; }
   .qzhard { margin: 4px 0 0; padding-left: 1.2em; }
+  #scResults .stbl th, #scResults .stbl td { padding-left: 4px; padding-right: 4px; }
+  #scResults .stbl :is(td, th):first-child { white-space: normal; overflow-wrap: anywhere; }  /* a long player name wraps; the score stays on screen */
   #scView textarea:not(:placeholder-shown) + .scstart { display: none; }
   #scView .scbank { margin: -6px 0 12px; } #scView .scbank summary { color: var(--text-2); font-size: var(--fs-subhead); cursor: pointer; } #scView .scbank .scq { margin-top: 6px; }
   :is(#scView, #scQuizPage) .scqcourt { max-width: 340px; padding: 8px; } :is(#scView, #scQuizPage) .scqcourt svg { display: block; width: 100%; height: auto; }
@@ -1614,7 +1639,7 @@ applyTheme();
     #scPrint .lines { height: 4rem; }
   }
   #printImg { display: none; }
-  @media print { body > :not(#printImg) { display: none !important; } #printImg { display: block; filter: invert(1) hue-rotate(180deg); } #printImg img { display: block; width: 100%; break-after: page; } #printImg img:last-child { break-after: auto; } }   /* dark page → white paper, colors keep their hue */
+  @media print { body > :not(#printImg) { display: none !important; } #printImg { display: block; } #printImg.inv { filter: invert(1) hue-rotate(180deg); } #printImg img { display: block; width: 100%; break-after: page; } #printImg img:last-child { break-after: auto; } }   /* .inv: dark page → white paper, colors keep their hue */
   #coachHome > .homebox { gap: 16px; }
   #coachHome .homett { font-size: var(--fs-large); font-weight: 500; line-height: 1.15; }
   #coachHome .homesub { font-size: var(--fs-subhead); color: var(--text-2); margin-top: 4px; }
@@ -1663,6 +1688,11 @@ applyTheme();
     #coachHome .chsc { font-size: var(--fs-large); }
   }
 
+  /* Scouting on every screen size: controls are at least 44px to tap (var(--tap) rules above follow) */
+  :is(#scView, #scQuizPage) { --tap: 44px; }
+  :is(#scView, #scQuizPage) :is(button, select, input:not([type=checkbox], [type=radio])) { min-height: 44px; min-width: 44px; }
+  :is(#scView, #scQuizPage) summary { padding-block: 13px; }
+  :is(#scView, #scQuizPage) label:has(> input:is([type=checkbox], [type=radio])) { min-height: 44px; }
   /* ===================== Sign-in page: polish (unslop, 2026-12-06)
      Page 1 (startScreen): same graphite surfaces as the coach home, raised inputs with hairlines,
      a quiet Show button, the error line only takes space when there is one, and the guest choice
@@ -2050,6 +2080,7 @@ applyTheme();
     :is(#games, #chSeason, #report, #coachHome) :is(.sfchip, .sfn, .sfsel), .sfchip { min-height: 44px; }
     .rp .gl, .gllink { position: relative; }
     .rp .gl::after, .gllink::after { content: ''; position: absolute; inset: -13px -4px; }   /* 44px to tap */
+    :is(#games, #chSeason, #coachHome) .rp .stbl tbody tr:has(> th > .gl) { height: 44px; }   /* else the next row's name covers part of it */
   }
   @media (pointer: coarse) and (min-width: 601px) { tr.lurow { height: 44px; } }   /* lineup rows are tapped courtside; on a phone they're already two lines */
   /* One focus ring for keyboards on every screen (white over the clock's team colors) */
@@ -2075,7 +2106,7 @@ applyTheme();
   .seg button { border-radius: var(--radius-control); color: var(--text); font-weight: 500; }
   .seg button + button { border-left: 0; }
   .seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--hairline); }
-  .qrpriv { color: var(--text-3); }   /* was --old-line, which is now a border gray */
+  .qrpriv { color: var(--paper-ink-2); }   /* the QR box is white in both themes */
   /* ===================== Navigation (redesign Phase 3, 2026-12-06; REDESIGN-PROPOSAL.md section 3) ===================== */
   /* Same tab buttons and routing as before; only where they sit changes. iPad (761px+): the Dashboard area's tabs become a
      sidebar with group labels. Phones (600px and under): every tab in a bar at the bottom that scrolls sideways (Parker),
@@ -2095,6 +2126,7 @@ applyTheme();
     #games .ghead .tabs button.on { background: var(--south); color: var(--on-accent); box-shadow: none; }
     #games .ghead .tgrp { display: block; font-size: var(--fs-footnote); font-weight: 600; color: var(--text-3); padding: 24px 12px 6px; }
     #games .ghead .tgrp:first-child { padding-top: 0; }
+    #games:has(#viewerBar:not([hidden])) .ghead .tgrp ~ .tgrp { display: none; }   /* the QR viewer has one game: no empty group labels */
     /* solid strip behind the sidebar button, so the tabs scroll away under it; 244 = the sidebar without its border */
     #games .ghead::before { content: ''; position: fixed; z-index: 7; top: 0; left: 0; width: calc(244px + env(safe-area-inset-left));
       height: calc(max(16px, env(safe-area-inset-top)) + 52px); background: var(--surface); }
@@ -2167,7 +2199,7 @@ applyTheme();
   .sfsum .sfcount { margin-left: auto; }
   .sfcount { font-size: var(--fs-footnote); color: var(--text-2); font-variant-numeric: tabular-nums; }
   .sfbox[open] { flex: 1 1 100%; }
-  .sfbox summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; width: fit-content; font-size: var(--fs-footnote); font-weight: 600; color: var(--south-text);
+  .sfbox summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; width: fit-content; font-size: var(--fs-footnote); font-weight: 600; color: var(--south-text);
     background: var(--raised); border-radius: var(--radius-pill); cursor: pointer; list-style: none; }
   .sfbox summary::-webkit-details-marker { display: none; }
   @media (pointer: coarse) { .sfbox summary, .sfmore summary { min-height: 44px; } }
@@ -2364,7 +2396,7 @@ applyTheme();
   #scView table.scedit:not(.matchups) thead { display: none; }
   #scView table.scedit:not(.matchups) tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; padding: 12px 0; border-top: 1px solid var(--hairline); }
   #scView table.scedit:not(.matchups) td { padding: 0; grid-column: span 2; color: var(--text-2); }
-  #scView table.scedit:not(.matchups) :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; }
+  #scView table.scedit:not(.matchups) :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
   #scView table.scedit:not(.matchups) td::before { display: block; margin-bottom: 2px; font-size: var(--fs-footnote); }
   #scView table.scedit:not(.matchups) td:nth-child(1) { grid-column: span 1; }
   #scView table.scedit:not(.matchups) td:nth-child(2) { grid-column: span 5; display: flex; align-items: center; gap: 8px; }
@@ -2372,7 +2404,7 @@ applyTheme();
   #scView table.scedit:not(.matchups) tr:not(.open) td:nth-child(n+3) { display: none; }
   #scView table.scedit:not(.matchups) td:is(:nth-child(9), :nth-child(10)) { grid-column: 1 / -1; }
   #scView table.scedit:not(.matchups) td:is(:nth-child(11), :nth-child(12)) { grid-column: span 3; align-self: center; }
-  #scView table.scedit:not(.matchups) td:is(:nth-child(3), :nth-child(7), :nth-child(8), :nth-child(11)) { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 6px; min-height: 40px; }
+  #scView table.scedit:not(.matchups) td:is(:nth-child(3), :nth-child(7), :nth-child(8), :nth-child(11)) { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 6px; min-height: 44px; }
   #scView table.scedit:not(.matchups) td:is(:nth-child(3), :nth-child(7), :nth-child(8), :nth-child(11))::before { margin: 0; font-size: var(--fs-subhead); }
   #scView table.scedit:not(.matchups) td:nth-child(3)::before { content: "Starter"; }
   #scView table.scedit:not(.matchups) td:nth-child(4)::before { content: "Hand"; }
@@ -2399,7 +2431,7 @@ applyTheme();
     #scView table.scedit thead { display: none; }
     #scView table.scedit tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; padding: 12px 0; border-top: 1px solid var(--hairline); }
     #scView table.scedit td { padding: 0; grid-column: span 2; color: var(--text-2); }
-    #scView table.scedit :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; }
+    #scView table.scedit :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
     #scView table.scedit.matchups td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; align-self: center; color: var(--text); }
     #scView table.scedit.matchups td:nth-child(3) { grid-column: 4 / -1; grid-row: 1; }
     #scView table.scedit.matchups td:nth-child(2) { grid-column: 1 / -1; }
@@ -2409,9 +2441,6 @@ applyTheme();
     #scView .scopts .scsel, #scView .scopts select { max-width: 100%; min-width: 0; }
     #scView .scopts .scsel { flex-direction: column; align-items: stretch; width: 100%; }
     #scView #scPaceReal { display: block; margin-top: 4px; }
-    #scView .scjump { display: flex; gap: 4px; overflow-x: auto; position: sticky; top: 0; z-index: 3; margin: 0 0 12px; padding: 6px 0; background: var(--bg); }
-    #scView .scjump button { flex: 1 0 auto; min-height: var(--tap, 40px); padding: 0 6px; font-size: var(--fs-subhead); color: var(--text); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
-    #scView .scform .rpcard, #scView > .rpcard { scroll-margin-top: 60px; }
     #mView .rpcard { scroll-margin-top: 60px; }
     #mView .stbl :is(th, td) { padding-left: .2em; padding-right: .2em; }
     #mView .stbl thead th { white-space: normal; vertical-align: bottom; }
@@ -2462,6 +2491,8 @@ applyTheme();
     #scView .scbtns { width: calc(100% + 8px); }
     #scView .scbtns .scsave, #scView > .tmbtns .scsave { flex: 1 1 100%; }
     #scView .scbtns .scsave { margin-left: 8px; }
+    #scView .scbtns:not(:has(.scmore[open])) { column-gap: 0; justify-content: space-between; }   /* Print ... More on one line */
+    #scView .scbtns .chref:not(.scsave), #scView .scmore summary { padding-inline: 4px; }
   }
   /* ===================== Watch Clips (src/191-clips.js, PLAN.md §5t) ===================== */
   /* Zero height, so --suh is 0 and the app keeps the whole screen; everything on it is fixed */
@@ -3167,8 +3198,8 @@ applyTheme();
   </div>
 </section>
 <div id="qrModal" hidden>
-  <div class="qrbox">
-    <canvas id="qrCanvas" aria-label="QR code for the stats iPad"></canvas>
+  <div class="qrbox" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <canvas id="qrCanvas" role="img" aria-label="QR code for the stats iPad"></canvas>
     <div class="qrside">
       <div class="qrtitle" id="qrTitle">Scan with the stats iPad</div>
       <ol id="qrSteps">
@@ -3217,7 +3248,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.24-3';
+const APP_VERSION = '2026.12.24-4';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -5911,7 +5942,9 @@ function showQR(link, txt, info) {
   $('qrSteps').innerHTML = txt.steps.map(s => `<li>${s}</li>`).join('');
   $('qrPriv').innerHTML = txt.priv;
   $('qrInfo').textContent = info;
+  $('qrCanvas').setAttribute('aria-label', 'QR code: ' + $('qrTitle').textContent);
   $('qrModal').hidden = false;
+  $('qrModal').querySelector('.qrdone').focus();
   return true;
 }
 $('qrModal').addEventListener('click', e => { if (e.target.closest('[data-q="done"]') || e.target.id === 'qrModal') $('qrModal').hidden = true; });
@@ -6693,7 +6726,7 @@ async function teamApi(path, opts = {}) {
     if (old) return teamApi(path, Object.assign({}, opts, { json: Object.assign({}, opts.json, { old }) }));
     msg = 'Nothing changed: that needs your password.';
   }
-  throw Object.assign(new Error(msg), { need });
+  throw Object.assign(new Error(msg), { need, status: res.status });   // no status = no signal
 }
 // Your own password, typed hidden. Resolves to '' on Cancel or Esc. A <dialog> sits above whatever window asked
 function askPassword(why) {
@@ -7219,6 +7252,7 @@ async function teamSignOut() {
     const todo = gameList().filter(x => !x.g.practice && teamGame(x.g) && teamState(x.g, sync) === 'todo').length;
     if (todo) ask = `${todo} game${todo === 1 ? ' isn’t' : 's aren’t'} backed up yet. Sign out anyway? ${todo === 1 ? 'It stays' : 'They stay'} on this device.`;
   }
+  if (SC.dirty) ask = `The scout you’re editing isn’t saved and will be lost. ${ask}`;
   if (!await askSure(ask, 'Sign Out')) return;
   try { await teamApi('/auth/logout', { method: 'POST' }); } catch (e) { /* signed out here either way */ }
   teamSignedOut(false);
@@ -7794,6 +7828,7 @@ const coachPresetPages = () => REPORT_PAGES.filter(p => p.sections && p.id !== '
 // fanNow: a read-only account that sees only what's listed for it (fans and players). A player account is one roster
 // name; what it sees past its own numbers is the team setting playersSee. The cloud strips the data: this only tidies
 const fanNow = () => { const a = teamAuth(); return !!a && (a.user.role === 'fan' || a.user.role === 'player'); };
+const fanPhone = () => fanNow() && matchMedia('(max-width: 700px)').matches;   // one Share button there
 const playerNow = () => { const a = teamAuth(); return !!a && a.user.role === 'player'; };
 // A player with their own ticks (a 'v2' list) goes by those; the rest follow the team switch. Same rule in the Worker (playerSees)
 const PLAYER_PICKS = [['tab-season', 'Season'], ['tab-players', 'Players (their own stats)'], ['tab-scout', 'Scouting (read only)'], ['tab-dev', 'Their own Development page'],
@@ -8182,7 +8217,7 @@ function demoSeed() {
         { t: 'cut', p: [200, 160, 160, 110, 120, 60] }, { t: 'pass', p: [250, 30, 130, 70] }] },
       { name: 'Horns', call: 'Horns', kind: 'ATO', for: '#23', notes: 'If #50 pops, stay home.', marks: [{ t: 'o', n: '1', x: 250, y: 330 }, { t: 'o', n: '4', x: 180, y: 200 }, { t: 'o', n: '5', x: 320, y: 200 },
         { t: 'dribble', p: [250, 330, 330, 260, 350, 180] }, { t: 'cut', p: [320, 200, 270, 130, 250, 80] }] }],
-    notes: [{ id: 'demo1', by: 'demo', name: 'Coach', at: Date.now() - 2 * 864e5, body: 'Watched two of their games. They tire in the 4th.' }],
+    notes: [{ id: 'demo1', by: 'Demo', name: 'Coach', at: Date.now() - 2 * 864e5, body: 'Watched two of their games. They tire in the 4th.' }],
     goals: [{ id: 'g1', stat: 'orebPct', target: 0.30 }, { id: 'g2', stat: 'tov', target: 0.15 }],
     bank: { defense: ['Man, full-court press', '1-3-1 zone', 'Box and one'], offense: ['Motion, runs through the post', '4 out, 1 in'] } });
   scout(games[DEMO_GAMES + 1].opp, { pace: 'slow', answers: { keys: 'Be patient against the zone.', defense: '2-3 zone all game.' }, roster: [{ num: '12', name: 'Ira Stone', starter: true, shooter: true, guard: 'tight', show: true }] });
@@ -8317,6 +8352,7 @@ const tourChMore = () => { CH.more = true; redrawCharts(); };   // phones fold t
 const tourPlayer = () => { if (!tourFind('#yView .pvhead')) tourTap('#yView [data-y="pick"]'); };
 const tourDev = () => { const k = pbpNorm(DEMO_ROSTER[1][1]); if (DEV.player !== k || DEV.view) { DEV.player = k; DEV.view = ''; renderDevelopment(); } };   // the player with the slump and a logged session
 const tourScout = async () => { if (!SC.list) await scLoadList(); if (SC.view !== 'edit' || !SC.rec || SC.rec.team !== DEMO.next) await scOpen(DEMO.next); };
+const tourOverview = async () => { await tourScout(); const d = document.querySelector('#scView [data-fold="Overview"]'); if (d) d.open = true; };
 const tourScoutView = async w => { if (SC.view === w) return; await tourScout(); tourTap(`#scView [data-sc="${w === 'print' ? 'packet' : w}"]`); };
 const tourTrk = async mod => { await openTracker(gameByKey('0')); TRK.mod = mod; trkRender(); };
 const tourClock = tools => { showGames(false); if (tools) (tourFind('#bTools') ? toggleTools : toggleMenu)(); };
@@ -8403,12 +8439,12 @@ const SETUP_TOUR = [
   ['scout', 'Scouting', [
     ['Every opponent, next game first, with scout progress. A scout holds their roster, matchups, notes and plays. Print a packet, open a [Bench Card] or quiz your players.', '#scView .scgrp', async () => { SC.dirty = false; SC.view = 'list'; if (!SC.list) await scLoadList(); renderScout(); }]], [
     ['You’ve played them before. “Last time we played them” compares what the scout said with what they did.', '#scReview', tourScout],
-    ['Their roster. Paste it from MaxPreps, then fill in their hand, which way they drive and how to guard them (tap Edit next to a name). Matchups, just below, sets who guards whom.', '#scView form .rpcard|Roster', tourScout],
-    ['Start with three keys to win, then their offense, their defense and your game plan. Skip any. If you’d rather fill in blanks, turn that on in Profile.', '#scView form .rpcard|Overview', tourScout],
-    ['Make a key a goal, and the postgame report says if you hit it.', '#scGoals', tourScout],
+    ['Their roster. Paste it from MaxPreps, then fill in their hand, which way they drive and how to guard them (tap Details next to a name). Matchups, just below, sets who guards whom.', '#scView form .rpcard|Roster', tourScout],
+    ['Start with three keys to win, then their offense, their defense and your game plan. Skip any. If you’d rather fill in blanks, turn that on in Profile.', '#scView form .rpcard|Overview', tourOverview],
+    ['Make a key a goal, and the postgame report says if you hit it.', '#scGoals', tourOverview],
     ['Draw their plays: pick a tool, then drag on the court. Tap a number to place that player. Press [▶] to watch the play step by step.', '#scView fieldset.play', tourScout],
     ['Staff Notes: every coach can add one, with their name and the date on it.', '#scView .rpcard|Staff Notes', tourScout],
-    ['[Bench Card]: the scout on one screen, big enough to read during a timeout.', '#scView .rpcard', () => tourScoutView('bench')],
+    ['[Bench Card]: the scout on one screen, big enough to read during a timeout. It stays on your device, so it opens with no signal.', '#scView .rpcard', () => tourScoutView('bench')],
     ['[Quiz]: your players answer questions made from the scout. [Share Quiz] sends them a link, and you see who got what.', '#scView .rpcard', () => tourScoutView('quiz')],
     ['[Print Packet]: one page per team, for players or for staff. This is what it looks like.', '#scPaper', () => tourScoutView('print')]]],
   ['games', 'Games', [
@@ -8871,6 +8907,7 @@ function drawCoachHome() {
   // One purple button on the list: the live game's report if it can open, else the newest that can
   const lead = (list.find(x => coachLive(x) && coachGate(x).ok) || list.find(x => coachGate(x).ok) || {}).id;
   const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const shut = fanNow() && !playerNow() && !coachPresetPages().some(p => canViewPage(p.id));   // no report page ticked
   const row = x => {
     const s = x.summary || {}, t = s.teams || DEFAULT_TEAMS, bs = x.bsummary || {}, gt = coachGate(x), live = coachLive(x);
     const sc = bs.final || s.box || s.sc;
@@ -8879,7 +8916,7 @@ function drawCoachHome() {
     return `<div class="chgame${live ? ' live' : ''}"><div class="chopp">vs ${escH(t.B)}</div>
       <div class="chsc">${sc ? `${res ? `<span class="chres${res === 'W' ? ' w' : ''}">${res}</span>` : ''}<span>${sc[0]}&ndash;${sc[1]}</span>` : ''}</div>
       <div class="chmeta">${fmtDate(made(x))} &middot; ${state}${sc && !bs.final && !s.box ? scWords(' &middot; shot clock score') : ''}</div>
-      <div class="chact tmbtns">${gt.ok ? `${gt.half ? `<button data-c="open" data-half="1" data-id="${escAttr(x.id)}">Halftime Report</button>` : ''}<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
+      <div class="chact tmbtns">${shut ? '' : gt.ok ? `${gt.half ? `<button data-c="open" data-half="1" data-id="${escAttr(x.id)}">Halftime Report</button>` : ''}<button class="${x.id === lead ? 'pri' : ''}" data-c="open" data-id="${escAttr(x.id)}">${gt.what}</button>` : `<span class="chlock">${LOCK}${gt.what}</span>`}</div></div>`;
   };
   // This season's games; earlier seasons fold under it
   const inS = s => list.filter(x => seasonOf(made(x)) === s), rows = inS(seasonNow()).map(row).join('');
@@ -8895,13 +8932,13 @@ function drawCoachHome() {
     : COACH.seasonErr ? `<div class="tmerr">${escH(COACH.seasonErr)}</div>` : '';
   d.innerHTML = `<div class="homebox wide${season ? ' chseason' : ''}">
     <div class="chhead"><div><div class="homett">${escH(DEFAULT_TEAMS.A)}</div>${tab === 'games' ? '' : `<div class="homesub">Signed in as ${escH(a.user.name)}</div>`}${levelPick()}</div>
-      <div class="chacts">${season && tab !== 'dev' && list.length ? '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled aria-busy="true"' : ''}>Refresh</button></div></div>
+      <div class="chacts">${season && tab !== 'dev' && list.some(x => (x.summary || {}).phase === 'final') ? fanPhone() ? '<button class="chref" data-c="png">Share</button>' : '<button class="chref" data-c="print">Print</button><button class="chref" data-c="png">Save Image</button>' : ''}<button class="chref" data-c="refresh" ${COACH.busy ? 'disabled aria-busy="true"' : ''}>Refresh</button></div></div>
     <div class="tabs${open ? ' all' : ''}" role="tablist">${tb('games', 'Home')}${fanNow() ? [...FAN_TABS, ['dev', 'Development']].filter(([t]) => canViewPage('tab-' + t)).map(([t, n]) => tb(t, n)).join('') : `${tb('season', 'Season')}${tb('players', 'Players')}${canSeeDevelopment() ? tb('dev', 'Development') : ''}${tb('endgame', 'Endgame')}${tb('compare', 'Compare')}${tb('lineups', 'Lineups')}${tb('groups', 'Groupings')}${tb('prod', 'Production')}${tb('charts', 'Charts')}${locOn() ? tb('loc', 'Locations') : ''}${canSeeRotation() ? tb('rotation', 'Rotation') : ''}${canSeeScout() ? tb('scout', 'Scouting') : ''}`}${tb('settings', 'Settings')}<button type="button" class="tmore" data-more aria-expanded="${open}">${open ? 'Less' : 'More'}</button></div>
     ${COACH.err ? `<div class="tmerr">${escH(COACH.err)}</div>` : ''}
     ${tab === 'settings' ? settingsHTML() : tab === 'scout' ? '<div id="chScout"></div>' : season ? `${sst}<div id="chSeason"></div>`
-    : homeHTML(`${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : `<div class="gnote">No games with a box score yet${past ? ' this season' : ''}.</div>${past ? '' : coachReadyHTML()}`) + past : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}`) + `
-    <div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
-      During a game this list and an open report update by themselves.</div>`}
+    : (shut ? '<div class="gnote" role="status">Reports aren’t turned on for this account yet.</div>' : '') + homeHTML(`${COACH.list ? (rows ? `<div class="chlist">${rows}</div>` : `<div class="gnote">No games with a box score yet${past ? ' this season' : ''}.</div>${past ? '' : coachReadyHTML()}`) + past : '<div class="gnote">Loading the team&rsquo;s games&hellip;</div>'}`) + `
+    ${shut ? '' : `<div class="gnote">A game shows here once its first box score is in: the halftime report at halftime, the final report after the game.
+      During a game this list and an open report update by themselves.</div>`}`}
     <div class="copyright">&copy; 2026 Parker Kalstein. All rights reserved.</div>
   </div>`;
   // the Season tab's own view (with its listeners) moves in here, and back to the hub when not shown
@@ -9112,6 +9149,7 @@ async function coachRefresh(manual) {
   if (manual) drawCoachHome();
   try {
     const list = await (await teamApi('/games')).json();
+    if (fanNow() && !playerNow()) list.forEach(x => { x.lrev = 0; });   // the Worker gives fans no shot locations: asking failed every report and season tab
     COACH.list = list; COACH.err = '';
     try { await coachCheckMe(); } catch (e) { /* the page preset waits for next time */ }
     const c = lsJSON(COACH_KEY, {}); c.list = list; lsPut(COACH_KEY, c);
@@ -9248,10 +9286,13 @@ async function coachSaveImage(btn, print) {
   const cmp = btn.closest('#mView'), src = cmp || document.querySelector('#chSeason > *'), label = btn.textContent;
   if (!src || !src.innerHTML) { toast('Nothing to save yet.', 2500); return; }
   btn.disabled = true; btn.textContent = print ? 'Preparing…' : 'Saving…';
-  let shut = [];
+  let shut = [], said = null;
   try {
     shut = [...src.querySelectorAll('details.cfold:not([open])')]; shut.forEach(d => { d.open = true; });   // the picture has every card
-    src.querySelectorAll('.cfall, .cmpshare').forEach(b => { b.hidden = true; });
+    src.classList.add('shot');
+    // the picture leaves Compare's filter out: say in the header what was picked
+    const sub = src.id === 'mView' && src.querySelector('.rpsub');
+    if (sub) { said = [sub, sub.textContent]; sub.textContent += [...src.querySelectorAll('.sfsum > span:not(.sfcount), .sfsum > button')].map(x => ' · ' + x.textContent.replace(' ✕', '')).join(''); }
     const W = src.offsetWidth, H = src.scrollHeight, copy = src.cloneNode(true);
     const a = [src, ...src.querySelectorAll('*')], b = [copy, ...copy.querySelectorAll('*')];
     a.forEach((el, i) => {
@@ -9262,8 +9303,23 @@ async function coachSaveImage(btn, print) {
       if (el.tagName === 'SELECT') b[i].querySelectorAll('option').forEach((o, j) => { if (j === el.selectedIndex) o.setAttribute('selected', ''); else o.removeAttribute('selected'); });
       else if (el.tagName === 'INPUT') b[i].setAttribute('value', el.value);
     });
+    // ✓ ▲ ▼ and › are CSS ::before / ::after, which a copy doesn't carry: write them in
+    a.forEach((el, i) => ['::before', '::after'].forEach(side => {
+      const cs = getComputedStyle(el, side), m = /^"((?:[^"\\]|\\.)+)"/.exec(cs.content);
+      if (!m || el.matches('.cfold > summary')) return;   // a card's open arrow means nothing on paper
+      const x = document.createElement('span');
+      let s = '';
+      for (const p of cs) if (p !== 'content') s += `${p}:${cs.getPropertyValue(p)};`;
+      x.setAttribute('style', s); x.textContent = m[1];
+      if (side === '::before') b[i].prepend(x); else b[i].append(x);
+    }));
     copy.style.margin = '0';
-    const bg = print ? tok('--print-bg') : getComputedStyle(document.body).backgroundColor, M = 16;   // print: black inverts to white paper
+    // print: always white paper. A dark page is drawn on black and inverted; a light one is drawn on white as it is
+    // the screen behind the tab, not <body> (that's the clock's, always dark)
+    let under = src;
+    while (under.parentElement && getComputedStyle(under).backgroundColor === 'rgba(0, 0, 0, 0)') under = under.parentElement;
+    const page = getComputedStyle(under).backgroundColor, dark = page.match(/\d+/g).slice(0, 3).reduce((t, v) => t + Number(v), 0) < 384;
+    const bg = print ? (dark ? tok('--print-bg') : 'white') : page, M = 16;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W + 2 * M}" height="${H + 2 * M}"><rect width="100%" height="100%" fill="${bg}"/><foreignObject x="${M}" y="${M}" width="${W}" height="${H}">${new XMLSerializer().serializeToString(copy)}</foreignObject></svg>`;
     const img = new Image();
     await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
@@ -9279,6 +9335,7 @@ async function coachSaveImage(btn, print) {
       let box = $('printImg');
       if (!box) { box = document.createElement('div'); box.id = 'printImg'; document.body.appendChild(box); }
       box.textContent = '';
+      box.classList.toggle('inv', dark);
       const top = src.getBoundingClientRect().top, ends = q => [...src.querySelectorAll(q)].map(el => Math.round(el.getBoundingClientRect().bottom - top) + M + 4);
       // a page of paper is about 1.3 times as tall as it is wide
       for (const [y0, y1] of pageCuts(ends('.rpcard'), ends('tr, h4, p, .schart'), h, Math.floor(w * 1.3))) {
@@ -9293,7 +9350,8 @@ async function coachSaveImage(btn, print) {
     } else await deliver(blob, `${tab} ${new Date().toISOString().slice(0, 10)}.png`);
   } catch (e) { toast(print ? 'This tab couldn’t be printed on this device.' : 'The image couldn’t be made on this device.', 3500); }
   shut.forEach(d => { d.open = false; });
-  src.querySelectorAll('.cfall, .cmpshare').forEach(b => { b.hidden = false; });
+  src.classList.remove('shot');
+  if (said) said[0].textContent = said[1];
   btn.disabled = false; btn.textContent = label;
 }
 
@@ -9809,11 +9867,11 @@ const GLOSSARY = [
     def: 'Field goal % where a made 3 counts as 1.5 makes, since it’s worth 50% more: (FGM + 0.5 × 3PM) ÷ FGA. Going 2 for 4 on 3s gives the same eFG% (75%) as going 3 for 4 on 2s.' },
   { id: 'ts', term: 'True shooting % (TS%)', match: ['TS%'],
     def: 'Shooting efficiency across 2s, 3s and free throws: PTS ÷ (2 × (FGA + 0.44 × FTA)). It can go above 100% for a player who makes nearly every 3.' },
-  { id: 'pps', term: 'Points per shot (PTS/shot)', match: ['PTS/shot'],
+  { id: 'pps', term: 'Points per shot (PTS/shot)', match: ['PTS/shot', 'PTS/Shot'],
     def: 'Points from field goals ÷ field goal attempts (free throws left out). 1.00 is solid, 1.20+ is great.' },
-  { id: 'ftr', term: 'Free throw rate (FT rate)', match: ['Free Throw Rate (FTA/FGA)', 'FT rate'],
+  { id: 'ftr', term: 'Free throw rate (FT rate)', match: ['Free Throw Rate (FTA/FGA)', 'FT rate', 'FT Rate'],
     def: 'Free throw attempts ÷ field goal attempts: how often a team or player gets to the line. 0.40+ is a lot.' },
-  { id: 'tpar', term: '3-point attempt rate (3PA rate)', match: ['3-Point Attempt Rate (3PA/FGA)', '3PA rate'],
+  { id: 'tpar', term: '3-point attempt rate (3PA rate)', match: ['3-Point Attempt Rate (3PA/FGA)', '3PA rate', '3PA Rate'],
     def: 'The share of shots that are 3s: 3PA ÷ FGA. It shows style, not how well they shoot.' },
   { id: 'orebPct', term: 'Offensive rebound % (OREB%)', match: ['Offensive Rebound %', 'OREB%'],
     def: 'Of our missed shots, the share we got back: our OREB ÷ (our OREB + their DREB). For a player, the share of those rebounds they grabbed while on the floor (estimated from their minutes).' },
@@ -9835,7 +9893,7 @@ const GLOSSARY = [
     def: 'Steals + blocks.' },
   { id: 'usg', term: 'Usage % (USG%)', match: ['USG%', 'Usage'],
     def: 'The share of our plays a player finished (a shot, a free throw trip or a turnover) while they were on the floor. With 5 players an even share is 20%; 30%+ means the offense runs through them.' },
-  { id: 'per32', term: 'Per 32 (/32)', match: [/\/32$/, 'per 32', 'Per 32 minutes', 'Per 32 Minutes', 'Points per 32 by half'],
+  { id: 'per32', term: 'Per 32 (/32)', match: [/\/32$/, 'per 32', 'Per 32', 'Per 32 minutes', 'Per 32 Minutes', 'Points per 32 by half'],
     def: 'What a player would have over 32 minutes at their rate: stat × 32 ÷ minutes played. Shown only for 4:00 or more, since a few minutes make rates jump around.' },
   { id: 'per100', term: 'Per 100 possessions (/100)', match: [/\/100$/, 'Per 100 possessions', 'Per 100 Possessions', 'Possessions on the floor by player'],
     def: 'What a player would have over 100 of our possessions on the floor. Like per 32, but evens out fast and slow games. Team rows: per 100 of that team&rsquo;s own possessions (team PTS/100 = PPP × 100).' },
@@ -9847,7 +9905,7 @@ const GLOSSARY = [
     def: 'Assists ÷ turnovers. 2.0 or better is good for a ball handler.' },
   { id: 'change', term: 'Change (compare seasons)', match: ['Change'],
     def: 'The newer season minus the older one (Players tab, Compare seasons). Percentages show the difference: 40% to 45% is +5.0%. Green ▲ = better, red ▼ = worse, so fewer turnovers are green.' },
-  { id: 'pm', term: 'Plus-minus (+/-)', match: ['+/-', '+/- total', '+/-/32', 'Player +/-', 'Plus-Minus'],
+  { id: 'pm', term: 'Plus-minus (+/-)', match: ['+/-', '+/- total', '+/- Total', '+/-/32', 'Player +/-', 'Plus-Minus'],
     def: 'Our points minus theirs while a player was on the floor. Teammates affect it a lot.' },
   { id: 'zones', term: 'Shot clock zones (Early / Mid / Late / Last 5)', match: [/^(Early|Mid|Late|Last 5) \(/, 'No shot clock', 'Shot clock summary', 'Shot Clock Summary'],
     def: 'Seconds left on the shot clock when the possession ended: ' + ROLLUPS.slice(0, 3).map(([lo, hi, k]) => `${k} ${hi}–${lo}, `).join('') + 'Last 5 = 5–0. No shot clock = the game clock was under the shot clock, so it was off.' },
@@ -9896,7 +9954,7 @@ const GLOSSARY = [
     def: 'Points allowed per 100 of the other team&rsquo;s possessions. Lower is better. Our team defensive rating is the opponent&rsquo;s offensive rating. On DRtg counts the points allowed while that player or lineup was on the floor.' },
   { id: 'net', term: 'Net rating (Net)', match: ['Net Rating', 'Net', 'On Net'],
     def: 'Offensive rating minus defensive rating: how many points per 100 possessions a team, player or lineup outscored the other team by. +10 is very good.' },
-  { id: 'onoff', term: 'On/off', match: ['On/off', 'On/off (net)'],
+  { id: 'onoff', term: 'On/off', match: ['On/off', 'On/Off', 'On/off (net)'],
     def: 'Net rating with the player on the floor minus net rating with them on the bench. +15 means we were 15 points per 100 possessions better with them in. Needs 8+ possessions each way with them off; one game is a small sample.' },
   { id: 'oliver', term: 'Individual ORtg / DRtg (Dean Oliver)', match: ['Individual ratings (Dean Oliver)', 'Individual Ratings (Dean Oliver)', 'Ind ORtg', 'Ind DRtg'],
     def: 'Dean Oliver&rsquo;s player ratings from the book Basketball on Paper. Ind ORtg: points the player produced (their points, plus credit for assists and offensive rebounds) per 100 possessions they used. Ind DRtg: points allowed per 100 possessions, estimated from their stops (steals, blocks, defensive rebounds) and the team&rsquo;s defense. Read Ind ORtg with USG%: a high rating on low usage is easier.' },
@@ -9952,6 +10010,29 @@ const GLOSSARY = [
   // Endgame tab
   { id: 'egLate', term: 'Late-Game Ranking (Endgame)', match: ['Go to', 'Expect', 'Need a basket', 'Need a Basket', 'Need a three', 'Need a Three', 'Who to have at the line', 'Who to Have at the Line', 'Who keeps the ball', 'Who Keeps the Ball'],
     def: `Each player&rsquo;s own plays in the last minutes of the ${PERIODS === 2 ? '2nd half' : '4th quarter'} and overtime, from the play-by-play. <br><br><b>Expect</b> blends their late plays with their whole-game rate, as if 5 more tries at that rate. Lists show the top 3, and Go to names the first. <br><br><b>Grey</b> late numbers are under 5 tries, too few to tell. Ranking needs 1 late try and 5 all game. <br><br>Turnovers are out of the plays a player finished (shots, 0.44 per free throw, turnovers). <br><br>Change what counts as late with Time left and Score at the top of the tab.` },
+  // Basic box score words, for fans and parents: tappable on the Compare tab only (tagGlossary)
+  { id: 'b_games', basic: true, term: 'Games Played', match: ['Games'], def: 'Games in which the player got on the floor.' },
+  { id: 'b_starts', basic: true, term: 'Starts', match: ['Starts'], def: 'Games the player was one of the first five on the floor. Counted from games with a play-by-play.' },
+  { id: 'b_min', basic: true, term: 'Minutes (MIN)', match: ['MIN'], def: 'Minutes on the floor, per game.' },
+  { id: 'b_pts', basic: true, term: 'Points (PTS)', match: ['PTS'], def: 'Points scored.' },
+  { id: 'b_reb', basic: true, term: 'Rebounds (REB)', match: ['REB'], def: 'Missed shots the player came away with, at either end.' },
+  { id: 'b_oreb', basic: true, term: 'Offensive Rebounds (OREB)', match: ['OREB'], def: 'Rebounds of our own team&rsquo;s misses, which keep the ball.' },
+  { id: 'b_dreb', basic: true, term: 'Defensive Rebounds (DREB)', match: ['DREB'], def: 'Rebounds of the other team&rsquo;s misses, which end their possession.' },
+  { id: 'b_ast', basic: true, term: 'Assists (AST)', match: ['AST'], def: 'Passes that led straight to a teammate&rsquo;s basket.' },
+  { id: 'b_tov', basic: true, term: 'Turnovers (TOV)', match: ['TOV'], def: 'Times the player lost the ball to the other team without a shot. Fewer is better.' },
+  { id: 'b_stl', basic: true, term: 'Steals (STL)', match: ['STL'], def: 'Times the player took the ball from the other team.' },
+  { id: 'b_blk', basic: true, term: 'Blocks (BLK)', match: ['BLK'], def: 'Shots the player blocked.' },
+  { id: 'b_pf', basic: true, term: 'Personal Fouls (PF)', match: ['PF'], def: 'Fouls on the player. Fewer is better.' },
+  { id: 'b_fgm', basic: true, term: 'Field Goals Made (FGM)', match: ['FGM'], def: 'Baskets made, 2s and 3s. Free throws don&rsquo;t count.' },
+  { id: 'b_fga', basic: true, term: 'Field Goals Attempted (FGA)', match: ['FGA'], def: 'Shots taken, 2s and 3s. Free throws don&rsquo;t count.' },
+  { id: 'b_fgp', basic: true, term: 'Field Goal % (FG%)', match: ['FG%'], def: 'The share of shots that went in.' },
+  { id: 'b_p2p', basic: true, term: '2-Point % (2P%)', match: ['2P%'], def: 'The share of 2-point shots that went in.' },
+  { id: 'b_tpm', basic: true, term: '3-Pointers Made (3PM)', match: ['3PM'], def: '3-point shots made.' },
+  { id: 'b_tpa', basic: true, term: '3-Pointers Attempted (3PA)', match: ['3PA'], def: '3-point shots taken.' },
+  { id: 'b_tpp', basic: true, term: '3-Point % (3P%)', match: ['3P%'], def: 'The share of 3-point shots that went in.' },
+  { id: 'b_ftm', basic: true, term: 'Free Throws Made (FTM)', match: ['FTM'], def: 'Free throws made.' },
+  { id: 'b_fta', basic: true, term: 'Free Throws Attempted (FTA)', match: ['FTA'], def: 'Free throws taken.' },
+  { id: 'b_ftp', basic: true, term: 'Free Throw % (FT%)', match: ['FT%'], def: 'The share of free throws that went in.' },
   // Compare tab
   { id: 'cmpOpinion', term: 'Stat opinion (Compare)', match: ['Stat opinion', 'Stat Opinion'],
     def: 'A plain summary of the two picked players, written by fixed rules from the numbers above (no AI: same numbers, same words). It says who plays more and starts more, then counts 8 per-minute stats (Game Score, PTS, REB, AST and STK per 32, +/- per 32, TS%, TOV%): a player leads one only when they are clearly ahead (10% or more, or 3 points for TS% and TOV%). Then it says whether minutes and leads agree. These are facts, not a lineup call. It can’t see matchups, effort, practice or defense that misses the box score. Needs 10:00 or more each. Only accounts the owner allows see it.' }
@@ -9968,7 +10049,7 @@ const glossaryFind = text => {
 function tagGlossary(root) {
   const wrap = (el, node) => {
     const e = glossaryFind(node.textContent);
-    if (!e) return;
+    if (!e || (e.basic && root.id !== 'mView')) return;
     const s = document.createElement('span');
     s.className = 'gl'; s.dataset.r = 'gl'; s.dataset.gl = e.id; s.textContent = node.textContent;
     node.replaceWith(s);
@@ -10150,29 +10231,29 @@ function layoutAdd(id, at, pageId) {
 // kind: pct (typed as 30 = 30%), dec (1.05), n (a count). dir: 1 = at least, -1 = at most. src: box needs a box score.
 // C = { A, B, fl }: A/B from reportSide (with .ato), fl = gameFlow
 const GOAL_STATS = [
-  { id: 'ppp',     grp: 'Offense', label: 'Points per possession', kind: 'dec', dir: 1, src: 'box', val: C => C.A.ppp },
+  { id: 'ppp',     grp: 'Offense', label: 'Points per Possession', kind: 'dec', dir: 1, src: 'box', val: C => C.A.ppp },
   { id: 'efg',     grp: 'Offense', label: 'eFG%', kind: 'pct', dir: 1, src: 'box', val: C => C.A.efg },
-  { id: 'tov',     grp: 'Offense', label: 'Turnover rate', kind: 'pct', dir: -1, src: 'box', val: C => C.A.tovRate },
+  { id: 'tov',     grp: 'Offense', label: 'Turnover Rate', kind: 'pct', dir: -1, src: 'box', val: C => C.A.tovRate },
   { id: 'orebPct', grp: 'Offense', label: 'Offensive Rebound %', kind: 'pct', dir: 1, src: 'box', val: C => C.A.orbPct },
   { id: 'ftr',     grp: 'Offense', label: 'Free Throw Rate (FTA/FGA)', kind: 'dec', dir: 1, src: 'box', val: C => C.A.ftr },
-  { id: 'tpPct',   grp: 'Offense', label: '3-point %', kind: 'pct', dir: 1, src: 'box', val: C => (n0(C.A.x.tpa) ? n0(C.A.x.tpm) / n0(C.A.x.tpa) : null) },
-  { id: 'ftPct',   grp: 'Offense', label: 'Free throw %', kind: 'pct', dir: 1, src: 'box', val: C => (n0(C.A.x.fta) ? n0(C.A.x.ftm) / n0(C.A.x.fta) : null) },
+  { id: 'tpPct',   grp: 'Offense', label: '3-Point %', kind: 'pct', dir: 1, src: 'box', val: C => (n0(C.A.x.tpa) ? n0(C.A.x.tpm) / n0(C.A.x.tpa) : null) },
+  { id: 'ftPct',   grp: 'Offense', label: 'Free Throw %', kind: 'pct', dir: 1, src: 'box', val: C => (n0(C.A.x.fta) ? n0(C.A.x.ftm) / n0(C.A.x.fta) : null) },
   { id: 'astPct',  grp: 'Offense', label: 'Assisted Field Goals (AST/FGM)', kind: 'pct', dir: 1, src: 'box', val: C => C.A.astPct },
-  { id: 'pts',     grp: 'Offense', label: 'Points scored', kind: 'n', dir: 1, src: 'box', val: C => n0(C.A.x.pts) },
+  { id: 'pts',     grp: 'Offense', label: 'Points Scored', kind: 'n', dir: 1, src: 'box', val: C => n0(C.A.x.pts) },
   { id: 'ast',     grp: 'Offense', label: 'Assists', kind: 'n', dir: 1, src: 'box', val: C => n0(C.A.x.ast) },
-  { id: 'atoPpp',  grp: 'Offense', label: 'After-timeout PPP', kind: 'dec', dir: 1, src: 'clock', val: C => C.A.ato.ppp },
-  { id: 'atoTo',   grp: 'Offense', label: 'After-timeout turnover rate', kind: 'pct', dir: -1, src: 'clock', val: C => C.A.ato.rate },
-  { id: 'oppPpp',  grp: 'Defense', label: 'Opponent points per possession', kind: 'dec', dir: -1, src: 'box', val: C => C.B.ppp },
+  { id: 'atoPpp',  grp: 'Offense', label: 'After-Timeout PPP', kind: 'dec', dir: 1, src: 'clock', val: C => C.A.ato.ppp },
+  { id: 'atoTo',   grp: 'Offense', label: 'After-Timeout Turnover Rate', kind: 'pct', dir: -1, src: 'clock', val: C => C.A.ato.rate },
+  { id: 'oppPpp',  grp: 'Defense', label: 'Opponent Points per Possession', kind: 'dec', dir: -1, src: 'box', val: C => C.B.ppp },
   { id: 'oppEfg',  grp: 'Defense', label: 'Opponent eFG%', kind: 'pct', dir: -1, src: 'box', val: C => C.B.efg },
   { id: 'oppPts',  grp: 'Defense', label: 'Points Allowed', kind: 'n', dir: -1, src: 'box', val: C => n0(C.B.x.pts) },
   { id: 'oppTov',  grp: 'Defense', label: 'Turnovers Forced (% of Their Possessions)', kind: 'pct', dir: 1, src: 'box', val: C => C.B.tovRate },
   { id: 'drebPct', grp: 'Defense', label: 'Defensive Rebound %', kind: 'pct', dir: 1, src: 'box', val: C => C.A.drbPct },
-  { id: 'oppFtr',  grp: 'Defense', label: 'Opponent free throw rate (FTA/FGA)', kind: 'dec', dir: -1, src: 'box', val: C => C.B.ftr },
+  { id: 'oppFtr',  grp: 'Defense', label: 'Opponent Free Throw Rate (FTA/FGA)', kind: 'dec', dir: -1, src: 'box', val: C => C.B.ftr },
   { id: 'stocks',  grp: 'Defense', label: 'Stocks (Steals + Blocks)', kind: 'n', dir: 1, src: 'box', val: C => n0(C.A.x.stl) + n0(C.A.x.blk) },
   { id: 'pf',      grp: 'Defense', label: 'Fouls', kind: 'n', dir: -1, src: 'box', val: C => n0(C.A.x.pf) },
   { id: 'kills',   grp: 'Defense', label: 'Kills', kind: 'n', dir: 1, src: 'clock', val: C => C.fl.kills.A.length },
-  { id: 'oppLate', grp: 'Defense', label: 'Opponent possessions ending late (14–0)', kind: 'pct', dir: 1, src: 'clock', val: C => C.B.late.share },
-  { id: 'oppAto',  grp: 'Defense', label: 'Opponent after-timeout PPP', kind: 'dec', dir: -1, src: 'clock', val: C => C.B.ato.ppp }
+  { id: 'oppLate', grp: 'Defense', label: 'Opponent Possessions Ending Late (14–0)', kind: 'pct', dir: 1, src: 'clock', val: C => C.B.late.share },
+  { id: 'oppAto',  grp: 'Defense', label: 'Opponent After-Timeout PPP', kind: 'dec', dir: -1, src: 'clock', val: C => C.B.ato.ppp }
 ];
 if (!SC_ON) GOAL_STATS.splice(GOAL_STATS.findIndex(d => d.id === 'oppLate'), 1);
 const goalDef = id => GOAL_STATS.find(d => d.id === id);
@@ -10689,8 +10770,9 @@ function reportHTML(g, box, standalone, pageId, half) {
     const [A1, B1] = sides(half, st1, 'h1'), [A2, B2] = sides(h2box, st2, 'h2');
     halves = `<h4>1st Half</h4>${rowsTable(HALF_ROWS, false, A1, B1)}<h4>2nd Half</h4>${rowsTable(HALF_ROWS, false, A2, B2)}`;
   } else {
-    const ln = (label, f) => `<tr><td class="v">${f(st1.A)} · ${f(st2.A)}</td><td class="l">${label}<small>1st half · 2nd half</small></td><td class="v">${f(st1.B)} · ${f(st2.B)}</td></tr>`;
-    halves = head(names) + ln('Points (shot clock app)', T => T.total.pts) + ln('Possessions', T => T.total.chains)
+    const on2 = maxP > HALF_P || stateLabel(g) === 'Final', h2 = (f, T) => (on2 ? f(T) : '—');   // at halftime the 2nd half isn't 0, it isn't played
+    const ln = (label, f) => `<tr><td class="v">${f(st1.A)} · ${h2(f, st2.A)}</td><td class="l">${label}<small>1st half · 2nd half</small></td><td class="v">${f(st1.B)} · ${h2(f, st2.B)}</td></tr>`;
+    halves = head(names) + ln(fanNow() ? 'Points' : 'Points (shot clock app)', T => T.total.pts) + ln('Possessions', T => T.total.chains)
       + ln('Points per possession', T => dec2(T.total.chains ? T.total.pts / T.total.chains : null))
       + ln('Turnovers', T => T.total.to) + '</tbody></table></div>' + needHalf;
   }
@@ -10742,7 +10824,7 @@ function reportHTML(g, box, standalone, pageId, half) {
   const marginChart = (() => {
     const M = fl.marks;
     if (!M.length) return '<div class="rpnote" style="margin:0">No points yet.</div>';
-    const W = 420, H = 210, L = 34, R = 40, T = 12, Bm = 24;
+    const W = innerWidth > 700 ? 720 : 420, H = 210, L = 34, R = 40, T = 12, Bm = 24;
     const total = periodStart(Math.max(PERIODS, fl.lastP) + 1);
     const top = Math.max(5, Math.ceil(Math.max(...M.map(m => Math.abs(m.d))) / 5) * 5);
     const x = t => L + (Math.max(0, Math.min(total, t)) / total) * (W - L - R), y = d => T + ((top - d) / (2 * top)) * (H - T - Bm);
@@ -10775,7 +10857,7 @@ function reportHTML(g, box, standalone, pageId, half) {
       + '</svg>';
     return `<div class="slegend"><span><i style="background:${SC_COLORS.A}"></i>${escH(names.A)} ahead (above the line)</span> `
       + `<span><i style="background:${SC_COLORS.B}"></i>${escH(names.B)} ahead (below)</span></div>`
-      + `<div class="schart" style="max-width:560px">${svg}<div class="schtip" hidden></div></div>`
+      + `<div class="schart">${svg}<div class="schtip" hidden></div></div>`
       + `<p class="rpnote">Our lead (above the line) or how far behind we were (below), after every score. Tap the chart for the score at that moment. `
       + `It uses the shot clock app’s points, so the end can differ a little from the box score.</p>` + flowNote;
   })();
@@ -11018,11 +11100,15 @@ function reportHTML(g, box, standalone, pageId, half) {
   };
 
   const asOf = new Date(g.viewerMeta ? g.viewerMeta.snapTs : Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const pages = REPORT_PAGES.filter(p => p.sections && canViewPage(p.id));
+  // A scanned report leaves out coach pages nobody has named
+  const pages = REPORT_PAGES.filter(p => p.sections && canViewPage(p.id) && (!standalone || p === page || !/^Coach \d+$/.test(p.name)));
   // With the page menu showing, the title is the opponent (the menu already names the page); no "read-only" tag
   const menu = page && !ed;
+  // a fan reads "as of" only while the game is going on (a finished game's halftime report isn't)
+  const cloud = fanNow() && COACH.open && (COACH.list || []).find(x => x.id === COACH.open.id);
+  const live = !fanNow() || (cloud ? coachLive(cloud) : stateLabel(g) !== 'Final');
   const header = `<div class="rphead"><div><div class="rptitle">${menu ? 'vs ' + escH(names.B) : page ? escH(page.name) : 'Coaches Report'}</div>
-      <div class="rpsub">${menu ? '' : escH(names.A) + ' vs ' + escH(names.B) + ' · '}${escH(stateLabel(g))} · as of ${asOf}</div></div>
+      <div class="rpsub">${menu ? '' : escH(names.A) + ' vs ' + escH(names.B) + ' · '}${fanNow() ? fmtDate(g.created) + ' · ' : ''}${escH(stateLabel(g))}${live ? ' · as of ' + asOf : ''}</div></div>
       <div class="rpbtns">${ed ? '<button class="rpclose" data-r="done">Done</button>'
         : (canRenamePage(page) && !canEditPage(page.id) ? '<button class="rpswitch" data-r="rename">Edit Name</button>' : '')
           + (page && canEditPage(page.id) ? '<button class="rpswitch" data-r="edit">Edit Page</button>' : '')
@@ -11330,7 +11416,7 @@ $('report').addEventListener('click', e => {
   if (r === 'addstat') { RP.adding = false; RP.undo = null; layoutAdd(b.dataset.s); toast('Added.', 1500); return; }
   if (r === 'ssadd') {   // search's "Add to my page" (ssGo)
     const p = REPORT_PAGES.find(x => x.id === b.dataset.p);
-    if (p && canEditPage(p.id)) { layoutAdd(b.dataset.s, null, p.id); toast(`Added to ${p.name}’s page.`, 2500); }
+    if (p && canEditPage(p.id)) { layoutAdd(b.dataset.s, null, p.id); toast(`Added to ${ssPageName(p)}.`, 2500); ssShowAdded(b.dataset.s); }
     return;
   }
   if (r === 'ssaddno') { const bar = b.closest('.ssadd'); if (bar) bar.remove(); return; }
@@ -11347,8 +11433,7 @@ $('report').addEventListener('click', e => {
 });
 
 /* ===================== Stat search =====================
-   One search bar, sticky at the top of the Coaches Report, the Dashboard tabs (Season included) and coach home; never on
-   the clock screen. Type a stat ("points per shot", "ORtg", "season ppp") and/or one of our players ("jordan smith pps"):
+   One search bar, sticky at the top of the Coaches Report and the stat tabs (ssHost); never on the clock screen. Type a stat ("points per shot", "ORtg", "season ppp") and/or one of our players ("jordan smith pps"):
    it opens the Coaches Report page (or the Season tab, SEARCH_SEASON) that has the stat and highlights it (the column,
    and that player's cell). Every RROWS stat line is searchable by itself; SEARCH_ALIAS adds other names for them.
    SEARCH_STATS: [name, other names, section (RBLOCKS id), column header, stat line label, player table?].
@@ -11363,7 +11448,7 @@ const SEARCH_ALIAS = {
   tov: 'turnovers|to|tov|turnover %|to%|turnover rate', stl: 'steals|stl', blk: 'blocks|blk', stocks: 'stocks|stk|steals + blocks',
   pf: 'fouls|pf|personal fouls', pfGap: 'foul disparity|fouls committed', ftaGap: 'free throw disparity|ft disparity',
   avgSecs: 'seconds per possession|sec/poss|tempo', late: 'late clock|possessions ending late', lateTo: 'late turnovers|turnover rate when late',
-  scp: 'second chance points|2nd chance points|putbacks', atoPpp: 'after timeout|ato|ato ppp|out of timeout|plays after timeout',
+  scp: 'second chance points|2nd chance points|putbacks', atoPpp: 'after timeout|timeouts|ato|ato ppp|out of timeout|plays after timeout',
   atoTo: 'after timeout turnovers|ato turnovers'
 };
 const SEARCH_STATS = [
@@ -11394,7 +11479,7 @@ const SEARCH_STATS = [
   ['Game Score (GmSc)', 'gmsc|game score|hollinger', 'gameScore', 'Game Score', null, 1],
   ['Efficiency (EFF)', 'eff|efficiency', 'playersPost', 'EFF', null, 1],
   ['Assist-to-turnover (AST/TO)', 'ast/to|assist to turnover|a/to|assist turnover ratio', 'playersPost', 'AST/TO', null, 1],
-  ['Player +/-', 'plus minus|+/-|pm', 'plusMinus', '+/-', null, 1],
+  ['Player +/-', 'plus minus|plus/minus|+/-|pm', 'plusMinus', '+/-', null, 1],
   ['Minutes', 'minutes|min|mins|playing time', 'playersPost', 'MIN', null, 1],
   ['Game Score per 32 (GmSc/32)', 'gmsc/32|game score per 32|gmsc per 32', 'gameScore', 'per 32', null, 1],
   ['Hot or Cold vs Their Season', 'hot or cold|vs their season|vs his season|above season|below season', 'hot', '±', null, 1],
@@ -11423,7 +11508,7 @@ const SEARCH_STATS = [
     ['Fouls', 'pf', 'PF']].map(([n, k, col]) => [n + ' by player', SEARCH_ALIAS[k], 'playersPost', col, null, 1]),
   // Whole sections
   ['Our Players (box score)', 'box score|player stats|players|box', 'playersPost', null, null, 1],
-  ['Their players (box score)', 'their players|opponent players|their box score', 'theirPlayers', null, null, 1],
+  ['Their players (box score)', 'their players|opponent players|their box score', 'theirPlayers'],
   ['Shooting Profile', 'shooting profile|shot profile', 'shooting', null, null, 1],
   ['Our Players by Half', 'players by half|half splits', 'playersHalves', null, null, 1],
   ['Minutes and Rotation', 'minutes|rotation|starters|bench|playing time', 'rotation'],
@@ -11441,13 +11526,13 @@ const SEARCH_STATS = [
   ['Takeaways', 'takeaways|keys', 'takeaways'],
   [BY_PER, PERIODS === 2 ? 'by half|h1|h2' : 'quarters|by quarter|q1|q2|q3|q4', 'byQuarter'],
   [`Points by ${PER_WORD.toLowerCase()}`, `points by ${PER_WORD.toLowerCase()}`, 'quarters'],
-  ['1st Half vs 2nd Half', 'halves|first half|second half|1st half|2nd half', 'halves'],
+  ['1st Half vs 2nd Half', 'halves|halftime|first half|second half|1st half|2nd half', 'halves'],
   ['Goals', 'goals|targets', 'goalsAll'],
   ['Rematch (last meeting)', 'rematch|last meeting|last time|scouting|scout|previous game', 'rematch'],
   ['Every Stat (heat map)', 'heat map|heatmap|analyst', 'heatmap'],
   // Advanced page (play-by-play)
-  ['Offensive Rating (ORtg)', 'ortg|offensive rating|off rating|off rtg|o rating|team offensive rating|points per 100', 'advTeam', null, 'Offensive Rating (Pts per 100 Poss)'],
-  ['Defensive Rating (DRtg)', 'drtg|defensive rating|def rating|def rtg|d rating|team defensive rating', 'advTeam', null, 'Offensive Rating (Pts per 100 Poss)'],
+  ['Offensive Rating (ORtg)', 'ortg|offensive rating|off rating|off rtg|o rating|team offensive rating|points per 100|offense', 'advTeam', null, 'Offensive Rating (Pts per 100 Poss)'],
+  ['Defensive Rating (DRtg)', 'drtg|defensive rating|def rating|def rtg|d rating|team defensive rating|defense', 'advTeam', null, 'Offensive Rating (Pts per 100 Poss)'],
   ['Net Rating', 'net|net rating|net rtg', 'advTeam', null, 'Net Rating'],
   ['Pace', 'pace|possessions per 32|tempo', 'advTeam', null, 'Pace (Possessions per 32 Min)'],
   ['On-floor ORtg', 'on ortg|on court offensive rating', 'advOnOff', 'On ORtg', null, 1],
@@ -11464,7 +11549,7 @@ const SEARCH_STATS = [
   ['Plays like (position)', 'position|plays like', 'advBpm', 'Plays like', null, 1],
   ['Lineups', 'lineups|5 man|five man|units', 'advLineups'],
   ['Production by Minute', 'production|production by minute|drop off|dropoff|drops off|fatigue|tired|stint|minutes on the floor|when to sub', 'prodGame'],
-  ['Shot Chart', 'shot chart|locations|where we shoot|zones|corner 3|at the rim|mid range|heat map court', 'shotchart']
+  ['Shot Chart', 'shot chart|locations|where we shoot|zones|corner 3|at the rim|mid range|paint|heat map court', 'shotchart']
 ];
 // Season tab (seasonHTML): [name, other names, card title (its h3), column header, stat line label, player table?]
 const SEARCH_SEASON = [
@@ -11479,7 +11564,7 @@ const SEARCH_SEASON = [
     ['Assist-to-turnover (AST/TO)', 'ast/to|assist to turnover|assist turnover ratio'], ['Steals per game', SEARCH_ALIAS.stl], ['Blocks per game', SEARCH_ALIAS.blk],
     ['Second-chance points (estimate)', SEARCH_ALIAS.scp], ['Avg Seconds per Possession', SEARCH_ALIAS.avgSecs],
     ['Lead changes per game', 'lead changes|ties|times tied|back and forth']].map(([row, also]) => [row, also, 'Team Season vs Opponents', null, row]),
-  ...[['Offensive Rating (Pts per 100 Poss)', 'ortg|offensive rating|points per 100'], ['Defensive Rating (Pts Allowed per 100 Poss)', 'drtg|defensive rating|points allowed per 100'],
+  ...[['Offensive Rating (Pts per 100 Poss)', 'ortg|offensive rating|points per 100|offense'], ['Defensive Rating (Pts Allowed per 100 Poss)', 'drtg|defensive rating|points allowed per 100|defense'],
     ['Net Rating', 'net|net rating'], ['Pace (Possessions per 32 Min)', 'pace|tempo|speed']].map(([row, also]) => [row, also, 'Pace and Ratings', null, row]),
   ['Season goals', 'goals|targets', 'Season Goals'],
   ['Shot Clock Summary', 'shot clock|early|mid|late|last 5|clock zones', 'Shot Clock Summary'],
@@ -11610,7 +11695,13 @@ const SS_LIST = (() => {
     Object.assign(list[list.length - 1], { dash: true, scard: card });
   }
   add('Endgame: who gets the ball', 'endgame|end game|late game|clutch|crunch time|who gets the ball|last shot', null);
-  list[list.length - 1].eg = true;
+  list[list.length - 1].tab = 'endgame';
+  for (const [name, also, tab] of [['Compare', 'comparison|compare players', 'compare'], ['Charts', 'scatter|scatter plot', 'charts'], ['Rotation', 'sub chart|subs', 'rotation'],
+    ['Development', 'dev|drills', 'dev'], ['Locations', 'location tracker|locations tab', 'loc'], ['Players', 'player|players tab', 'players'],
+    ['Scouting', 'scout|scouting tab', 'scout'], ['Games', 'games tab|game list', 'games']]) {
+    add(name, also, null);
+    Object.assign(list[list.length - 1], { tab, first: true });   // typing a tab's name opens it, ahead of a stat with the same word
+  }
   // What a stat means: every Glossary entry
   for (const e of GLOSSARY) list.push({ name: 'What it means: ' + e.term.replace(/&rsquo;/g, '’'), gl: e.id, def: true,
     terms: [...new Set([e.term, e.term.replace(/\s*\(.*\)$/, ''), ...e.match.filter(m => typeof m === 'string')].map(ssNorm).filter(Boolean))] });
@@ -11636,7 +11727,7 @@ function ssPlayers() {
   else {
     const c = ssLocalGame();
     if (c) boxes.push(mainBox(c.g));
-    Object.values(lsJSON(COACH_KEY, {}).games || {}).forEach(h => { const b = h.boxes || {}; if (b.final || b.half) boxes.push(b.final || b.half); });
+    Object.values(lsJSON(COACH_KEY, {}).games || {}).filter(h => !h.g || inLevel(h.g)).forEach(h => { const b = h.boxes || {}; if (b.final || b.half) boxes.push(b.final || b.half); });
   }
   if (SS.seasonOK) try { seasonGames().forEach(g => { const b = mainBox(g); if (b) boxes.push(b); }); } catch (e) {}   // the Season tab's players too
   const seen = new Set();
@@ -11680,30 +11771,68 @@ function ssDashOK() {
   if (document.getElementById('coachHome')) return false;
   try { return gameList().some(x => hasPlays(x.g)); } catch (e) { return false; }
 }
+// A tab this account can open (not on a coach phone's home screen or the iPad 2 viewer)
+function ssTabOK(t) {
+  if (VIEW || document.getElementById('coachHome')) return false;
+  if (t === 'endgame') return SS.seasonOK;
+  return t === 'rotation' ? canSeeRotation() : t === 'scout' ? canSeeScout() : t === 'dev' ? canSeeDevelopment() : t === 'loc' ? locOn() : true;
+}
+// Typos ("assits", "rebonds"): a word no search term has becomes the closest one that does (swapped letters count once)
+const SS_WORDS = [...new Set(SS_LIST.flatMap(e => e.terms).flatMap(t => t.split(' ')))].filter(w => w.length >= 4);
+function ssDist(a, b) {
+  const d = [...Array(a.length + 1)].map((_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+const ssFix = q => q.split(' ').map(w => {
+  if (w.length < 4 || SS_WORDS.some(v => v.includes(w))) return w;
+  let best = w, min = w.length > 6 ? 3 : 2;
+  for (const v of SS_WORDS) { const x = ssDist(w, v); if (x < min) { min = x; best = v; } }
+  return best;
+}).join(' ');
+// A stat on no report page is still offered to someone with a page to add it to
+const ssOwnPage = () => ssMyPage() || editablePages().map(p => p.id).find(canEditPage) || null;
 function ssSearch(raw) {
+  SS.words = ssNorm(raw).split(' ').filter(Boolean);
+  SS.why = '';
   SS.seasonOK = ssSeasonOK();
   SS.dashOK = ssDashOK();
   let { q, player } = ssParse(raw);
-  if (player && SS.seasonOK && /^(vs|versus|compared? to)? ?(last|previous) (season|year)$/.test(q)) return [{ e: SS_LASTSEASON, player }];
+  if (/^(vs|versus|compared? to)? ?(last|previous) (season|year)$/.test(q)) {
+    if (player && SS.seasonOK) return [{ e: SS_LASTSEASON, player }];
+    if (!player) { SS.why = 'Add a player’s name to compare with last season.'; return []; }
+  }
+  const ask = q.match(/^(?:what(?:'?s| is| are| does)?|define|meaning of) (?:an? )?(.+?)(?: means?)?$/);   // "what is efg": the meaning first
+  if (ask) q = ask[1];
   const seasonWord = / ?\bseason\b ?/.test(q);   // "season ppp": the Season tab first
   if (seasonWord) q = q.replace(/\bseason\b/, ' ').replace(/\s+/g, ' ').trim();
   if (!q && !player && !seasonWord) return [];
   let hits;
   if (!q) hits = SS_LIST.filter(e => (player ? e.pl && !e.col : e.season && !e.col && !e.row)).map(e => ({ e, s: 50 + (seasonWord === !!e.season ? 5 : 0) }));   // just a name: the tables with our players
-  else hits = SS_LIST.map(e => {
+  else {
+  const score = () => SS_LIST.map(e => {
     let s = Math.max(...e.terms.map(t => ssScore(t, q)));
     if (s && player) s += e.pl ? 15 : e.def ? -40 : -20;
-    else if (s && e.def) s -= 12;
+    else if (s && e.def) s += ask ? 60 : -12;
     else if (s && / by player$/.test(e.name)) s -= 6;   // "Points by player" after the team's Points
     if (s && e.season) s += seasonWord ? 25 : -3;          // one game's report first, unless "season" was typed
     if (s && e.dash) s -= player ? 40 : 4;                 // the Dashboard after the report (and no players there)
+    if (s && e.first) s += 1;
     return { e, s };
   }).filter(x => x.s > 0);
-  hits = hits.filter(x => x.e.def || (x.e.season || x.e.lu || x.e.eg ? SS.seasonOK : x.e.dash ? SS.dashOK : ssPageFor(x.e.sec))).sort((a, b) => b.s - a.s);
+    hits = score();
+    if (!hits.length && ssFix(q) !== q) { q = ssFix(q); SS.words.push(...q.split(' ')); hits = score(); }
+  }
+  const own = ssOwnPage();
+  hits = hits.filter(x => x.e.def || (x.e.tab ? ssTabOK(x.e.tab) : x.e.season || x.e.lu ? SS.seasonOK : x.e.dash ? SS.dashOK : ssPageFor(x.e.sec) || (own && ssAddId(x.e)))).sort((a, b) => b.s - a.s);
   if (!q && player && SS.seasonOK) hits.unshift({ e: SS_PLAYERTAB, s: 998 });   // just a name: his Players tab page...
   if (!q && player && !seasonWord) hits.unshift({ e: SS_BYPLAYER, s: 999 });   // ...after his By Player page, unless "season" was typed
   const seen = new Set();
-  return hits.filter(x => !seen.has(x.e.name) && seen.add(x.e.name)).slice(0, 8).map(x => ({ e: x.e, player }));
+  return hits.filter(x => !seen.has(x.e.name) && seen.add(x.e.name)).map(x => ({ e: x.e, player }));
 }
 function ssWhere(h) {
   if (h.e.def) return 'Glossary';
@@ -11712,25 +11841,61 @@ function ssWhere(h) {
   if (h.e.season) return 'Season tab' + (h.e.scard && !h.e.name.includes(h.e.scard) ? ' · ' + escH(h.e.scard) : '');
   if (h.e.dash) return 'Dashboard tab · ' + escH(h.e.scard);
   if (h.e.lu) return 'Lineups tab';
-  if (h.e.eg) return 'Endgame tab';
+  if (h.e.tab) return (h.e.tab === 'endgame' ? 'Endgame' : h.e.name) + ' tab';
   const pid = ssPageFor(h.e.sec), page = REPORT_PAGES.find(p => p.id === pid);
   const sec = h.e.row || h.e.sec === h.e.name ? '' : SEC_TITLE[h.e.sec] || '';
-  return [page ? page.name + ' page' : '', sec && !h.e.name.startsWith(sec) ? sec : ''].filter(Boolean).join(' · ');
+  return [page ? page.name + ' page' : 'Not on a page yet: add it', sec && !h.e.name.startsWith(sec) ? sec : ''].filter(Boolean).join(' · ');
 }
+// Result names in one capital style (words that already have a capital stay: eFG%, ORtg), without the tab's name in front
+const ssTitle = s => s.replace(/[^\s()\-\/]+/g, (w, i) => /[A-Z0-9]/.test(w) || (i && /^(a|an|and|at|by|for|from|in|of|on|or|per|the|to|vs|with)$/.test(w)) ? w : w[0].toUpperCase() + w.slice(1));
+function ssLabel(h) {
+  let n = h.e.name.replace(/^(Season|Lineups|Dashboard|Endgame): /, '');
+  const mine = h.player && (h.e.pl || h.e.byPlayer || h.e.playerTab);
+  if (mine) n = n.replace(/ by player\b| \(season\)$/g, '');
+  return (mine ? h.player.name + ': ' : '') + ssTitle(n);
+}
+// The typed letters in bold, at the start of words
+function ssBold(label, words) {
+  const low = label.toLowerCase().replace(/’/g, "'"), on = Array(label.length).fill(false);
+  for (const w of words) for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + 1)) if (!i || !/[a-z0-9]/.test(low[i - 1])) on.fill(true, i, i + w.length);
+  let out = '';
+  for (let i = 0, j = 1; i < label.length; i = j++) {
+    while (j < label.length && on[j] === on[i]) j++;
+    const part = escH(label.slice(i, j));
+    out += on[i] ? `<b>${part}</b>` : part;
+  }
+  return out;
+}
+const SS_SHOWN = 8;
 function ssDraw() {
   const inp = SS.inp, res = SS.res, raw = inp.value;
   SS.hits = raw.trim() ? ssSearch(raw) : [];
   SS.sel = 0;
   if (!raw.trim()) { res.hidden = true; res.innerHTML = ''; return; }
-  res.innerHTML = SS.hits.length
-    ? SS.hits.map((h, i) => `<button type="button" data-ss="go" data-i="${i}" class="${i === 0 ? 'on' : ''}">${h.player && !h.e.def ? escH(h.player.name) + ': ' : ''}${escH(h.e.name)}<small>${ssWhere(h)}</small></button>`).join('')
-    : '<div class="ssnone">No stat matches. Try a name like &ldquo;points per shot&rdquo;, &ldquo;ORtg&rdquo; or a player.</div>';
+  const shown = SS.more ? SS.hits : SS.hits.slice(0, SS_SHOWN);
+  if (shown.length) {
+    res.innerHTML = shown.map((h, i) => `<button type="button" data-ss="go" data-i="${i}" class="${i === 0 ? 'on' : ''}"><span>${ssBold(ssLabel(h), SS.words)}</span><small>${ssWhere(h)}</small></button>`).join('')
+      + (SS.hits.length > shown.length ? '<button type="button" data-ss="more" class="ssmore">Show More</button>' : '');
+  } else {
+    const p = ssPlayers()[0], egs = SS.why ? (p ? [p.name + ' last season'] : []) : ['points per shot', 'ORtg', ...(p ? [p.name] : [])];
+    res.innerHTML = `<div class="ssnone">${escH(SS.why || 'No stat matches. Try one of these:')}</div>`
+      + egs.map(x => `<button type="button" data-ss="eg" data-q="${escAttr(x)}">${escH(x)}</button>`).join('');
+  }
   res.hidden = false;
+  ssFit();
+}
+// The list ends above the iPhone keyboard, which the page's own height doesn't know about
+function ssFit() {
+  const vv = window.visualViewport;
+  if (!vv || !SS.res || SS.res.hidden) return;
+  const room = vv.offsetTop + vv.height - SS.res.getBoundingClientRect().top - 8;
+  SS.res.style.maxHeight = Math.max(120, Math.min(room, innerHeight * .6)) + 'px';
 }
 function ssClose(blur) {
   SS.res.hidden = true;
   if (blur) { SS.typing = false; SS.inp.blur(); }
 }
+const ssPageName = p => SCHOOL.pages.some(x => x.id === p.id) ? p.name + '’s page' : 'the ' + p.name + ' page';   // a coach's page, or a standard one
 // Open the report if it isn't open: the Dashboard's game, a coach's newest game, or this device's newest game with a box score
 async function ssEnsureReport() {
   if (!$('report').hidden && RP.g) return true;
@@ -11748,7 +11913,7 @@ async function ssEnsureReport() {
 }
 // What "Add to my page" adds for a search hit: the stat line, the one-player-stat card, or the section; null if none
 function ssAddId(e) {
-  if (!e || e.def || e.season || e.lu || e.eg || e.dash || e.byPlayer || e.playerTab || !e.sec) return null;
+  if (!e || e.def || e.season || e.lu || e.tab || e.dash || e.byPlayer || e.playerTab || !e.sec) return null;
   if (e.col && e.pl) { const c = colCardFor(e.sec, e.col); if (c) return c.id; }
   if (RROWS[e.sec]) return e.sec;
   return ADD_GROUPS.some(g => g[1].includes(e.sec)) ? e.sec : null;
@@ -11763,6 +11928,12 @@ async function ssGo(h) {
   SS.inp.value = '';
   ssClose(true);
   const mine = ssMyPage();
+  if (h.e.tab) {
+    if (!$('report').hidden) { $('report').hidden = true; if (RP.back) coachClosed(); }
+    HUB.tab = h.e.tab;
+    if ($('games').hidden) showGames(true); else renderHub();
+    return;
+  }
   if (h.e.dash) {   // the Dashboard tab (one game, or the season's when that's picked)
     if (!$('report').hidden) { $('report').hidden = true; if (RP.back) coachClosed(); }
     HUB.tab = 'dash';
@@ -11781,12 +11952,6 @@ async function ssGo(h) {
     if ($('games').hidden) showGames(true); else renderHub();
     const c = (h.e.preset && $('lView').querySelector('.lutop')) || $('lView').querySelector('.rpcard');   // a "best" search lands on that lineup's numbers
     if (c) { c.classList.add('sshit'); c.scrollIntoView({ block: 'start' }); setTimeout(() => c.classList.remove('sshit'), 6000); }
-    return;
-  }
-  if (h.e.eg) {
-    if (!$('report').hidden) { $('report').hidden = true; if (RP.back) coachClosed(); }
-    HUB.tab = 'endgame';
-    if ($('games').hidden) showGames(true); else renderHub();
     return;
   }
   if (h.e.playerTab) {   // the Players tab, on his page (the list when he played in none of the filtered games)
@@ -11811,7 +11976,7 @@ async function ssGo(h) {
     HUB.tab = 'season';
     if ($('games').hidden) showGames(true); else renderHub();
     const root = $('sView');
-    let card = [...root.querySelectorAll('.rpcard')].find(c => { const t = c.querySelector(':scope > h3'); return t && ssNorm(t.textContent) === ssNorm(h.e.scard); });
+    let card = [...root.querySelectorAll('.rpcard')].find(c => { const t = c.querySelector(':scope > h3, :scope > details > summary > h3'); return t && ssNorm(t.textContent) === ssNorm(h.e.scard); });
     if (!card) {   // Season totals: a fold-out of its own
       const d = [...root.querySelectorAll('details.sdet')].find(x => ssNorm(x.querySelector('summary').textContent) === ssNorm(h.e.scard));
       if (d) { d.open = true; card = d; }
@@ -11836,17 +12001,47 @@ async function ssGo(h) {
     return;
   }
   const pid = ssPageFor(h.e.sec);
-  if (!pid) { toast(`${h.e.name} isn’t on any report page.`, 3500); return; }
+  const add = ssAddId(h.e);
+  if (!pid) {   // on no page: open this coach's own and offer to add it
+    const own = add && REPORT_PAGES.find(p => p.id === ssOwnPage());
+    if (!own) { toast(`${ssTitle(h.e.name)} isn’t on any report page.`, 3500); return; }
+    RP.page = own.id;
+    drawReport();
+    ssOffer(add, own, h);
+    return;
+  }
   RP.page = pid;
   drawReport();
   ssMark(h.e, h.player, $('report'));
   // Found on another page: offer to put it on this coach's own page too
-  const add = ssAddId(h.e), mp = mine && mine !== pid ? REPORT_PAGES.find(p => p.id === mine) : null;
-  if (add && mp && !expandSections(pageSections(mp)).includes(add)) {
-    const lbl = COL_BY_ID[add] ? COL_BY_ID[add].name : RROWS[add] ? RROWS[add].label : h.e.name;
-    $('report').insertAdjacentHTML('beforeend', `<div class="ssadd"><span>Add <b>${escH(lbl)}</b> to ${escH(mp.name)}&rsquo;s page?</span>`
-      + `<button class="pri" data-r="ssadd" data-s="${add}" data-p="${mp.id}">Add</button><button data-r="ssaddno">No</button></div>`);
-  }
+  const mp = mine && mine !== pid ? REPORT_PAGES.find(p => p.id === mine) : null;
+  if (add && mp && !expandSections(pageSections(mp)).includes(add)) ssOffer(add, mp, h);
+}
+function ssOffer(add, mp, h) {
+  SS.added = h;
+  const lbl = COL_BY_ID[add] ? COL_BY_ID[add].name : RROWS[add] ? RROWS[add].label : h.e.name;
+  $('report').insertAdjacentHTML('beforeend', `<div class="ssadd"><span>Add <b>${escH(ssTitle(lbl))}</b> to ${escH(ssPageName(mp))}?</span>`
+    + `<button class="pri" data-r="ssadd" data-s="${add}" data-p="${mp.id}">Add</button><button data-r="ssaddno">No</button></div>`);
+  // The box sits over the bottom of the screen: move what was found above it
+  const hit = $('report').querySelector('.sshit2, .sshit'), card = hit && hit.closest('.rpcard');
+  if (!card) return;
+  const box = $('report').querySelector('.ssadd').getBoundingClientRect(), r = (card.offsetHeight < box.top - 80 ? card : hit).getBoundingClientRect();
+  if (r.bottom > box.top - 8) $('report').scrollBy(0, r.bottom - box.top + 8);
+}
+// After "Add": show the stat where it landed
+function ssShowAdded(id) {
+  const c = $('report').querySelector(`.rpcard[data-sec="${id}"]`), h = SS.added;
+  if (c) { c.classList.add('sshit'); c.scrollIntoView({ block: 'start' }); setTimeout(() => c.classList.remove('sshit'), 6000); }
+  else if (h) ssMark(h.e, h.player, $('report'));
+}
+// Why a stat that search knows isn't on the screen
+function ssWhy(e) {
+  if (e.scard === 'Season Goals') return 'No season goals yet.';
+  if (e.scard === 'Last 3 Games vs Season') return 'Needs a player with 4 or more games.';
+  if (/^(Players|Season Totals)/.test(e.scard || '')) return 'No box scores yet.';
+  if (e.sec === 'shotchart') return 'No shot locations for this game.';
+  if (/^(adv|prodGame)/.test(e.sec || '')) return 'Needs this game’s play-by-play.';
+  return `Not in ${e.season ? 'the Season tab' : 'this game’s report'} yet.`;
 }
 // Highlight the stat on the drawn page: its stat line, or its column (and the player's cell), else the whole card.
 // root: the Coaches Report or the Season tab; card: the stat's card (found by section id on the report)
@@ -11876,25 +12071,26 @@ function ssMark(e, player, root, card) {
     if (tr) { strong.push(...tr.cells); target = tr; }
   }
   if (!target && card) { marks.push(card); target = card; }
-  if (!target) { toast(`${e.name}: not in ${e.season ? 'the Season tab' : 'this game’s report'} yet.`, 3500); return; }
+  if (!target) { toast(`${ssTitle(e.name.replace(/^Season: /, ''))}: ${ssWhy(e)}`, 3500); return; }
+  const own = card && card.querySelector(':scope > details.cfold');   // the card's own fold, not its What's This?
+  if (own) own.open = true;
   for (let d = target.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;   // a folded section
   if (!$('report').hidden) rpFit();   // its table can be measured now
   if (player && !strong.length) toast(`${player.name} isn’t in that table (it only lists players with enough minutes).`, 4000);
-  else if (target === card && card.querySelector('.rpnote') && !card.querySelector('table')) toast('Not in this report yet: see the note on the card.', 3500);
   [...marks, ...strong].forEach(x => { if (x.classList.contains('rpxtra') && !x.closest('table').classList.contains('allcols')) rpCols(x.closest('table'), true); });
   marks.forEach(x => x.classList.add('sshit'));
   strong.forEach(x => x.classList.add('sshit2'));
   if (!target.offsetParent) target = marks.find(x => x.offsetParent) || card || target;   // a phone's stacked table hides its header row
-  target.scrollIntoView({ block: 'center', inline: 'center' });
+  target.scrollIntoView({ block: target.offsetHeight > innerHeight * .7 ? 'start' : 'center', inline: 'center' });   // a tall card: its title first
   setTimeout(() => { marks.forEach(x => x.classList.remove('sshit')); strong.forEach(x => x.classList.remove('sshit2')); }, 6000);
 }
-// Where the bar goes: only on a page of stats, the Coaches Report or the Season tab (user's rule, 2026-12-03).
-// Not on the clock screen, Page 1, coach home, or the Games / Dashboard tabs.
+// Where the bar goes: the Coaches Report and every tab of stats (user's rule, 2026-12-24).
+// Not on the clock screen, Page 1, coach home, or the Home, Games, Scouting, Possessions and Profile tabs.
 function ssHost() {
   if (fanNow()) return null;   // search reaches every page and tab, so a fan doesn't get it
   if (!$('report').hidden) return /^#q(=|%3d)/i.test(location.hash) ? null : $('report');   // the scout quiz link: no stats to search
-  if (document.getElementById('coachHome') || document.getElementById('startScreen')) return null;
-  return !$('games').hidden && (HUB.tab === 'season' || HUB.tab === 'players' || HUB.tab === 'lineups') ? $('games') : null;
+  if ($('games').hidden || document.getElementById('coachHome') || document.getElementById('startScreen')) return null;
+  return VIEW || ['home', 'games', 'scout', 'poss', 'profile'].includes(HUB.tab) ? null : $('games');   // VIEW is set up after this file runs
 }
 function ssPlace() {
   const host = ssHost(), bar = SS.bar;
@@ -11911,13 +12107,14 @@ function ssPlace() {
     + '<button type="button" class="ssx" data-ss="x" aria-label="Clear search">&#10005;</button></div><div class="ssres" id="ssRes" hidden></div>';
   SS.bar = bar; SS.inp = bar.querySelector('#ssQ'); SS.res = bar.querySelector('#ssRes');   // kept here: the bar is out of the page on the clock screen
   const inp = SS.inp;
-  inp.addEventListener('input', ssDraw);
+  inp.addEventListener('input', () => { SS.more = false; ssDraw(); });
+  if (window.visualViewport) ['resize', 'scroll'].forEach(n => visualViewport.addEventListener(n, ssFit));
   inp.addEventListener('focus', () => { SS.typing = true; if (inp.value.trim()) ssDraw(); });
   inp.addEventListener('blur', () => setTimeout(() => {
     if (bar.isConnected && document.activeElement !== inp) { SS.typing = false; if (!bar.matches(':hover')) SS.res.hidden = true; }
   }, 150));
   inp.addEventListener('keydown', e => {
-    const n = SS.hits.length, btns = SS.res.querySelectorAll('[data-ss="go"]');
+    const btns = SS.res.querySelectorAll('[data-ss="go"]'), n = btns.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!n) return;
       e.preventDefault();
@@ -11932,6 +12129,8 @@ function ssPlace() {
     const b = e.target.closest('[data-ss]');
     if (!b) return;
     if (b.dataset.ss === 'go') ssGo(SS.hits[Number(b.dataset.i)]);
+    else if (b.dataset.ss === 'more') { SS.more = true; ssDraw(); }
+    else if (b.dataset.ss === 'eg') { inp.value = b.dataset.q; SS.more = false; ssDraw(); inp.focus(); }
     else if (b.dataset.ss === 'x') { const had = inp.value; inp.value = ''; ssDraw(); if (!had) ssClose(true); else inp.focus(); }
   });
   ssPlace();
@@ -11957,18 +12156,25 @@ function renderCoachBar(g) {
   const warn = ['half', 'final'].flatMap(k => (bx[k] ? boxWarnings(g, bx[k]).map(w => `${k === 'half' ? 'Halftime' : 'Final'} file: ${w}`) : []))
     .concat(bx.pbp ? pbpWarnings(g, bx.pbp).map(w => `Play-by-play: ${w}`) : []);
   const desc = b => (b ? `<strong>${n0(b.us.pts)}–${n0(b.them.pts)}</strong>` : '—');   // not <b>: .crstep > b is the step circle
+  // Tracked somewhere else: the Stat Tracker makes all of this, so files are the fallback
+  const files = `<details class="crfiles"><summary>Import stats from a file instead</summary><div><button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
+    + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
+    + `<button data-g="boximport" data-kind="pbp">${bx.pbp ? 'Replace' : 'Import'} Play-by-play CSV</button>`
+    + (!(csv && n && !estGame(g)) && g !== VIEW && teamAuth() && teamAuth().user.role === 'owner'   // owner only: Hudl Assist as the Final box score
+      ? '<button data-g="hudlpaste">Paste Hudl Assist</button><button data-g="boximport" data-kind="hudl">Hudl Assist File</button>' : '') + '</div></details>';
+  const warns = warn.length ? `<div class="crwarn">${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '';
+  if (g === VIEW && gate) {   // the QR code carries no box score: no dead button, just where it comes from
+    el.innerHTML = `<span class="crstep">The Coaches Report needs a ${bx.half ? 'final ' : ''}box score, which this code doesn’t carry: it comes from the Stat Tracker.</span>${files}${warns}`;
+    el.hidden = false;
+    return;
+  }
   el.innerHTML = `<span class="crstep"><b class="${n ? 'ok' : ''}">${n ? '✓' : '1'}</b>${estGame(g) ? `Imported from CSV files${SC_ON ? ' (no shot clock)' : ''}` : (csv || !SC_ON ? `Stat Tracker: ${n} possessions` : `Shot clock app: ${n} shot clocks`)} · ${escH(stateLabel(g))}</span>`
     + `<span class="crstep"><b class="${box ? 'ok' : ''}">${box ? '✓' : '2'}</b>Box Score: <span class="nw">Halftime ${desc(bx.half)}</span> · <span class="nw">Final ${desc(bx.final)}</span></span>`
     + `<span class="crstep"><b class="${bx.pbp ? 'ok' : ''}">${bx.pbp ? '✓' : '3'}</b>Plays: ${bx.pbp ? bx.pbp.ev.length : 'from the Stat Tracker'}</span>`
     + `<span class="crgo">${g === VIEW ? '' : '<button data-g="tracker">Stat Tracker</button>'}<button class="go" data-g="coachrep" ${box && n && !gate ? '' : 'disabled'}>Coaches Report</button></span>`
-    // Tracked somewhere else: the Stat Tracker makes all of this, so files are the fallback
-    + `<details class="crfiles"><summary>Import stats from a file instead</summary><div><button data-g="boximport" data-kind="half">${bx.half ? 'Replace' : 'Import'} Halftime CSV</button>`
-    + `<button data-g="boximport" data-kind="final">${bx.final ? 'Replace' : 'Import'} Final CSV</button>`
-    + `<button data-g="boximport" data-kind="pbp">${bx.pbp ? 'Replace' : 'Import'} Play-by-play CSV</button>`
-    + (!(csv && n && !estGame(g)) && g !== VIEW && teamAuth() && teamAuth().user.role === 'owner'   // owner only: Hudl Assist as the Final box score
-      ? '<button data-g="hudlpaste">Paste Hudl Assist</button><button data-g="boximport" data-kind="hudl">Hudl Assist File</button>' : '') + '</div></details>'
+    + files
     + (n && gate ? `<div class="crwarn" style="color:var(--text)">${escH(gate)}</div>` : '')
-    + (warn.length ? `<div class="crwarn">${warn.map(escH).join(' · ')}. Import the right file if this isn’t the same game.</div>` : '')
+    + warns
     + (bx.final && bx.final.src === 'hudl' ? `<div class="crwarn" style="color:var(--text)">${escH(hudlNote(bx.final))}.${g === VIEW ? '' : `<button data-g="oppscore">Set ${escH(tn(g).B)}&rsquo;s Final Score</button>`}</div>` : '');
   el.hidden = false;
 }
@@ -13841,6 +14047,7 @@ function seasonList() {
 }
 // The Season filter: '' = this season, 'all', or a label like 2025-26
 const sfSeason = E => E.filter(e => sfIn(e.g, SFILT));
+const noFinal = staff => (fanNow() ? 'No finished games yet.' : staff);   // fans never hear about the team cloud
 const sfNoGames = EVERY => !EVERY.length && !(COACH_SEASON && seasonList().length > 1);   // nothing in any season
 const sfNone = ALL => (ALL.length ? 'No games match these filters. <button class="sfchip sfclear" data-sf="clear">Clear Filters</button>'
   : COACH_SEASON && COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : `No finished games in ${SFILT.season || seasonNow()} yet. Pick another season under Filter.`);
@@ -14126,7 +14333,7 @@ const gameSecsOf = g => (PERIODS * PERIOD_MS + Math.max(0, Math.max(...g.records
 function seasonHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), names = { A: DEFAULT_TEAMS.A, B: 'Opponents' }, cloud = !!COACH_SEASON;
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. A game shows here once it&rsquo;s finished.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. A game shows here once it&rsquo;s finished.'))
     : 'No finished games on this device yet. Once you track one to the end, it shows here.')
     + '</div></div>';
   const E = seasonFilter(ALL), fbar = seasonFilterBar(ALL);
@@ -14797,9 +15004,9 @@ function luNamer(players) {
 }
 function lineupsHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
-  const track = cloud && COACH.seasonBusy ? '' : '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
+  const track = fanNow() || (cloud && COACH.seasonBusy) ? '' : '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Lineups show once a game is finished and its play-by-play is in.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. Lineups show once a game is finished and its play-by-play is in.'))
     : 'No finished games on this device yet. Lineups come from the plays you track in the Stat Tracker.') + track + '</div></div>';
   const E = seasonFilter(ALL), G = luGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="lf');
   const head = `<div class="rphead"><div><div class="rptitle">Lineups</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} ${E.length ? ` · from ${G.length} of ${E.length} game${E.length === 1 ? '' : 's'}` : ''}`
@@ -15083,9 +15290,9 @@ function grTable(R, cols, main, all) {
 }
 function groupsHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
-  const track = cloud && COACH.seasonBusy ? '' : '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
+  const track = fanNow() || (cloud && COACH.seasonBusy) ? '' : '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Groupings show once a game is finished and its play-by-play is in.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. Groupings show once a game is finished and its play-by-play is in.'))
     : 'No finished games on this device yet. Groupings come from the plays you track in the Stat Tracker.') + track + '</div></div>';
   const E = seasonFilter(ALL), G = grGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="gf');
   const head = `<div class="rphead"><div><div class="rptitle">Groupings</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} ${E.length ? ` · from ${G.length} of ${E.length} game${E.length === 1 ? '' : 's'}` : ''}`
@@ -15425,7 +15632,7 @@ function prClick(b) {
 function productionHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Production shows once a game is finished and its play-by-play is in.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. Production shows once a game is finished and its play-by-play is in.'))
     : 'No finished games on this device yet. Production comes from the plays you track in the Stat Tracker.') + '</div></div>';
   // the Player filter opens his page (his games are the ones with him in the play-by-play), so games ignore it
   const E = seasonFilter(ALL, true), G = grGames(E), fbar = seasonFilterBar(ALL).replace(/id="sf/g, 'id="xf');
@@ -15505,9 +15712,9 @@ const egClock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function endgameHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
   const note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
-  const track = '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
+  const track = fanNow() ? '' : '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
   if (sfNoGames(EVERY)) return note(cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet.' + track)
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet.' + track))
     : 'No finished games on this device yet. Track a game in the Stat Tracker, and its late-game plays show here.' + track);
   const E = seasonFilter(ALL, true), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="ef');
   const sec = EG_WINS[EG.win] || EG_WINS[0], D = egStats(E, sec, EG.close);
@@ -16004,7 +16211,7 @@ function rotationHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
   const note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
   if (sfNoGames(EVERY)) return note(cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. The rotation is built once a game is finished and its play-by-play is in.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. The rotation is built once a game is finished and its play-by-play is in.'))
     : 'No finished games on this device yet. The rotation comes from the plays you track in the Stat Tracker.');
   // Games: the whole season, or only the last 5 / 10 with a play-by-play (Normal then follows the rotation you use now).
   // The only filter here: the Season tab's others gain little for planning a rotation.
@@ -16351,7 +16558,7 @@ function ptVsHTML(EVERY, name) {
 function playersTabHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Players show once a game is finished and its final box score is in.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. Players show once a game is finished and its final box score is in.'))
     : 'No finished games on this device yet. Player stats come from each game&rsquo;s final box score (End Game in the Stat Tracker).') + '</div></div>';
   const E = seasonFilter(ALL, true), BX = E.filter(e => e.box), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="yf');
   const head = `<div class="rphead"><div><div class="rptitle">Players</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} ${E.length ? ` · ${BX.length} of ${E.length} game${E.length === 1 ? '' : 's'} with a box score` : ''}`
@@ -16907,12 +17114,12 @@ const CMP_ROWS = [
   ['Box Score (Per Game)', [['Games', 'gp', 0, 'i'], ['Starts', 'starts', 0, 'i'], ['MIN', 'min', 0, 'mm'], ['PTS', 'pts', 1], ['REB', 'reb', 1], ['OREB', 'oreb', 1],
     ['DREB', 'dreb', 1], ['AST', 'ast', 1], ['TOV', 'tov', -1], ['STL', 'stl', 1], ['BLK', 'blk', 1], ['PF', 'pf', -1], ['+/-', 'pm', 1, 'sg'], ['EFF', 'eff', 1], ['AST/TO', 'astTo', 1]]],
   ['Shooting (Per Game)', [['FGM', 'fgm', 1], ['FGA', 'fga', 0], ['FG%', 'fgp', 1, '%'], ['2P%', 'p2p', 1, '%'], ['3PM', 'tpm', 1], ['3PA', 'tpa', 0], ['3P%', 'tpp', 1, '%'],
-    ['FTM', 'ftm', 1], ['FTA', 'fta', 1], ['FT%', 'ftp', 1, '%'], ['eFG%', 'efg', 1, '%'], ['TS%', 'ts', 1, '%'], ['PTS/shot', 'pps', 1, '2'], ['3PA rate', 'tpr', 0, '%'], ['FT rate', 'ftr', 1, '2']]],
-  ['Game Score', [['Game Score', 'gs', 1], ['per 32', 'gs32', 1], ['Best game', 'gsBest', 1]]],
+    ['FTM', 'ftm', 1], ['FTA', 'fta', 1], ['FT%', 'ftp', 1, '%'], ['eFG%', 'efg', 1, '%'], ['TS%', 'ts', 1, '%'], ['PTS/Shot', 'pps', 1, '2'], ['3PA Rate', 'tpr', 0, '%'], ['FT Rate', 'ftr', 1, '2']]],
+  ['Game Score', [['Game Score', 'gs', 1], ['Per 32', 'gs32', 1], ['Best Game', 'gsBest', 1]]],
   ['Per 32 Minutes', [['PTS/32', 'p32pts', 1], ['REB/32', 'p32reb', 1], ['AST/32', 'p32ast', 1], ['STK/32', 'p32stk', 1], ['PF/32', 'p32pf', -1], ['+/-/32', 'p32pm', 1, 'sg']]],
   ['Per 100 Possessions', [['Poss', 'poss', 0, 'i'], ['PTS/100', 'h_pts', 1], ['REB/100', 'h_reb', 1], ['AST/100', 'h_ast', 1], ['TOV/100', 'h_tov', -1], ['STK/100', 'h_stk', 1]]],
   ['Usage and Roles', [['USG%', 'usg', 0, '%'], ['OREB%', 'orbp', 1, '%'], ['DREB%', 'drbp', 1, '%'], ['AST%', 'astp', 1, '%'], ['TOV%', 'tovp', -1, '%'], ['STL%', 'stlp', 1, '%1'], ['BLK%', 'blkp', 1, '%1']]],
-  ['Advanced (Play-by-Play)', [['Games', 'aGp', 0, 'i'], ['+/- total', 'aPm', 1, 'sg'], ['On ORtg', 'ortg', 1], ['On DRtg', 'drtg', -1], ['On Net', 'net', 1, 'sg'], ['On/off', 'onOff', 1, 'sg'],
+  ['Advanced (Play-by-Play)', [['Games', 'aGp', 0, 'i'], ['+/- Total', 'aPm', 1, 'sg'], ['On ORtg', 'ortg', 1], ['On DRtg', 'drtg', -1], ['On Net', 'net', 1, 'sg'], ['On/Off', 'onOff', 1, 'sg'],
     ['Ind ORtg', 'indO', 1], ['Ind DRtg', 'indD', -1], ['USG% (exact)', 'usgX', 0, '%'], ['BPM', 'bpm', 1, 'sg'], ['OBPM', 'obpm', 1, 'sg'], ['DBPM', 'dbpm', 1, 'sg'],
     ['WS', 'ws', 1], ['OWS', 'ows', 1], ['DWS', 'dws', 1], ['RAPM', 'rapm', 1, 'sg']]],
 ];
@@ -16968,15 +17175,16 @@ function canSeeOpinion() {
   return (Array.isArray(LAYOUTS.edit) ? LAYOUTS.edit : a.user.edit || []).includes('opinion');
 }
 // Facts about 2 players by fixed rules: who plays and starts more, who is clearly ahead per minute, and whether the two agree. No advice.
-const CMP_OP = [['Game Score per 32', 'gs32', 1], ['PTS/32', 'p32pts', 1], ['REB/32', 'p32reb', 1], ['AST/32', 'p32ast', 1], ['STK/32', 'p32stk', 1],
-  ['+/-/32', 'p32pm', 1], ['TS%', 'ts', 1, 1], ['TOV%', 'tovp', -1, 1]];   // [label, key, better, is a %]
+const CMP_OP = [['overall (Game Score)', 'gs32', 1], ['scoring', 'p32pts', 1], ['rebounding', 'p32reb', 1], ['assists', 'p32ast', 1], ['steals and blocks', 'p32stk', 1],
+  ['plus-minus', 'p32pm', 1], ['shooting (TS%)', 'ts', 1, 1], ['fewer turnovers', 'tovp', -1, 1]];   // [words, key, better, is a %]
 function cmpOpinion(P, S) {
-  const nm = P.map(p => sPName(p).replace(' ', '&nbsp;')), [a, b] = S, li = t => `<li>${t}</li>`;   // &nbsp;: the number stays with the name
+  const nm = P.map(p => sPName(p).replace(' ', '&nbsp;')), [a, b] = S;   // &nbsp;: the number stays with the name
   if (a.gs32 == null || b.gs32 == null) return `<p class="rpnote" style="margin:0">Both players need 10:00 or more in these games.</p>`;
   const out = [], dm = a.min - b.min, more = dm >= 0 ? 0 : 1;
-  out.push(Math.abs(dm) < 120 ? `Minutes are about the same: ${sMM(a.min)} and ${sMM(b.min)} a game.`
-    : `${nm[more]} plays ${sMM(Math.abs(dm))} more a game (${sMM(S[more].min)} vs ${sMM(S[1 - more].min)}).`);
-  if (a.starts != null && b.starts != null && a.starts !== b.starts) out.push(`Starts: ${nm[0]} ${a.starts}, ${nm[1]} ${b.starts}.`);
+  const list = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
+  out.push(Math.abs(dm) < 120 ? `They play about the same minutes: ${sMM(a.min)} and ${sMM(b.min)} a game.`
+    : `${nm[more]} plays more: ${sMM(S[more].min)} a game to ${sMM(S[1 - more].min)}.`);
+  if (a.starts != null && b.starts != null && a.starts !== b.starts) out.push(`${nm[0]} has started ${a.starts} game${a.starts === 1 ? '' : 's'}, ${nm[1]} ${b.starts}.`);
   // A lead counts only when clearly ahead: 10%+ of the bigger number, or 3 points for a %
   const lead = [[], []];
   CMP_OP.forEach(([l, k, dir, pc]) => {
@@ -16985,37 +17193,38 @@ function cmpOpinion(P, S) {
     const gap = pc ? Math.abs(x - y) >= 0.03 : Math.abs(x - y) >= 0.1 * Math.max(Math.abs(x), Math.abs(y)) && Math.abs(x - y) >= 0.5;
     if (gap) lead[(x - y) * dir > 0 ? 0 : 1].push(l);
   });
-  [0, 1].forEach(i => { if (lead[i].length) out.push(`${nm[i]} is clearly ahead per minute in ${lead[i].length}: ${lead[i].join(', ')}.`); });
-  if (!lead[0].length && !lead[1].length) out.push('Per minute, neither is clearly ahead.');
+  [0, 1].forEach(i => { if (lead[i].length) out.push(`Minute for minute, ${nm[i]} is clearly ahead in ${list(lead[i])}.`); });
+  if (!lead[0].length && !lead[1].length) out.push('Minute for minute, neither is clearly ahead.');
   // Do the minutes and the per-minute leads point the same way?
   const top = lead[0].length > lead[1].length ? 0 : lead[1].length > lead[0].length ? 1 : -1;
-  if (Math.abs(dm) >= 120 && top >= 0) out.push(top === more ? '<b>Minutes and numbers agree.</b>'
-    : `<b>Minutes and numbers point different ways:</b> ${nm[top]} plays less but leads in more.`);
-  if (a.net != null && b.net != null) out.push(`Team per 100 possessions with them on the floor: ${luSg(Math.round(a.net * 10) / 10)} with ${nm[0]}, ${luSg(Math.round(b.net * 10) / 10)} with ${nm[1]}.`);
+  if (Math.abs(dm) >= 120 && top >= 0) out.push(top === more ? '<b>The one who plays more is also ahead in more of these.</b>'
+    : `<b>The minutes don’t match the numbers:</b> ${nm[top]} plays less but is ahead in more of these.`);
+  const net = v => luSg(Math.round(v * 10) / 10);
+  if (a.net != null && b.net != null) out.push(`Per 100 possessions, the team is ${net(a.net)} with ${nm[0]} on the floor and ${net(b.net)} with ${nm[1]}.`);
   const pos = v => (v == null ? null : ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)]);
-  if (pos(a.pos) && pos(b.pos) && Math.abs(a.pos - b.pos) >= 1.5) out.push(`Different roles (${pos(a.pos)} vs ${pos(b.pos)}): don’t compare rebounds, assists or blocks directly.`);
-  out.push(`Sample: ${a.gp} and ${b.gp} game${b.gp === 1 ? '' : 's'}.`);
-  return `<ul>${out.map(li).join('')}</ul><p class="rpnote">Fixed rules on the numbers above, not a lineup call.</p>`;
+  if (pos(a.pos) && pos(b.pos) && Math.abs(a.pos - b.pos) >= 1.5) out.push(`They play different roles (${pos(a.pos)} and ${pos(b.pos)}), so don’t compare rebounds, assists or blocks directly.`);
+  out.push(a.gp === b.gp ? `This covers ${a.gp} game${a.gp === 1 ? '' : 's'} each.` : `This covers ${a.gp} game${a.gp === 1 ? '' : 's'} for ${nm[0]} and ${b.gp} for ${nm[1]}.`);
+  return out.map(t => `<p>${t}</p>`).join('') + '<p class="rpnote">Written from the numbers above by fixed rules. It isn’t a lineup call.</p>';
 }
 function compareHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON, note = t => `<div class="rpcard"><div class="rpnote" style="margin:0">${t}</div></div>`;
   const track = fanNow() ? '' : '<br><button class="chref cmpnext" data-m="track">+ Track a Game</button>';
-  if (sfNoGames(EVERY)) return note(cloud ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet.' + track)
+  if (sfNoGames(EVERY)) return '<div class="rphead"><div class="rptitle">Compare Players</div></div>' + note(cloud ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet.' + track))
     : 'No finished games on this device yet. Player stats come from each game&rsquo;s final box score (End Game in the Stat Tracker).' + track);
   const E = seasonFilter(ALL, true), BX = E.filter(e => e.box), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="mf');
-  const head = `<div class="rphead"><div><div class="rptitle">Compare Players</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} ${E.length ? ` · ${BX.length} of ${E.length} game${E.length === 1 ? '' : 's'} with a box score` : ''}`
-    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}</div></div></div>`;
-  if (!E.length) return head + fbar + note(sfNone(ALL));
+  const head = side => `<div class="rphead"><div><div class="rptitle">Compare Players</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · ${E.length ? `${BX.length} of ${E.length} game${E.length === 1 ? '' : 's'} with a box score` : '0 games'}`
+    + `${E.length < ALL.length ? ` (filtered from ${ALL.length})` : ''}</div></div>${side}</div>`;
+  if (!E.length) return head('') + fbar + note(sfNone(ALL));
   const num = p => (p.no == null || !(Number(p.no) >= 0) ? 999 : Number(p.no));
   const PL = seasonPlayers(BX).sort((a, b) => num(a) - num(b) || a.name.localeCompare(b.name));
-  if (!PL.length) return head + fbar + note('None of these games has its final box score in yet.');
+  if (!PL.length) return head('') + fbar + note(`None of these games has its final box score in yet. Player stats come from the final box score (End Game in the Stat Tracker).`);
   CMP.pick = [...new Set(CMP.pick.map(k => { const x = sfFind(PL, k); return x ? sfPlayerKey(x) : k; }))];   // his number this season
   const P = CMP.pick.map(k => PL.find(x => sfPlayerKey(x) === k)).filter(Boolean), gone = CMP.pick.length - P.length;
-  const pick = `<div class="rpcard"><h3>Pick 2 or More Players</h3><div class="lugrid">`
-    + PL.map(x => `<button class="sfchip${CMP.pick.includes(sfPlayerKey(x)) ? ' on' : ''}" data-m="pick" data-v="${escAttr(sfPlayerKey(x))}" aria-pressed="${CMP.pick.includes(sfPlayerKey(x))}">${sPName(x)}<small>${x.gp} G</small></button>`).join('')
-    + `</div><p class="rpnote">${P.length} picked${P.length === 1 ? '. Pick 1 more to compare' : ''}${gone ? ` · ${gone} picked player${gone === 1 ? '' : 's'} didn&rsquo;t play in these games` : ''}. Games played shown with each name.`
-    + `${CMP.pick.length ? ' <button class="sfchip sfclear" data-m="clear">Clear</button>' : ''}</p></div>`;
-  if (P.length < 2) return head + fbar + pick;
+  const pick = `<div class="rpcard cmppick"><h3>Pick 2 or More Players</h3><div class="lugrid">`
+    + PL.map(x => `<button class="sfchip${CMP.pick.includes(sfPlayerKey(x)) ? ' on' : ''}" data-m="pick" data-v="${escAttr(sfPlayerKey(x))}" aria-pressed="${CMP.pick.includes(sfPlayerKey(x))}">${sPName(x)}<small>${x.gp} game${x.gp === 1 ? '' : 's'}</small></button>`).join('')
+    + `</div><p class="rpnote cmpcount"><span>${P.length} picked${P.length === 1 ? '. Pick 1 more to compare' : ''}${gone ? ` · ${gone} picked player${gone === 1 ? '' : 's'} didn&rsquo;t play in these games` : ''}</span>`
+    + `${CMP.pick.length ? '<button class="sfchip sfclear" data-m="clear">Clear</button>' : ''}</p></div>`;
+  if (P.length < 2) return head('') + fbar + pick;
   const ADV = seasonAdvanced(E), S = P.map(p => cmpStats(p, BX, ADV));
   const names = `<thead><tr><th></th>${P.map(p => `<th>${sPName(p)}</th>`).join('')}</tr></thead>`;
   const table = body => `<div class="tscroll"><table class="stbl pvh">${names}<tbody>${body}</tbody></table></div>`;
@@ -17029,13 +17238,13 @@ function compareHTML() {
   const card = (title, rows, cls) => { const trs = rows.map(line).join(''); return trs ? `<div class="rpcard${cls}"><h3>${title}</h3>${table(trs)}</div>` : ''; };
   const all = CMP_ROWS.flatMap(c => c[1]);
   const cards = card('Key Stats', CMP_KEY.map(k => all.find(r => r[1] === k)), ' nofold') + CMP_ROWS.map(([title, rows]) => card(title, rows, '')).join('');
-  const op = !canSeeOpinion() ? '' : `<div class="rpcard nofold"><h3>Stat Opinion</h3>${P.length === 2 ? cmpOpinion(P, S)
-    : '<p class="rpnote" style="margin:0">Pick exactly 2 players to see the Stat opinion.</p>'}</div>`;
-  const key = `<p class="gnote cmpkey">Green ✓ = best of those picked (lower wins for TOV, PF, DRtg, TOV%). No ✓ under ${GAME_MIN / 4} minutes a game, or under 10 tries for a shooting stat.</p>`
-    + '<div class="cmpshare"><button class="sfchip" data-m="print">Print</button><button class="sfchip" data-m="png">Save Image</button></div>';
+  const op = P.length === 2 && canSeeOpinion() ? `<div class="rpcard nofold"><h3>Stat Opinion</h3>${cmpOpinion(P, S)}</div>` : '';
+  const key = `<p class="gnote cmpkey">Green ✓ = best of those picked (lower wins for TOV, PF, DRtg, TOV%). No ✓ under ${GAME_MIN / 4} minutes a game, or under 10 tries for a shooting stat.</p>`;
+  const share = '<div class="cmpshare">' + (fanPhone() ? '<button class="sfchip" data-m="png">Share</button>' : '<button class="sfchip" data-m="print">Print</button><button class="sfchip" data-m="png">Save Image</button>') + '</div>';
+  const wide = Math.max(...P.map(p => Math.max(...p.name.split(/[\s-]+/).map(w => w.length)))) + 2;   // a long surname gets a wider column, not a mid-word break
   // one row of names that stays at the top; it swipes with the tables under it
-  return head + fbar + pick + `<div class="cmpall" style="--n:${P.length}">${key}<div class="cmpnames" aria-hidden="true">${table('')}</div>`
-    + cards + locCompareHTML(E, P) + op + '</div><p class="gnote">Per 32, per 100, usage, roles and ratings need 10:00 or more in all (ratings and BPM also 4:00 a game); Advanced uses games with a play-by-play. '
+  return head(share) + fbar + pick + `<div class="cmpall${P.length === 2 ? ' two' : ''}" style="--n:${P.length};--w:${wide}ch"><div class="cmpnames" aria-hidden="true">${table('')}</div>`
+    + cards + locCompareHTML(E, P) + op + '</div>' + key + '<p class="gnote">Per 32, per 100, usage, roles and ratings need 10:00 or more in all (ratings and BPM also 4:00 a game); Advanced uses games with a play-by-play. '
     + 'Tap a stat with a dotted underline to see what it means.</p>';
 }
 function renderCompare() {
@@ -17066,6 +17275,9 @@ $('mView').addEventListener('click', e => {
     if (b.dataset.m === 'clear') CMP.pick = [];
     else CMP.pick = CMP.pick.includes(v) ? CMP.pick.filter(k => k !== v) : [...CMP.pick, v];
     redrawCompare();
+    // the redraw dropped the tapped button: keyboard and VoiceOver stay on that player
+    const same = [...$('mView').querySelectorAll('[data-m="pick"]')].find(x => x.dataset.v === v);
+    if (same) same.focus({ preventScroll: true });
     // phones: the tables start below the list of names, so bring them up when the second pick makes them
     if (had < 2 && CMP.pick.length === 2 && matchMedia('(max-width: 600px)').matches) $('mView').querySelector('.cmpnames').scrollIntoView({ block: 'start', behavior: SMOOTH() });
     return;
@@ -17660,7 +17872,7 @@ const chOpenBtn = (e, cloud) => (cloud ? `<button data-c="open" data-id="${escAt
 function chartsHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
   if (sfNoGames(EVERY)) return '<div class="rpcard"><div class="rpnote" style="margin:0">' + (cloud
-    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : 'No final games in the team cloud yet. Charts show once a game is finished.')
+    ? (COACH.seasonBusy ? 'Downloading the team&rsquo;s games&hellip;' : noFinal('No final games in the team cloud yet. Charts show once a game is finished.'))
     : 'No finished games on this device yet. Charts use the finished games (player stats need each game&rsquo;s final box score).') + '</div></div>';
   const E = seasonFilter(ALL, true), BX = E.filter(e => e.box), fbar = seasonFilterBar(ALL, true).replace(/id="sf/g, 'id="cf');
   const head = `<div class="rphead"><div><div class="rptitle">Charts</div><div class="rpsub">${escH(DEFAULT_TEAMS.A)} · ${E.length} game${E.length === 1 ? '' : 's'}`
@@ -18153,7 +18365,7 @@ function scGoalAdd() {
   if (target > 999) { toast('That target is too big.', 2500); return; }
   const d = SC.rec.data;
   d.goals = [...d.goals.filter(q => q.stat !== x.id), { id: scId(), stat: x.id, target: Math.round(target * 10000) / 10000 }];
-  SC.dirty = true;
+  scMark();
   scVsPaint();
 }
 // After-game review: what the scout said beside the newest final game vs them that has a box score (their side: team totals only)
@@ -18187,20 +18399,25 @@ function scQuizCards(d) {
   fixed('What pace do they play?', SC_PACE, d.pace);
   for (const p of r) {
     const who = scOurName(p);
-    yn(`${who}: starter?`, p.starter);
-    yn(`${who}: shooter?`, p.shooter);
-    fixed(`${who}: which hand?`, SC_HAND, p.hand);
-    fixed(`${who}: which way do they drive?`, SC_DRIVES, p.drives);
-    fixed(`${who}: how do we guard them?`, SC_GUARD, p.guard);
-    add(`${who}: who guards them?`, p.vs, scWrong(r.map(x => x.vs), p.vs, 3));
+    yn(`Is ${who} a starter?`, p.starter);
+    yn(`Is ${who} a shooter?`, p.shooter);
+    fixed(`Which hand does ${who} use?`, SC_HAND, p.hand);
+    fixed(`Which way does ${who} drive?`, SC_DRIVES, p.drives);
+    fixed(`How do we guard ${who}?`, SC_GUARD, p.guard);
+    add(`Who guards ${who}?`, p.vs, scWrong(r.map(x => x.vs), p.vs, 3));
   }
   for (const q of d.goals) {
     const x = goalDef(q.stat), a = x && goalTargetTxt(x, q.target), rd = v => (x.kind === 'pct' ? Math.round(v * 100) / 100 : x.kind === 'dec' ? Math.round(v * 100) / 100 : Math.round(v));
-    if (x) add(`Key to win: ${x.label}?`, a, scWrong([0.75, 0.9, 1.15, 1.3].map(f => goalTargetTxt(x, rd(q.target * f))), a, 3));
+    if (x) add(`What is our target for ${x.label}?`, a, scWrong([0.75, 0.9, 1.15, 1.3].map(f => goalTargetTxt(x, rd(q.target * f))), a, 3));
   }
   const asked = scAsked().filter(([k]) => d.answers[k]);
-  // the owner's answer bank first, then this scout's other answers. Never another scout's: a quiz link is public
-  for (const [k, label, , sec] of asked) add(`${sec}: ${label}?`, d.answers[k], [...new Set([...scShuffle(d.bank[k] || []), ...scShuffle(asked.map(([j]) => d.answers[j]))])].filter(v => v !== d.answers[k]).slice(0, 3));
+  // the owner's answer bank first, then answers from the same section (any section only if it has none). Never another scout's: a quiz link is public
+  for (const [k, , hint, sec] of asked) {
+    const other = list => [...new Set(list)].filter(v => v !== d.answers[k]);
+    let wrong = other([...scShuffle(d.bank[k] || []), ...scShuffle(asked.filter(q => q[3] === sec).map(([j]) => d.answers[j]))]);
+    if (!wrong.length) wrong = other(scShuffle(asked.map(([j]) => d.answers[j])));
+    add(hint, d.answers[k], wrong.slice(0, 3));
+  }
   const named = d.plays.filter(p => scCaption(p));
   for (const p of named.filter(p => p.marks.length)) add('Which play is this?', scCaption(p), scWrong(named.map(scCaption), scCaption(p), 3), p.marks);
   // play calls: the court -> what they yell, and what they yell -> which play (needs 2+ plays with a call)
@@ -18219,8 +18436,8 @@ function qzHTML() {
   const head = `<div class="rpcard scquiz"><div class="schead">${z.back ? '<button class="chref" data-sc="back">&lsaquo; Back</button>' : ''}<h3>Quiz: ${escH(z.team)} <small>${c ? `${z.i + 1} of ${z.pick.length}` : z.stage === 'done' ? 'done' : ''}</small></h3></div>`;
   if (!n) return head + '<p class="rpnote">Nothing to quiz yet: fill in the roster, the questions or the plays and Save.</p></div>';
   if (z.stage === 'setup') return head + (z.token ? `<label class="scq">Your name<input id="qzName" class="qzname" maxlength="30" autocomplete="name" value="${escAttr(z.name)}"></label>` : '')
-    + `<p class="rpnote">${n} question${n === 1 ? '' : 's'} in this scout. How many do you want?</p><div class="tmbtns">`
-    + [10, 15, 20].map(k => `<button class="chref" data-qz="go" data-n="${k}"${k >= n ? ' disabled' : ''}>${k}</button>`).join('')
+    + `<p class="rpnote">${n} question${n === 1 ? '' : 's'} in this scout.${n > 10 ? ' How many do you want?' : ''}</p><div class="tmbtns">`
+    + [10, 15, 20].filter(k => k < n).map(k => `<button class="chref" data-qz="go" data-n="${k}">${k}</button>`).join('')
     + `<button class="chref scsave" data-qz="go" data-n="0">All ${n}</button></div>${z.token ? '<p class="rpnote">Your coach sees your name and score.</p>' : ''}</div>`;
   if (c) {
     const done = z.chosen != null, ok = done && c.opts[z.chosen] === c.a;
@@ -18272,8 +18489,8 @@ async function openScoutQuiz(raw) {
   let j, status = 0;
   try { const res = await fetch(`${REPORT_STORE}/q/${t}`, { cache: 'no-store' }); status = res.status; if (res.ok) j = await res.json(); } catch (e) {}
   if (!j) {
-    el.innerHTML = '';
-    msgScreen(status === 404 ? 'This quiz link was turned off' : 'Can’t load the quiz', status === 404 ? 'Ask your coach for a new link.' : 'Check the phone’s signal and open the link again.');
+    // on the page, not a pop-up: there is nothing behind this link to go back to after OK
+    el.innerHTML = `<div style="padding:40px 16px;text-align:center;font-size:var(--fs-body)"><h2 style="font-size:var(--fs-title);margin:0 0 8px">${status === 404 ? 'This quiz link was turned off' : 'Can’t load the quiz'}</h2>${status === 404 ? 'Ask your coach for a new link.' : 'Check the phone’s signal and open the link again.'}</div>`;
     return;
   }
   const d = scData(j.data);
@@ -18485,7 +18702,7 @@ setInterval(() => {   // the countdown moves by the minute; a new next game redr
 async function scJump(team, packet, bench) {
   if (document.getElementById('coachHome')) { COACH.tab = 'scout'; drawCoachHome(); }
   else { HUB.tab = 'scout'; $('games').scrollTop = 0; renderHub(); }
-  if (bench) { await scOpen(team); if (SC.rec && SC.rec.rev) scBench(); return; }
+  if (bench) { await scOpen(team); if (SC.rec && SC.rec.rev && SC.view !== 'bench') scBench(); return; }
   if (!packet) { scOpen(team); return; }
   SC.season = scSeasonNow(); SC.from = 'list'; SC.cache = {}; SC.pk.teams = [team]; SC.pk.kind = 'player'; SC.view = 'print';
   renderScout(); scPacketLoad();
@@ -18606,7 +18823,7 @@ function scEditor(box) {
   const svg = box.querySelector('svg.court'), input = box.querySelector('input[type=hidden]');
   let marks = scParseMarks(input.value), tool = 'cut', line = null, opt2 = false;
   const o2 = () => (opt2 ? { o2: true } : {});
-  const save = () => { input.value = JSON.stringify(marks); scDraw(svg, marks); SC.dirty = true; };
+  const save = () => { input.value = JSON.stringify(marks); scDraw(svg, marks); scMark(); };
   const at = e => {
     const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
     return [Math.round(Math.min(Math.max(q.x, 0), 500)), Math.round(Math.min(Math.max(q.y, 0), 470))];
@@ -18699,7 +18916,7 @@ function scNewNote() {
   return `<p class="scnewnote">&#9679; New since you looked${SC.nwAt ? ` (${scDay(SC.nwAt)})` : ''}: ${Object.keys(c).filter(k => c[k]).map(k => `${c[k]} ${w[k]}${c[k] === 1 ? '' : 's'}`).join(', ')}. Marked in yellow.</p>`;
 }
 /* ---- bench card: one big-type screen for during the game (keys, their players with our man, plays by what they call them) ---- */
-function scBench() { SC.from = 'edit'; SC.view = 'bench'; SC.bf = 'all'; renderScout(); const el = $('scView'); (el.closest('#coachHome') || $('games')).scrollTop = 0; }
+function scBench() { scBenchKeep(SC.rec); SC.from = 'edit'; SC.view = 'bench'; SC.bf = 'all'; renderScout(); const el = $('scView'); (el.closest('#coachHome') || $('games')).scrollTop = 0; }
 function scBenchHTML() {
   const rec = SC.rec, d = rec.data, f = SC.bf == null ? 'all' : SC.bf, order = Object.keys(SC_KIND);
   const nums = d.goals.filter(q => goalDef(q.stat)).map(q => { const x = goalDef(q.stat); return `${escH(x.label)} ${goalTargetTxt(x, q.target)}`; });
@@ -18715,7 +18932,7 @@ function scBenchHTML() {
       + `<div class="bplays">${shown.map(p => `<div class="bplay"><span class="bbig">${escH(p.call ? `“${p.call}”` : p.name || 'Play')}</span><small>${escH(scCaption(p))}</small>`
       + `${p.marks.length ? `<figure class="scpaper scqcourt">${scCourt(p.marks, scCaption(p) || p.call)}${scAnimBtn(p.marks)}</figure>` : ''}${p.notes ? `<small>${escH(p.notes)}</small>` : ''}</div>`).join('')}</div>` : '')
     + (!nums.length && !d.answers.keys && !ppl.length && !d.plays.length ? '<p class="rpnote">Nothing on this scout yet: add keys, players on report or plays, then Save.</p>' : '')
-    + '<p class="rpnote">No staff notes. Open it before the game and it stays up while the app is open.</p></div>';
+    + `<p class="rpnote">Staff notes aren’t shown here.${rec.kept ? ` No signal: this is the copy kept on this device, saved ${scDay(rec.updated)}.` : fanNow() ? '' : ' It’s kept on this device until you sign out, so it opens with no signal.'}</p></div>`;
 }
 const scAnimBtn = marks => (marks.some(m => !SC_SPOT.has(m.t)) ? '<button type="button" class="chlink scanim" data-sc="anim">&#9654; Step Through</button>' : '');
 function scNotesHTML(notes, del) {
@@ -18736,10 +18953,66 @@ function scSheetSection(team, d, staff, names, blank) {
     + `${blank.has('_courts') || d.plays.length ? scCourtsHTML(team, d.plays, blank.has('_courts')) : ''}</section>`;
 }
 
+/* ---- two coaches saving one scout: the later save keeps its typing and takes in what the other one changed ---- */
+const scSame = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+// Three-way: base = what this page opened, mine = what's typed, theirs = what's saved now. clash = both changed it: mine is kept
+function scMerge(base, mine, theirs) {
+  const norm = d => { d = scData(d); d.plays = d.plays.map(p => Object.assign({}, p, { marks: scParseMarks(p.marks) })); return d; };
+  const B = norm(base), M = norm(mine), T = norm(theirs), clash = [];
+  const pick = (x, m, t, what, show) => {
+    if (scSame(m, x)) return t;
+    if (!scSame(t, x) && !scSame(t, m)) clash.push({ what, theirs: t === undefined ? 'removed' : show(t) });
+    return m;
+  };
+  const keys = (field, label) => {
+    const out = {};
+    for (const k of new Set([...Object.keys(T[field]), ...Object.keys(M[field])])) {
+      const v = pick(B[field][k], M[field][k], T[field][k], label(k), x => [].concat(x).join(' / '));
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  };
+  const list = (field, key, label, show, max) => {
+    const map = d => d[field].reduce((o, x, i) => { let k = key(x, i); while (o.has(k)) k += '+'; return o.set(k, x); }, new Map());
+    const x = map(B), m = map(M), t = map(T);
+    const out = [...new Set([...t.keys(), ...m.keys()])].map(k => pick(x.get(k), m.get(k), t.get(k), label(m.get(k) || t.get(k)), show)).filter(Boolean);
+    if (max) for (const extra of out.splice(max)) clash.push({ what: 'No room for', theirs: show(extra) });
+    return out;
+  };
+  const qName = k => (SC_Q.find(q => q[0] === k) || [, k])[1];
+  const data = Object.assign({}, T, {
+    pace: pick(B.pace, M.pace, T.pace, 'Pace', v => SC_PACE[v] || 'blank'),
+    answers: keys('answers', qName), bank: keys('bank', k => `Quiz answer bank: ${qName(k)}`),
+    roster: list('roster', p => `${p.num}|${p.name}`, scOurName, p => [scHow(p), p.vs && `guarded by ${p.vs}`].filter(Boolean).join(', ') || 'no details')
+      .sort((p, q) => Number(q.starter) - Number(p.starter) || (parseInt(p.num, 10) || 999) - (parseInt(q.num, 10) || 999)),
+    plays: list('plays', (p, i) => p.name || p.call || `#${i}`, p => `Play ${p.name || p.call || ''}`.trim(), p => [scCaption(p), p.call, p.notes].filter(Boolean).join(' · ') || 'a drawing', SC_PLAYS),
+    notes: list('notes', n => n.id, () => 'Staff note', n => n.body),
+    goals: list('goals', g => g.stat, g => (goalDef(g.stat) || { label: g.stat }).label, g => (goalDef(g.stat) ? goalTargetTxt(goalDef(g.stat), g.target) : String(g.target)))
+  });
+  if (clash.some(x => x.what === 'No room for')) data.plays = data.plays.slice(0, SC_PLAYS);
+  data.roster = data.roster.slice(0, SC_ROWS);
+  return { data, clash };
+}
+const scClashHTML = c => (c ? `<div class="scclash" role="alert"><b>${escH(c.by)} saved this while you were working.</b> Your typing is kept and their other changes are added (in yellow). Check it, then tap Save.`
+  + (c.list.length ? `<p>You both changed these. Yours is on the page; theirs was:</p><dl class="scsaid">${c.list.map(x => `<dt>${escH(x.what)}</dt><dd>${escH(x.theirs)}</dd>`).join('')}</dl>` : '') + '</div>' : '');
+/* ---- the Bench Card kept on this device, for a gym with no signal. Coaches only; no staff notes or answer bank; gone at sign-out.
+   The key starts "shotclock", so Remove a Player sweeps it too. ---- */
+const SC_BENCH_KEY = 'shotclock.bench|';
+const scBenchKey = (t, s) => lvKey(`${SC_BENCH_KEY}${(teamAuth() || { user: {} }).user.username}|${t.toLowerCase()}|${s}`);
+function scBenchKeep(rec) {
+  if (fanNow() || !rec.rev) return;
+  const d = rec.data;
+  lsPut(scBenchKey(rec.team, rec.season), { team: rec.team, season: rec.season, rev: rec.rev, updated: rec.updated,
+    data: { pace: d.pace, answers: d.answers.keys ? { keys: d.answers.keys } : {}, goals: d.goals, plays: d.plays, roster: d.roster.filter(scOnReport) } });
+}
+function scBenchKept(t, s) { const r = lsJSON(scBenchKey(t, s), null); return r && Object.assign(r, { data: scData(r.data), kept: true }); }
+const scBenchDrop = (t, s) => localStorage.removeItem(scBenchKey(t, s));
+function scMark() { SC.dirty = true; const b = $('scUnsaved'); if (b) b.hidden = false; }
+
 /* ---- state, cloud ---- */
-function scFresh() { return { list: null, sched: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, vs: null, res: null, ours: [], dirty: false, cache: {}, nw: new Set(), nwAt: 0, bf: 'all', pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
+function scFresh() { return { list: null, sched: null, busy: false, err: '', season: '', view: 'list', from: 'list', rec: null, vs: null, res: null, ours: [], dirty: false, clash: null, folds: {}, cache: {}, nw: new Set(), nwAt: 0, bf: 'all', pk: { kind: 'player', names: true, blank: [], teams: [] } }; }
 var SC = scFresh();   // var: sign-out code that runs before this line still finds it (undefined, skipped)
-function scReset() { if (!SC) return; Object.assign(SC, scFresh()); SCK = {}; QZ = null; const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts never stay on the device
+function scReset() { if (!SC) return; for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith(SC_BENCH_KEY)) localStorage.removeItem(k); } Object.assign(SC, scFresh()); SCK = {}; QZ = null; const el = $('scView'); if (el) el.innerHTML = ''; }   // signed out: scouts and kept bench cards never stay on the device
 function scSeasonNow(d = new Date()) { return seasonOf(+d); }
 const scPath = (t, s) => `/scouts/${encodeURIComponent(t)}/${encodeURIComponent(curLevel() ? `${s}~${curLevel()}` : s)}`;
 // The cloud's list is every team's: this one's, with the plain season
@@ -18768,6 +19041,7 @@ async function scLoadList() {
 async function scFetch(team, season = SC.season) {
   const j = await (await teamApi(scPath(team, season))).json();
   j.data = scData(j.data);
+  j.base = JSON.parse(JSON.stringify(j.data));   // what a later clash is measured from
   j.season = season;
   SC.cache[scKey(team, season)] = j;
   return j;
@@ -18781,6 +19055,7 @@ function renderScout() {
     el.dataset.wired = '1';
     el.addEventListener('click', scClick); el.addEventListener('input', scInput); el.addEventListener('change', scChange);
     el.addEventListener('submit', e => e.preventDefault());
+    el.addEventListener('toggle', e => { if (e.target.dataset.fold) SC.folds[e.target.dataset.fold] = e.target.open; }, true);
   }
   if (!canSeeScout()) { el.innerHTML = '<div class="rpcard"><p class="gnote" style="margin:0">Scouting is for the coaches the owner picks. Ask the owner to tick &ldquo;Can see Scouting&rdquo; for you.</p></div>'; return; }
   if (!SC.season) SC.season = scSeasonNow();
@@ -18796,7 +19071,7 @@ function scListHTML() {
   const last = t => schedGames().filter(x => x.date < today && oppKey(x.opp) === oppKey(t)).reduce((a, x) => (!a || x.date > a.date ? x : a), null);
   const me = teamAuth().user.username, fresh = r => { const s = r && r.rev && r.updated_by !== me && scSeenGet(r.team, r.season); return !!s && r.updated > s.at; };   // never opened here: no badge
   const row = t => { const r = scFind(t), nx = now && scNext(t), pl = now && !nx && last(t), g = nx || pl; return `<button class="scrow${r ? ' has' : ''}" data-sc="open" data-team="${escAttr(t)}" data-name="${escAttr(t.toLowerCase())}"><b>${escH(t)}${fresh(r) ? ' <span class="scnewdot">New</span>' : ''}</b>`
-    + `${nx ? `<small>Next game ${escH(scWhen(nx) + scSoon(nx))} &middot; ${whereLbl(nx)}</small>` : pl ? `<small>Played ${escH(scWhen(pl))} &middot; ${whereLbl(pl)}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(byName(r))}` : ''}` : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
+    + `${nx ? `<small>Next game ${escH(scWhen(nx) + scSoon(nx))} &middot; ${whereLbl(nx)}</small>` : pl ? `<small>Played ${escH(scWhen(pl))} &middot; ${whereLbl(pl)}</small>` : ''}<small>${r ? `Scout &middot; ${scDay(r.updated)}${r.updated_by ? ` by ${escH(byName(r))}` : ''}` : SC.err && scBenchKept(t, SC.season) ? 'Bench Card kept on this device' : 'No scout yet'}</small>${scReadyHTML(r)}</button>`; };
   const known = new Set(leagueList().flatMap(([, l]) => l).map(t => t.toLowerCase())), opp = scOpponents();
   opp.forEach(t => known.add(t.toLowerCase()));
   // This season: a school with a game left is coming up (in date order); the rest are played, at the bottom. Each school shows once.
@@ -18810,7 +19085,7 @@ function scListHTML() {
       <button class="chref" data-sc="packet">Print Packet</button>${own ? '<button class="chref" data-sc="add">Add Team</button>' : ''}${own ? '<button class="chref" data-sc="schedprofile">Edit in Profile</button>' : ''}</div>
     ${SC.err ? `<div class="tmerr">${escH(SC.err)}</div>` : ''}
     <input id="scSearch" class="scsearch" type="search" placeholder="Find a team" autocomplete="off" aria-label="Find a team">
-    <p class="rpnote">One scout per team and season: roster, matchups, the scouting questions, drawn plays and staff notes. ${own ? 'Add Team for one not listed here (out of state, a tournament).' : ed ? 'Ask the owner to add a school that isn&rsquo;t listed.' : 'You can read scouts; the owner can let you edit them.'}</p>${window.DEMO ? `<p class="rpnote">Demo dates: today is ${escH(scWhen({ date: today }))}.</p>` : ''}</div>`
+    ${SC.list.length ? '' : `<p class="rpnote">One scout per team and season: roster, matchups, the scouting questions, drawn plays and staff notes. ${own ? 'Add Team for one not listed here (out of state, a tournament).' : ed ? 'Ask the owner to add a school that isn&rsquo;t listed.' : fanNow() ? '' : 'You can read scouts; the owner can let you edit them.'}</p>`}${window.DEMO ? `<p class="rpnote">Demo dates: today is ${escH(scWhen({ date: today }))}.</p>` : ''}</div>`
     + group(now ? 'Our Opponents · Coming Up' : 'Our Opponents', up) + group('Added Teams', added) + leagueList().map(([lg, l]) => group(lg, l.filter(t => !oppKeys.has(oppKey(t))))).join('') + group('Already Played', played)
     + (SC.err || opp.length || added.length || leagueList().some(([, l]) => l.length) ? '' : `<p class="gnote">No teams to scout yet. ${own ? 'Add your games with Edit in Profile, or tap Add Team.' : 'They show here once the owner adds the schedule.'}</p>`)
     + `<p class="gnote" id="scNone" hidden>No team by that name.${own ? ' Add it with Add Team.' : ''}</p>`;
@@ -19024,13 +19299,15 @@ async function scSchedRowsSave(b) {
   scSchedPut(games, b);
 }
 const scPick = (name, m, v, label) => `<select name="${name}" aria-label="${escAttr(label)}">${Object.entries(m).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+// A section that folds: what was opened stays open through a save's redraw (SC.folds)
+const scFold = (title, state, open, body) => `<div class="rpcard"><details class="cfold" data-fold="${escAttr(title)}"${SC.folds[title] ?? open ? ' open' : ''}><summary><h3>${escH(title)}</h3><span>${state}</span></summary>${body}</details></div>`;
 const SC_TOOLS = [['cut', 'Cut ⟶'], ['pass', 'Pass - - ⟶'], ['dribble', 'Dribble ∿⟶'], ['dho', 'DHO ∿‖'], ['screen', 'Screen ⊥'], ['txt', 'Text'], ['erase', 'Eraser'], ...[1, 2, 3, 4, 5].map(n => [String(n), String(n)])];
 function scEditHTML() {
   const rec = SC.rec, d = rec.data, ed = canEditScout(), own = teamAuth().user.role === 'owner';
   const head = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; All Teams</button><h3>${escH(rec.team)} <small>${escH(rec.season)}</small></h3><div class="scbtns">
       <button class="chref" data-sc="packet">Print</button>${rec.rev ? '<button class="chref" data-sc="bench">Bench Card</button><button class="chref" data-sc="quiz">Quiz</button>' : ''}${ed && rec.rev ? '<button class="chref" data-sc="share">Share Quiz</button>' : ''}<details class="scmore"><summary>More</summary><div>${ed && rec.rev ? '<button class="chref" data-sc="shareoff">Turn Off Quiz Link</button>' : ''}<button class="chref" data-sc="reload">Reload</button>${own && rec.rev ? '<button class="chref" data-sc="del">Delete</button>' : ''}</div></details>${ed ? '<button class="chref scsave" data-sc="save">Save</button>' : ''}</div></div>
     <p class="rpnote">${rec.rev ? `Last saved ${scDay(rec.updated)}${rec.updated_by ? ` by ${escH(byName(rec))}` : ''}.` : 'Nothing saved for this team yet.'}
-      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : 'You can read this scout. Ask the owner if you need to edit it.'}</p>${scNewNote()}</div>`;
+      ${ed ? 'Save keeps the whole page: pace, roster, questions and plays.' : fanNow() ? '' : 'You can read this scout. Ask the owner if you need to edit it.'}</p>${scNewNote()}${scClashHTML(SC.clash)}</div>`;
   const notes = fanNow() ? '' : `<div class="rpcard"><h3>Staff Notes</h3><div class="scnotes">${scNotesHTML(d.notes, ed)}</div>${ed ? `<label class="scq">Add a note<textarea id="scNote" rows="3" maxlength="${SC_NOTE_MAX}" placeholder="If the first plan isn’t working, what do we change?"></textarea>${scStarter('If ___ isn’t working, we change to ___.')}</label>
     <div class="tmbtns"><button type="button" class="chref" data-sc="addnote">Save Note</button></div>` : ''}<p class="rpnote">Staff notes print on the staff packet, never the player one.</p></div>`;
   const vs = (own && rec.rev ? `<div class="rpcard" id="scResults">${SC.res ? scResultsHTML(SC.res) : '<h3>Quiz Results</h3><p class="gnote">Loading&hellip;</p>'}</div>` : '')
@@ -19044,7 +19321,7 @@ function scEditHTML() {
     <datalist id="scOurs">${SC.ours.map(p => `<option value="${escAttr(scOurName(p))}">`).join('')}</datalist>
     <div class="scscroll"><table class="roster scedit"><thead><tr>${SC_COLS}<th>On report</th><th><span class="vhide">Remove</span></th></tr></thead><tbody>${rows.map((p, i) => { const w = `row ${i + 1}`; return `<tr${scNewCls(scRowId(p))}>
       <td><input name="r${i}_num" value="${escAttr(p.num)}" maxlength="4" size="3" inputmode="numeric" aria-label="Number, ${w}"></td>
-      <td><input name="r${i}_name" value="${escAttr(p.name)}" maxlength="40" aria-label="Name, ${w}"><button type="button" class="chlink sctog" data-sc="rowopen" aria-expanded="false" aria-label="Details, ${w}">Edit</button></td>
+      <td><input name="r${i}_name" value="${escAttr(p.name)}" maxlength="40" aria-label="Name, ${w}"><button type="button" class="chlink sctog" data-sc="rowopen" aria-expanded="false" aria-label="Details, ${w}">Details</button></td>
       <td><input type="checkbox" name="r${i}_start"${on(p.starter)} aria-label="Starter, ${w}"></td>
       <td>${scPick(`r${i}_hand`, SC_HAND, p.hand, `Hand, ${w}`)}</td><td>${scPick(`r${i}_drives`, SC_DRIVES, p.drives, `Drives, ${w}`)}</td><td>${scPick(`r${i}_guard`, SC_GUARD, p.guard, `Guard them, ${w}`)}</td>
       <td><input type="checkbox" name="r${i}_shoot"${on(p.shooter)} aria-label="Shooter, ${w}"></td><td><input type="checkbox" name="r${i}_pbh"${on(p.pbh)} aria-label="Primary ball handler, ${w}"></td>
@@ -19058,18 +19335,24 @@ function scEditHTML() {
   const mrows = r.map((p, i) => [p, i]).filter(([p]) => scOnReport(p));
   const ourOpts = v => { const names = SC.ours.map(scOurName), first = new Set(SC.ours.filter(p => p.starter).map(scOurName)); if (v && !names.includes(v)) names.unshift(v);
     return `<option value="">–</option>${names.map(n => `<option${n === v ? ' selected' : ''}>${escH(n)}</option>`).join('')}`; };
-  const match = `<div class="rpcard"><h3>Matchups</h3>${mrows.length ? `<div class="scscroll"><table class="roster scedit matchups"><thead><tr><th>Their player</th><th>How</th><th>Guarded by</th></tr></thead><tbody>${mrows.map(([p, i]) =>
+  const picked = mrows.filter(([p]) => p.vs).length, unmatched = picked < mrows.length;
+  const match = scFold('Matchups', !mrows.length ? 'Empty' : unmatched ? `${picked} of ${mrows.length} picked` : 'Done', unmatched, `${mrows.length ? `<div class="scscroll"><table class="roster scedit matchups"><thead><tr><th>Their player</th><th>How</th><th>Guarded by</th></tr></thead><tbody>${mrows.map(([p, i]) =>
       `<tr><td><b>${escH(scOurName(p))}</b>${p.starter ? ' <small class="note">starter</small>' : ''}</td><td class="note">${escH(scHow(p)) || '–'}</td>`
       + `<td><select data-mrow="${i}" aria-label="Guarded by, ${escAttr(scOurName(p))}">${ourOpts(p.vs)}</select></td></tr>`).join('')}</tbody></table></div>`
     : '<p class="rpnote" style="margin:0">Tick &ldquo;Starter&rdquo; or &ldquo;On report&rdquo; in the roster and Save: those players show here to match up.</p>'}
-    <p class="rpnote">Picks fill &ldquo;Guarded by&rdquo; in the roster. The packet prints every starter, with a blank to write in where no one is picked.</p></div>`;
-  const qs = scBySection(scAsked()).map(([sec, q]) => `<div class="rpcard"><h3>${escH(sec)}</h3>${q.map(([k, label, hint, , blank]) =>
+    <p class="rpnote">Picks fill &ldquo;Guarded by&rdquo; in the roster. The packet prints every starter, with a blank to write in where no one is picked.</p>`);
+  const qs = scBySection(scAsked()).map(([sec, q]) => {
+    const done = q.filter(([k]) => d.answers[k]).length, started = done > 0 && done < q.length;
+    const open = started || (sec === 'Overview' && !Object.keys(d.answers).length) || q.some(([k]) => scNw('a:' + k));
+    return scFold(sec, done === q.length ? 'Done' : done ? `${done} of ${q.length}` : 'Empty', open, q.map(([k, label, hint, , blank]) =>
     `<label${scNewCls('a:' + k, 'scq')}>${escH(label)}<textarea name="${k}" rows="2" maxlength="1000" placeholder="${escAttr(hint)}">${escH(d.answers[k] || '')}</textarea>${scStarter(blank)}</label>`
     + (own ? `<details class="scbank"${(d.bank[k] || []).length ? ' open' : ''}><summary>Quiz answer bank${(d.bank[k] || []).length ? ` (${d.bank[k].length})` : ''}</summary><label class="scq">Wrong answers that sound close, one per line (up to 8). The quiz uses these first. Only you see this.`
       + `<textarea name="bank_${k}" rows="3" maxlength="2400" placeholder="Sit on the strong hand, stay down on fakes&#10;Go under, make them shoot it">${escH((d.bank[k] || []).join('\n'))}</textarea></label></details>` : '')
-    + (k === 'keys' ? `<div id="scGoals">${scGoalsHTML()}</div>` : '')).join('')}</div>`).join('');
-  const shown = Math.max(SC_MIN_SHOWN, d.plays.length);
-  const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0 0 10px">Pick a tool, then drag on the court to draw. Tap a number to place that player (tap again somewhere else to move them). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player getting the ball. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print three across at the end of the packet.</p>
+    + (k === 'keys' ? `<div id="scGoals">${scGoalsHTML()}</div>` : '')).join(''));
+  }).join('');
+  const shown = d.plays.length;
+  const plays = `<div class="rpcard"><h3>Plays</h3><p class="rpnote" style="margin:0">Pick a tool, then drag on the court to draw.</p>
+    <details class="schow"><summary>How to Draw</summary><p class="rpnote">Tap a number to place that player (tap again somewhere else to move them). Text: tap where it goes and type a short label. DHO: drag from the dribbler to the player getting the ball. Eraser: tap a line, player or label to remove it. Option 2: turn it on to draw the counter or second look in gray, with its own step numbers. The small numbers show the order lines were drawn, so draw them in the order the play runs. Plays print three across at the end of the packet.</p></details>
     <div class="plays">${Array.from({ length: SC_PLAYS }, (_, i) => { const p = d.plays[i] || SC_EMPTY_PLAY, n = `play ${i + 1}`; return `<fieldset${scNewCls(scPlayId(p, i), 'play')}${i < shown ? '' : ' hidden'}><legend>Play ${i + 1}</legend>
       <label>Name <input name="p${i}_name" value="${escAttr(p.name)}" maxlength="40" placeholder="Box 1" aria-label="Name, ${n}"></label>
       <label>They call it <input name="p${i}_call" value="${escAttr(p.call)}" maxlength="30" size="9" placeholder="Fist" aria-label="What they call it, ${n}"></label>
@@ -19083,21 +19366,21 @@ function scEditHTML() {
     ${shown < SC_PLAYS ? '<div class="tmbtns"><button type="button" class="chref" data-sc="addplay">Add a Play</button></div>' : ''}</div>`;
   const jump = `<nav class="scjump" aria-label="Jump to">${[['Roster', 'Roster'], ['Matchups', 'Matchups'], ['Questions', 'scq'], ['Plays', 'Plays'], ['Notes', 'Staff Notes']].filter(([l]) => l !== 'Notes' || notes).map(([l, to]) => `<button type="button" data-sc="jump" data-to="${to}">${l}</button>`).join('')}</nav>`;
   return head + jump + vs + `<form class="scform" autocomplete="off">${roster}${match}${qs}${plays}</form>` + notes
-    + '<div class="tmbtns" style="margin-bottom:14px"><button class="chref scsave" data-sc="save">Save</button></div>';
+    + `<div id="scUnsaved" class="scunsaved"${SC.dirty ? '' : ' hidden'}><span>Not saved</span><button class="chref scsave" data-sc="save">Save</button></div>`;
 }
 function scPacketHTML() {
   const pk = SC.pk, blank = new Set(pk.blank), recs = SC.list.filter(r => r.season === SC.season).sort((a, b) => a.team.localeCompare(b.team));
   const loading = pk.teams.some(t => !SC.cache[scKey(t, SC.season)]);
-  const opts = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; Back</button><h3>Print Packet <small>${escH(SC.season)}</small></h3><div class="scbtns"><button class="chref scsave" data-sc="print">Print</button></div></div>
+  const opts = `<div class="rpcard"><div class="schead"><button class="chref" data-sc="back">&lsaquo; Back</button><h3>Print Packet <small>${escH(SC.season)}</small></h3><div class="scbtns">${navigator.standalone ? '<button class="chref" data-sc="packfile">Share File</button>' : ''}<button class="chref scsave" data-sc="print">Print</button></div></div>
     <div class="scopts"><label class="scsel">Report <select id="scKind"><option value="player">Player: roster, matchups, questions, plays</option><option value="staff"${pk.kind === 'staff' ? ' selected' : ''}>Staff: the player report plus staff notes</option></select></label>
       <label class="tmchk"><input type="checkbox" id="scNames"${pk.names ? '' : ' checked'}>Hide player names (numbers only)</label></div>
     <h4>Teams (one page each)</h4><div class="scpick">${recs.length ? recs.map(r => `<label><input type="checkbox" data-pkteam value="${escAttr(r.team)}"${pk.teams.includes(r.team) ? ' checked' : ''}>${escH(r.team)}</label>`).join('') : '<span class="rpnote">No scouts saved for this season yet.</span>'}</div>
     <details${blank.size ? ' open' : ''}><summary>Empty boxes to print (${blank.size} picked)</summary><p class="rpnote">Filled boxes always print. Pick any empty ones you want printed as writing space.</p>
       <div class="scpick">${[...SC_EXTRAS, ...scAsked()].map(([k, l]) => `<label><input type="checkbox" data-pkblank value="${k}"${blank.has(k) ? ' checked' : ''}>${escH(l)}</label>`).join('')}</div></details>
-    <p class="rpnote">One page per team. The player packet never shows staff notes. A home-screen app on iPhone can&rsquo;t print: open the app in Safari to print.</p></div>`;
+    <p class="rpnote">One page per team. The player packet never shows staff notes.${navigator.standalone ? ' A home-screen app on iPhone can&rsquo;t print: tap Share File, then open the file and print it from there.' : ''}</p></div>`;
   const sheets = loading ? '<p>Loading&hellip;</p>' : pk.teams.map(t => SC.cache[scKey(t, SC.season)]).filter(Boolean)
     .map(j => scSheetSection(j.team, j.data, pk.kind === 'staff', pk.names, blank)).join('');
-  return opts + `<div class="scpaper" id="scPaper">${sheets || '<p>Pick a team above.</p>'}</div>`;
+  return opts + `<div class="scpaper scread" id="scPaper">${sheets || '<p>Pick a team above.</p>'}</div>`;
 }
 // Download the picked teams' scouts for the packet, then draw it
 async function scPacketLoad() {
@@ -19108,7 +19391,7 @@ async function scPacketLoad() {
 async function scOpen(team) {
   const hit = scFind(team);
   if (hit) team = hit.team;   // one record per school whatever the spelling's case
-  SC.view = 'edit'; SC.rec = null; SC.dirty = false; SC.vs = null; SC.res = null;
+  SC.view = 'edit'; SC.rec = null; SC.dirty = false; SC.vs = null; SC.res = null; SC.clash = null; SC.folds = {};
   const el = $('scView');
   el.innerHTML = '<p class="gnote">Opening&hellip;</p>';
   try {
@@ -19117,12 +19400,17 @@ async function scOpen(team) {
     SC.rec = rec; SC.ours = scOursFirst((us ? rec : ours || { data: { roster: [] } }).data.roster);
     const seen = scSeenGet(rec.team, rec.season);
     SC.nw = scSeenDiff(seen, rec.data); SC.nwAt = seen ? seen.at : 0;
-    if (rec.rev) scSeenMark(rec);
-  } catch (e) { toast(e.message, 4500); SC.view = 'list'; }
+    if (rec.rev) { scSeenMark(rec); scBenchKeep(rec); } else scBenchDrop(team, SC.season);
+  } catch (e) {
+    if (e.status === 403) scBenchDrop(team, SC.season);
+    const kept = !e.status && !fanNow() && scBenchKept(team, SC.season);
+    if (kept) { SC.rec = kept; SC.view = 'bench'; SC.from = 'list'; SC.bf = 'all'; toast('No signal: showing the Bench Card kept on this device.', 4500); }
+    else { toast(e.message, 4500); SC.view = 'list'; }
+  }
   renderScout();
   (el.closest('#coachHome') || $('games')).scrollTop = 0;
   if (SC.rec) scVsFill(SC.rec.team);
-  if (SC.rec && SC.rec.rev && teamAuth().user.role === 'owner') scResultsFill();
+  if (SC.rec && SC.rec.rev && SC.view === 'edit' && teamAuth().user.role === 'owner') scResultsFill();
 }
 function scFormData() { const f = {}, form = $('scView').querySelector('form.scform'); if (form) new FormData(form).forEach((v, k) => { f[k] = v; }); return form ? f : null; }
 // Save the whole scout (the form as it stands, plus `change` to its data). False if it wasn't saved.
@@ -19140,8 +19428,20 @@ async function scSave(change) {
   if (change) change(d);
   try {
     const res = await teamApi(scPath(rec.team, rec.season), { method: 'PUT', json: { rev: rec.rev, data: d }, allow409: true }), j = await res.json();
-    if (res.status === 409) { toast(`${byName(j) || 'Someone'} saved this scout after you opened it, so yours didn’t save. Copy what you need, then tap Reload.`, 8000); return false; }
-    Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d) });
+    if (res.status === 409) {   // someone saved first: take in their changes, keep the typing, save nothing yet
+      const cur = await scFetch(rec.team, rec.season), base = rec.base || rec.data;
+      const m = cur.rev ? scMerge(base, d, cur.data) : { data: d, clash: [{ what: 'This scout', theirs: 'deleted. Save puts yours back.' }] };
+      const note = !change && $('scNote') ? $('scNote').value : '';
+      SC.nw = scSeenDiff({ h: scItems(base) }, cur.data); SC.nwAt = cur.updated;
+      Object.assign(rec, { rev: cur.rev, updated: cur.updated, updated_by: cur.updated_by, base: cur.data, data: m.data });
+      SC.clash = { by: byName(j) || 'Someone', list: m.clash }; scMark(); SC.folds = {};
+      scRedraw();
+      if (note && $('scNote')) $('scNote').value = note;
+      toast(`${SC.clash.by} saved first. Your typing is kept: check it, then tap Save.`, 6000);
+      return false;
+    }
+    Object.assign(rec, { rev: j.rev, updated: j.updated, updated_by: teamAuth().user.username, data: scData(d), base: scData(JSON.parse(JSON.stringify(d))), kept: false });
+    SC.clash = null; scBenchKeep(rec);
     scSeenMark(rec);   // my own save isn't "new" to me next time
     SC.dirty = false; SCK = {};   // reports read the keys again
     await scLoadList();
@@ -19154,11 +19454,20 @@ async function scAddSchool() {
   const typed = (await askText('Team to scout (e.g. Lincoln Prep (CA)):', '', 'Add Team') || '').trim(), name = scCleanName(typed);
   if (typed.length > 40) setTimeout(toast, 0, cutNote([name]), 7000);
   if (!name) return;
-  if (!scFind(name)) {
-    try { await teamApi(scPath(name, SC.season), { method: 'PUT', json: { rev: 0, data: scData() }, allow409: true }); await scLoadList(); }
-    catch (e) { toast(e.message, 4500); return; }
-  }
-  scOpen(name);
+  scOpen(name);   // nothing is saved until Save, so a typo doesn't stick
+}
+// The packet as one web page file (the app's own styles, no script), for a home-screen app that can't print
+function scPacketFileHTML(paper) {
+  const copy = paper.cloneNode(true);
+  copy.querySelectorAll('img').forEach(i => i.setAttribute('src', i.src));
+  const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+  return `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scouting packet</title><style>${css}
+body.scp > #scPrint { display: block; } html, body.scp { height: auto; overflow: auto; background: var(--paper); }</style><body class="scp"><div id="scPrint" class="scpaper">${copy.innerHTML}</div>`;
+}
+function scPacketFile() {
+  const paper = $('scPaper');
+  if (!paper || !paper.querySelector('.sheet')) { toast('Pick a team first.', 2500); return; }
+  deliver(new Blob([scPacketFileHTML(paper)], { type: 'text/html' }), `Scouting packet ${SC.season}.html`);
 }
 function scPrint() {
   const paper = $('scPaper');
@@ -19170,6 +19479,8 @@ function scPrint() {
   window.addEventListener('afterprint', () => { document.body.classList.remove('scp'); p.innerHTML = ''; }, { once: true });
   window.print();
 }
+// Refresh or close with unsaved scout edits: only the browser's own leave question can stop those (iPhone Safari skips it)
+window.addEventListener('beforeunload', e => { if (SC.dirty) { e.preventDefault(); e.returnValue = ''; } });
 async function scClick(e) {
   const b = e.target.closest('[data-sc]');
   if (!b || b.disabled) return;
@@ -19182,8 +19493,8 @@ async function scClick(e) {
     box.dispatchEvent(new Event('input', { bubbles: true }));   // counts as an unsaved change
   }
   else if (w === 'jump') {
-    const to = b.dataset.to, el = to === 'scq' ? $('scView').querySelector('.scform .scq') : [...$('scView').querySelectorAll('.rpcard > h3')].find(h => h.textContent === to);
-    if (el) (el.closest('.rpcard') || el).scrollIntoView({ block: 'start' });
+    const to = b.dataset.to, el = to === 'scq' ? $('scView').querySelector('.scform .scq') : [...$('scView').querySelectorAll('.rpcard > h3, .rpcard > details > summary > h3')].find(h => h.textContent === to);
+    if (el) { const card = el.closest('.rpcard') || el; card.querySelectorAll(':scope > details.cfold').forEach(x => { x.open = true; }); card.scrollIntoView({ block: 'start' }); }
   }
   else if (w === 'back') {
     if (SC.view === 'edit' && !await leave()) return;
@@ -19196,6 +19507,7 @@ async function scClick(e) {
   else if (w === 'del') {
     if (!await askSure(`Delete the ${SC.rec.team} scout for ${SC.rec.season}? Roster, answers, plays and notes are gone for everyone. This can’t be undone.`)) return;
     try { await teamApi(scPath(SC.rec.team, SC.rec.season), { method: 'DELETE' }); } catch (x) { toast(x.message, 4500); return; }
+    scBenchDrop(SC.rec.team, SC.rec.season);
     SC.view = 'list'; SC.dirty = false; await scLoadList(); renderScout(); toast('Scout deleted.');
   }
   else if (w === 'add') scAddSchool();
@@ -19207,6 +19519,7 @@ async function scClick(e) {
     SC.view = 'print'; renderScout(); scPacketLoad();
   }
   else if (w === 'print') scPrint();
+  else if (w === 'packfile') scPacketFile();
   else if (w === 'anim') { const s = b.closest('figure').querySelector('svg.court'); scAnimate(s, scParseMarks(s.getAttribute('data-marks'))); }
   else if (w === 'quiz') {
     if (SC.dirty && canEditScout() && !(await scSave())) return;
@@ -19218,17 +19531,17 @@ async function scClick(e) {
   else if (w === 'share' || w === 'shareoff') scShareQuiz(w === 'shareoff');
   else if (w === 'schedprofile') { PF_SEC = 'team'; HUB.tab = 'profile'; renderHub(); $('games').scrollTop = 0; }
   else if (w === 'goaladd') scGoalAdd();
-  else if (w === 'goalrm') { SC.rec.data.goals = SC.rec.data.goals.filter(q => q.id !== b.dataset.id); SC.dirty = true; scVsPaint(); }
+  else if (w === 'goalrm') { SC.rec.data.goals = SC.rec.data.goals.filter(q => q.id !== b.dataset.id); scMark(); scVsPaint(); }
   else if (w === 'addplay') {
     const f = $('scView').querySelector('fieldset.play[hidden]');
     if (f) { f.hidden = false; f.querySelector('input').focus(); }
     if (!$('scView').querySelector('fieldset.play[hidden]')) b.hidden = true;
   }
-  else if (w === 'rowopen') { const open = b.closest('tr').classList.toggle('open'); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Close' : 'Edit'; }
+  else if (w === 'rowopen') { const open = b.closest('tr').classList.toggle('open'); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Close' : 'Details'; }
   else if (w === 'rowdel') {   // empties the row (dropped on save) and hides it
     const r = b.closest('tr');
     r.querySelectorAll('input,select,textarea').forEach(i => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
-    r.hidden = true; SC.dirty = true;
+    r.hidden = true; scMark();
   }
   else if (w === 'addnote') {
     const t = $('scNote'), body = t ? scDrop(t.value.trim()).slice(0, SC_NOTE_MAX) : '', a = teamAuth();
@@ -19250,7 +19563,7 @@ function scInput(e) {
       g.hidden = !n; any = any || !!n;
     });
     $('scNone').hidden = any;
-  } else if (t.closest('form.scform')) SC.dirty = true;
+  } else if (t.closest('form.scform')) scMark();
 }
 function scChange(e) {
   const t = e.target;
@@ -19259,8 +19572,8 @@ function scChange(e) {
   else if (t.id === 'scNames') { SC.pk.names = !t.checked; scRedraw(); }
   else if ('pkteam' in t.dataset) { SC.pk.teams = SC.pk.teams.filter(x => x !== t.value).concat(t.checked ? [t.value] : []); scRedraw(); scPacketLoad(); }
   else if ('pkblank' in t.dataset) { SC.pk.blank = SC.pk.blank.filter(x => x !== t.value).concat(t.checked ? [t.value] : []); scRedraw(); }
-  else if ('mrow' in t.dataset) { const f = $('scView').querySelector(`input[name="r${t.dataset.mrow}_vs"]`); if (f) f.value = t.value; SC.dirty = true; }
-  else if (t.closest('form.scform')) SC.dirty = true;
+  else if ('mrow' in t.dataset) { const f = $('scView').querySelector(`input[name="r${t.dataset.mrow}_vs"]`); if (f) f.value = t.value; scMark(); }
+  else if (t.closest('form.scform')) scMark();
 }
 
 /* ---- Possessions list (Dashboard > Export > View Possessions) ---- */
@@ -19271,7 +19584,7 @@ function renderPossessions() {
   const g = gameByKey(HUB.key);
   const recs = g.records.filter(r => r.endTs != null).slice().reverse();
   if (!recs.length) { $('pList').innerHTML = '<div class="dempty">No finished possessions yet.</div>'; return; }
-  $('pList').innerHTML = `<div class="tscroll"><table class="stbl ptbl"><thead><tr><th>#</th><th>Q</th><th>Team</th><th>Result</th><th>Clock</th>${SC_ON ? '<th>Used</th><th>Left</th>' : ''}`
+  $('pList').innerHTML = `<p class="gnote swipehint">Swipe the table sideways to see all of it.</p><div class="tscroll"><table class="stbl ptbl"><thead><tr><th>#</th><th>Q</th><th>Team</th><th>Result</th><th>Clock</th>${SC_ON ? '<th>Used</th><th>Left</th>' : ''}`
     + `<th>Ast</th><th>FT</th><th>Start</th><th>Notes</th></tr></thead><tbody>`
     + recs.map(r => {
       const s = r.noShotClock ? 'off' : secLeft(r.endShotMs);
@@ -19289,13 +19602,14 @@ function renderViewerBar() {
   if (!VIEW) { vb.hidden = true; return; }
   const m = VIEW.viewerMeta, st = computeStats(VIEW, 'full');
   const when = m.final ? 'Final' : m.gcMs != null ? `${periodLabel(m.period)} ${fmtGC(m.gcMs)}` : `before ${periodLabel(m.period)}`;
-  vb.innerHTML = `Read-only view of the shot clock iPad's game: <b>${tn(VIEW).A} ${st.A.total.pts} – ${st.B.total.pts} ${tn(VIEW).B}</b> · ${when} · `
+  vb.innerHTML = `Read-only view of the shot clock iPad’s game: <b>${tn(VIEW).A} ${st.A.total.pts} – ${st.B.total.pts} ${tn(VIEW).B}</b> · ${when} · `
     + `as of ${new Date(m.snapTs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}<br>To update, scan a new QR code from the shot clock iPad with the Camera app.`;
   vb.hidden = false;
 }
 function renderHub() {
   renderViewerBar();
   $('lvBar').innerHTML = levelPick();
+  $('dGame').hidden = !!VIEW;   // the code holds one game: nothing to pick
   document.querySelector('.tabs button[data-t="home"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="games"]').hidden = !!VIEW;
   document.querySelector('.tabs button[data-t="profile"]').hidden = !!VIEW;
@@ -20233,11 +20547,13 @@ $('updLater').addEventListener('click', () => { $('update').hidden = true; });
 setTimeout(() => checkForUpdate(false), 4000);
 
 /* ---- iPad 2: opened from a QR code link -> read-only viewer ---- */
+// A cut-off or mangled link fails inside the browser (atob) or runs out of bytes: say it in our words
+const linkWhy = e => e.message === 'short' || e.name === 'InvalidCharacterError' ? 'The link is incomplete.' : e.message;
 function openViewerFromLink() {
   if (openReportFromLink()) return true;
   if (!location.hash.startsWith('#v=')) return false;
   try { VIEW = decodeSnapshot(location.hash.slice(3)); VIEW.viewerSnap = location.hash.slice(3); if (urlLevel()) VIEW.level = urlLevel(); }
-  catch (e) { VIEW = null; toast(`Couldn't read that code: ${e.message}`, 5000); return false; }
+  catch (e) { VIEW = null; msgScreen('Couldn’t read that code', `${linkWhy(e)} Scan the QR code on the shot clock iPad again.`); document.querySelector('#msgScreen button').addEventListener('click', () => showGames(true)); return false; }
   if (linkRulesReload(VIEW.viewerMeta.halves)) return true;
   save = () => {};               // viewing never changes this device's own saved games
   HUB.key = 'view'; HUB.tab = HUB.tab === 'poss' ? 'poss' : 'dash'; HUB.half = HUB.half || 'full';
@@ -20272,7 +20588,7 @@ function showReportParts(parts) {
   const [a, b, c] = parts;
   let g, box, half = null;
   try { g = decodeSnapshot(a); box = decodeBox(b || ''); if (c) { half = decodeBox(c); box.kind = 'final'; half.kind = 'half'; } }
-  catch (e) { msgScreen('Couldn’t open that report', `${e.message === 'short' ? 'The link is incomplete.' : e.message} Ask for the report to be sent again, or scan the QR code on the iPad.`); return false; }
+  catch (e) { msgScreen('Couldn’t open that report', `${linkWhy(e)} Ask for the report to be sent again, or scan the QR code on the iPad.`); return false; }
   if (linkRulesReload(g.viewerMeta.halves)) return true;
   save = () => {};
   if (urlLevel()) putLevel(g, urlLevel());
@@ -20298,13 +20614,21 @@ function stopCloudPolling(showButton) {
   b.onclick = async () => { b.disabled = true; b.textContent = 'Checking…'; await refreshCloudReport(false); b.disabled = false; b.textContent = 'Tap to refresh'; };
   document.body.appendChild(b);
 }
+// A report link that can't open: the message replaces "Loading" and stays, with a way out (no pop-up: nothing is behind it)
+function linkFail(title, text, retry) {
+  const el = $('report');
+  el.innerHTML = `<div style="padding:40px 16px;text-align:center;font-size:var(--fs-body)"><h2 style="font-size:var(--fs-title);margin:0 0 8px">${title}</h2><p>${text}</p>`
+    + `<p>${retry ? '<button type="button" class="rpclose">Try Again</button> ' : ''}<a href="${escAttr(location.pathname)}" style="display:inline-block;padding:12px;color:var(--south-text)">Go to the Start Page</a></p></div>`;
+  el.hidden = false;
+  if (retry) el.querySelector('button').onclick = () => location.reload();
+}
 async function openCloudReport(raw) {
   let s = raw;
   try { s = decodeURIComponent(s); } catch (e) {}
   s = s.replace(/[^A-Za-z0-9_.\-]/g, '').replace(/^\.+|\.+$/g, '');
   const [id, key] = s.split('.');
   if (!id || !key || id.length !== 16 || key.length !== 22) {
-    msgScreen('This link didn’t arrive in one piece', 'The report link was cut off or changed on the way. Ask for the report to be sent again, or scan the QR code on the iPad.');
+    linkFail('This link didn’t arrive in one piece', 'The report link was cut off or changed on the way. Ask for the report to be sent again, or scan the QR code on the iPad.');
     return;
   }
   Object.assign(CLOUD, { id, key, ts: 0, opened: Date.now(), final: false });
@@ -20338,14 +20662,14 @@ async function refreshCloudReport(first) {
   const fromSaved = !data && !!saved;
   if (!data) data = saved;
   if (!data) {
-    if (first) msgScreen(status === 404 ? 'This report isn’t available' : 'Can’t load the report',
-      status === 404 ? 'It may be expired or turned off. Ask for a new link.' : 'Check the phone’s signal and open the link again.');
+    if (first) linkFail(status === 404 ? 'This report isn’t available' : 'Can’t load the report',
+      status === 404 ? 'It may be expired or turned off. Ask for a new link.' : 'Check the phone’s signal and try again.', status !== 404);
     return;
   }
   let p;
   try { p = JSON.parse(await openSealed(key, data)); }
   catch (e) {
-    if (first) msgScreen('This link didn’t arrive in one piece', 'The report couldn’t be unlocked with this link. Ask for the report to be sent again, or scan the QR code on the iPad.');
+    if (first) linkFail('This link didn’t arrive in one piece', 'The report couldn’t be unlocked with this link. Ask for the report to be sent again, or scan the QR code on the iPad.');
     return;
   }
   // The final report is in (older reports: a halftime box rides along only with the final one): stop checking every minute
@@ -20364,6 +20688,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > 15 * 60000) checkForUpdate(false);
 });
 
+// A full-screen page (Home, sign-in, setup) covers the clock: screen readers and Tab mustn't reach it
+new MutationObserver(() => {
+  const app = $('app'), on = !!document.querySelector('body > .homescr');
+  if (on && !app.inert) { app.inert = true; app.dataset.homeoff = ''; }
+  else if (!on && 'homeoff' in app.dataset) { app.inert = false; delete app.dataset.homeoff; }
+}).observe(document.body, { childList: true });
 if (DEMO) demoSeed();
 if (!VIEW) trkFillSaved();
 render();
