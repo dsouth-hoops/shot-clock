@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-UmgEUUF4qz5m8y5/qwE1LuKBIoSySldkIxPQG569MTE='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-uQV9VfTUDNCY96TWWi2PfZQP8AtRAnIsKx0LRaqsxc0='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -3333,7 +3333,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.25-3';
+const APP_VERSION = '2026.12.25-4';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -3629,7 +3629,7 @@ function teamSetIn(v) {
   const ps = v.playersSee;   // what player accounts see past their own numbers
   if (ps && typeof ps === 'object') o.playersSee = { mates: ['box', 'leaders'].includes(ps.mates) ? ps.mates : '', scout: ps.scout === true, dev: ps.dev === true };
   if (v.arc === 'hs' || v.arc === 'col') o.arc = v.arc;
-  for (const k of ['locActs', 'locCovs']) { const l = Array.isArray(v[k]) ? v[k].map(teamName).filter(Boolean).slice(0, 12) : []; if (l.length) o[k] = l; }
+  for (const k of ['locActs', 'locCovs']) { const l = Array.isArray(v[k]) ? v[k].map(teamName).filter(Boolean).slice(0, k === 'locActs' ? 20 : 12) : []; if (l.length) o[k] = l; }
   const st = Object.entries(v.starts && typeof v.starts === 'object' ? v.starts : {}).filter(([y, d]) => /^\d{4}$/.test(y) && /^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(y));
   if (st.length) o.starts = Object.fromEntries(st);
   if (leaguesIn(v.leagues)) o.leagues = leaguesIn(v.leagues);
@@ -18118,7 +18118,7 @@ async function locClick(e) {
 // Not saved for the team (no signal)? The shot keeps its tag, and an action used in this game stays a button in it.
 const locAskAct = async () => teamName(teamName(await askText('Name the action, like Pistol.', '', 'Add', 30)).replace(/,/g, ' ')).slice(0, 30).trim();   // no commas: the Worker cleans the same way
 const locHasAct = name => locActs().find(a => a.toLowerCase() === name.toLowerCase());
-const locSaveAct = (name, keep) => locActs().length >= 12 ? 'the list is full (12 actions). The owner can take one off in Profile, under Team.'
+const locSaveAct = (name, keep) => locActs().length >= 20 ? 'the list is full (20 actions). The owner can take one off in Profile, under Team.'
   : teamSetSave({ locActs: [...locActs(), name] }, '/action', { name }, keep);
 async function locAddAct(d) {
   const name = await locAskAct();
