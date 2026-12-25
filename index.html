@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-aeRjsLt4BZ8LjuJ3klbPL12pTF2vfrTD4exQXnw/UpU='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-Hxee3PYGInvCV2sO1NAyFHQ6t1xojKdNWCX2R5VOlu4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -464,6 +464,9 @@ applyTheme();
   #report[hidden] { display: none; }
   /* Stat search bar: sticky at the top of the report, the Dashboard tabs and coach home (never on the clock screen) */
   .ssbar { position: sticky; top: 0; z-index: 4; max-width: 1100px; margin: 0 auto 12px; padding: 6px 0; background: var(--old-bg); color: var(--text); font-size: var(--fs-callout); }
+  /* The page's top padding, kept solid: rows scrolling up showed between the status bar and the search bar */
+  :is(#games, #coachHome)::before { content: ''; display: block; position: sticky; z-index: 4; --pt: max(16px, env(safe-area-inset-top)); top: calc(-1 * var(--pt)); height: var(--pt); margin: calc(-1 * var(--pt)) -16px 0; background: var(--bg); pointer-events: none; }
+  #games::before { --pt: max(2vh, env(safe-area-inset-top)); margin-inline: -3vw; }
   .ssin { display: flex; align-items: center; gap: 8px; background: var(--old-surface); border: 1px solid var(--old-line); border-radius: var(--radius-control); padding: 0 4px 0 12px; }
   .ssin:focus-within { border-color: var(--old-blue-line); }
   .ssin input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-body); color: var(--text); background: transparent; border: 0; outline: 0; padding: 10px 0;
@@ -838,6 +841,8 @@ applyTheme();
     .prfit.prheat td.luname { grid-column: 1 / -1; position: static; white-space: normal; } .prfit.prheat td.luname small { display: inline; }
     .prfit.prheat thead th:first-child { display: none; }
     .prfit.prheat td.luname br { display: inline; }   /* here they are inline */
+    .prfit.prheat tr:is(.prmore, .prgame):has(+ .lurow) { border-bottom: 3px solid var(--text-2); }   /* the name is its own line here: a border per cell drew two */
+    .prfit.prheat tr:is(.prmore, .prgame):has(+ .lurow) > td { border-bottom: 0 !important; padding-bottom: .38em; }
     .stbl.prfit.prheat :is(th, td:not(.luname)) { text-align: center; }   /* so neighbors don't touch */
     .stbl.prfit.prvs.prheat :is(th, td:not(.luname)) { font-size: 11px; letter-spacing: -.03em; }   /* "+105%" fits a ninth of the screen */
   }
@@ -934,7 +939,7 @@ applyTheme();
   .chfull { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0; overflow: auto; overscroll-behavior: contain; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); background: var(--bg); }
   .chfull > .rpnote, .chfull > p { display: none; }
   body:has(.chfull) #setupScreen.suguide { display: none; }   /* the demo season's bar sits above the whole app: it covered the chart */
-  .chfull .chsvg { touch-action: none; cursor: grab; }
+  .chfull { touch-action: none; cursor: grab; } .chfull .chpop { touch-action: pan-y; cursor: auto; }
   .chfull .chwrap > .chpop { position: fixed; left: 8px; right: 8px; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-width: 420px; max-height: 55%; margin: 0 auto; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
   @media (max-width: 600px) {   /* phone: the drop-downs line up, one width */
     .chctl .sfgrp:has(> select) { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; } .chctl .sfgrp:has(> select) > span { min-width: 5.5em; }
@@ -995,6 +1000,7 @@ applyTheme();
   .grck { display: inline-block; width: 1.3em; }
   .grsit { font-weight: 500; color: var(--old-text-2); }
   .grd { display: block; font-style: normal; font-size: var(--fs-caption); font-weight: 600; color: var(--old-text-2); }
+  .grtbl .grd { white-space: normal; line-height: 1.25; }
   .stbl .grd { display: inline; font-size: inherit; }
   .grd.good { color: var(--old-good); } .grd.bad { color: var(--old-bad); }
   .grsm { display: inline-block; padding: 0 6px; border-radius: var(--radius-pill); background: var(--warning-tint); color: var(--warning); font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; }
@@ -1008,6 +1014,7 @@ applyTheme();
   @media (min-width: 601px) { #mView .pvh { width: calc(12em + var(--n) * 11em); max-width: 100%; } #mView .pvh tr > :first-child { width: 12em; } #mView .two .pvh { width: 100%; } }
   #mView .rpcard .pvh thead th { height: 0; padding-block: 0; border: 0; line-height: 0; color: transparent; white-space: nowrap; overflow: hidden; }   /* kept for screen readers and widths */
   #mView .cmpnames { position: sticky; top: 0; z-index: 3; background: var(--bg); box-shadow: 0 -12px 0 var(--bg); padding: 4px 13px; border-bottom: 1px solid var(--hairline); margin-bottom: 8px; }
+  .ssbar ~ * #mView .cmpnames { top: 56px; }   /* under the search bar, not behind it */
   #mView .cmpnames tr > :first-child { background: var(--bg); }
   #mView .cmpnames thead th { white-space: normal; overflow-wrap: break-word; vertical-align: bottom; }   /* many players: names wrap, not over each other */
   #mView .pvh small { display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--text-2); }
@@ -1025,11 +1032,18 @@ applyTheme();
   .luwarn.ok { background: var(--success-tint); border: 1px solid var(--success-line); color: var(--success); }
   #lView .rpcard { scroll-margin-top: 70px; }   /* clear of the floating search bar */
   #lView .rcmp th { text-align: center; }   /* over their numbers */
-  @media (max-width: 600px) { #lView .rcmp thead { position: sticky; top: 0; z-index: 2; background: var(--prbg, var(--surface)); }   /* column names stay put */
+  @media (max-width: 600px) { #lView .rcmp table { table-layout: fixed; } #lView .rcmp td.v { width: 29%; padding-inline: 2px; white-space: normal; }   /* long counts wrap: the last column ran off the screen */
+    #lView .rcmp thead { position: sticky; top: 0; z-index: 2; background: var(--prbg, var(--surface)); }   /* column names stay put */
     .ssbar ~ * #lView .rcmp thead { top: 56px; }
     #lView .rcmp tbody tr { gap: 2px 8px; padding: .4em 0; }   /* 24 stats: short rows, the % beside the count */
     #lView .rcmp td.v { padding-top: .1em; padding-bottom: .1em; }
     #lView .rcmp td.v small { display: inline-block; margin-left: .3em; white-space: nowrap; } }
+  .lunums { display: grid; grid-template-columns: repeat(var(--n), 28px); gap: 4px; padding: 4px 0 2px; }
+  .lunums i { display: flex; align-items: center; justify-content: center; box-sizing: border-box; aspect-ratio: 1; border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 1; font-style: normal; font-variant-numeric: tabular-nums; color: var(--text); }
+  .lunums .st { background: var(--south); color: var(--on-accent); } .lunums .in { border: 1px solid var(--text-3); }
+  .lunums i:empty::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--hairline); }
+  .stbl td .lunames { display: block; font-size: var(--fs-footnote); color: var(--text-2); padding-bottom: 2px; }
+  @media (max-width: 600px) { .lunums { grid-template-columns: repeat(var(--n), minmax(0, 28px)); } }
   .lurow { cursor: pointer; }
   .stbl th.luhi, .stbl td.luhi { box-shadow: inset 2px 0 var(--text-2), inset -2px 0 var(--text-2); }
   .rcmp tr.luhi { background: var(--tint); }   /* the picked stat, tinted like the picked lineup's row; lines around rounded cells read as empty boxes */
@@ -1240,8 +1254,11 @@ applyTheme();
     .stbl.stk:has(th[colspan]) tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .stbl.stk td { border: 0; padding: 0; text-align: left; white-space: normal; }
     .stbl.stk td:first-child { grid-column: 1 / -1; font-weight: 600; }
-    .stbl.stk td[data-l]::before { content: attr(data-l); display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--old-text-2); }
+    .stkl { display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--old-text-2); }
+    .stbl.stk td.stkhi { color: var(--south-text); font-weight: 700; }   /* the stat it's sorted by */
   }
+  .stksort { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: var(--fs-footnote); color: var(--text-2); } .stksort select { min-height: 44px; }
+  @media (min-width: 601px) { .stkl, .stksort { display: none; } }
   /* the Rotation chart needs its own borders: collapsed ones don't move with the pinned names, and the colors showed through */
   .stbl.rtgrid { border-collapse: separate; }
   .stbl.rtgrid td:is(.rtc, .rtpm) { border-width: 0 1px 1px 0; }
@@ -1268,7 +1285,8 @@ applyTheme();
     font-size: var(--fs-callout); font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.45);
     flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 16px); }
   #update[hidden] { display: none; }
-  #games:not([hidden]) ~ #update { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+  #games:not([hidden]) ~ #update, body:has(> .homescr:not(.suguide)) #update { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }   /* off the app's name on the sign-in page */
+  body:has(> .suguide):has(> #coachHome, > #games:not([hidden])) #update { bottom: calc(var(--suh, 0px) + 12px); }   /* above the demo's bottom bar */
   #update button { font-size: var(--fs-subhead); padding: .45em 1em; border-radius: var(--radius-control); min-height: var(--tap, 40px); }
   #updBtn { background: var(--on-accent); color: var(--success-fill); border-color: var(--on-accent); }
   #updLater { background: transparent; }
@@ -1955,6 +1973,7 @@ applyTheme();
     .stbl:is(.lu, .ptlu) :is(th, td) { flex: 1 1 0; border: 0; text-align: right; }
     .stbl:is(.lu, .ptlu) td:first-child { flex-basis: 100%; white-space: normal; text-align: left; padding-bottom: 0; }
     .stbl:is(.lu, .ptlu) th:first-child { display: none; }
+    .stbl:is(.lu, .ptlu) :is(th, td):nth-child(2) { text-align: left; }   /* the first number starts under the names, the last ends at the card's edge */
     .stbl.lu :is(th, td).luhi { box-shadow: none; }   /* stacked rows: the column outline broke into stray bars; the number stays bold */
     .stbl.lu th.luhi { color: var(--text); }
     #report .tscroll > .stbl.tm .rpteam { max-width: 8em; }
@@ -2203,7 +2222,7 @@ applyTheme();
   @media (max-width: 600px) {
     /* Phones: the tabs sit at the top, in the page, and scroll sideways (back to the pre-Phase 3 place) */
     #games .ghead { flex-wrap: wrap; }
-    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: static; flex: 1 1 100%; margin: 0 0 12px; gap: 4px; max-width: none; min-width: 0; overflow-x: auto; scrollbar-width: none;
+    #games .ghead .tabs, #coachHome > .homebox > .tabs { position: relative; /* not static: pillStill would pin it inline, and a phone turned sideways lost its sidebar */ flex: 1 1 100%; margin: 0 0 12px; gap: 4px; max-width: none; min-width: 0; overflow-x: auto; scrollbar-width: none;
       border: 0; border-radius: var(--radius-control); background: var(--surface); padding: 4px; }
     #games .ghead .tabs::-webkit-scrollbar, #coachHome > .homebox > .tabs::-webkit-scrollbar { display: none; }
     /* Coaches: the row is screen-wide and scrolls inside; with flex-start (and max-width none above) it grew to fit every tab and made the whole page pan sideways */
@@ -2215,8 +2234,9 @@ applyTheme();
     :is(#games .ghead, #coachHome > .homebox) > .tabs .tmore { position: sticky; right: 0; z-index: 1; background: var(--surface); color: var(--text); box-shadow: -8px 0 8px var(--surface), 4px 0 0 var(--surface); }
     :is(#games .ghead, #coachHome > .homebox) > .tabs:is(.ovl, .ovr, .all) .tmore { display: block; }
     :is(#games .ghead, #coachHome > .homebox) > .tabs:is(.ovr, .all) { -webkit-mask-image: none; mask-image: none; }
-    :is(#games .ghead, #coachHome > .homebox) > .tabs.ovl { -webkit-mask-image: none; mask-image: none; }   /* edgeCue blanks a cut tab instead */
+    :is(#games .ghead, #coachHome > .homebox) > .tabs.ovl:not(.all) { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
     :is(#games .ghead, #coachHome > .homebox) > .tabs.all { flex-wrap: wrap; }
+    body:has(.suguide) #games .ghead .tabs { bottom: auto; }   /* the demo bar's room is for the iPad sidebar: here it pushed the menu off the top */
   }
   /* Report page menu (Phase 3): replaces the sideways tabs and their color-only groups */
   #report .rpmenu { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -2822,7 +2842,7 @@ applyTheme();
     #trk .tktop { gap: 10px; padding: 6px 10px; }
     #trk .tkteamsb { gap: 10px; }
     #trk .tkteamsb .sc { font-size: 36px; min-width: 48px; }
-    #trk .tkteamsb .meta { white-space: nowrap; }
+    #trk .tkteamsb > div:not(.sc) { min-width: 0; } #trk .tkteamsb .meta { white-space: nowrap; flex-wrap: wrap; }   /* BONUS: Timeout drops to its own line, not over Exit and Save */
     #trk #tkClock { font-size: 32px; min-width: 112px; }
     #trk .go { width: 54px; height: 54px; }
     #trk .tkends .tkbtn { padding: 8px 10px; }
@@ -3312,7 +3332,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.24-5';
+const APP_VERSION = '2026.12.24-6';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -3587,6 +3607,7 @@ function teamSetIn(v) {
   if (rulesIn(v.rules)) o.rules = rulesIn(v.rules);
   if (Object.hasOwn(STATE_CLOCK, v.state || '')) o.state = v.state;
   if (typeof v.htPos === 'boolean') o.htPos = v.htPos;   // height and position on the roster; missing = on
+  if (typeof v.luNums === 'boolean') o.luNums = v.luNums;   // lineups as jersey numbers, or last names; missing = numbers
   const off = Array.isArray(v.offEvents) ? [...new Set(v.offEvents.filter(x => typeof x === 'string').map(evKey).filter(Boolean))].slice(0, 60) : [];
   if (off.length) o.offEvents = off;
   if (typeof v.loc === 'boolean') o.loc = v.loc;   // location tracking; missing = on
@@ -3614,7 +3635,7 @@ if (DEMO) {
   SCHOOL.rules = { shot: 35, reset: 25, q: 8, ot: 4 };   // any team: the demo's own rules, whatever this team plays
   const made = ['Harper', 'Whitman', 'Sloan', 'Mercer', 'Dalton', 'Pruitt', 'Langley', 'Bishop'];
   SCHOOL.pages.forEach((p, i) => { p.name = 'Coach ' + made[i % made.length]; });
-  for (const k of ['name', 'coaches', 'leagues', 'levels', 'ruleSets', 'rules', 'state']) delete TEAMSET[k];
+  for (const k of ['name', 'coaches', 'leagues', 'levels', 'ruleSets', 'rules', 'state', 'starters', 'luNums']) delete TEAMSET[k];
 }
 /* ---- Levels (PLAN.md §5z): g.level is the team a game belongs to, missing = id ''. The device remembers the one picked ---- */
 const LEVEL_KEY = 'shotclock.level';
@@ -4634,7 +4655,7 @@ function askNewGame(meta, how = 'clock') {
   const list = () => {
     const here = local().filter(x => Date.now() - x.g.created < 2 * 86400000);
     started = [...cloud.filter(x => (x.summary.level || '') === lv && !here.some(h => h.g.gameId === x.id)).map(x => ({ id: x.id, cloud: true, sched: x.summary.sched, day: gameDay(x.created, x.summary.teams.B),
-        title: `${x.summary.teams.A} vs ${x.summary.teams.B}`, sub: `Live on another device · started ${new Date(x.created).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` })),
+        title: `${x.summary.teams.A} vs ${x.summary.teams.B}`, sub: `Live on another device · started ${clockTime(x.created)}` })),
       ...here.map(x => ({ id: x.g.gameId, title: teamLabel(x.g), sub: 'On this device' }))];
     $('ngStarted').innerHTML = started.map((x, i) => `<button data-n="open" data-i="${i}">${escH(x.title)}<small>${escH(x.sub)}</small></button>`).join('');
     $('ngStartedRow').hidden = !started.length;
@@ -5323,11 +5344,12 @@ const FILTERS = {
 // Start types that continue the same team's possession (offensive rebound, or ball back after own free throws)
 const CONTINUES = new Set(['oreb_keep', 'oreb_25', 'ft_retain_25']);
 const NSC_KEY = 'No shot clock';
-const emptyB = () => ({ poss: 0, chains: 0, fga: 0, fgm: 0, tpa: 0, tpm: 0, to: 0, pts: 0, ast: 0, unast: 0, fouls: 0, ftm: 0, liveMs: 0, timed: 0 });
-function addB(b, r, liveMs, isNew) {
+const emptyB = () => ({ poss: 0, chains: 0, ends: 0, fga: 0, fgm: 0, tpa: 0, tpm: 0, to: 0, pts: 0, ast: 0, unast: 0, fouls: 0, ftm: 0, liveMs: 0, timed: 0 });
+function addB(b, r, liveMs, isNew, isEnd) {
   const o = r.outcome, fg = o === 'made2' || o === 'miss2' || o === 'made3' || o === 'miss3';
   b.poss++;
   if (isNew) b.chains++;
+  if (isEnd) b.ends++;
   if (o !== 'period_end') { b.liveMs += liveMs; b.timed++; } // cut-off possessions at the buzzer would skew the average
   if (fg) b.fga++;
   if (o === 'made2' || o === 'made3') { b.fgm++; if (r.assisted === true) b.ast++; else if (r.assisted === false) b.unast++; }
@@ -5338,9 +5360,9 @@ function addB(b, r, liveMs, isNew) {
   b.ftm += r.ftMade || 0;
   b.pts += recPoints(r);
 }
-// A possession keeps going through an offensive rebound (b.chains). clocks: a by-shot-clock bucket, counted per shot clock (b.poss)
+// A possession keeps going through an offensive rebound (b.chains). clocks: a by-shot-clock bucket, where a possession counts once, in the part of the clock it ended in (b.ends)
 function metrics(b, clocks) {
-  const poss = clocks ? b.poss : b.chains;
+  const poss = clocks ? b.ends : b.chains;
   return {
     poss,
     fgPct: b.fga ? b.fgm / b.fga : null,
@@ -5381,16 +5403,18 @@ function computeStats(games, filter) {
     if (!test(r)) continue;
     const prev = g.records[r.num - 2];
     const isNew = !(CONTINUES.has(r.startType) && prev && prev.team === r.team && (prev.period || 1) === r.period);
+    const next = g.records[r.num];
+    const isEnd = !(next && next.endTs != null && CONTINUES.has(next.startType) && next.team === r.team && (next.period || 1) === r.period);
     const live = liveBetween(g, r.startTs, r.endTs);
     const T = res[r.team];
     if (isSteal(r)) addStl(res[other(r.team)], r);
-    addB(T.total, r, live, isNew);
-    if (r.noShotClock) { addB(T.rollups[T.rollups.length - 1].b, r, live, isNew); addB(T.slices[T.slices.length - 1].b, r, live, isNew); continue; }
+    addB(T.total, r, live, isNew, isEnd);
+    if (r.noShotClock) { addB(T.rollups[T.rollups.length - 1].b, r, live, isNew, isEnd); addB(T.slices[T.slices.length - 1].b, r, live, isNew, isEnd); continue; }
     const s = secLeft(r.endShotMs);
     if (s == null) continue;
     const ru = T.rollups.find(x => x.lo != null && s >= x.lo && s <= x.hi), sl = T.slices.find(x => x.lo != null && s >= x.lo && s <= x.hi);
-    if (ru) addB(ru.b, r, live, isNew);
-    if (sl) addB(sl.b, r, live, isNew);
+    if (ru) addB(ru.b, r, live, isNew, isEnd);
+    if (sl) addB(sl.b, r, live, isNew, isEnd);
   }
   // A game imported from CSV files only (no possessions): its box score goes into the totals, with estimated
   // possessions, so season PPP, pace and TO% stay right. No seconds, slices or rollups (those are shot clock only).
@@ -5407,7 +5431,7 @@ function csvEst(g) {
   if (!b || (b.src === 'hudl' && (b.us.tov == null || b.them.fga == null))) return null;   // Hudl with nothing tracked: no turnovers, nothing to estimate from
   const side = x => {
     const chains = Math.max(0, Math.round(n0(x.fga) - n0(x.oreb) + n0(x.tov) + 0.44 * n0(x.fta)));
-    return { poss: chains + n0(x.oreb), chains, fga: n0(x.fga), fgm: n0(x.fgm), tpa: n0(x.tpa), tpm: n0(x.tpm), to: n0(x.tov),
+    return { poss: chains + n0(x.oreb), chains, ends: chains, fga: n0(x.fga), fgm: n0(x.fgm), tpa: n0(x.tpa), tpm: n0(x.tpm), to: n0(x.tov),
              pts: n0(x.pts), ast: n0(x.ast), unast: Math.max(0, n0(x.fgm) - n0(x.ast)), fouls: 0, ftm: n0(x.ftm), liveMs: 0, timed: 0, stl: n0(x.stl) };
   };
   return { A: side(b.us), B: side(b.them) };
@@ -5980,7 +6004,7 @@ function openQR(ts) {
   const pts = t => recs.reduce((a, r) => a + (r.team === t ? recPoints(r) : 0), 0);
   const gc = S.phase === 'final' ? 'Final' : periodStarted(S) ? `${periodLabel(S.period)} ${fmtGC(gcAt(S, ts))}` : `before ${periodLabel(S.period)}`;
   showQR(snapshotLink(S, ts), QR_IPAD2,
-    `${tn(S).A} ${pts('A')} – ${pts('B')} ${tn(S).B} · ${gc} · ${recs.length} possessions · as of ${new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+    `${tn(S).A} ${pts('A')} – ${pts('B')} ${tn(S).B} · ${gc} · ${recs.length} possessions · as of ${clockTime(ts)}`);
 }
 // Show any link as a QR code in the QR window, with instructions for who scans it
 const QR_IPAD2 = {
@@ -6996,7 +7020,7 @@ function teamState(g, sync) {
 }
 // A game another device is tracking right now (cloud copy not final, sent in the last hour)
 const teamLiveFor = id => (TEAM && TEAM.live || []).find(x => x.id === id);
-const clockTime = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const clockTime = ts => new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ');   // 7:00 PM: every time of day on screen comes from here
 function teamBadge(g, key) {
   if (!canBackup() || !teamGame(g)) return '';
   const s = teamState(g, lsJSON(TSYNC_KEY, {})), live = key !== 'cur' && teamLiveFor(g.gameId);
@@ -7639,7 +7663,8 @@ async function teamAccountsScreen(note) {
       `<label class="tmchk"><input type="radio" name="acc-${escAttr(u)}" data-acc="${k}" data-u="${escAttr(u)}" ${k === lv ? 'checked' : ''}>${t}</label>`).join('')}</div>
       <small data-accsay>${ACCESS[lv][1]}</small>
       <div data-custom ${lv === 'custom' ? '' : 'hidden'}><div class="tmedit">Can edit these report pages:<div class="tmchks">${editablePages().map(p => box(p.id, p.name)).join('')}</div></div>
-      <div class="tmchks">${[['opinion', 'Can see Stat opinion (Compare tab)'], ['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting'], ['rotation', 'Can see Rotation'], ['development', 'Can see Development']].map(([v, t]) => box(v, t)).join('')}</div></div></div>`;
+      <div class="tmchks">${[['opinion', 'Can see Stat opinion (Compare tab)'], ['scout', 'Can see Scouting'], ['scout-edit', 'Can edit Scouting'], ['rotation', 'Can see Rotation'], ['development', 'Can see Development']].map(([v, t]) => box(v, t)).join('')}</div></div>
+      <div class="tmchks">${box('charts3d', 'Can see 3-D charts')}</div></div>`;   // outside the levels: only who the owner ticks, Full staff too
   };
   // Which teams the account may use (none ticked isn't allowed; all ticked = every team, new ones too)
   const teamChecks = (u, list) => (levels().length ? `<div class="tmedit">Teams:<div class="tmchks">${levels().map(l =>
@@ -7750,7 +7775,7 @@ async function teamAccountsScreen(note) {
       toast((names.length ? `${who} can edit: ${names.join(', ')}.` : `${who} can’t edit any report page.`)
         + (edit.includes('opinion') ? ' Sees Stat opinion.' : '')
         + (edit.includes('scout-edit') ? ' Sees and edits Scouting.' : edit.includes('scout') ? ' Sees Scouting.' : '')
-        + (edit.includes('rotation') ? ' Sees Rotation.' : '') + (edit.includes('development') ? ' Sees Development.' : ''), 4000);
+        + (edit.includes('rotation') ? ' Sees Rotation.' : '') + (edit.includes('development') ? ' Sees Development.' : '') + (edit.includes('charts3d') ? ' Sees 3-D charts.' : ''), 4000);
     } catch (x) { toast(x.message, 4500); }
     teamAccountsScreen();
   };
@@ -8258,6 +8283,7 @@ function demoSeed() {
   }
   if (!leagueList().length) TEAMSET.leagues = [['5A · Demo League', [...DEMO_OPPS.map(x => x[0]), 'Cedar Valley', 'Stonebridge']]];   // in memory only
   schedSet({ games, updated: Date.now() });
+  TEAMSET.starters = { '': DEMO_ROSTER.slice(0, 5).map(p => p[1]) };
   lsPut(TRK_ROSTER_KEY, DEMO_ROSTER.map((p, i) => ({ no: p[0], name: p[1], grad: seasonY() + 1 + i % 3, pos: [1, 2, 3, 4, 5, 2, 3, 5, 1, 4][i], ht: [70, 73, 75, 77, 79, 74, 76, 78, 69, 77][i] })));
   lsPut(ARCHIVE_KEY, arch);
   lsPut(DEVLOG_KEY, { list: [{ id: 1, at: day(-6).getTime(), player: 'Jordan Ellis', flag: 'tov', note: 'Three-dribble 2v2. Better once the dribble was gone.', user: 'demo', by: 'Coach' },
@@ -8478,13 +8504,13 @@ const SETUP_TOUR = [
     ['Two or more players side by side. Two are picked already. Add a third.', '#mView .rpcard|Pick 2', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]], [
     ['Stat Opinion picks who’s ahead, and tells you when it’s too close to call.', '#mView .rpcard|Stat Opinion', () => { if (CMP.pick.length < 2) for (const n of [0, 3]) { const b = document.querySelectorAll('#mView [data-m="pick"]')[n]; if (b) b.click(); } }]]],
   ['lineups', 'Lineups', [
-    ['Which five play best together. Tap five names to see how that group did.', '#lView .rpcard|Pick a Lineup']], [
+    ['Which five play best together. Tap five names to see how that group did. Below, each lineup is a row of jersey numbers, starters filled in. Profile can switch it to last names.', '#lView .rpcard|Pick a Lineup']], [
     ['Or start with a question, like best shooting or fewest turnovers.', '#lView [data-lu="preset"]'],
     [`The answer: the five, their minutes, and both teams’ points while they were on.${SC_ON ? ' Down the list, how long possessions took with them on.' : ''} Check the minutes first. A few minutes is mostly luck.`, '#lView .lutop', () => { if (!tourFind('#lView .lutop')) luPreset(LU_PRESETS[0].id); }]]],
   ['groups', 'Groupings', [
     ['Same thing for 2 to 4 players. Pick any.', '#gView .rpcard|Pick 2']], [
     ['Your best pairs, ranked. Tap one to open it.', '#gView .rpcard|Best Pairs'],
-    ['Together vs. apart: better with both on, or one resting?', '#gView .rpcard|Together', () => { if (!tourFind('#gView .rpcard|Together')) tourTap('#gView [data-gr="pair"]'); }]]],
+    ['Who Helps Whom says it in names: who plays better next to whom. Green is good, red is bad. Below it, each player with and without the other.', '#gView .rpcard|Together', () => { if (!tourFind('#gView .rpcard|Together')) tourTap('#gView [data-gr="pair"]'); }]]],
   ['prod', 'Production', [
     ['Each player’s production by minute after check-in. Green beats their usual, red trails it. The line under a name shows what longer stints do.', '#xView .prheat']], [
     ['[Simple] shows the main stats, [Advanced] every stat. Tap a player for a bigger chart with their usual as a dashed line.', '#xView [data-pr="mode"]'],
@@ -8749,9 +8775,9 @@ function setupScreen(step, again) {
       <button type="button" class="tmlink" data-su="addrow">+ Add Someone</button>${SETUP.rows.some(x => x.role === 'fan') ? `<div class="sufan">Fans can see these tabs: ${FAN_TABS.filter(([t]) => FAN_USUAL.includes('tab-' + t)).map(([t, l]) => `<label class="tmchk"><input type="checkbox" data-fan="tab-${t}" ${(SETUP.fanTabs || ['tab-season', 'tab-players']).includes('tab-' + t) ? 'checked' : ''}>${l}</label>`).join('')}</div>` : ''}${SETUP.rows.some(x => x.role === 'player') || SETUP.made.some(x => x.role === 'player') ? playersSeeBox() : ''}${SETUP.rows.some(x => !x.me) ? btns('Create Accounts', 'Later') : btns('Done')}`;
     },
     roster: () => `<h2>Add Your Roster</h2><p>Paste your MaxPreps roster page, or type one player per line: number, then name. For Rotation, add (Pos 1) to (Pos 5) after a name. You can do this later.</p>
-      <label>Players<textarea name="roster" rows="10" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label><p>Tap your starters (up to 5).</p><div data-starters>${starterPills(rosterRows(rosterText()).filter(p => p.name), teamStarters())}</div>${htPosBox()}${btns('', true)}`,
+      <label>Players<textarea name="roster" rows="10" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label><p>Tap your starters (up to 5).</p><div data-starters>${starterPills(rosterRows(rosterText()).filter(p => p.name), teamStarters())}</div>${luNumsBox()}${htPosBox()}${btns('', true)}`,
     schedule: () => `<h2>Add Your Schedule</h2><p>Paste your MaxPreps schedule page, or type one game per line. @ is away; end with (Neutral) for a neutral site. Name tournaments and summer ball later in Profile. You can do this later.</p>
-      <label>Games<textarea name="schedule" rows="10" autocapitalize="words" spellcheck="false" placeholder="12/18 5:00p Central&#10;1/5 7:00p @ Northside">${escH(scSchedText(schedGames()))}</textarea></label>
+      <label>Games<textarea name="schedule" rows="10" autocapitalize="words" spellcheck="false" placeholder="12/18 5:00 PM Central&#10;1/5 7:00 PM @ Northside">${escH(scSchedText(schedGames()))}</textarea></label>
       <details><summary>Add Your League (optional)</summary><label>${LEAGUE_HINT}<textarea name="leagues" rows="6" spellcheck="false" placeholder="5A · Metro League: Lincoln, Central, Northside">${escH(leagueText())}</textarea></label></details>${btns('', true)}`
   }[step]();
   d.innerHTML = `<div class="homebox"><div class="suhead"><img src="pt-icon-192.png" alt="PaintTouch" width="40" height="40"><div><div class="homett">${TEAMSET.name ? escH(DEFAULT_TEAMS.A) : 'PaintTouch'}</div><div class="homesub">${step === 'welcome' ? APP_SUB : `Step ${i + 1} of ${steps.length}`}</div></div>
@@ -8915,6 +8941,8 @@ async function setupNext() {
       if (pasteList(f.querySelector('[name="roster"]'), 'roster', go)) { go.disabled = false; return; }
       const ht = f.querySelector('[name="htpos"]').checked;
       if (ht !== htPosOn()) await save({ htPos: ht });
+      const ln = f.querySelector('[name="lunums"]').checked;
+      if (ln !== luNumsOn()) await save({ luNums: ln });
       const box = f.querySelector('[name="roster"]'), changed = box.value !== box.defaultValue;   // an untouched list in Team Setup adds nobody
       const n = await rosterSave(formVal(f, 'roster')), five = startersPicked(f);
       if (String(five) !== String(teamStarters())) { const bad = await startersSave(five); if (bad) throw new Error(bad); SETUP.saved = TEAMSET; }
@@ -8926,7 +8954,7 @@ async function setupNext() {
         const cloud = REPORT_STORE && teamAuth();
         if (cloud && !(await schedLoad())) throw new Error('Can’t reach the team cloud. Try again, or skip this and add it later on the Profile tab.');
         const games = schedIds(schedKeep(scSchedParse(x.value, scSeasonNow()), schedGames())).sort((a, b) => a.date.localeCompare(b.date));
-        if (!games.length) throw new Error('No games found. Type one per line, like 12/18 5:00p @ Central.');
+        if (!games.length) throw new Error('No games found. Type one per line, like 12/18 5:00 PM @ Central.');
         if (games.some(g => /^varsity opponent$/i.test(g.opp))) { x.value = scSchedText(games); throw new Error('Some games say “Varsity Opponent”. Rename them (Tournament Round 2, for example), then tap Next.'); }
         if (pasteList(x, 'schedule', go)) { go.disabled = false; return; }
         schedSet(cloud ? Object.assign(await (await teamApi('/schedule' + lvPath(curLevel()), { method: 'PUT', json: { games } })).json(), { updated_by: teamAuth().user.username }) : { games, updated: Date.now() });
@@ -9823,10 +9851,10 @@ function rematchGameHTML(p) {
       + '<p class="rpnote">That game has no final box score, so there’s no shooting or rebounding.</p>';
   }
   // Their offense by the shot clock: share of their possessions and points per possession in each part of the clock
-  const rolls = st.B.rollups.filter(r => r.key !== NSC_KEY), nB = rolls.reduce((s, r) => s + r.b.poss, 0);
+  const rolls = st.B.rollups.filter(r => r.key !== NSC_KEY), nB = rolls.reduce((s, r) => s + r.b.ends, 0);
   if (nB && SC_ON) h += `<div class="rpnote" style="margin:.8em 0 .3em"><b>${escH(names.B)}&rsquo;s offense by the shot clock</b></div>`
     + '<div class="tscroll"><table class="stbl"><thead><tr><th>Shot clock</th><th>Share</th><th>PPP</th></tr></thead><tbody>'
-    + rolls.map(r => `<tr><td style="text-align:left">${ROLL_LBL[r.key] || r.key}</td><td>${pct0(r.b.poss / nB)}</td><td>${r.b.poss ? dec2(r.b.pts / r.b.poss) : '—'}</td></tr>`).join('')
+    + rolls.map(r => `<tr><td style="text-align:left">${ROLL_LBL[r.key] || r.key}</td><td>${pct0(r.b.ends / nB)}</td><td>${r.b.ends ? dec2(r.b.pts / r.b.ends) : '—'}</td></tr>`).join('')
     + '</tbody></table></div>';
   // Runs and kills
   const best = t => fl.runs.filter(r => r.team === t).reduce((m, r) => Math.max(m, r.pts), 0);
@@ -10011,7 +10039,7 @@ for (const k of ['Early', 'Mid', 'Late', 'Last 5']) {
   const id = k.replace(' ', '');
   RROWS['ppp' + id] = { label: `PPP, ${ROLL_LBL[k]}`, src: 'clock', dir: 1, gray: 0.10, full: 0.40,
     val: S => metrics(S.T.rollups.find(x => x.key === k).b, true).ppp,
-    txt: S => { const b = S.T.rollups.find(x => x.key === k).b; return `${dec2(metrics(b, true).ppp)} (${b.poss} poss)`; } };
+    txt: S => { const b = S.T.rollups.find(x => x.key === k).b; return `${dec2(metrics(b, true).ppp)} (${b.ends} poss)`; } };
   RROWS['stl' + id] = countRow(`Steals, opponent’s clock ${ROLL_LBL[k]}`, S => S.D.stlRoll.find(x => x.key === k).n, 1, 1, 3, 'clock');
 }
 // No shot clock: these stats don't exist, so report pages, + Add a Stat and search skip them. A page saved with them keeps them
@@ -10156,7 +10184,7 @@ const GLOSSARY = [
   { id: 'luOpp', term: 'Their shooting and turnovers (lineups)', match: ['Their eFG%', 'Their 3-Pointers', 'Turnovers Forced (% of Their Possessions)'],
     def: 'The other team&rsquo;s numbers while this group was on the floor: their eFG% and 3-pointers (lower is better for us), and their turnovers as a share of their possessions (higher is better for us). Team totals only.' },
   { id: 'grGroup', term: 'Groupings (together, without, alone)', match: ['Together vs apart', 'Together vs Apart', 'Who is missing', 'Who Is Missing', 'Player stats in this group', 'Player Stats in This Group'],
-    def: 'From the play-by-play, for 2 to 4 players you pick. Together = every minute all of them were on the floor. Who is missing lists every other way they split up: who of your picked players was on the floor, with the others sitting and whoever else filling the five. Counts are per 100 possessions (ours for offense, theirs for defense) or per 32 minutes, so stretches of different lengths compare fairly. A + or &minus; is the whole group&rsquo;s number minus that line&rsquo;s: green is better together, red worse. Small sample = under 20 possessions either way; those are shown in gray.' },
+    def: 'From the play-by-play, for 2 to 4 players you pick. Together = every minute all of them were on the floor. Who is missing lists every other way they split up: who of your picked players was on the floor, with the others sitting and whoever else filling the five. Counts are per 100 possessions (ours for offense, theirs for defense) or per 32 minutes, so stretches of different lengths compare fairly. A + or &minus; is the change when the player sitting comes back on: green is better with them, red worse. Small sample = under 20 possessions either way; those carry a small sample tag. Who Helps Whom says the main differences in sentences, and leaves one out when there are too few minutes.' },
   { id: 'grPairs', term: 'Best Pairs', match: ['Best pairs', 'Best Pairs'],
     def: 'Every 2 players who shared the floor, from the play-by-play, best net rating first. A pair needs 50+ of our possessions and 50+ of theirs together to be ranked. Until one does, you see the pairs with the most minutes.' },
   // Charts tab
@@ -10221,7 +10249,7 @@ function tagGlossary(root) {
     s.className = 'gl'; s.dataset.r = 'gl'; s.dataset.gl = e.id; s.textContent = node.textContent;
     node.replaceWith(s);
   };
-  root.querySelectorAll('.rcmp td.l, .grtbl td.l, .stbl th, .rpcard > h3, .rpcard > h4, .cfold > summary > :is(h3, h4), .pvt > span').forEach(el => {
+  root.querySelectorAll('.rcmp td.l, .grtbl td.l, .stbl th, .stkl, .rpcard > h3, .rpcard > h4, .cfold > summary > :is(h3, h4), .pvt > span').forEach(el => {
     const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
     if (node) wrap(el, node);
   });
@@ -10545,8 +10573,8 @@ function goalAddFromForm(g) {
 function reportSide(x, y, T, D) {
   x = Object.assign({}, x, { fg2m: n0(x.fgm) - n0(x.tpm), fg2a: n0(x.fga) - n0(x.tpa) });
   const poss = T.total.chains, fga = n0(x.fga);
-  const n = T.slices.filter(s => s.key !== NSC_KEY).reduce((s, b) => s + b.b.poss, 0);
-  const late = T.rollups.filter(s => s.key === 'Late' || s.key === 'Last 5').reduce((s, b) => s + b.b.poss, 0);
+  const n = T.slices.filter(s => s.key !== NSC_KEY).reduce((s, b) => s + b.b.ends, 0);
+  const late = T.rollups.filter(s => s.key === 'Late' || s.key === 'Last 5').reduce((s, b) => s + b.b.ends, 0);
   return {
     x, T, D, poss,
     ppp: poss ? n0(x.pts) / poss : null,
@@ -10614,7 +10642,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     tk.push({ score: Math.abs(a - b) / scale, good: hi ? a > b : a < b, html: `<b>${label}</b> ${f(a)} vs their ${f(b)}` });
   };
   pair('eFG%', A.efg, B.efg, 0.06, true, pct0);
-  pair('Turnover rate', A.tovRate, B.tovRate, 0.06, false, pct0);
+  pair('Turnovers (% of Possessions)', A.tovRate, B.tovRate, 0.06, false, pct0);
   pair('Offensive Rebound %', A.orbPct, B.orbPct, 0.10, true, pct0);
   pair('Free throw rate (FTA per FGA)', A.ftr, B.ftr, 0.12, true, dec2);
   pair('Points per possession', A.ppp, B.ppp, 0.15, true, dec2);
@@ -10627,7 +10655,7 @@ function reportHTML(g, box, standalone, pageId, half) {
     : '<div class="rpnote" style="margin:0">No big gaps yet.</div>';
 
   // Shot clock summary: possessions, PPP and eFG% by seconds left when the possession ended (shot clock app)
-  const cell = b => { const m = metrics(b, true); return `<b>${b.poss}</b> poss<small>${dec2(m.ppp)} PPP · ${pct0(m.efg)} eFG</small>`; };
+  const cell = b => { const m = metrics(b, true); return `<b>${m.poss}</b> poss<small>${dec2(m.ppp)} PPP · ${pct0(m.efg)} eFG</small>`; };
   const clockKeys = ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].filter(key => key !== NSC_KEY
     || st.A.rollups.find(x => x.key === key).b.poss || st.B.rollups.find(x => x.key === key).b.poss);
   const clock = !SC_ON ? null : head(names) + clockKeys.map(key => `<tr><td class="v">${cell(st.A.rollups.find(x => x.key === key).b)}</td>`
@@ -11064,10 +11092,12 @@ function reportHTML(g, box, standalone, pageId, half) {
   const sgn1 = v => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1));
   const gb = v => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
   const lastOf = n => { const w = n.split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x)); return w[w.length - 1] || n; };
-  const lastName = n => {   // last name only; with a first initial when two players share it (J. Hutchinson, L. Hutchinson)
+  const luLast = n => {   // last name only; with a first initial when two players share it (J. Hutchinson, L. Hutchinson)
     const l = lastOf(n), twin = pbp && pbp.players.some(o => o !== n && lastOf(o) === l);
-    return escH(twin ? `${n[0]}. ${l}` : l);
+    return twin ? `${n[0]}. ${l}` : l;
   };
+  const lastName = n => escH(luLast(n));
+  const luRow = ls => luCells(ls.map(l => l.ids.map(i => pbp.players[i])), luLast, luNoOf(box.players), g.level || '');
   const posName = v => ['PG', 'G', 'G/F', 'F', 'F/C', 'C'][Math.round((v - 1) * 1.25)] || '—';
   let advTeam = advWait, advOnOff = null, advRatings = null, advBpm = null, advLineups = null, advNote = null;
   if (adv) {
@@ -11104,11 +11134,11 @@ function reportHTML(g, box, standalone, pageId, half) {
       + `how far above an average high school team (100 points per 100 possessions each way) we played (five players added together), not adjusted for how good the opponent was. `
       + `Each player&rsquo;s number is how far above (+) or below (−) the team&rsquo;s average player they were, so you can see who drove it, even in a blowout. `
       + `One game is a small sample. Players with 4:00 or more.</p>` : null;
-    const ls = adv.L.filter(l => l.oPoss + l.dPoss >= 6 && l.ids.length === 5).sort((x, y) => y.oPoss + y.dPoss - (x.oPoss + x.dPoss)).slice(0, 10);
+    const ls = adv.L.filter(l => l.oPoss + l.dPoss >= 6 && l.ids.length === 5).sort((x, y) => y.oPoss + y.dPoss - (x.oPoss + x.dPoss)).slice(0, 10), cells = luRow(ls);
     advLineups = ls.length ? `<div class="tscroll"><table class="stbl lu"><thead><tr><th>Lineup</th><th>MIN</th><th>Poss</th><th>ORtg</th><th>DRtg</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
-      + ls.map(l => `<tr><td>${l.ids.map(i => lastName(pbp.players[i])).join(' · ')}</td><td>${mmss(Math.round(l.sec))}</td><td>${l.oPoss + l.dPoss}</td>`
+      + ls.map((l, i) => `<tr><td>${cells[i]}</td><td>${mmss(Math.round(l.sec))}</td><td>${l.oPoss + l.dPoss}</td>`
         + `<td>${r1(l.ortg)}</td><td>${r1(l.drtg)}</td><td class="${gb(l.net)}"><b>${sgn1(l.net)}</b></td><td class="${gb(l.pm)}">${signed(l.pm)}</td></tr>`).join('')
-      + '</tbody></table></div><p class="rpnote">Most-used groups of 5 first. Poss = ours + theirs. Small samples swing a lot: read the minutes.</p>' : null;
+      + '</tbody></table></div><p class="rpnote">Most-used groups of 5 first. Poss = ours + theirs. Small samples swing a lot: read the minutes.' + luCellsNote(cells) + '</p>' : null;
     const fx = pbp.fixes || {}, sk = Object.entries(pbp.skipped || {});
     const fixTxt = [fx.quarter ? `${fx.quarter} under the wrong ${PER_WORD.toLowerCase()}` : '', fx.moved ? `${fx.moved} out of clock order` : '', fx.lineup ? `${fx.lineup} lineup corrections` : ''].filter(Boolean);
     advNote = `<details class="rpwhat"><summary>What’s This?</summary><p class="rpnote">From the ${pbp.tracked ? 'Stat Tracker' : 'imported play-by-play'} (${pbp.ev.length} plays). `
@@ -11257,16 +11287,16 @@ function reportHTML(g, box, standalone, pageId, half) {
       if (x.sec >= MIN_RATE && x.rel && adv.bpmTeam) t.push(tile('BPM', sgn1(x.rel.bpm), gb(x.rel.bpm)), tile('OBPM', sgn1(x.rel.obpm)), tile('DBPM', sgn1(x.rel.dbpm)), tile('Plays like', posName(x.pos)));
       h += card('Advanced (Play-by-Play)', t, 'On = while they were on the floor. BPM is + or − from the team&rsquo;s number this game. Ratings and BPM need 4:00 or more.');
       const ls = adv.L.filter(l => l.ids.length === 5 && l.oPoss + l.dPoss >= 6 && l.ids.some(i => pbpNorm(pbp.players[i]) === pbpNorm(p.name)))
-        .sort((l1, l2) => l2.oPoss + l2.dPoss - (l1.oPoss + l1.dPoss)).slice(0, 5);
-      if (ls.length && (!fanNow() || fanSees('lineups'))) h += `<div class="rpcard"><h4>Lineups (5 on the Floor)</h4><div class="tscroll"><table class="stbl lu"><thead><tr><th>With</th><th>MIN</th><th>Poss</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
-        + ls.map(l => `<tr><td>${l.ids.filter(i => pbpNorm(pbp.players[i]) !== pbpNorm(p.name)).map(i => lastName(pbp.players[i])).join(' · ')}</td><td>${mmss(Math.round(l.sec))}</td>`
+        .sort((l1, l2) => l2.oPoss + l2.dPoss - (l1.oPoss + l1.dPoss)).slice(0, 5), cells = luRow(ls);
+      if (ls.length && (!fanNow() || fanSees('lineups'))) h += `<div class="rpcard"><h4>Lineups (5 on the Floor)</h4><div class="tscroll"><table class="stbl lu"><thead><tr><th>Lineup</th><th>MIN</th><th>Poss</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
+        + ls.map((l, i) => `<tr><td>${cells[i]}</td><td>${mmss(Math.round(l.sec))}</td>`
           + `<td>${l.oPoss + l.dPoss}</td><td class="${gb(l.net)}"><b>${sgn1(l.net)}</b></td><td class="${gb(l.pm)}">${signed(l.pm)}</td></tr>`).join('')
-        + '</tbody></table></div><p class="rpnote">The most-used groups of 5 with this player (the other four shown). Small samples swing a lot.</p></div>';
+        + '</tbody></table></div><p class="rpnote">The most-used groups of 5 with this player. Small samples swing a lot.' + luCellsNote(cells) + '</p></div>';
     }
     return h;
   };
 
-  const asOf = new Date(g.viewerMeta ? g.viewerMeta.snapTs : Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const asOf = clockTime(g.viewerMeta ? g.viewerMeta.snapTs : Date.now());
   // A scanned report leaves out coach pages nobody has named
   const pages = REPORT_PAGES.filter(p => p.sections && canViewPage(p.id) && (!standalone || p === page || !/^Coach \d+$/.test(p.name)));
   // With the page menu showing, the title is the opponent (the menu already names the page); no "read-only" tag
@@ -11615,7 +11645,7 @@ $('report').addEventListener('click', e => {
 const SEARCH_ALIAS = {
   pts: 'points|score|pts', poss: 'possessions|poss|trips', ppp: 'ppp|points per possession|offensive efficiency',
   fg: 'field goals|fg|fg%|field goal %|shooting', fg2: '2 pointers|2pt|2p%|twos|2 point', tp: '3 pointers|3pt|3p%|threes|3 point|3s',
-  ft: 'free throws|ft%|free throw %|foul shots', efg: 'efg|efg%|effective field goal %', fta: 'fta|free throw attempts',
+  ft: 'free throws|ft%|free throw %|foul shots', efg: 'efg|efg%|effective fg%|effective field goal %', fta: 'fta|free throw attempts',
   ftr: 'free throw rate|ft rate|fta/fga', tpar: '3pa rate|3 point attempt rate|3 point rate', oreb: 'offensive rebounds|oreb|off reb|o boards',
   orebPct: 'oreb%|offensive rebound %|orb%', dreb: 'defensive rebounds|dreb|def reb|d boards', drebPct: 'dreb%|defensive rebound %|drb%',
   reb: 'rebounds|reb|boards|total rebounds', ast: 'assists|ast', astPct: 'assisted field goals|ast/fgm|assisted',
@@ -12963,7 +12993,7 @@ function trkClick(e) {
     trkSave();
     const cloud = !!(teamAuth() && TEAM && !syncOff() && trkKey() != null && st.ev.length);
     if (cloud) teamSoon(0);
-    return toast(cloud ? `Saved on this iPad and sending to the team cloud · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Saved on this iPad. (Every play saves itself too.)', 3000);
+    return toast(cloud ? `Saved on this iPad and sending to the team cloud · ${clockTime(Date.now())}` : 'Saved on this iPad. (Every play saves itself too.)', 3000);
   }
   if (w === 'col') return trkSetCol(b.dataset.c);
   if (w === 'ocol') return trkSetCol(b.dataset.c, 'ocol');
@@ -13804,7 +13834,7 @@ function reportImage() {
     ['FG', `${bc.A.fgm}-${bc.A.fga}  ${pctTxt(mA.fgPct)}`, `${bc.B.fgm}-${bc.B.fga}  ${pctTxt(mB.fgPct)}`],
     ['3PT', `${bc.A.tpm}-${bc.A.tpa}  ${pctTxt(mA.tpPct)}`, `${bc.B.tpm}-${bc.B.tpa}  ${pctTxt(mB.tpPct)}`],
     ['eFG%', pctTxt(mA.efg), pctTxt(mB.efg)],
-    ['Turnover rate', pctTxt(mA.toRate), pctTxt(mB.toRate)],
+    ['Turnovers (% of Possessions)', pctTxt(mA.toRate), pctTxt(mB.toRate)],
     ['Steals (per 100 opp. possessions)', ...['A', 'B'].map(t => { const r = stealRate(st, t, bc[t].stl); return `${bc[t].stl}  ${r == null ? '—' : r.toFixed(1)}`; })],
     ['Free throws made', bc.A.ftm, bc.B.ftm],
     ['Assisted share of makes', pctTxt(mA.astPct), pctTxt(mB.astPct)],
@@ -13848,7 +13878,7 @@ function reportImage() {
     ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].map(k => {
       const [a, b] = ru(k), ma = metrics(a, true), mb = metrics(b, true);
       const lbl = ROLL_LBL[k] || k;
-      return [lbl, a.poss, pppTxt(ma.ppp), pctTxt(ma.efg), b.poss, pppTxt(mb.ppp), pctTxt(mb.efg)];
+      return [lbl, ma.poss, pppTxt(ma.ppp), pctTxt(ma.efg), mb.poss, pppTxt(mb.ppp), pctTxt(mb.efg)];
     }), [P, 440, 545, 665, 825, 925, W - P]);
   const sr = (t, k) => st[t].stlRoll.find(r => r.key === k).n;
   if (SC_ON) table('Steals by the opponent’s shot clock when stolen', ['', names.A, names.B],
@@ -13974,10 +14004,10 @@ function stealBlock(st, t, n) {
 function statTable(list, total) {
   const row = (label, b, cls) => {
     const m = metrics(b, true);
-    return `<tr class="${cls || ''}${b.poss ? '' : ' zero'}"><td>${label}</td><td>${b.poss}</td><td>${b.fgm}-${b.fga}</td><td>${pctTxt(m.fgPct)}</td>`
+    return `<tr class="${cls || ''}${b.poss ? '' : ' zero'}"><td>${label}</td><td>${m.poss}</td><td>${b.fgm}-${b.fga}</td><td>${pctTxt(m.fgPct)}</td>`
       + `<td>${pctTxt(m.tpPct)}</td><td>${pctTxt(m.efg)}</td><td>${pctTxt(m.toRate)}</td><td>${pppTxt(m.ppp)}</td><td>${pctTxt(m.astPct)}</td></tr>`;
   };
-  return `<div class="tscroll"><table class="stbl"><thead><tr><th>Seconds left</th><th>Shot clocks</th><th>FGM-A</th><th>FG%</th><th>3P%</th><th>eFG%</th><th>TO%</th><th>PPP</th><th>Ast%</th></tr></thead><tbody>`
+  return `<div class="tscroll"><table class="stbl"><thead><tr><th>Seconds left</th><th>Possessions</th><th>FGM-A</th><th>FG%</th><th>3P%</th><th>eFG%</th><th>TO%</th><th>PPP</th><th>Ast%</th></tr></thead><tbody>`
     + list.map(x => row(x.key, x.b)).join('') + row('Total', total, 'tot') + '</tbody></table></div>';
 }
 function renderGameBar() {
@@ -14055,11 +14085,11 @@ function renderDashboard() {
   const cnt = k => i => bc[i ? 'B' : 'A'][k];
   const rows = [
     row('Points per possession', i => M[i].ppp, pppTxt, null, 1),
-    row('Effective FG%', i => M[i].efg, pctTxt, null, 1),
+    row('eFG%', i => M[i].efg, pctTxt, null, 1),
     row('Field Goals', i => M[i].fgPct, pctTxt, i => made(cnt('fgm')(i), cnt('fga')(i)), 1),
     row('3-Pointers', i => M[i].tpPct, pctTxt, i => made(cnt('tpm')(i), cnt('tpa')(i)), 1),
     row('Free throws made', cnt('ftm'), String, null, 1),
-    row('Turnover rate', i => M[i].toRate, pctTxt, i => `${cnt('tov')(i)} TO`, -1),
+    row('Turnovers (% of Possessions)', i => M[i].toRate, pctTxt, i => `${cnt('tov')(i)} TO`, -1),
     row('Steals', cnt('stl'), String, i => { const t = i ? 'B' : 'A', x = stealRate(st, t, bc[t].stl); return x == null ? '' : `${x.toFixed(1)} per 100`; }, 1),
     row('Assisted makes', i => M[i].astPct, pctTxt, null, 1),
     row('Possessions', i => M[i].poss, String, null, 0),
@@ -14609,7 +14639,7 @@ function seasonHTML() {
       + 'Coaches set goals on their own report page (Edit Page &gt; Goals).</p>';
   })();
   // shot clock usage, season
-  const zone =(T, key) => { const b = T.rollups.find(x => x.key === key).b, all = T.rollups.reduce((s, x) => s + x.b.poss, 0); return b.poss ? `${pct0(b.poss / all)} <small>${dec2(metrics(b, true).ppp)} PPP</small>` : '—'; };
+  const zone =(T, key) => { const b = T.rollups.find(x => x.key === key).b, all = T.rollups.reduce((s, x) => s + x.b.ends, 0); return b.ends ? `${pct0(b.ends / all)} <small>${dec2(metrics(b, true).ppp)} PPP</small>` : '—'; };
   const clock = head + ['Early', 'Mid', 'Late', 'Last 5', NSC_KEY].filter(k => k !== NSC_KEY || stAll.A.rollups.find(x => x.key === k).b.poss || stAll.B.rollups.find(x => x.key === k).b.poss)
     .map(k => line(ROLL_LBL[k] || k, zone(stAll.A, k), zone(stAll.B, k))).join('') + '</tbody></table></div>'
     + '<p class="rpnote">Share of possessions that ended in each part of the shot clock, and the points per possession there.</p>'
@@ -14981,13 +15011,36 @@ function renderSeason() {
   // the coaches' goals from the team cloud (at most every 10 minutes): redraw if they changed
   if (teamAuth()) loadLayouts().then(ch => { if (ch && $('sView') === el && el.isConnected) seasonDraw(el); });
 }
+// Phone: a stacked table sorted by the picked stat, highest first, that stat lit on every player. i = its place after the name, -1 = the usual order
+const STK_SORT = {};   // the table's column names: the picked one, kept through redraws
+const stkNum = td => { const s = [...td.childNodes].filter(n => !(n.classList && n.classList.contains('stkl'))).map(n => n.textContent).join('').replace(/\u2212/g, '-');
+  const m = s.match(/(-?[\d.]+)%/) || s.match(/-?\d+:\d\d/) || s.match(/-?[\d.]+/);   // "4-9 44%": the %
+  return !m ? -Infinity : m[0].includes(':') ? m[0].split(':').reduce((a, b) => a * 60 + Number(b), 0) : Number(m[1] || m[0]); };
+function stkSort(t, i) {
+  const b = t.tBodies[0], rows = t.stkRows || (t.stkRows = [...b.rows]);
+  const by = i < 0 ? rows : rows.map(r => [r, stkNum(r.cells[i + 1])]).sort((x, y) => (y[1] === x[1] ? 0 : y[1] > x[1] ? 1 : -1)).map(x => x[0]);
+  by.sort((x, y) => /^Team\b/.test(x.cells[0].textContent) - /^Team\b/.test(y.cells[0].textContent)).forEach(r => { b.append(r); [...r.cells].forEach((c, j) => c.classList.toggle('stkhi', i >= 0 && j === i + 1)); });
+}
 // On a phone each player's row stacks, so every number carries its column name
 function seasonDraw(el) {
   el.innerHTML = seasonHTML();
   el.querySelectorAll('.stbl.stk').forEach(t => {
     const names = [...t.tHead.rows[t.tHead.rows.length - 1].cells].map(c => c.textContent), two = t.tHead.rows.length > 1;
     if (!two) names.shift();
-    t.tBodies[0].querySelectorAll('tr').forEach(tr => [...tr.cells].slice(1).forEach((td, i) => { td.dataset.l = names[i] + (two && i >= 3 ? ', last 3' : ''); }));
+    t.tBodies[0].querySelectorAll('tr').forEach(tr => [...tr.cells].slice(1).forEach((td, i) => {
+      const s = document.createElement('span');   // a real label, not CSS text, so tagGlossary can make it tappable
+      s.className = 'stkl'; s.textContent = names[i] + (two && i >= 3 ? ', last 3' : '');
+      td.prepend(s);
+    }));
+    if (two || t.tBodies[0].rows.length < 3) return;
+    const id = names.join(), bar = document.createElement('label'), sel = document.createElement('select');
+    bar.className = 'stksort'; bar.textContent = 'Sort by'; bar.append(sel);
+    sel.className = 'sfsel'; sel.add(new Option('Usual order', ''));
+    names.forEach(n => sel.add(new Option(n, n)));
+    sel.value = names.includes(STK_SORT[id]) ? STK_SORT[id] : '';
+    sel.addEventListener('change', () => { STK_SORT[id] = sel.value; stkSort(t, names.indexOf(sel.value)); });
+    (t.closest('.tscroll') || t).before(bar);
+    stkSort(t, names.indexOf(sel.value));
   });
   tagGlossary(el);
   foldCards(el, 'season');
@@ -15176,6 +15229,23 @@ function luNamer(players) {
   const all = [...players.values()];
   return k => { const r = players.get(k); if (!r) return k; const l = last(r.name); return all.some(o => o.key !== k && last(o.name) === l) ? `${r.name[0]}. ${l}` : l; };
 }
+// How lineups are listed everywhere (the switch by the starters in Profile): jersey numbers, or all five last names.
+const luNumsOn = () => TEAMSET.luNums !== false;
+const luNoOf = players => { const m = new Map(players.filter(p => p.no != null).map(p => [pbpNorm(p.name), p.no])); return n => m.get(pbpNorm(n)); };
+// One cell for each lineup in a list. Numbers: a player keeps the same spot in every row, picked starters first (filled), then whoever is in the most rows.
+// lists: full names; short: a full name to its short one; no: a full name to a number
+function luCells(lists, short, no, lv = curLevel()) {
+  const st = teamStarters(lv).map(pbpNorm), name = new Map(), n = new Map();
+  for (const x of lists.flat()) { const k = pbpNorm(x); name.set(k, x); n.set(k, (n.get(k) || 0) + 1); }
+  const at = k => (st.includes(k) ? st.indexOf(k) : 9), cols = [...name.keys()].sort((a, b) => at(a) - at(b) || n.get(b) - n.get(a));
+  const said = l => { const ks = l.map(pbpNorm); return escH(cols.filter(k => ks.includes(k)).map(k => short(name.get(k))).join(' · ')); };   // same order as the numbers
+  if (!luNumsOn()) return lists.map(said);
+  const txt = k => no(name.get(k)) ?? name.get(k).split(/\s+/).map(w => w[0]).slice(0, 2).join('');
+  return lists.map(l => { const ks = l.map(pbpNorm);
+    return `<span class="lunums" style="--n:${cols.length}" aria-hidden="true">${cols.map(k => (ks.includes(k) ? `<i class="${st.includes(k) ? 'st' : 'in'}">${escH(txt(k))}</i>` : '<i></i>')).join('')}</span><small class="lunames">${said(l)}</small>`; });
+}
+// Under a list of numbers: what a filled one means
+const luCellsNote = cells => (/class="st"/.test(cells.join('')) ? ' Filled = starter.' : '');
 function lineupsHTML() {
   const EVERY = seasonEntries(), ALL = sfSeason(EVERY), cloud = !!COACH_SEASON;
   const track = fanNow() || (cloud && COACH.seasonBusy) ? '' : '<br><button type="button" class="gback" data-do="trackStats" style="margin-top:12px">Open Stat Tracker</button>';
@@ -15195,11 +15265,11 @@ function lineupsHTML() {
   let presetBody = `<div class="gtags"><span>Best lineup by</span><select class="sfsel prsel" data-lu="preset" aria-label="Best lineup by"><option value="">Pick a stat</option>${LU_PRESETS.map(x => `<option value="${x.id}"${pr === x ? ' selected' : ''}>${x.name}</option>`).join('')}</select></div>`
     + `<div class="gtags"><span>Time together</span>${segRow(LU_MINS.map(s => chip(`data-lu="min" data-v="${s}"`, LU.minSec === s, `${s / 60}:00+`)).join(''))}</div>`;
   if (pr) {
-    const R = luRank(units, pr), key = [...LU.pick].sort().join('|');
+    const R = luRank(units, pr), top = R.slice(0, 8), cells = luCells(top.map(x => x.u.ks.map(k => players.get(k).name)), n => nm(pbpNorm(n)), luNoOf(E.flatMap(e => (e.box ? e.box.players : [])))), key = [...LU.pick].sort().join('|');
     presetBody += R.length ? `<div class="tscroll"><table class="stbl lu"><thead><tr><th>Lineup</th><th class="luhi">${pr.col}</th>${pr.id === 'min' ? '' : '<th>MIN</th>'}<th>Poss</th>${pr.id === 'net' ? '' : '<th>Net</th>'}</tr></thead><tbody>`
-      + R.slice(0, 8).map((x, i) => `<tr class="lurow${x.u.key === key ? ' on' : ''}" tabindex="0" data-lu="row" data-v="${escAttr(x.u.key)}"><td class="luname">${i + 1}. ${x.u.ks.map(k => escH(nm(k))).join(' · ')}</td>`
+      + top.map((x, i) => `<tr class="lurow${x.u.key === key ? ' on' : ''}" tabindex="0" data-lu="row" data-v="${escAttr(x.u.key)}"><td class="luname">${luNumsOn() ? '' : i + 1 + '. '}${cells[i]}</td>`
         + `<td class="luhi"><b>${pr.f(x.c[pr.k])}</b></td>${pr.id === 'min' ? '' : `<td>${sMM(x.u.sec)}</td>`}<td>${x.c.poss}</td>${pr.id === 'net' ? '' : `<td>${luNet(x.c.net)}</td>`}</tr>`).join('')
-      + `</tbody></table></div><p class="rpnote">${R.length > 8 ? 'Top 8 of ' : ''}${R.length} lineup${R.length === 1 ? '' : 's'} with ${sMM(LU.minSec)}+ together${pr.needTxt ? ' and ' + pr.needTxt : ''}. Tap a row to see all its stats.</p>`
+      + `</tbody></table></div><p class="rpnote">${R.length > 8 ? 'Top 8 of ' : ''}${R.length} lineup${R.length === 1 ? '' : 's'} with ${sMM(LU.minSec)}+ together${pr.needTxt ? ' and ' + pr.needTxt : ''}. Tap a row to see all its stats.${luCellsNote(cells)}</p>`
       : `<p class="rpnote">No lineup has ${sMM(LU.minSec)}+ together${pr.needTxt ? ' and ' + pr.needTxt : ''} in these games. Try a shorter time or fewer filters.</p>`;
   }
   // ---- Pick your own ----
@@ -15280,8 +15350,8 @@ function luPreset(id) {   // the best lineup for that stat opens right under the
    2–4 of our players over the games the Season filters pick (SFILT), from each game's play-by-play (like the Lineups tab;
    5-man stretches only, so "together" matches the Lineups tab). Together = every second all of them were on the floor.
    Who is missing: every split of the 2–4 picked (some on, the rest sitting) that happened; up to 2 become columns. Counts read per 100 possessions or per 32 minutes (GR.rate) so stretches of
-   different lengths compare fairly; the words under a column say whether Together did better than it (green = better
-   together). GR.q cuts every game the same way (the Dashboard's FILTERS ids). Best pairs: pairs with GR_SMALL+
+   different lengths compare fairly; the words under a column name who makes the difference (green = better with them).
+   Who Helps Whom (grSays) says the main ones in sentences. GR.q cuts every game the same way (the Dashboard's FILTERS ids). Best pairs: pairs with GR_SMALL+
    possessions each way, by net rating. Not in the stat search (user's rule, 2026-12-04): its stats are searchable already. */
 const GR = { size: 2, pick: [], rate: 'p100', q: 'full', cmp: [], cmpFor: '', all: false, open: new Set(), stats: { team: false, players: false } };   // stats: a phone shows every row, not only the main ones
 const GR_Q = ['full', 'h1', 'h2', ...(PERIODS === 2 ? [] : ['q1', 'q2', 'q3', 'q4']), 'ot', 'last4'];
@@ -15441,25 +15511,54 @@ function grVal(r, u, x, pl) {
   if (v == null) return [null, '—'];
   return [v, r.k === 'p' ? pct0(v) : r.k === 'd' ? dec2(v) : r.sg ? luSg(Math.round(v * 10) / 10) : luR1(v)];
 }
-// Under an "apart" column: the whole group (a = Together) minus this column (b); green = better together, red = worse, gray when a sample is small
-function grDiff(r, a, b, small) {
+// Under an "apart" column: the whole group (a) minus this column (b), green = better, red = worse. who ("with Shepherd"): the
+// players that make the difference, said in words; without it only the signed number
+function grDiff(r, a, b, who) {
   if (a == null || b == null) return '';
   const d = a - b, t = r.k === 'p' ? Math.round(d * 100) : r.k === 'd' ? Math.round(d * 100) / 100 : Math.round(d * 10) / 10;
   if (!t) return '<em class="grd">Same</em>';
-  const n = (t > 0 ? '+' : '&minus;') + (r.k === 'd' ? Math.abs(t).toFixed(2) : Math.abs(t)) + (r.k === 'p' ? ' pts' : '');
+  const word = r.k === 'r' && r.sg ? ['better', 'worse'] : r.k === 'n' ? ['more', 'fewer'] : ['higher', 'lower'];
+  const n = (who ? '' : t > 0 ? '+' : '&minus;') + (r.k === 'd' ? Math.abs(t).toFixed(2) : Math.abs(t)) + (r.k === 'p' ? ' pts' : '') + (who ? ` ${word[t > 0 ? 0 : 1]} ${who}` : '');
   if (r.neu) return `<em class="grd">${n}</em>`;   // neu: more isn't better or worse (pace, attempts)
   const good = (t > 0) !== !!r.lo;
-  return `<em class="grd${small ? '' : good ? ' good' : ' bad'}">${n}<span class="sr"> ${good ? 'better' : 'worse'}</span></em>`;   // color isn't the only sign for a screen reader
+  return `<em class="grd${good ? ' good' : ' bad'}">${n}<span class="sr"> ${good ? 'better' : 'worse'}</span></em>`;   // color isn't the only sign for a screen reader
 }
 // The rows a phone shows before All Stats is tapped
 const GR_MAIN = ['Minutes', 'Net Rating', 'Offensive Rating (Pts per 100 Poss)', 'Defensive Rating (Pts Allowed per 100 Poss)', 'eFG%', 'Turnovers (% of Possessions)', 'Rebound % (REB%)', 'Turnovers Forced (% of Their Possessions)'];
 const GR_PMAIN = ['Minutes', 'Points', 'FG%', '3P%', 'Offensive Rebounds', 'Defensive Rebounds', 'Assists', 'Turnovers', 'USG% (exact)'];
-// A table of rows R for columns cols ([{ h, u, x }]; x = what R's f gets: the unit, or a player's box); differences vs cols[0]
+// Our players k's time with at least one of the others in K off
+const grAway = (A, K, k) => A.reduce((u, { c, gi }) => (c.ks.includes(k) && !K.every(x => c.ks.includes(x)) ? grAdd(u, c, gi) : u), grBlank());
+const grAnd = l => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+// The answer first, in names: what each picked player does more or less of with the others on the floor, then whom the team misses.
+// [row, the smallest difference worth a line, words when it's more, when it's less]
+const GR_SAY = [['Points', 1, 'Scores more', 'Scores less'], ['FG%', 0.03, 'Shoots better', 'Shoots worse'], ['Assists', 0.5, 'More assists', 'Fewer assists'], ['Turnovers', 0.5, 'More turnovers', 'Fewer turnovers']];
+const grLine = (good, html) => `<li><span class="tkm ${good ? 'good' : 'bad'}">${good ? '&#9650;' : '&#9660;'}</span><span>${html}</span></li>`;
+function grSays(K, N, T, A, rows) {
+  if (grSmall(T)) return `<p class="rpnote" style="margin:0">${grAnd(K.map(N))} have too few minutes together to say who helps whom.</p>`;
+  const pl = K.map(k => {
+    const o = K.filter(x => x !== k).map(N), off = grAway(A, K, k), x = T.pl[k] || pbpBox(), y = off.pl[k] || pbpBox(), away = o.length > 1 ? 'when any of them sits' : `without ${o[0]}`;
+    const say = grSmall(off) ? '' : GR_SAY.map(([l, min, more, less]) => {
+      const r = GR_PROWS.find(q => q.l === l), [a, b] = [[x, T], [y, off]].map(([bx, u]) => grVal(r, u, bx, true)[0]);
+      if (a == null || b == null || Math.abs(a - b) < min || (l === 'FG%' && Math.min(x.fga, y.fga) < 10)) return '';
+      const f = r.k === 'p' ? pct0 : v => v.toFixed(1);
+      return grLine((a > b) !== !!r.lo, `<b>${a > b ? more : less}:</b> ${f(a)}${l === 'Points' ? ' points' : ''}, ${f(b)} ${away}`);
+    }).join('');
+    return `<h4>${N(k)}, with ${grAnd(o)} on the floor</h4>` + (say ? `<ul class="rptk">${say}</ul>` : `<p class="rpnote">${grSmall(off) ? `Too few minutes ${away} to compare.` : `About the same ${away}.`}</p>`)
+      + `<p class="rpnote">${sMM(T.sec)} with, ${sMM(off.sec)} ${away}.</p>`;
+  }).join('');
+  const net = v => luSg(Math.round(v * 10) / 10), t = luCalc(T).net, all = K.length > 2 ? `all ${K.length}` : 'both';
+  const sit = rows.filter(r => r.sat === 1 && !grSmall(r.u)).map(r => ({ r, n: luCalc(r.u).net })).filter(x => x.n != null).sort((a, b) => a.n - b.n);
+  const team = t == null ? '' : `<h4>The team, with ${all} on the floor</h4><p style="margin:0 0 6px">${t < 0 ? 'Gets outscored' : 'Outscores teams'} by <b>${Math.abs(t).toFixed(1)}</b> per 100 possessions.</p>`
+    + (sit.length ? `<ul class="rptk">${(sit.length > 1 ? [sit[0], sit[sit.length - 1]] : sit).map(({ r, n }, i) => { const d = Math.round((t - n) * 10) / 10;
+      return grLine(n >= t, `${sit.length > 1 ? `<b>${i ? 'Missed least' : 'Missed most'}: ${r.off}.</b> ` : ''}When ${r.h} and ${grAnd(r.on)} ${r.n > 1 ? 'play' : 'plays'}: ${net(n)}${d ? `, ${Math.abs(d).toFixed(1)} ${d > 0 ? 'worse' : 'better'}` : ', the same'}`); }).join('')}</ul>` : '');
+  return pl + team + `<p class="rpnote">Player numbers are ${GR.rate === 'p32' ? 'per 32 minutes' : 'per 100 possessions'}. Small differences are left out.</p>`;
+}
+// A table of rows R for columns cols ([{ h, u, x, who }]; x = what R's f gets: the unit, or a player's box); differences vs cols[0], who = who makes them
 function grTable(R, cols, main, all) {
   const cs = cols.map(col => Object.assign({}, col, { x: col.x || luCalc(col.u), pl: !!col.x }));
   return `<div class="grtbl${all ? '' : ' short'}" style="--n:${cs.length}"><table><thead><tr><th></th>${cs.map(c => `<th>${c.h}${grSmall(c.u) ? '<br><span class="grsm">small sample</span>' : ''}</th>`).join('')}</tr></thead><tbody>`
     + R.map(r => { const v = cs.map(c => grVal(r, c.u, c.x, c.pl));
-      return `<tr${main.includes(r.l) ? '' : ' class="grx"'}><td class="l">${r.l}</td>${v.map((x, i) => `<td class="v">${x[1]}${i && r.k !== 'i' ? grDiff(r, v[0][0], x[0], grSmall(cs[0].u) || grSmall(cs[i].u)) : ''}</td>`).join('')}</tr>`; }).join('')
+      return `<tr${main.includes(r.l) ? '' : ' class="grx"'}><td class="l">${r.l}</td>${v.map((x, i) => `<td class="v">${x[1]}${i && r.k !== 'i' ? grDiff(r, v[0][0], x[0], cs[i].who) : ''}</td>`).join('')}</tr>`; }).join('')
     + '</tbody></table></div>';
 }
 function groupsHTML() {
@@ -15491,9 +15590,9 @@ function groupsHTML() {
       .reverse().sort((x, y) => y.length - x.length)   // reversed: the first player picked sits first
       .map(on => {
         const off = K.filter(k => !on.includes(k));
-        return { id: 'on:' + on.join('|'), u: grSum(A, on, off), who: on.map(N).join(', '), n: on.length, sat: off.length, h: `${off.map(N).join(' + ')} ${off.length > 1 ? 'sit' : 'sits'}` };
+        return { id: 'on:' + on.join('|'), u: grSum(A, on, off), who: on.map(N).join(', '), on: on.map(N), off: off.map(N).join(' + '), n: on.length, sat: off.length, h: `${off.map(N).join(' + ')} ${off.length > 1 ? 'sit' : 'sits'}` };
       }).filter(r => r.u.sec || r.u.oPoss || r.u.dPoss);
-    const allH = K.length === 2 ? 'Both' : `All ${K.length}`;
+    const allH = K.map(N).join(' + ');
     const sig = K.join('|');
     if (GR.cmpFor !== sig) { GR.cmpFor = sig; GR.all = false; GR.cmp = [...rows.filter(r => !grSmall(r.u)), ...rows.filter(r => grSmall(r.u))].slice(0, 2).map(r => r.id); }
     GR.cmp = GR.cmp.filter(id => rows.some(r => r.id === id));
@@ -15509,33 +15608,33 @@ function groupsHTML() {
       const mins = u => `${u.sec < 60 ? 'under&nbsp;1' : Math.floor(u.sec / 60)}&nbsp;min`;
       const shown = rows.filter(r => GR.all || !grSmall(r.u) || GR.cmp.includes(r.id)), hidden = rows.filter(r => grSmall(r.u) && !GR.cmp.includes(r.id)).length;
       let sat = 0;
-      const who = card('Who Is Missing', `<p class="rpnote">Points per 100 trips down the floor, compared with ${allH.toLowerCase()}. Here and below, + or &minus; is ${allH.toLowerCase()} together against the other line: green is better together, red worse, gray a small sample or neither.</p><table class="stbl grwho"><tbody>`
-        + `<tr><td class="luname"><b>${allH} together</b><small>${K.map(N).join(', ')} &middot; ${mins(T)}</small></td><td class="r">${luSg(r1(tc.net))}</td></tr>`
+      const who = card('Who Is Missing', `<p class="rpnote">Points per 100 trips down the floor. Each line has someone sitting and says how much better or worse the team is with them back on. Green: better with them. Red: worse.</p><table class="stbl grwho"><tbody>`
+        + `<tr><td class="luname"><b>${allH}</b><small>${K.length > 2 ? `all ${K.length}` : 'both'} on the floor &middot; ${mins(T)}</small></td><td class="r">${luSg(r1(tc.net))}</td></tr>`
         + shown.map(r => { const c = luCalc(r.u), on = GR.cmp.includes(r.id), head = r.sat !== sat && K.length > 2; sat = r.sat;
           return (head ? `<tr class="grhd"><td colspan="2">${['One sits', 'Two sit', 'Three sit'][r.sat - 1]}</td></tr>` : '')
             + `<tr class="lurow${on ? ' on' : ''}" tabindex="0" data-gr="cmp" data-v="${escAttr(r.id)}" aria-selected="${on}"><td class="luname"><span class="grck">${on ? '&#10003;' : ''}</span>${r.h}<small>${r.who} ${r.n > 1 ? 'play' : 'plays'} &middot; ${mins(r.u)}</small></td>`
-            + `<td class="r">${grSmall(r.u) ? '<em class="grd">too few minutes</em>' : grDiff({ k: 'r' }, r1(tc.net), r1(c.net), grSmall(T))}</td></tr>`; }).join('')
+            + `<td class="r">${grSmall(r.u) ? '<em class="grd">too few minutes</em>' : grDiff({ k: 'r', sg: true }, tc.net, c.net, `with ${r.off}`)}</td></tr>`; }).join('')
         + '</tbody></table>'
         + (hidden ? `<p class="rpnote"><button class="sfchip" data-gr="more">${GR.all ? 'Hide' : 'Show'} ${hidden} with too few minutes</button></p>` : '')
         + '<p class="rpnote">Tap up to 2 lines to see them stat by stat below.</p>');
-      const cols = [{ h: allH, u: T }, ...rows.filter(r => GR.cmp.includes(r.id)).map(r => ({ h: `${r.who}<br><span class="grsit">${r.h}</span>`, u: r.u }))];
+      const cols = [{ h: allH, u: T }, ...rows.filter(r => GR.cmp.includes(r.id)).map(r => ({ h: `${r.who}<br><span class="grsit">${r.h}</span>`, u: r.u, who: `with ${r.off}` }))];
       const per = GR.rate === 'p32' ? 'per 32 minutes' : 'per 100 possessions';
       const how = t => `<details class="grhow"><summary>How These Are Counted</summary><p class="rpnote">${t}</p></details>`;
       const more = (k, n) => `<button type="button" class="sfchip grmore" data-gr="stats" data-v="${k}" aria-pressed="${GR.stats[k]}">${GR.stats[k] ? 'Main Stats' : 'All Stats'}</button>`;
       const main = card('Together vs Apart', warn + grTable(GR_ROWS, cols, GR_MAIN, GR.stats.team) + more('team')
-        + how(`Counts are ${per} (the total under each); ratings are per 100 possessions. Under a column: the whole group&rsquo;s number minus that column&rsquo;s.`
+        + how(`Counts are ${per} (the total under each); ratings are per 100 possessions. Under a column: how the team changes when the player sitting there comes back on. Green is better, red worse.`
         + `${cols.length < 3 && rows.length >= cols.length ? ' Tap lines in Who Is Missing to add columns.' : ''}`), 'nofold');
-      // Each player's own stats: with the group vs with the rest of the group off
+      // Each player's own stats: with the others on, with any of them sitting, with all of them off
       const head4 = ['Points', 'FG%', 'Assists', 'Turnovers'].map(l => GR_PROWS.find(r => r.l === l));
-      const pl = K.map(k => { const o = others(k), al = grSum(A, [k], o);
-        const cols = [{ h: K.length === 2 ? `With ${N(o[0])}` : 'With the group', u: T, x: T.pl[k] || pbpBox() },
-          { h: K.length === 2 ? `Without ${N(o[0])}` : 'Rest of the group off', u: al, x: al.pl[k] || pbpBox() }];
-        const top = head4.map(r => { const [x, y] = cols.map(c => grVal(r, c.u, c.x, true));
-          return `<span><i>${r.l}</i><b>${x[1]}</b>${grDiff(r, x[0], y[0], grSmall(T) || grSmall(al))}</span>`; }).join('');
+      const pl = K.map(k => { const o = others(k), one = o.length === 1, al = grAway(A, K, k), none = one ? null : grSum(A, [k], o), who = one ? `with ${N(o[0])}` : 'with them';
+        const cols = [{ h: `With ${grAnd(o.map(N))}`, u: T }, { h: one ? `Without ${N(o[0])}` : 'When any of them sits', u: al, who }]
+          .concat(none && (none.sec || none.oPoss || none.dPoss) ? { h: `With all ${o.length} of them off`, u: none, who } : []).map(c => ({ ...c, x: c.u.pl[k] || pbpBox() }));
+        const top = head4.map(r => { const [x, y] = cols.slice(0, 2).map(c => grVal(r, c.u, c.x, true));
+          return `<span><i>${r.l}</i><b>${x[1]}</b>${grDiff(r, x[0], y[0])}</span>`; }).join('');
         return `<details class="grpl" data-p="${escAttr(k)}"${GR.open.has(k) ? ' open' : ''}><summary><h4>${N(k)}</h4><span class="grtop4">${top}</span></summary>`
           + grTable(GR_PROWS, cols, GR_PMAIN, GR.stats.players) + more('players') + '</details>'; }).join('');
-      res = (who + main).replace('class="rpcard', 'class="rpcard grtop')   // the first card: a tapped pair scrolls here
-        + card('Player Stats in This Group', `<p class="rpnote">Each player with the group on the floor; + or &minus; is against ${K.length === 2 ? 'the other one' : 'the others'} off. Tap a player for every stat.</p>` + pl + how(`Each player&rsquo;s own stats from the play-by-play, ${per}${GR.rate === 'p32' ? '' : ' (of our possessions for offense, theirs for defense)'}. USG% = the share of our plays a player finished while on the floor.`));
+      res = (card('Who Helps Whom', grSays(K, N, T, A, rows), 'nofold grsays') + who + main).replace('class="rpcard', 'class="rpcard grtop')   // the first card: a tapped pair scrolls here
+        + card('Player Stats in This Group', `<p class="rpnote">Each player&rsquo;s own numbers with ${K.length === 2 ? 'the other one' : 'the others'} on the floor. + or &minus; is the change from ${K.length === 2 ? 'playing without them' : 'when any of them sits'}. Tap a player for every stat.</p>` + pl + how(`Each player&rsquo;s own stats from the play-by-play, ${per}${GR.rate === 'p32' ? '' : ' (of our possessions for offense, theirs for defense)'}. USG% = the share of our plays a player finished while on the floor.`));
     }
   }
   // ---- Pick ----
@@ -16882,10 +16981,11 @@ function playersTabHTML() {
       + 'BPM: each game&rsquo;s BPM averaged by minutes, next to an average high school player (0). Ratings and BPM need 10:00 or more, and 4:00 a game.');
     const { units, players } = luUnits(luGames(E)), me = pbpNorm(P.name), nm = luNamer(players);
     const ls = units.filter(u => u.ks.includes(me) && u.oPoss + u.dPoss >= 6).sort((a, b) => b.oPoss + b.dPoss - (a.oPoss + a.dPoss)).slice(0, 5);
-    if (ls.length) h += `<div class="rpcard"><h4>Lineups (5 on the Floor)</h4><div class="tscroll"><table class="stbl ptlu"><thead><tr><th>With</th><th>MIN</th><th>Poss</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
-      + ls.map(u => { const c = luCalc(u); return `<tr><td>${u.ks.filter(k => k !== me).map(k => escH(nm(k))).join(' · ')}</td><td>${sMM(u.sec)}</td>`
+    const cells = luCells(ls.map(u => u.ks.map(k => players.get(k).name)), n => nm(pbpNorm(n)), luNoOf(E.flatMap(e => (e.box ? e.box.players : []))));
+    if (ls.length) h += `<div class="rpcard"><h4>Lineups (5 on the Floor)</h4><div class="tscroll"><table class="stbl ptlu"><thead><tr><th>Lineup</th><th>MIN</th><th>Poss</th><th>Net</th><th>+/-</th></tr></thead><tbody>`
+      + ls.map((u, i) => { const c = luCalc(u); return `<tr><td>${cells[i]}</td><td>${sMM(u.sec)}</td>`
         + `<td>${u.oPoss + u.dPoss}</td><td class="${gb(c.net)}"><b>${luSg(c.net == null ? null : Math.round(c.net * 10) / 10)}</b></td><td class="${gb(c.pm)}">${luSg(c.pm)}</td></tr>`; }).join('')
-      + '</tbody></table></div><p class="rpnote">Most-used groups of 5 with this player in these games (the other four shown). Small samples swing a lot. See every lineup on the Lineups tab.</p></div>';
+      + '</tbody></table></div><p class="rpnote">Most-used groups of 5 with this player in these games. Small samples swing a lot. See every lineup on the Lineups tab.' + luCellsNote(cells) + '</p></div>';
   }
   // ---- Game log (newest first) ----
   h += `<div class="rpcard" data-key="${gp} game${gp === 1 ? '' : 's'}"><h3>Game Log</h3><div class="tscroll"><table class="stbl ptlog rowopen"><thead><tr><th>Date</th><th style="text-align:left">Opponent</th><th>Result</th><th>Start</th>`
@@ -18011,6 +18111,12 @@ async function locSettingsSave(b) {
    On the Dashboard screen and coach phones, like the Players tab. */
 const CH_AX = { px: 'pts', py: 'ts', pz: '', tx: 'ppp', ty: 'oppppp', tz: '' };   // the X, Y and Z stat ids ('' = no Z: a flat chart), kept apart for Player and Team mode; Players opens with PTS vs TS%, Team with PPP vs Opp PPP
 const CH_EMPTY = Object.assign({ pair: 'xy', per: 'pg', player: '', game: '', sel: -1, avg: false, trend: false, wl: false }, CH_AX);
+// 3-D is a lot to read: only the owner and accounts ticked "Can see 3-D charts" get the third stat (no team cloud = no accounts to tick)
+function canSee3D() {
+  if (!REPORT_STORE) return true;
+  const a = teamAuth();
+  return !!a && !fanNow() && (a.user.role === 'owner' || LAYOUTS.edit === '*' || scoutList().includes('charts3d'));
+}
 const CH_VIEW = { turn: 35, tilt: 22, zoom: 1, dx: 0, dy: 0 };   // the 3-D camera: degrees, degrees, times, pixels
 const CH = Object.assign({ mode: 'player', min: 10, minOne: 0, minAtt: 0, more: false, explore: false, view: Object.assign({}, CH_VIEW) }, CH_EMPTY);   // more = the folded controls are open (phones)
 const chDv = (a, b) => (b > 0 ? a / b : null);
@@ -18381,7 +18487,15 @@ function ch3SVG(P, dims, per, title, sub, W, ph, full) {   // full: Explore, whe
   ticks[1].forEach(v => { const p = yAt(n(v, 1)); s += text(p.x - 8, p.y + 4, tk(dims[1].f, v), 'end', `font-size="11" fill="${tok('--text-2')}"`); });
   const axis = (x, y, t) => { const half = t.length * 3.6 + 4; return text(Math.min(W - half, Math.max(half, x)), Math.min(H - 6, Math.max(top + 14, y)), t, 'middle', `font-size="13" font-weight="600" fill="${tok('--text')}"`); };
   const title2 = (at, t) => axis(...out(at(0), at(-1), at(1), 36, t.length * 3.6), t);
-  s += title2(xAt, chAxisName(dims[0], per) + ' →') + title2(zAt, chAxisName(dims[2], per) + ' ↗') + axis(yAt(1).x, yAt(1).y - 12, chAxisName(dims[1], per) + ' ↑');
+  // An arrow off the high end of each axis, along it, so it still points the right way when the box is turned
+  const arrow = at => {
+    const a = at(-1), b = at(1), l = Math.hypot(b.x - a.x, b.y - a.y);
+    if (l < 30) return '';   // seen end-on
+    const x = (b.x - a.x) / l, y = (b.y - a.y) / l, p = (f, o) => `${b.x + x * f - y * o},${b.y + y * f + x * o}`, col = tok('--text');
+    return `<line x1="${b.x}" y1="${b.y}" x2="${b.x + x * 12}" y2="${b.y + y * 12}" stroke="${col}" stroke-width="2"/><polygon class="charrow" points="${p(20, 0)} ${p(10, 5)} ${p(10, -5)}" fill="${col}"/>`;
+  };
+  s += arrow(xAt) + arrow(zAt) + arrow(yAt);
+  s += title2(xAt, chAxisName(dims[0], per)) + title2(zAt, chAxisName(dims[2], per)) + axis(yAt(1).x, yAt(1).y - 28, chAxisName(dims[1], per));
   // Far dots first, the tapped one last; each has a line down to the floor
   P.forEach(p => { const a = n(p.x, 0), c = n(p.z, 2), q = pr(a, n(p.y, 1), c), f = pr(a, -1, c); p.px = q.x; p.py = q.y; p.depth = q.d; p.floor = f; });
   const order = P.map((p, i) => i).sort((i, j) => (i === CH.sel ? 1 : j === CH.sel ? -1 : P[j].depth - P[i].depth));
@@ -18470,7 +18584,7 @@ function chartsHTML() {
   if (CH.game && !BX.some(e => e.key === CH.game)) CH.game = '';
   const one = !team && (CH.player || CH.game), per = one && CH.per === 'tot' ? 'pg' : CH.per;
   const defs = team ? CH_TSTATS : !one && canViewPage('advanced') ? [...CH_PSTATS, ...CH_ADV] : CH_PSTATS, dX = defs.find(d => d.id === chAx('x')), dY = defs.find(d => d.id === chAx('y'));
-  const dZ = defs.find(d => d.id === chAx('z')), dims = [dX, dY, dZ].filter(Boolean);
+  const dZ = canSee3D() ? defs.find(d => d.id === chAx('z')) : undefined, dims = [dX, dY, dZ].filter(Boolean);
   const tries = team ? [] : dims.map(d => CH_TRIES[d.id]).filter(Boolean), few = x => tries.some(t => t(x) < CH.minAtt);
   // ---- Controls ----
   const chip = (k, v, label, on) => `<button class="sfchip${on ? ' on' : ''}" data-ch="${k}" data-v="${v}">${label}</button>`;
@@ -18484,7 +18598,7 @@ function chartsHTML() {
     + BX.slice().reverse().map(e => `<option value="${escAttr(e.key)}"${e.key === CH.game ? ' selected' : ''}>vs ${escH(tn(e.g).B)} · ${fmtDate(e.g.created)}</option>`).join('') + '</select></div>';
   c += `<div class="sfgrp"><span>X (across)</span><select id="chX" class="sfsel${dX ? ' on' : ''}">${opts(chAx('x'), 'Pick a stat')}</select></div>`
     + `<div class="sfgrp"><span>Y (up)</span><select id="chY" class="sfsel${dY ? ' on' : ''}">${opts(chAx('y'), 'Pick a stat')}</select></div>`
-    + `<div class="sfgrp"><span>Z (depth)</span><select id="chZ" class="sfsel${dZ ? ' on' : ''}">${opts(chAx('z'), 'None (flat chart)')}</select></div>`
+    + (!canSee3D() ? '' : `<div class="sfgrp"><span>Z (depth)</span><select id="chZ" class="sfsel${dZ ? ' on' : ''}">${opts(chAx('z'), 'None (flat chart)')}</select></div>`)
     + `<button class="sfchip chmore" data-ch="more" aria-expanded="${CH.more}">${CH.more ? 'Fewer Options' : 'More Options'}</button>`;
   if (!team) c += `<div class="sfgrp chfold"><span>Numbers</span>${segRow(chip('per', 'pg', 'Per Game', per === 'pg') + (one ? '' : chip('per', 'tot', 'Totals', per === 'tot')) + chip('per', 'p32', 'Per 32 Min', per === 'p32'))}</div>`
     + `<div class="sfgrp chfold"><label class="sfn${minV ? ' on' : ''}">Min. minutes <input type="number" id="chMin" min="0" max="9999" inputmode="numeric" value="${minV}"></label><span>${one ? 'in that game' : 'in all these games'}</span></div>`
@@ -18672,13 +18786,13 @@ $('cView').addEventListener('change', e => {
   redrawCharts();
 });
 
-// Explore: one finger or the mouse turns and tilts, two fingers pinch and pan, the wheel zooms, Shift-drag pans
+// Explore, anywhere on the screen: one finger or the mouse turns and tilts, two fingers pinch and pan, the wheel zooms, Shift-drag pans
 const chPts = new Map();
 let chDragged = false;
 const chFromMid = (svg, x, y) => { const r = svg.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
 $('cView').addEventListener('pointerdown', e => {
   if (!chPts.size) chDragged = false;
-  if (CH.explore && e.target.closest('svg.ch3d')) chPts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+  if (CH.explore && e.target.closest('.chfull') && !e.target.closest('button, select, label, .chpop')) chPts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
 });
 $('cView').addEventListener('pointermove', e => {
   const p = chPts.get(e.pointerId), svg = $('cView').querySelector('svg.ch3d');
@@ -18699,7 +18813,7 @@ $('cView').addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel'].forEach(t => $('cView').addEventListener(t, e => chPts.delete(e.pointerId)));
 $('cView').addEventListener('click', e => { if (chDragged) { chDragged = false; e.stopPropagation(); } }, true);   // the end of a drag is not a tap
 $('cView').addEventListener('wheel', e => {
-  const svg = CH.explore && e.target.closest('svg.ch3d');
+  const svg = CH.explore && !e.target.closest('.chpop') && e.target.closest('.chfull')?.querySelector('svg.ch3d');
   if (!svg) return;
   e.preventDefault();
   chZoom(Math.exp(-e.deltaY * 0.0015), ...chFromMid(svg, e.clientX, e.clientY));
@@ -18836,11 +18950,13 @@ const scNumOnly = v => (v ? (/^#?\d+/.exec(v) || ['?'])[0] : '');   // "#3 Jones
 const scDay = ts => (ts ? new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '');
 const scCleanName = s => String(s || '').replace(/[<>&"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim();   // the Worker's scoutTeam, trimmed again: it refuses a name cut at a space
 const scId = () => Math.random().toString(36).slice(2, 10);
-/* ---- schedule (pasted from MaxPreps, or typed one game per line: "12/18 5:00p @ Lincoln Prep (CA)", @ = away) ---- */
+/* ---- schedule (pasted from MaxPreps, or typed one game per line: "12/18 5:00 PM @ Lincoln Prep (CA)", @ = away) ---- */
 const sc2 = n => String(n).padStart(2, '0');
 const scToday = (d = new Date()) => `${d.getFullYear()}-${sc2(d.getMonth() + 1)}-${sc2(d.getDate())}`;
 const scDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
-const scWhen = x => scDate(x.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (x.time ? ` · ${x.time}` : '');
+// A game's time as 7:00 PM, however it was typed (7:00p, 7:00PM, 19:00); 'TBA' and the like stay as they are
+const tipTime = x => (homeTip(x) ? clockTime(homeTip(x)) : x.time || '');
+const scWhen = x => scDate(x.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (x.time ? ` · ${tipTime(x)}` : '');
 // Demo only: its dates are counted from today, so say how far off a coming game is
 const scSoon = x => { if (!window.DEMO) return ''; const n = Math.round((scDate(x.date) - scDate(scToday())) / 864e5); return ` · ${n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`}`; };
 const scKnownTeams = () => [...leagueList().flatMap(([, l]) => l), ...(SC && SC.list ? SC.list.map(r => r.team) : [])];
@@ -18874,7 +18990,7 @@ function scSchedParse(text, season) {
   return Object.assign(out.filter(x => x.opp && x.mo >= 1 && x.mo <= 12 && x.d >= 1 && x.d <= 31)
     .map(x => { const md = `${sc2(x.mo)}-${sc2(x.d)}`; return ({ date: `${`${y0}-${md}` >= seasonStart(y0) ? y0 : y0 + 1}-${md}`, time: x.time, opp: x.opp, away: x.away, ...(x.neutral ? { neutral: true } : {}) }); }), { long });
 }
-const scSchedText = games => games.map(x => { const [, m, d] = x.date.split('-').map(Number); return `${m}/${d} ${x.time ? x.time + ' ' : ''}${x.away ? '@ ' : ''}${x.opp}${x.neutral ? ' (Neutral)' : ''}`; }).join('\n');
+const scSchedText = games => games.map(x => { const [, m, d] = x.date.split('-').map(Number); return `${m}/${d} ${x.time ? tipTime(x) + ' ' : ''}${x.away ? '@ ' : ''}${x.opp}${x.neutral ? ' (Neutral)' : ''}`; }).join('\n');
 /* The schedule: edited on the Profile tab, kept in the team cloud (Worker /schedule) and on this device, so a game can be
    picked with no internet. { games: [{ id, date, time, opp, away }], updated, updated_by }. A game started from it keeps
    its id in g.sched. */
@@ -19179,7 +19295,7 @@ function scResultsHTML(L) {
   return h + `<h4>By Player</h4><table class="stbl"><thead><tr><th style="text-align:left">Name</th><th>Tries</th><th>Best</th><th>Latest</th></tr></thead><tbody>`
     + Object.values(ppl).sort((a, b) => a.name.localeCompare(b.name)).map(p => `<tr><td style="text-align:left">${escH(p.name)}</td><td>${p.n}</td><td>${sc(p.best)}</td><td>${sc(p.last)}</td></tr>`).join('') + '</tbody></table>'
     + `<h4>Every Try</h4><table class="stbl"><thead><tr><th style="text-align:left">Name</th><th>Try</th><th>When</th><th>Score</th></tr></thead><tbody>`
-    + L.map(x => `<tr><td style="text-align:left">${escH(x.name)}</td><td>${tries.get(x)}${x.part ? ' <small class="note">missed only</small>' : ''}</td><td>${scDay(x.at)} ${new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</td><td>${sc(x)}</td></tr>`).join('') + '</tbody></table>'
+    + L.map(x => `<tr><td style="text-align:left">${escH(x.name)}</td><td>${tries.get(x)}${x.part ? ' <small class="note">missed only</small>' : ''}</td><td>${scDay(x.at)} ${clockTime(x.at)}</td><td>${sc(x)}</td></tr>`).join('') + '</tbody></table>'
     + (hard.length ? `<h4>Most Missed</h4><ul class="qzhard">${hard.map(q => `<li>${escH(q.q)} <small class="note">${q.miss} of ${q.n} missed</small></li>`).join('')}</ul>` : '');
 }
 // The report: this opponent's keys as goals, judged on this game. Scout viewers only; the scout of the game's season.
@@ -19732,7 +19848,7 @@ function scListHTML() {
 }
 // The schedule editor (Profile): games one by one, or the whole schedule pasted
 const scSchedRowHTML = x => `<tr data-id="${escAttr(x.id || '')}"><td><input type="date" data-k="date" value="${escAttr(x.date)}" aria-label="Date"></td>`
-  + `<td><input data-k="time" value="${escAttr(x.time)}" maxlength="8" size="6" placeholder="7:00p" aria-label="Time"></td>`
+  + `<td><input data-k="time" value="${escAttr(tipTime(x))}" maxlength="8" size="8" placeholder="7:00 PM" aria-label="Time"></td>`
   + `<td><input data-k="opp" value="${escAttr(x.opp)}" maxlength="40" list="scTeams" placeholder="Team" aria-label="Opponent"></td>`
   + `<td><select data-k="where" aria-label="Where">${['home', 'away', 'neutral'].map(k => `<option value="${k}"${k === (x.away ? 'away' : x.neutral ? 'neutral' : 'home') ? ' selected' : ''}>${SITE_LBL[k]}</option>`).join('')}</select></td>`
   + `<td><input data-k="event" value="${escAttr(x.event || '')}" maxlength="40" list="scEvents" placeholder="Event" aria-label="Event"></td>`
@@ -19810,6 +19926,12 @@ function whosBackText() {
 }
 // The height and position switch (Profile and the setup roster step)
 const htPosBox = () => `<label class="htpos"><input type="checkbox" name="htpos" data-sc="htpos"${htPosOn() ? ' checked' : ''}> Add heights and positions<small>Helps the Stat Tracker suggest a sub when someone fouls out.</small></label>`;
+const luNumsBox = () => `<label class="htpos"><input type="checkbox" name="lunums" data-sc="lunums"${luNumsOn() ? ' checked' : ''}> Show lineups as jersey numbers<small>Starters are filled in, last names small underneath. Off: just the last names.</small></label>`;
+async function luNumsSave(box) {
+  const bad = await teamSetSave({ luNums: box.checked });
+  if (bad) { box.checked = !box.checked; return toast('Not saved: ' + bad, 4500); }
+  toast(box.checked ? 'Lineups show jersey numbers.' : 'Lineups show last names.', 2500);
+}
 async function htPosSave(box) {
   const bad = await teamSetSave({ htPos: box.checked });
   if (bad) toast('Not saved: ' + bad, 4500);
@@ -19825,8 +19947,8 @@ function teamCardHTML() {
       <div class="scscroll"><table class="roster scedit"><thead><tr><th>Date</th><th>Time</th><th>Opponent</th><th>Where</th><th>Event</th><th><span class="vhide">Remove</span></th></tr></thead>
       <tbody id="scSchedRows">${games.map(scSchedRowHTML).join('')}</tbody></table></div>
       <div class="tmbtns"><button type="button" class="chref" data-sc="schedadd">Add a Game</button><button type="button" class="chref scsave" data-sc="schedrows">Save Games</button></div></details>
-    <details><summary>${games.length ? 'Paste Over' : 'Paste'} the Schedule</summary><label class="scq">Copy the whole MaxPreps schedule page and paste it here, or type one game per line like &ldquo;12/18 5:00p @ Lincoln Prep (CA)&rdquo; (@ = away, (Neutral) = neutral site). Saving replaces the whole schedule.
-      <textarea id="scSchedTxt" rows="10" placeholder="12/18 5:00p Lincoln Prep (CA)&#10;1/5 2:30p Central&#10;2/5 7:00p @ Northside">${escH(scSchedText(games))}</textarea></label>
+    <details><summary>${games.length ? 'Paste Over' : 'Paste'} the Schedule</summary><label class="scq">Copy the whole MaxPreps schedule page and paste it here, or type one game per line like &ldquo;12/18 5:00 PM @ Lincoln Prep (CA)&rdquo; (@ = away, (Neutral) = neutral site). Saving replaces the whole schedule.
+      <textarea id="scSchedTxt" rows="10" placeholder="12/18 5:00 PM Lincoln Prep (CA)&#10;1/5 2:30 PM Central&#10;2/5 7:00 PM @ Northside">${escH(scSchedText(games))}</textarea></label>
       <div class="tmbtns"><button class="chref scsave" data-sc="sched">Save Schedule</button></div></details>
     ${eventsCardHTML()}
     ${SCHED && SCHED.updated_by ? `<p class="rpnote">Last changed by ${escH(byName(SCHED))}, ${scDay(SCHED.updated)}.</p>` : ''}</div>
@@ -19852,7 +19974,7 @@ function startersCardHTML() {
   const rows = (lsJSON(lvKey(TRK_ROSTER_KEY), null) || []).filter(p => p.name);
   if (!rows.length) return '';
   return `<details id="pfStarters"><summary>Starters (${teamStarters().length} of 5)</summary><p class="rpnote">They start on the floor in the Stat Tracker, open each half in Rotation, and are listed first in Scouting matchups.</p>
-    ${starterPills(rows, teamStarters())}<div class="tmbtns"><button type="button" class="chref scsave" data-sc="starters">Save Starters</button></div></details>`;
+    ${starterPills(rows, teamStarters())}<div class="tmbtns"><button type="button" class="chref scsave" data-sc="starters">Save Starters</button></div>${luNumsBox()}</details>`;
 }
 function leagueCardHTML() {
   const l = leagueList(), n = l.reduce((s, [, x]) => s + x.length, 0);
@@ -19891,6 +20013,7 @@ async function teamCardClick(e) {
   }
   else if (w === 'league') leagueSave(b);
   else if (w === 'htpos') htPosSave(b);
+  else if (w === 'lunums') luNumsSave(b);
   else if (w === 'evcount') evCountSave(b);
   else if (w === 'locsave') locSettingsSave(b);
   else if (w === 'newseason' || w === 'julyseason') seasonStartSave(b, w === 'julyseason');
@@ -19914,7 +20037,7 @@ function teamCardDone(i) {
 }
 async function scSchedSave(b) {
   const games = schedKeep(scSchedParse(($('scSchedTxt') || {}).value, scSeasonNow()), schedGames());
-  if (!games.length) { toast('No games found. One per line, like 12/18 5:00p @ Chaparral.', 4500); return; }
+  if (!games.length) { toast('No games found. One per line, like 12/18 5:00 PM @ Chaparral.', 4500); return; }
   if (games.some(x => /^varsity opponent$/i.test(x.opp))) {   // MaxPreps' name for a tournament game not set yet
     $('scSchedTxt').value = scSchedText(games);
     toast('Some games say “Varsity Opponent”: rename them (e.g. Tournament Round 2), then Save again.', 6000); return;
@@ -20243,7 +20366,7 @@ function renderViewerBar() {
   const m = VIEW.viewerMeta, st = computeStats(VIEW, 'full');
   const when = m.final ? 'Final' : m.gcMs != null ? `${periodLabel(m.period)} ${fmtGC(m.gcMs)}` : `before ${periodLabel(m.period)}`;
   vb.innerHTML = `Read-only view of the shot clock iPad’s game: <b>${tn(VIEW).A} ${st.A.total.pts} – ${st.B.total.pts} ${tn(VIEW).B}</b> · ${when} · `
-    + `as of ${new Date(m.snapTs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}<br>To update, scan a new QR code from the shot clock iPad with the Camera app.`;
+    + `as of ${clockTime(m.snapTs)}<br>To update, scan a new QR code from the shot clock iPad with the Camera app.`;
   vb.hidden = false;
 }
 function renderHub() {
@@ -20859,13 +20982,6 @@ function edgeCue(el) {
   const x = Math.abs(el.scrollLeft), l = x > 2, r = x + el.clientWidth < el.scrollWidth - 2;
   if (el.classList.contains('ovl') !== l) el.classList.toggle('ovl', l);
   if (el.classList.contains('ovr') !== r) el.classList.toggle('ovr', r);
-  if (!el.classList.contains('tabs')) return;
-  // a tab only partly in view (or under More) goes blank, so no word is ever cut; it can still be focused and scrolled to
-  const box = el.getBoundingClientRect(), more = el.querySelector('.tmore'), end = more && more.offsetWidth ? more.getBoundingClientRect().left : box.right;
-  for (const b of el.querySelectorAll('button:not(.tmore)')) {
-    const q = b.getBoundingClientRect(), cut = q.left < box.left - 1 || q.right > end + 1;
-    b.style.opacity = cut ? '0' : '';
-  }
 }
 let edgeRaf = 0;
 const edgeAll = () => { if (!edgeRaf) edgeRaf = requestAnimationFrame(() => { edgeRaf = 0; document.querySelectorAll(EDGE_SEL).forEach(edgeCue); }); };
@@ -21328,9 +21444,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > 15 * 60000) checkForUpdate(false);
 });
 
-// A full-screen page (Home, sign-in, setup) covers the clock: screen readers and Tab mustn't reach it
-new MutationObserver(() => {
-  const app = $('app'), on = !!document.querySelector('body > .homescr');
+// A full-screen page (Home, sign-in, setup) covers the clock: screen readers and Tab mustn't reach it. The practice, tour and
+// demo bar (.suguide) sits beside the clock, which must work. The setup page turns into that bar by its class alone, so watch that too
+new MutationObserver((_, me) => {
+  const app = $('app'), on = !!document.querySelector('body > .homescr:not(.suguide)');
+  document.querySelectorAll('body > .homescr').forEach(d => me.observe(d, { attributes: true, attributeFilter: ['class'] }));
   if (on && !app.inert) { app.inert = true; app.dataset.homeoff = ''; }
   else if (!on && 'homeoff' in app.dataset) { app.inert = false; delete app.dataset.homeoff; }
 }).observe(document.body, { childList: true });
