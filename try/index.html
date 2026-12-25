@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-23B3CrRU9ZFdLUEwJdT8xuaqZ4HM1Yda15wttRJnyZE=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-TMGtHNS/VeBK2eJzyZNwF0+boUUv+2ocIeQOP0m36a4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-23B3CrRU9ZFdLUEwJdT8xuaqZ4HM1Yda15wttRJnyZE=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-6wSWVMUlbkhlLMxD5Wj/DD22Iq8DEicKiG0u2krC96A='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -17674,7 +17674,7 @@ async function locSettingsSave(b) {
    game = a dot per player in that game. Team mode: a dot per game (the opponent): our team stats and the opponent's
    team totals (never opponent players). Tap a dot: a card on the chart. Extras (each on/off): average lines, trend line
    with r, win/loss colors. Save image = a PNG of the chart (user OK'd, 2026-12-04; reports stay links-only).
-   A third stat (Z) is optional: with one picked the chart is a 3-D box (no average or trend lines), and Explore makes
+   A third stat (Z) is optional: with one picked the chart is a 3-D box (average and trend lines on its floor and walls), and Explore makes
    it full screen to turn, tilt, zoom and pan (user, 2026-12-24).
    On the Dashboard screen and coach phones, like the Players tab. */
 const CH_AX = { px: 'pts', py: 'ts', pz: '', tx: 'ppp', ty: 'oppppp', tz: '' };   // the X, Y and Z stat ids ('' = no Z: a flat chart), kept apart for Player and Team mode; Players opens with PTS vs TS%, Team with PPP vs Opp PPP
@@ -17798,12 +17798,14 @@ function chHead(W, title, sub, leg) {
   return { s: head + legS, top: leg.length ? ly + 14 : hy + 2 };
 }
 // One dot at p.px, p.py: a jersey number in it, or a key number, or a plain dot (label = its name). A loss is a square, not just red
-function chDot(p, i, wl, keyNo, label) {
+function chDot(p, i, wl, keyNo, label, sc = 1, ball = '', fog = 0) {   // sc, ball, fog: 3-D only (near bigger, round, far faded)
   const x = p.px, y = p.py, fill = wl && p.res ? CH_COL[p.res] : CH_COL.dot;
   const ring = i === CH.sel ? `stroke="${CH_COL.sel}" stroke-width="3"` : `stroke="${tok('--raised')}" stroke-width="2"`;
-  const mark = r => (wl && p.res === 'L' ? `<rect x="${x - r * 0.9}" y="${y - r * 0.9}" width="${r * 1.8}" height="${r * 1.8}" rx="${r / 4}" fill="${fill}" ${ring}/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${ring}/>`);
-  const inner = p.num != null ? `${mark(14)}<text x="${x}" y="${y + 4.5}" font-size="${String(p.num).length > 2 ? 10 : 13}" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${escH(String(p.num))}</text>`
-    : keyNo ? `${mark(9)}<text class="chn" x="${x}" y="${y + 3.5}" font-size="10" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${keyNo}</text>`
+  const shape = (r, look) => (wl && p.res === 'L' ? `<rect x="${x - r * 0.9}" y="${y - r * 0.9}" width="${r * 1.8}" height="${r * 1.8}" rx="${r / 4}" ${look}/>` : `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>`);
+  const mark = r => shape(r * sc, `fill="${fill}" ${ring}`) + (ball ? shape(r * sc, `fill="url(#${ball})"`) : '') + (fog ? shape(r * sc, `fill="${tok('--raised')}" opacity="${fog}"`) : '');
+  const size = f => Math.max(9, Math.round(f * sc * 10) / 10);
+  const inner = p.num != null ? `${mark(14)}<text x="${x}" y="${y + 4.5}" font-size="${size(String(p.num).length > 2 ? 10 : 13)}" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${escH(String(p.num))}</text>`
+    : keyNo ? `${mark(9)}<text class="chn" x="${x}" y="${y + 3.5}" font-size="${size(10)}" font-weight="600" fill="${tok('--on-accent')}" text-anchor="middle">${keyNo}</text>`
     : `${mark(7)}${label || ''}`;
   return `<g class="chdot" data-ch="dot" data-i="${i}">${inner}</g>`;
 }
@@ -17891,7 +17893,13 @@ function chZoom(f, mx = 0, my = 0) {   // mx, my: the spot that stays put, from 
 function chTurn(turn, tilt) { const V = CH.view; V.turn = (V.turn + turn) % 360; V.tilt = Math.min(80, Math.max(0, V.tilt + tilt)); }
 function ch3SVG(P, dims, per, title, sub, W, ph, full) {   // full: Explore, where ph is the whole height there is
   const V = CH.view, wl = CH.wl && P.some(p => p.res);
-  const { s: head, top } = chHead(W, title, sub, wl ? chWL() : []);
+  // Trend lines: Y against X (back wall) and Y against Z (side wall), the same line the flat chart draws for each pair
+  const fits = CH.trend ? [chFit(P), chFit(P.map(p => ({ x: p.z, y: p.y })))] : [];
+  const leg = wl ? chWL() : [];
+  if (CH.avg) leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${tok('--text-2')}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="16" y="0">Average</text>`, 82]);
+  fits.forEach((f, i) => { const d = dims[i ? 2 : 0], t = `Trend with ${chShort(d)}: ${f ? `r = ${f.r.toFixed(2)} (${chStrength(f.r)})` : 'needs 3+ dots'}`;
+    leg.push([`<line x1="-6" y1="-4" x2="10" y2="-4" stroke="${i ? tok('--text') : CH_COL.trend}" stroke-width="2.5"/><text x="16" y="0">${escH(t)}</text>`, 30 + t.length * 6.5]); });
+  const { s: head, top } = chHead(W, title, sub, leg);
   const H = full ? Math.max(top + 240, ph) : top + Math.round(Math.max(ph + 30, Math.min(560, W * 0.8)));   // a box needs more height than a flat chart
   const dom = ['x', 'y', 'z'].map(a => chDom(P.map(p => p[a])));
   const th = V.turn * Math.PI / 180, ti = V.tilt * Math.PI / 180, sin = Math.sin(th), cos = Math.cos(th), sinT = Math.sin(ti), cosT = Math.cos(ti);
@@ -17907,6 +17915,9 @@ function ch3SVG(P, dims, per, title, sub, W, ph, full) {   // full: Explore, whe
     + `<rect width="${W}" height="${H}" fill="${tok('--raised')}"/>` + head
     + `<defs><clipPath id="${clip}"><rect x="0" y="${top}" width="${W}" height="${H - top}"/></clipPath></defs><g clip-path="url(#${clip})">`;
   const ticks = dom.map(([lo, hi]) => chTicks(lo, hi));
+  // Floor and the two back walls, each its own shade, so the box reads as a room
+  const face = (pts, shade) => `<polygon class="chface" points="${pts.map(c => { const q = pr(...c); return q.x + ',' + q.y; }).join(' ')}" fill="${tok('--south')}" fill-opacity="${shade}"/>`;
+  s += face([[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], 0.3) + face([[wa, -1, -1], [wa, -1, 1], [wa, 1, 1], [wa, 1, -1]], 0.16) + face([[-1, -1, wc], [1, -1, wc], [1, 1, wc], [-1, 1, wc]], 0.08);
   [-1, 1].forEach(e => { s += line(pr(e, -1, -1), pr(e, -1, 1)) + line(pr(-1, -1, e), pr(1, -1, e)); });   // the floor's edges
   s += line(pr(wa, 1, -1), pr(wa, 1, 1)) + line(pr(-1, 1, wc), pr(1, 1, wc)) + [[wa, wc], [wa, -wc], [-wa, wc]].map(([a, c]) => line(pr(a, -1, c), pr(a, 1, c))).join('');
   ticks[0].forEach(v => { const a = n(v, 0); s += line(pr(a, -1, -1), pr(a, -1, 1)) + line(pr(a, -1, wc), pr(a, 1, wc)); });
@@ -17941,9 +17952,28 @@ function ch3SVG(P, dims, per, title, sub, W, ph, full) {   // full: Explore, whe
   // Far dots first, the tapped one last; each has a line down to the floor
   P.forEach(p => { const a = n(p.x, 0), c = n(p.z, 2), q = pr(a, n(p.y, 1), c), f = pr(a, -1, c); p.px = q.x; p.py = q.y; p.depth = q.d; p.floor = f; });
   const order = P.map((p, i) => i).sort((i, j) => (i === CH.sel ? 1 : j === CH.sel ? -1 : P[j].depth - P[i].depth));
-  order.forEach(i => { const p = P[i]; s += line(p.floor, { x: p.px, y: p.py }, `style="stroke:${tok('--text-3')}" stroke-width="1"`) + `<ellipse cx="${p.floor.x}" cy="${p.floor.y}" rx="4" ry="2" fill="${tok('--text-3')}"/>`; });
+  const mean = a => P.reduce((m, p) => m + p[a], 0) / P.length;
+  if (CH.avg) {   // dashed, on the floor and walls
+    const [a, b, c] = ['x', 'y', 'z'].map((k, i) => n(mean(k), i)), dash = `style="stroke:${tok('--text-2')}" stroke-width="1.5" stroke-dasharray="5 4"`;
+    s += [[[a, -1, -1], [a, -1, 1]], [[a, -1, wc], [a, 1, wc]], [[-1, -1, c], [1, -1, c]], [[wa, -1, c], [wa, 1, c]], [[-1, b, wc], [1, b, wc]], [[wa, b, -1], [wa, b, 1]]]
+      .map(([p, q]) => line(pr(...p), pr(...q), dash)).join('');
+  }
+  fits.forEach((f, i) => {
+    if (!f) return;
+    const xi = i ? 2 : 0, v = u => n(f.a + f.b * (dom[xi][0] + ((u + 1) / 2) * (dom[xi][1] - dom[xi][0])), 1);   // its height in the box at u
+    const v0 = v(-1), dv = v(1) - v0, hit = y => (dv ? (y - v0) / dv : y > v0 ? Infinity : -Infinity), ends = [hit(-1), hit(1)].sort((p, q) => p - q);
+    const t0 = Math.max(0, ends[0]), t1 = Math.min(1, ends[1]);   // only the part inside the box
+    if (t0 >= t1) return;
+    const at = t => { const u = t * 2 - 1; return i ? pr(wa, v0 + dv * t, u) : pr(u, v0 + dv * t, wc); };
+    s += line(at(t0), at(t1), `class="chtrend" style="stroke:${i ? tok('--text') : CH_COL.trend}" stroke-width="2.5"`);
+  });
+  // How near each dot is, 0 (front corner) to 1 (back corner): size, fade and shadow all follow it
+  const deep = Math.abs(sin) * cosT + Math.abs(cos) * cosT + sinT, far = p => Math.min(1, Math.max(0, (p.depth + deep) / (2 * deep))), sc = p => (1.45 - 0.85 * far(p)) * (W < 500 ? 0.85 : 1);   // smaller on a phone: less crowding
+  const ball = full ? 'chBallF' : 'chBall';
+  s += `<defs><radialGradient id="${ball}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>`;   // any team: light and shadow, not a team color
+  order.forEach(i => { const p = P[i], z = sc(p); s += line(p.floor, { x: p.px, y: p.py }, `style="stroke:${tok('--text-3')}" stroke-width="${(1.5 * z).toFixed(1)}"`) + `<ellipse class="chshadow" cx="${p.floor.x}" cy="${p.floor.y}" rx="${11 * z}" ry="${4.5 * z}" fill="#000" opacity=".35"/>`; });
   order.forEach(i => { s += `<circle class="chhit" data-ch="dot" data-i="${i}" cx="${P[i].px}" cy="${P[i].py}" r="20" fill="transparent"/>`; });
-  order.forEach(i => { s += chDot(P[i], i, wl, P[i].num == null ? i + 1 : 0); });
+  order.forEach(i => { const p = P[i]; s += chDot(p, i, wl, p.num == null ? i + 1 : 0, '', sc(p), ball, +(0.4 * far(p) * (i === CH.sel ? 0 : 1)).toFixed(2)); });
   s += '</g>';
   // Explore has no room for a key (tap a dot for its name)
   return full ? s + '</svg>' : chKeyed(s, P.map((p, i) => (p.num == null ? `${i + 1} ${p.lab}` : '')).filter(Boolean), W, H);
@@ -18005,7 +18035,7 @@ function chartsHTML() {
   if (!team) c += `<div class="sfgrp chfold"><span>Numbers</span>${segRow(chip('per', 'pg', 'Per Game', per === 'pg') + (one ? '' : chip('per', 'tot', 'Totals', per === 'tot')) + chip('per', 'p32', 'Per 32 Min', per === 'p32'))}</div>`
     + `<div class="sfgrp chfold"><label class="sfn${minV ? ' on' : ''}">Min. minutes <input type="number" id="chMin" min="0" max="9999" inputmode="numeric" value="${minV}"></label><span>${one ? 'in that game' : 'in all these games'}</span></div>`
     + (tries.length ? `<div class="sfgrp chfold"><label class="sfn${CH.minAtt ? ' on' : ''}">Min. attempts <input type="number" id="chAtt" min="0" max="9999" inputmode="numeric" value="${CH.minAtt}"></label><span>for the shooting stat</span></div>` : '');
-  const shows = (dZ ? '' : `${chip('avg', '', 'Average Lines', CH.avg)}${chip('trend', '', 'Trend Line', CH.trend)}<button class="sfchip" data-r="gl" data-gl="chTrend" aria-label="What the trend line and r mean">?</button>`)
+  const shows = `${chip('avg', '', 'Average Lines', CH.avg)}${chip('trend', '', 'Trend Line', CH.trend)}<button class="sfchip" data-r="gl" data-gl="chTrend" aria-label="What the trend line and r mean">?</button>`
     + (team || CH.player ? chip('wl', '', 'Win/Loss Colors', CH.wl) : '');
   c += (shows ? `<div class="sfgrp chfold"><span>Show</span>${shows}</div>` : '')
     + `<div class="sfgrp chfold">${chip('save', '', '⤓ Save Image', false)}<button class="sfchip sfclear" data-ch="clear">Clear Chart</button></div></div>`;
@@ -18090,7 +18120,7 @@ function chartsHTML() {
   const bar = !dZ ? '' : `<div class="chbar">${full ? vb('left', '↺', 'Turn left') + vb('right', '↻', 'Turn right') + vb('up', '▲', 'Tilt up') + vb('down', '▼', 'Tilt down') + vb('in', '+', 'Zoom in') + vb('out', '−', 'Zoom out')
     + vb('reset', 'Reset View', 'Reset view') + chip('save', '', '⤓ Save Image', false) + chip('explore', '', 'Done', true) : chip('explore', '', '⤢ Explore in 3-D', false)}</div>`;
   const chart = `<div class="rpcard${full ? ' chfull' : ''}">${bar}<div class="chwrap">${svg}${pop}</div>`
-    + `<p class="rpnote">${left ? `${left} ${why}. ` : ''}Tap a dot for its numbers.${dZ ? ' To turn and zoom, tap Explore.' : ''}${team ? ' Opponents: team totals.' : CH.player ? '' : ' Dot number = jersey.'}`
+    + `<p class="rpnote">${left ? `${left} ${why}. ` : ''}Tap a dot for its numbers.${dZ ? ' Bigger, brighter dots are closer. To turn and zoom, tap Explore.' : ''}${team ? ' Opponents: team totals.' : CH.player ? '' : ' Dot number = jersey.'}`
     + `${!team && !one && per !== 'tot' && dX.k !== 'r' ? ' Per game = games played.' : ''}</p></div>`;
   return head + fbar + c + chart + `<p class="gnote">Filters are shared with the Season tab${team ? '' : ' (not Player)'}.</p>`;
 }
