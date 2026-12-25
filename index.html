@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-Hxee3PYGInvCV2sO1NAyFHQ6t1xojKdNWCX2R5VOlu4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-PMgyxSRoIcnAiuyb0z0Dbx2Bd1shY1Gs/FIMDd/rLHI='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -3332,7 +3332,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.24-6';
+const APP_VERSION = '2026.12.24-7';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -3406,6 +3406,20 @@ function errSend(msg, at) {
   if (window.DEMO || !SCHOOL.contact || /^(localhost|127\.0\.0\.1|)$/.test(location.hostname)) return;
   const body = errReport(msg, at);
   if (body) fetch(SCHOOL.contact + '/errors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+}
+/* The app starting itself over, with no tap: at most twice a minute, then it stays open and the error list says why. On 2026-12-23 a
+   device opened the app 4 times a second for an hour, half of the cloud's free requests for a day. Counted in window.name, which
+   lasts through a reload even where storage doesn't. */
+function reloadCount(was, now) {   // the new count, or '' when it has had its two
+  const at = /^reloads:[\d,]+$/.test(was) ? was.slice(8).split(',').map(Number).filter(t => t <= now && now - t < 60000) : [];
+  return at.length < 2 ? 'reloads:' + [...at, now] : '';
+}
+function selfReload(why) {
+  const count = reloadCount(window.name, Date.now());
+  if (!count) { errSend('Kept starting over, stopped: ' + why, 'selfReload'); return false; }
+  window.name = count;
+  location.reload();
+  return true;
 }
 addEventListener('error', e => errSend(e.message, e.filename && `${e.filename}:${e.lineno}:${e.colno}`));
 // Only programming mistakes: the app's own messages ("Sign in again") are not errors
@@ -3810,8 +3824,7 @@ function linkRules(base) {
 function linkRulesReload(l) {   // l: decodeSnapshot's viewerMeta.halves
   if (!l || (RULES.periods === 2 && RULES.q === l.q && RULES.ot === l.ot)) return false;
   try { sessionStorage.setItem(LINK_RULES_KEY, JSON.stringify({ hash: location.hash, q: l.q, ot: l.ot })); } catch (e) { return false; }
-  location.reload();
-  return true;
+  return selfReload('a link with its own half length');
 }
 const RULES = linkRules(rulesFor(rulesLevel()));
 const FOUL_OUT = bonusOf(RULES).out;
@@ -10319,7 +10332,7 @@ async function loadLayouts(force) {
   const team = j && j.team ? teamSetIn(j.team) : null;   // null: nothing saved yet, or an older Worker: keep this device's
   if (team && JSON.stringify(team) !== JSON.stringify(TEAMSET)) { teamSetUse(team); if (!document.getElementById('setupScreen')) rulesReload(); return true; }
   // A player the owner removed: clean what this device saved (never in the middle of a game)
-  if (j && Array.isArray(j.removed) && j.removed.length && !gameOn() && !teamUIBusy()) sweepDevice(j.removed).then(x => { if (x.changed) location.reload(); });
+  if (j && Array.isArray(j.removed) && j.removed.length && !gameOn() && !teamUIBusy()) sweepDevice(j.removed).then(x => { if (x.changed) selfReload('a removed player'); });
   return changed;
 }
 const gameOn = () => !VIEW && ((S.records.length > 0 && S.phase !== 'final') || !!TRK);
@@ -10327,9 +10340,9 @@ const gameOn = () => !VIEW && ((S.records.length > 0 && S.phase !== 'final') || 
 function rulesReload() {
   // from storage: if it can't be saved, a reload would loop
   const set = teamSetIn(lsJSON(TEAMSET_KEY, null));
-  if (gameOn() || JSON.stringify(linkRules(rulesFor(rulesLevel(set), set))) === JSON.stringify(RULES)) return false;
-  location.reload();
-  return true;
+  const was = JSON.stringify(RULES), now = JSON.stringify(linkRules(rulesFor(rulesLevel(set), set)));
+  if (gameOn() || now === was) return false;
+  return selfReload(`clock rules ${was} to ${now}`);
 }
 // Use these team settings on this device: names, colors, and whatever is on screen now
 function teamSetUse(t) {
