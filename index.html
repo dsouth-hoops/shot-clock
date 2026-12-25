@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-9uJNj8/X/C1vfE2zXcmwXmwGUWkxsl+p6VfOGmHEKfc='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-yHpdj9qqpjjIJBENJuBXSipUsyO54CIr3rzb6CMGmU4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -3332,7 +3332,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.25-1';
+const APP_VERSION = '2026.12.25-2';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -8382,7 +8382,7 @@ async function demoApi(path, opts) {
     if (opts.method === 'DELETE') { DEMO.scouts.delete(m[1]); return J({ ok: true }); }
     return J(old || { team, season, rev: 0, data: {} });
   }
-  if (/^\/(layouts|goals)\//.test(path) || (path === '/settings' && opts.json.playersSee)) return J({ ok: true });
+  if (/^\/(layouts|goals)\//.test(path) || (path === '/settings' && opts.json.playersSee) || path === '/settings/action') return J({ ok: true });
   throw new Error('That’s off in the demo. It needs your real team.');
 }
 
@@ -8562,7 +8562,7 @@ const SETUP_TOUR = [
     ['[Z (depth)] adds a third stat and turns the chart 3-D. Tap [Explore in 3-D] to turn, zoom and move around it.', '#chZ', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); tourPick('chZ', 'ast'); }]]],
   ['loc', 'Locations', [
     ['Shots and turnovers by zone. Green beats your average, red trails it. To mark them, tap + Track a Game, then Locations.', '#locView .loccourtbox']], [
-    ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court.', '#locView .locacts'],
+    ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court. Run something else, like Pistol? Tap + Add Action when you mark a shot.', '#locView .locacts'],
     ['Tap a zone on the court for its numbers, then [See These Shots]. Above it, switch teams or Zones and Every shot, or pick one game or player.', '#locView [data-ltcourt]']]],
   ['rotation', 'Rotation', [
     ['Plan subs minute by minute and see the expected score. It starts with your usual rotation.', '#rView .rtgrid']], [
@@ -17839,7 +17839,7 @@ function locBars(list, key, low, on, attr) {
 }
 function locActBars(list, low, on) {
   const h = locBars(list, 'act', low, on, k => `data-ltact="${escAttr(k)}"`);
-  return h && `<h4>Actions, Best to Worst</h4>${h}<p class="rpnote">Points each time, and how often (tagged shots and turnovers only). Gray: under ${LOC_GREY} times. Tap one to see it on the court.</p>`;
+  return h && `<h4>Actions, Best to Worst</h4>${h}<p class="rpnote">Points each time, and how often (tagged shots and turnovers only). Gray: under ${LOC_GREY} times. Tap one to see it on the court. Add your own, like Pistol, while tracking: + Add Action.</p>`;
 }
 // Their ball screens and handoffs against each of our coverages (only their actions are tagged with one)
 function locCovBars(list, onAct, onCov) {
@@ -18063,7 +18063,7 @@ function locDraw() {
   if (!d) panel = `<p class="locask">Tap the court where the shot or turnover happened.</p>`;
   else if (LOC.step === 'who') panel = `<p class="locask">Who?</p><div class="locbtns">${LOC.roster.map(p => btn('who', p.name, `${p.no == null ? '' : '#' + p.no + ' '}${escH(p.name)}`)).join('')}${btn('who', '', `${escH(A)} (team)`)}${btn('who', '*', escH(B), 'locopp')}</div>`;
   else if (LOC.step === 'res') panel = `<p class="locask">What happened? <small>${escH(d.t ? B : d.pi || A)}, ${d.three ? '3' : '2'}-point range</small></p><div class="locbtns">${btn('res', 'make', 'Made', 'locmade')}${btn('res', 'miss', 'Missed', 'locmiss')}${btn('res', 'to', 'Turnover', 'locto')}</div>`;
-  else panel = `<p class="locask">${LOC.step === 'act' ? 'What action?' : 'Our coverage?'}</p><div class="locbtns">${(LOC.step === 'act' ? locActs() : locCovs()).map(a => btn(LOC.step, a, escH(a))).join('')}${btn(LOC.step, '', 'Skip', 'locskip')}</div>`;
+  else panel = `<p class="locask">${LOC.step === 'act' ? 'What action?' : 'Our coverage?'}</p><div class="locbtns">${(LOC.step === 'act' ? [...new Set([...locActs(), ...L.map(r => r.act).filter(Boolean)])] : locCovs()).map(a => btn(LOC.step, a, escH(a))).join('')}${LOC.step === 'act' ? btn('addact', '', '+ Add Action') : ''}${btn(LOC.step, '', 'Skip', 'locskip')}</div>`;
   if (d) panel = panel.replace(/<\/div>$/, btn('cancel', '', 'Cancel', 'locskip') + '</div>');
   const qs = Array.from({ length: Math.max(PERIODS, LOC.q) }, (_, i) => i + 1).concat(LOC.q < PERIODS ? [] : [Math.max(PERIODS, LOC.q) + 1]);
   $('loc').innerHTML = `<div class="loctop">${btn('close', '', '‹ Done')}<b>${escH(A)} vs ${escH(B)}</b><span class="locqs">${qs.map(q => `<button type="button" data-l="q" data-v="${q}" aria-pressed="${q === LOC.q}">${trkQName(q)}</button>`).join('')}</span>
@@ -18109,8 +18109,23 @@ async function locClick(e) {
   }
   else if (d && k === 'who') { d.t = v === '*' ? 1 : 0; d.pi = v === '*' ? '' : v; LOC.step = 'res'; }
   else if (d && k === 'res') { d.res = v; locNext(); }
+  else if (d && k === 'addact') return locAddAct(d);
   else if (d && (k === 'act' || k === 'cov')) { d[k] = v; locNext(); }
   locDraw();
+}
+// A coach's own action, typed while tagging: the shot gets it now, the team's list right after (owner and trackers, Worker /settings/action).
+// Not saved for the team (no signal)? The shot keeps its tag, and an action used in this game stays a button in it.
+async function locAddAct(d) {
+  const typed = await askText('Name the action, like Pistol.', '', 'Add', 30);
+  const name = teamName(teamName(typed).replace(/,/g, ' ')).slice(0, 30).trim();   // Profile's list is split at commas
+  if (!name || !LOC || LOC.d !== d || !locGame()) return;
+  const had = locActs(), same = had.find(a => a.toLowerCase() === name.toLowerCase());
+  d.act = same || name;
+  locNext(); locDraw();
+  if (same) return;
+  const bad = had.length >= 12 ? 'the list is full (12 actions). The owner can take one off in Profile, under Locations.'
+    : await teamSetSave({ locActs: [...had, name] }, '/action', { name }, true);
+  toast(bad ? `This shot is tagged ${name}, but it isn’t on the team’s list: ${bad}` : `${name} added.`, bad ? 5000 : 2500);
 }
 // The Stat Tracker's "Where was that?": the same court over the tracker. done({ x, y }) on a tap; Skip just closes it
 function locAskSpot(title, done) {
