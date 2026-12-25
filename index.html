@@ -14,7 +14,7 @@
 <title>PaintTouch</title>
 <!-- A second lock behind the text cleaning: no scripts from other sites, and an onclick="" (or onerror="") written into the page never runs.
      So buttons use data-do (DO_TAPS) or a listener, never onclick="". 'unsafe-eval' is only for our own test pages. -->
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-yHpdj9qqpjjIJBENJuBXSipUsyO54CIr3rzb6CMGmU4='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-SqKZMoRjKiZHNIvKuWXVyaXiDlPTL97QLSFQ7vTMPy0=' 'sha256-E+zo98Q+wNmj2294omv8KCjm9Qbjy6ThnNpKg+YRHDo=' 'sha256-8Q/KSyuvMqsoDeVO4oqxufBXJ9sq4D8YKkQXSI6jSTQ=' 'sha256-UmgEUUF4qz5m8y5/qwE1LuKBIoSySldkIxPQG569MTE='; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 // Clickjacking: inside someone else's page, show nothing, so nobody can be tricked into tapping hidden buttons.
 // GitHub Pages can't send the frame-ancestors header, so it's done here. Our own frames (test.html, screenshots) still work.
@@ -414,7 +414,8 @@ applyTheme();
   @media (max-width: 700px) { .locwrap.locduo { grid-template-columns: minmax(0, 1fr); } }
   .loctab th, .loctab td { white-space: nowrap; }
   .loctab thead th { white-space: normal; vertical-align: bottom; }
-  #pfLoc .chref.scsave { min-height: 44px; }
+  #pfLoc .chref.scsave, #pfActs .chref { min-height: 44px; }
+  .locactname { padding: .4em .9em; border: 1px solid var(--hairline); border-radius: var(--radius-control); }
   @media (max-width: 700px) { .loctab { font-size: var(--fs-footnote); } .loctab tbody th, #report .tscroll > .stbl.loctab tbody th { white-space: normal; } }
   .locwrap > div { min-width: 0; }
   @media (max-width: 700px) and (orientation: portrait) { .locmain { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .loclist { grid-row: 1 / -1; }
@@ -3332,7 +3333,7 @@ applyTheme();
 'use strict';
 // Bump this with every upload so devices can tell a new version is available.
 // Format: YYYY.MM.DD-N (date, then 1, 2, 3... that day). 'v4' was a one-time name (2026-12-07); the next bump goes back to the date format.
-const APP_VERSION = '2026.12.25-2';
+const APP_VERSION = '2026.12.25-3';
 /* Terms and privacy. on: false until a lawyer has OK'd TERMS.md and PRIVACY-POLICY.md. true = links on the sign-in page and
    Profile, and Create the Owner Account needs the box ticked. Goes with NEED_AGREE in the Worker; `build.py release` then
    makes terms.html and privacy.html from those two files. ver: the date of the wording agreed to. */
@@ -6935,7 +6936,7 @@ function teamRefresh(changed) {
   else if (HUB.tab === 'profile') {   // signed out: no accounts list; an owner just signed in: show it (not refetched on every sync)
     const own = teamAuth() && teamAuth().user.role === 'owner';
     if (!own) $('pfAccounts').innerHTML = ''; else if (!$('pfAccounts').firstChild) teamAccountsScreen();
-    if (!canEditTeam()) $('pfTeam').innerHTML = ''; else if (!$('pfTeam').firstChild) renderTeamCard();
+    if (!canAddAct()) $('pfTeam').innerHTML = ''; else if (!$('pfTeam').firstChild) renderTeamCard();
     if (!isAppAdmin(teamAuth())) $('pfInbox').innerHTML = ''; else if (!$('pfInbox').firstChild) renderInbox();
     if (!isAppAdmin(teamAuth())) $('pfPricing').innerHTML = ''; else if (!$('pfPricing').firstChild) renderPricing();
   }
@@ -8562,7 +8563,7 @@ const SETUP_TOUR = [
     ['[Z (depth)] adds a third stat and turns the chart 3-D. Tap [Explore in 3-D] to turn, zoom and move around it.', '#chZ', () => { tourPick('chX', 'pts'); tourPick('chY', 'ts'); tourPick('chZ', 'ast'); }]]],
   ['loc', 'Locations', [
     ['Shots and turnovers by zone. Green beats your average, red trails it. To mark them, tap + Track a Game, then Locations.', '#locView .loccourtbox']], [
-    ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court. Run something else, like Pistol? Tap + Add Action when you mark a shot.', '#locView .locacts'],
+    ['Your actions ranked by points each time, then how each of our coverages held up. Tap one to see its shots on the court. Run something else, like Pistol? Tap + Add Action when you mark a shot, or in Profile under Team.', '#locView .locacts'],
     ['Tap a zone on the court for its numbers, then [See These Shots]. Above it, switch teams or Zones and Every shot, or pick one game or player.', '#locView [data-ltcourt]']]],
   ['rotation', 'Rotation', [
     ['Plan subs minute by minute and see the expected score. It starts with your usual rotation.', '#rView .rtgrid']], [
@@ -17839,7 +17840,7 @@ function locBars(list, key, low, on, attr) {
 }
 function locActBars(list, low, on) {
   const h = locBars(list, 'act', low, on, k => `data-ltact="${escAttr(k)}"`);
-  return h && `<h4>Actions, Best to Worst</h4>${h}<p class="rpnote">Points each time, and how often (tagged shots and turnovers only). Gray: under ${LOC_GREY} times. Tap one to see it on the court. Add your own, like Pistol, while tracking: + Add Action.</p>`;
+  return h && `<h4>Actions, Best to Worst</h4>${h}<p class="rpnote">Points each time, and how often (tagged shots and turnovers only). Gray: under ${LOC_GREY} times. Tap one to see it on the court. Add your own, like Pistol, with + Add Action, while tracking or in Profile.</p>`;
 }
 // Their ball screens and handoffs against each of our coverages (only their actions are tagged with one)
 function locCovBars(list, onAct, onCov) {
@@ -18115,16 +18116,18 @@ async function locClick(e) {
 }
 // A coach's own action, typed while tagging: the shot gets it now, the team's list right after (owner and trackers, Worker /settings/action).
 // Not saved for the team (no signal)? The shot keeps its tag, and an action used in this game stays a button in it.
+const locAskAct = async () => teamName(teamName(await askText('Name the action, like Pistol.', '', 'Add', 30)).replace(/,/g, ' ')).slice(0, 30).trim();   // no commas: the Worker cleans the same way
+const locHasAct = name => locActs().find(a => a.toLowerCase() === name.toLowerCase());
+const locSaveAct = (name, keep) => locActs().length >= 12 ? 'the list is full (12 actions). The owner can take one off in Profile, under Team.'
+  : teamSetSave({ locActs: [...locActs(), name] }, '/action', { name }, keep);
 async function locAddAct(d) {
-  const typed = await askText('Name the action, like Pistol.', '', 'Add', 30);
-  const name = teamName(teamName(typed).replace(/,/g, ' ')).slice(0, 30).trim();   // Profile's list is split at commas
+  const name = await locAskAct();
   if (!name || !LOC || LOC.d !== d || !locGame()) return;
-  const had = locActs(), same = had.find(a => a.toLowerCase() === name.toLowerCase());
+  const same = locHasAct(name);
   d.act = same || name;
   locNext(); locDraw();
   if (same) return;
-  const bad = had.length >= 12 ? 'the list is full (12 actions). The owner can take one off in Profile, under Locations.'
-    : await teamSetSave({ locActs: [...had, name] }, '/action', { name }, true);
+  const bad = await locSaveAct(name, true);
   toast(bad ? `This shot is tagged ${name}, but it isn’t on the team’s list: ${bad}` : `${name} added.`, bad ? 5000 : 2500);
 }
 // The Stat Tracker's "Where was that?": the same court over the tracker. done({ x, y }) on a tap; Skip just closes it
@@ -18139,17 +18142,39 @@ function locAskSpot(title, done) {
   document.body.appendChild(d);
 }
 
-/* ---- Profile > Team Setup: the tick, the 3-point line and the two lists ---- */
+/* ---- Profile > Team: the actions, next to the schedule and roster. The owner and trackers add one, only the owner takes one off ---- */
+const canAddAct = () => canEditTeam() || (!VIEW && !!teamAuth() && teamAuth().user.role === 'tracker');
+const locActsHTML = () => `<div class="tmcard" id="pfActs"${locOn() ? '' : ' hidden'}><b>Actions</b> &middot; for Locations
+  <br><small>What you run, like Pistol. Each one is a button when you mark a shot, and the Locations tab ranks them.${canEditTeam() ? ' Tap one to take it off.' : ''}</small>
+  <div class="tmbtns">${locActs().map(a => (canEditTeam() ? `<button type="button" class="chref" data-sc="actrm" data-v="${escAttr(a)}" aria-label="Take off ${escAttr(a)}">${escH(a)} &times;</button>` : `<span class="locactname">${escH(a)}</span>`)).join('')}</div>
+  <div class="tmbtns"><button type="button" class="chref scsave" data-sc="actadd">+ Add Action</button></div></div>`;
+const locActsDraw = () => { const c = $('pfActs'); if (c) c.outerHTML = locActsHTML(); };   // only this card: typing in the others isn't lost
+async function locActAdd() {
+  const name = await locAskAct();
+  if (!name) return;
+  if (locHasAct(name)) return toast(`${locHasAct(name)} is already on the list.`);
+  const bad = await locSaveAct(name);
+  locActsDraw();
+  toast(bad ? `Not saved: ${bad}` : `${name} added.`, bad ? 5000 : 2500);
+}
+async function locActRemove(name) {
+  if (locActs().length < 2) return toast('Keep at least one action.');
+  if (!await askSure(`Take ${name} off the list?\nShots already tagged with it stay tagged.`, 'Take Off')) return;
+  if (REPORT_STORE && teamAuth()) await loadLayouts(true);   // an action a tracker just added stays
+  const bad = await teamSetSave({ locActs: locActs().filter(a => a !== name) });
+  locActsDraw();
+  toast(bad ? `Not saved: ${bad}` : `${name} is off the list.`, bad ? 5000 : 2500);
+}
+/* ---- Profile > Team: the tick, the 3-point line and our coverages ---- */
 const locList = t => [...new Set(String(t).split(',').map(v => cleanTxt(v, 30).trim()).filter(Boolean))].slice(0, 12);
 const locSettingsHTML = () => `<div class="tmcard" id="pfLoc"><b>Locations</b>
   <label class="htpos"><input type="checkbox" id="pfLocOn"${locOn() ? ' checked' : ''}> Location tracking<small>A third tracker: tap the court for each shot and turnover. Turn it off to hide it.</small></label>
   <label class="scq">3-point line<select id="pfArc"><option value="hs">High school</option><option value="col"${locCollege() ? ' selected' : ''}>College</option></select></label>
-  <label class="scq">Actions, separated by commas<input id="pfActs" value="${escAttr(locActs().join(', '))}"></label>
   <label class="scq">Our coverages, separated by commas<input id="pfCovs" value="${escAttr(locCovs().join(', '))}"></label>
   <div class="tmbtns"><button type="button" class="chref scsave" data-sc="locsave">Save Locations</button></div></div>`;
 async function locSettingsSave(b) {
   b.disabled = true;
-  const bad = await teamSetSave({ loc: $('pfLocOn').checked, arc: $('pfArc').value, locActs: locList($('pfActs').value), locCovs: locList($('pfCovs').value) });
+  const bad = await teamSetSave({ loc: $('pfLocOn').checked, arc: $('pfArc').value, locCovs: locList($('pfCovs').value) });
   toast(bad ? `Not saved to the team cloud: ${bad}` : 'Saved.', 3500);
   renderTeamCard(); renderHub();
 }
@@ -19925,7 +19950,7 @@ let teamCardN = 0;
 async function renderTeamCard() {
   const el = $('pfTeam'), n = ++teamCardN;
   el.onclick = teamCardClick;
-  if (!canEditTeam()) { el.innerHTML = ''; return; }
+  if (!canEditTeam()) { el.innerHTML = canAddAct() ? locActsHTML() : ''; return; }   // a tracker: only the actions
   if (REPORT_STORE) {   // edit only what the cloud has now: saving an old copy would undo someone's change
     el.innerHTML = '<div class="tmcard"><b>Schedule and Roster</b><br>Loading&hellip;</div>';
     const [a, b] = await Promise.all([SC.list ? schedLoad() : scLoadList(), rosterLoad()]);   // the scouts too: their schools' spelling
@@ -19960,7 +19985,7 @@ async function seasonStartSave(b, back) {
   const bad = await teamSetSave({ starts }, '', { starts: { [y]: back ? null : today } });
   b.disabled = false;
   if (bad) return toast('Not saved: ' + bad, 4500);
-  teamCardDone(2);
+  teamCardDone(3);
   if (!back) { ROSTER_OLD = true; teamCardDone(1); }
   toast(back ? `Back to July 1: it’s ${seasonNow()} now.` : `${seasonNow()} started. Check who’s back on the roster.`, 4000);
 }
@@ -20018,7 +20043,7 @@ function teamCardHTML() {
   <div class="tmcard"><b>Roster</b>${levelTag()} &middot; ${np ? `${np} player${np === 1 ? '' : 's'}${ROSTER_OLD ? ', from last season' : ''}` : 'no players yet'}
     ${htPosBox()}<details${ROSTER_OLD && np ? ' open' : ''}><summary>Edit Roster</summary>${whosBackHTML()}${np ? '<details><summary>Paste a new list instead</summary>' : ''}<label class="scq">Paste your MaxPreps roster page, or type one player per line: number, then name. Classes come in with a MaxPreps paste; to type one, add (Jr.) after the name. ${htPosOn() ? 'A usual position is (Pos 1) to (Pos 5) and a height is 6&#39;2&quot;, or set both in the table above.' : ''} The Stat Tracker starts new games with it, first 5 on the floor. Games already started keep theirs.
       <textarea id="pfRoster" rows="12" autocapitalize="words" spellcheck="false" placeholder="3 Jordan Smith&#10;11 Sam Lee">${escH(rosterText())}</textarea></label>
-      <div class="tmbtns"><button type="button" class="chref scsave" data-sc="roster">${np ? 'Replace Roster' : 'Save Roster'}</button></div>${np ? '</details>' : ''}</details>${startersCardHTML()}</div>` + seasonCardHTML() + leagueCardHTML() + locSettingsHTML();   // teamCardDone swaps cards by position: new ones go last
+      <div class="tmbtns"><button type="button" class="chref scsave" data-sc="roster">${np ? 'Replace Roster' : 'Save Roster'}</button></div>${np ? '</details>' : ''}</details>${startersCardHTML()}</div>` + locActsHTML() + seasonCardHTML() + leagueCardHTML() + locSettingsHTML();   // teamCardDone swaps cards by position: new ones go last
 }
 // Which events count toward the season (all do until unticked)
 function eventsCardHTML() {
@@ -20054,7 +20079,7 @@ async function leagueSave(b) {
   const bad = await teamSetSave({ leagues });
   b.disabled = false;
   if (bad) return toast('Not saved: ' + bad, 4500);
-  teamCardDone(3);
+  teamCardDone(4);
   toast(leagues ? 'League saved. Scouting lists it now.' : 'League list cleared.', 3000);
 }
 async function teamCardClick(e) {
@@ -20079,6 +20104,8 @@ async function teamCardClick(e) {
   else if (w === 'lunums') luNumsSave(b);
   else if (w === 'evcount') evCountSave(b);
   else if (w === 'locsave') locSettingsSave(b);
+  else if (w === 'actadd') locActAdd();
+  else if (w === 'actrm') locActRemove(b.dataset.v);
   else if (w === 'newseason' || w === 'julyseason') seasonStartSave(b, w === 'julyseason');
   else if (w === 'roster' || w === 'whosback') {
     if (w === 'roster' && pasteList($('pfRoster'), 'roster', b)) return;
@@ -20091,7 +20118,7 @@ async function teamCardClick(e) {
     b.disabled = false;
   }
 }
-// After a save: redraw only the card that was saved (0 schedule, 1 roster, 2 season, 3 league), so typing in the other one isn't lost
+// After a save: redraw only the card that was saved (0 schedule, 1 roster, 2 actions, 3 season, 4 league), so typing in the other one isn't lost
 function teamCardDone(i) {
   const t = document.createElement('div');
   t.innerHTML = teamCardHTML();
